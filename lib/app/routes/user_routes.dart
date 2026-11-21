@@ -276,7 +276,11 @@ final List<RouteBase> userRoutes = [
     builder: (context, state) {
       final extra = state.extra as Map<String, dynamic>?;
       final lessonId = extra?['lessonId'] as String? ?? 'grm_word_forms';
-      return GrammarLessonDetailScreen(lessonId: lessonId);
+      final initialSubtopicIndex = extra?['initialSubtopicIndex'] as int? ?? 0;
+      return GrammarLessonDetailScreen(
+        lessonId: lessonId,
+        initialSubtopicIndex: initialSubtopicIndex,
+      );
     },
   ),
 

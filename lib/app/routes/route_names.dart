@@ -24,10 +24,4 @@ class RouteNames {
   static const String flashcardReview = '/flashcard-review';
   static const String createFlashcard = '/create-flashcard';
   static const String documents = '/documents';
-
-  // Admin Routes
-  static const String adminDashboard = '/admin/dashboard';
-  static const String adminUsers = '/admin/users';
-  static const String adminLessons = '/admin/lessons';
-  static const String adminContentModeration = '/admin/moderation';
 }

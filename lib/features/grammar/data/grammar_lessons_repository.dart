@@ -53,6 +53,23 @@ class GrammarLessonsRepository {
     }
   }
 
+  /// Lấy danh sách bài học theo Phần (Part 1 -> 6, hoặc 7 cho Advanced)
+  Future<List<GrammarLessonModel>> getLessonsByPart(int partNumber) async {
+    final all = await getAllLessons();
+    return all.where((l) => l.partNumber == partNumber).toList();
+  }
+
+  /// Lấy danh sách 6 phần của Ngữ pháp toàn tập
+  Future<Map<int, List<GrammarLessonModel>>> getGroupedReferenceLessons() async {
+    final ref = await getReferenceLessons();
+    final Map<int, List<GrammarLessonModel>> map = {};
+    for (final l in ref) {
+      final p = l.partNumber ?? 1;
+      map.putIfAbsent(p, () => []).add(l);
+    }
+    return map;
+  }
+
   /// Xóa cache khi cần nạp lại dữ liệu
   void clearCache() {
     _cachedLessons = null;

@@ -1,31 +1,27 @@
 # StudyDeckAI
 
-Nền tảng học tập thông minh tích hợp AI - 3 Target dùng chung 1 codebase Flutter:
-1. **Mobile App (Android/iOS)**: `lib/main_mobile.dart`
-2. **Web App Người Dùng (PWA)**: `lib/main_web.dart`
-3. **Web Admin Quản Trị**: `lib/main_admin.dart`
+Nền tảng học tập thông minh tích hợp AI (Mobile App - Flutter):
+- **Entry point**: `lib/main.dart`
 
 ---
 
-## Hướng Dẫn Build các Target
+## Hướng Dẫn Chạy & Build App
 
-### 1. Build Mobile (Android/iOS)
+### Chạy ứng dụng trên thiết bị / Emulator:
 ```bash
-flutter run -t lib/main_mobile.dart
-flutter build apk -t lib/main_mobile.dart
-flutter build ios -t lib/main_mobile.dart
+flutter run
 ```
 
-### 2. Build Web Người Dùng (User PWA)
+### Build ứng dụng:
 ```bash
-flutter run -t lib/main_web.dart -d chrome
-flutter build web -t lib/main_web.dart --output=build/web-user
-```
+# Android APK
+flutter build apk
 
-### 3. Build Web Admin (Quản Trị)
-```bash
-flutter run -t lib/main_admin.dart -d chrome
-flutter build web -t lib/main_admin.dart --output=build/web-admin
+# Android App Bundle
+flutter build appbundle
+
+# iOS
+flutter build ios
 ```
 
 ---
@@ -34,14 +30,11 @@ flutter build web -t lib/main_admin.dart --output=build/web-admin
 
 ```
 lib/
-├── main_mobile.dart         # Entry point: User Mobile
-├── main_web.dart            # Entry point: User Web
-├── main_admin.dart          # Entry point: Web Admin
-├── app/                     # App configuration, router, theme
-├── core/                    # Constants, network, storage, utils, platform helpers
-├── models/                  # 20 Data Models (User, Deck, Flashcard, Quiz...)
-├── services/                # API Services (Auth, Learning, Flashcard, RAG, Admin...)
-├── features/                # UI Modules dùng chung Mobile + Web
-├── admin/                   # UI Modules dành riêng cho Web Admin
-└── shared/                  # Widgets, Responsive breakpoints & Layout scaffolds
+├── main.dart             # Entry point duy nhất của ứng dụng
+├── app/                  # Cấu hình App, GoRouter, Theme
+├── core/                 # Constants, network, storage, DI, utils
+├── models/               # Data Models (User, Deck, EduWord, Grammar, Quiz...)
+├── services/             # API & Business Services (Auth, Learning, Flashcard, AI Tutor...)
+├── features/             # Các màn hình và tính năng chính (Home, Learning, Flashcard, AI Tutor, Profile...)
+└── shared/               # Widgets và Layout dùng chung (MobileScaffold, AppBackButton...)
 ```

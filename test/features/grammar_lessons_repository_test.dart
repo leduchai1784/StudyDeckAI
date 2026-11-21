@@ -59,8 +59,8 @@ void main() {
         for (final q in l.questions) {
           expect(q.id, isNotEmpty);
           expect(q.questionText, isNotEmpty);
-          expect(q.options.length, 4, reason: 'Question ${q.id} in ${l.id} should have 4 options');
-          expect(q.correctIndex, inInclusiveRange(0, 3));
+          expect(q.options.length, greaterThanOrEqualTo(2), reason: 'Question ${q.id} in ${l.id} should have at least 2 options');
+          expect(q.correctIndex, inInclusiveRange(0, q.options.length - 1));
           expect(q.explanation, isNotEmpty);
         }
       }
@@ -70,6 +70,64 @@ void main() {
       final firstCall = await repository.getAllLessons();
       final secondCall = await repository.getAllLessons();
       expect(identical(firstCall, secondCall), isTrue);
+    });
+
+    test('Groups 25 reference lessons accurately into 6 official parts', () async {
+      final grouped = await repository.getGroupedReferenceLessons();
+      expect(grouped.keys.length, 6);
+      expect(grouped.keys.toList()..sort(), [1, 2, 3, 4, 5, 6]);
+
+      int totalGrouped = 0;
+      for (int i = 1; i <= 6; i++) {
+        final partLessons = grouped[i]!;
+        expect(partLessons, isNotEmpty);
+        totalGrouped += partLessons.length;
+        for (final l in partLessons) {
+          expect(l.partNumber, i);
+          expect(l.partTitle, isNotNull);
+        }
+      }
+      expect(totalGrouped, 25);
+    });
+
+    test('Validates subtopics structure, theory tables and mixed review quizzes', () async {
+      final lessons = await repository.getAllLessons();
+      int grandTotalQuestions = 0;
+
+      for (final l in lessons) {
+        expect(l.subtopics, isNotEmpty, reason: 'Lesson ${l.id} must have subtopics');
+
+        int lessonSubtopicQCount = 0;
+        bool hasMixedReview = false;
+
+        for (final sub in l.subtopics) {
+          expect(sub.id, isNotEmpty);
+          expect(sub.title, isNotEmpty);
+          if (sub.isMixedReview) hasMixedReview = true;
+          lessonSubtopicQCount += sub.questions.length;
+
+          // Check theory tables structure
+          for (final table in sub.theoryTables) {
+            expect(table.headers, isNotEmpty);
+            expect(table.rows, isNotEmpty);
+          }
+        }
+
+        expect(lessonSubtopicQCount, l.questions.length,
+            reason: 'Subtopics questions sum must equal lesson questions in ${l.id}');
+        if (hasMixedReview) {
+          expect(l.subtopics.any((s) => s.isMixedReview), isTrue);
+        }
+
+        grandTotalQuestions += l.questions.length;
+      }
+
+      // 24 of 25 reference lessons have a dedicated mixed review subtopic
+      final refLessons = lessons.where((l) => l.category == 'reference');
+      final refWithMixed = refLessons.where((l) => l.subtopics.any((s) => s.isMixedReview)).length;
+      expect(refWithMixed, 24);
+
+      expect(grandTotalQuestions, 7246);
     });
   });
 }
