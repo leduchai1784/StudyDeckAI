@@ -141,34 +141,6 @@ class _SurveySummaryScreenState extends State<SurveySummaryScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 14),
-
-                          // Gold Highlight Banner
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: AppTheme.tintAmberBg,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppTheme.brandAccent.withValues(alpha: 0.3)),
-                            ),
-                            child: const Row(
-                              children: [
-                                Icon(Icons.auto_awesome, color: AppTheme.brandAccent, size: 22),
-                                SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    'Tạo tài khoản ngay để AI hoàn tất và mở khóa lộ trình riêng của bạn',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppTheme.tintAmberText,
-                                      height: 1.3,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                         ],
                       ),
                     ),

@@ -14,28 +14,23 @@ void main() {
 
     final client = SupabaseClient(SupabaseConfig.url, SupabaseConfig.anonKey);
 
-    final dir = Directory('scratch/raw_reading_tests');
-    if (!dir.existsSync()) {
-      print('❌ Không tìm thấy thư mục scratch/raw_reading_tests');
+    final jsonFile = File('assets/data/reading_tests.json');
+    if (!jsonFile.existsSync()) {
+      print('❌ Không tìm thấy file assets/data/reading_tests.json');
       return;
     }
 
-    final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json')).toList();
-    // Sắp xếp thứ tự theo tên file (cam-10-1, cam-10-2, ...)
-    files.sort((a, b) => a.path.compareTo(b.path));
-    print('📄 Tìm thấy ${files.length} file đề Reading sẵn sàng để import.\n');
+    final List<dynamic> testsList = jsonDecode(jsonFile.readAsStringSync()) as List<dynamic>;
+    print('📄 Đọc được ${testsList.length} đề Reading từ assets/data/reading_tests.json.\n');
 
     int totalTestsImported = 0;
     int totalPassagesImported = 0;
     int totalQuestionsImported = 0;
 
-    for (final file in files) {
-      final fileName = file.uri.pathSegments.last;
+    for (final rawTest in testsList) {
+      final data = rawTest as Map<String, dynamic>;
+      final testId = data['testId'] as String;
       try {
-        final content = file.readAsStringSync();
-        final data = jsonDecode(content) as Map<String, dynamic>;
-
-        final testId = data['testId'] as String;
         final bookSeries = (data['bookSeries'] as num).toInt();
         final testNumber = (data['testNumber'] as num).toInt();
         final title = data['title'] as String? ?? 'Cambridge IELTS $bookSeries Test $testNumber';
@@ -113,9 +108,9 @@ void main() {
           }
         }
 
-        print('  ✓ [$fileName] Import thành công ${passagesRaw.length} Passages (${data['totalWithAnswers'] ?? '?'}/$totalQuestions câu có đáp án)');
+        print('  ✓ [$testId] Import thành công ${passagesRaw.length} Passages (${data['totalWithAnswers'] ?? '?'}/$totalQuestions câu có đáp án)');
       } catch (e) {
-        print('  ❌ Lỗi khi import file $fileName: $e');
+        print('  ❌ Lỗi khi import đề $testId: $e');
       }
     }
 

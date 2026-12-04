@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import '../models/edu_word.dart';
 import 'flashcard_progress_service.dart';
 
@@ -8,7 +10,27 @@ class EduwordsService {
   static const String _apiUrl = 'https://sdata.io.vn/wp-json/scrmai/v1/eduwords';
   static const String _bearerToken = '01KWKATNQGB5TWXYDPJ671X3X1';
 
-  // Fetch words from API
+  List<EduWord>? _cachedLocalWords;
+
+  /// Nạp danh sách từ vựng chuẩn hóa từ file assets/data/eduwords.json (A1 - C2, 30 từ/bộ)
+  Future<List<EduWord>> loadLocalWords() async {
+    if (_cachedLocalWords != null && _cachedLocalWords!.isNotEmpty) {
+      return _cachedLocalWords!;
+    }
+    try {
+      final jsonString = await rootBundle.loadString('assets/data/eduwords.json');
+      final dynamic decoded = jsonDecode(jsonString);
+      final List<dynamic> list = decoded is Map && decoded['data'] is List
+          ? decoded['data'] as List<dynamic>
+          : (decoded is List ? decoded : []);
+      _cachedLocalWords = list.map((item) => EduWord.fromJson(item as Map<String, dynamic>)).toList();
+      return _cachedLocalWords!;
+    } catch (_) {
+      return _getFallbackWords();
+    }
+  }
+
+  // Fetch words from API (tự động fallback sang assets/data/eduwords.json khi offline/token hết hạn)
   Future<List<EduWord>> fetchWords() async {
     try {
       final response = await _dio.post(
@@ -19,8 +41,8 @@ class EduwordsService {
           headers: {
             'Authorization': 'Bearer $_bearerToken',
           },
-          receiveTimeout: const Duration(seconds: 10),
-          sendTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 5),
+          sendTimeout: const Duration(seconds: 5),
         ),
       );
 
@@ -30,12 +52,14 @@ class EduwordsService {
             : response.data;
         
         final List<dynamic> dataList = body['data'] as List<dynamic>? ?? [];
-        return dataList.map((json) => EduWord.fromJson(json as Map<String, dynamic>)).toList();
+        if (dataList.isNotEmpty) {
+          return dataList.map((json) => EduWord.fromJson(json as Map<String, dynamic>)).toList();
+        }
       }
     } catch (e) {
       // Fallback offline data if API network call fails
     }
-    return _getFallbackWords();
+    return await loadLocalWords();
   }
 
   // Group fetched words by Level (PERSONAL, A1, A2, B1, B2, C1, C2)

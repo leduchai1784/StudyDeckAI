@@ -791,6 +791,25 @@ class _DeckListScreenState extends State<DeckListScreen> {
                             ),
                           ),
                         ),
+                        if (word.formattedPartOfSpeech.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.chipIndigoBg,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              word.formattedPartOfSpeech,
+                              style: const TextStyle(
+                                color: AppTheme.brandPrimary,
+                                fontWeight: FontWeight.bold,
+                                fontStyle: FontStyle.italic,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ),
+                        ],
                         const Spacer(),
                         IconButton(
                           icon: Icon(
@@ -1011,6 +1030,25 @@ class _DeckListScreenState extends State<DeckListScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          if (word.formattedPartOfSpeech.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppTheme.tintIndigoBg,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                word.formattedPartOfSpeech,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  fontStyle: FontStyle.italic,
+                                  color: AppTheme.brandPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
                           if (word.transcription.isNotEmpty) ...[
                             const SizedBox(width: 8),
                             Flexible(

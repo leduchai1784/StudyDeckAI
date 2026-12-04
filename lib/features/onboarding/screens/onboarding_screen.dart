@@ -23,7 +23,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _checkInitialAuth() async {
-    final isLoggedIn = await _authService.isUserLoggedIn();
+    final results = await Future.wait<dynamic>([
+      _authService.isUserLoggedIn(),
+      Future.delayed(const Duration(milliseconds: 650)),
+    ]);
+    final isLoggedIn = results[0] as bool;
     if (!mounted) return;
 
     if (isLoggedIn) {
@@ -38,9 +42,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isCheckingAuth) {
-      return const Scaffold(
-        backgroundColor: AppTheme.brandBackground,
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(
+          child: Image.asset(
+            'assets/images/app_logo_native_splash.png',
+            width: 288,
+            height: 288,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const StudyDeckHeaderBadge(iconSize: 36),
+          ),
+        ),
       );
     }
 

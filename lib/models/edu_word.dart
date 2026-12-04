@@ -7,6 +7,7 @@ class EduWord {
   final String transcription;
   final String example;
   final String level;
+  final String? partOfSpeech;
   final String? customDeckId;
 
   EduWord({
@@ -18,8 +19,35 @@ class EduWord {
     required this.transcription,
     required this.example,
     required this.level,
+    this.partOfSpeech,
     this.customDeckId,
   });
+
+  /// Chuẩn hóa ký hiệu loại từ theo chuẩn từ điển (n., v., adj., adv., ...)
+  String get formattedPartOfSpeech {
+    final raw = (partOfSpeech ?? '').trim().toLowerCase();
+    if (raw.isEmpty) return '';
+    const map = {
+      'n': 'n.',
+      'noun': 'n.',
+      'v': 'v.',
+      'verb': 'v.',
+      'adj': 'adj.',
+      'adjective': 'adj.',
+      'adv': 'adv.',
+      'adverb': 'adv.',
+      'prep': 'prep.',
+      'preposition': 'prep.',
+      'conj': 'conj.',
+      'conjunction': 'conj.',
+      'pron': 'pron.',
+      'pronoun': 'pron.',
+      'det': 'det.',
+      'determiner': 'det.',
+      'interj': 'interj.',
+    };
+    return map[raw] ?? (raw.endsWith('.') ? raw : '$raw.');
+  }
 
   // Clean and formatted IPA string (always nicely enclosed in /.../)
   String get formattedTranscription {
@@ -57,6 +85,11 @@ class EduWord {
 
     final rawLevel = getString('level');
     final level = rawLevel.isNotEmpty ? rawLevel.toUpperCase() : 'A1';
+    final pos = getString('part_of_speech').isNotEmpty
+        ? getString('part_of_speech')
+        : (getString('partOfSpeech').isNotEmpty
+            ? getString('partOfSpeech')
+            : getString('pos'));
 
     return EduWord(
       id: json['id'] is int ? json['id'] as int : int.tryParse(json['id'].toString()) ?? 0,
@@ -67,6 +100,7 @@ class EduWord {
       transcription: getString('transcription'),
       example: getString('example'),
       level: level,
+      partOfSpeech: pos.isNotEmpty ? pos : null,
       customDeckId: (json['custom_deck_id'] ?? acf['custom_deck_id']) as String?,
     );
   }
@@ -75,6 +109,7 @@ class EduWord {
     return {
       'id': id,
       'title': title,
+      'part_of_speech': partOfSpeech,
       'custom_deck_id': customDeckId,
       'acf': {
         'viword': viword,
@@ -83,6 +118,7 @@ class EduWord {
         'transcription': transcription,
         'example': example,
         'level': level,
+        'part_of_speech': partOfSpeech,
         'custom_deck_id': customDeckId,
       }
     };

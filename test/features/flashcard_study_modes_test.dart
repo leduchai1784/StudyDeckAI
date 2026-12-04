@@ -22,6 +22,7 @@ void main() {
     transcription: '/sprɪŋ/',
     example: 'Flowers bloom in spring.',
     level: 'A1',
+    partOfSpeech: 'n.',
   );
 
   final otherWords = [
@@ -455,6 +456,7 @@ void main() {
       );
 
       expect(find.text('Spring'), findsOneWidget);
+      expect(find.text('n.'), findsOneWidget);
       expect(find.text('/sprɪŋ/'), findsOneWidget);
       expect(find.text('Chạm thẻ để xem giải nghĩa'), findsOneWidget);
     });

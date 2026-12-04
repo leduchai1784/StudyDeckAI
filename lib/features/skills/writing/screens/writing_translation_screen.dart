@@ -82,32 +82,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
             ),
             const SizedBox(height: 14),
 
-            // 2. Step description header
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEEF2FF),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFC7D2FE)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.info_outline_rounded, color: AppTheme.brandPrimary, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _selectedStep == 1
-                          ? 'Luyện dịch câu đơn, câu phức từ Việt sang Anh. Tập trung dùng đúng thì và liên từ.'
-                          : 'Dịch câu chứa các cụm từ (collocations) và từ vựng học thuật ghi điểm Band 7.5+.',
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF3730A3), height: 1.35),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // 3. Translation Cards
+            // 2. Translation Cards
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),

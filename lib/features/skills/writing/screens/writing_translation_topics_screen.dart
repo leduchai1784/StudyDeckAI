@@ -51,24 +51,9 @@ class _WritingTranslationTopicsScreenState
     }
   }
 
-  int get _totalCompletedSentences {
-    int sum = 0;
-    for (final c in _completedCounts.values) {
-      sum += c;
-    }
-    return sum;
-  }
-
-  int get _totalSentences {
-    return _exercises.fold<int>(0, (acc, e) => acc + e.sentences.length);
-  }
-
   @override
   Widget build(BuildContext context) {
     final meta = widget.stepMeta;
-    final totalDone = _totalCompletedSentences;
-    final totalAll = _totalSentences;
-    final double progress = totalAll > 0 ? (totalDone / totalAll).clamp(0.0, 1.0) : 0.0;
 
     return Scaffold(
       backgroundColor: AppTheme.brandBackground,
@@ -88,7 +73,7 @@ class _WritingTranslationTopicsScreenState
               ),
             ),
             Text(
-              '${meta.subtitle} • ${_exercises.length} chủ đề',
+              meta.subtitle,
               style: const TextStyle(
                 fontSize: 11.5,
                 color: Color(0xFF64748B),
@@ -107,85 +92,7 @@ class _WritingTranslationTopicsScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Step Overview Summary Card
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.brandBorder),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: AppTheme.tintIndigoBg,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                meta.badge.toUpperCase(),
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandPrimary,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              totalDone > 0
-                                  ? 'Đã học $totalDone / $totalAll ${meta.step == 5 ? 'đoạn' : 'câu'}'
-                                  : '$totalAll ${meta.step == 5 ? 'đoạn essay' : 'câu song ngữ'}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF475569),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          meta.description,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF475569),
-                            height: 1.4,
-                          ),
-                        ),
-                        if (totalAll > 0) ...[
-                          const SizedBox(height: 12),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: progress,
-                              minHeight: 6,
-                              backgroundColor: const Color(0xFFF1F5F9),
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                AppTheme.brandPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // 2. Topic List Header
+                  // Topic List Header
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [

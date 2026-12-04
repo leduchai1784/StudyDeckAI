@@ -112,11 +112,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1. Completion Header Card
-                    _buildCompletionHeaderCard(),
-                    const SizedBox(height: 18),
-
-                    // 2. Quick Stats Grid
+                    // 1. Quick Stats Grid
                     _buildStatsRow(),
                     const SizedBox(height: 22),
 
@@ -170,91 +166,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
     );
   }
 
-  // 1. Header Card with Completion Badge
-  Widget _buildCompletionHeaderCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              // Green Check Circle
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppTheme.tintGreenBg,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.check_circle_rounded,
-                  color: AppTheme.brandSuccess,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppTheme.tintGreenBg,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            '✓ ĐÃ HOÀN THÀNH',
-                            style: TextStyle(
-                              color: AppTheme.tintGreenText,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Bạn đã hoàn thành 100% bộ thẻ này!',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.brandTextPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          const Divider(height: 1, color: AppTheme.brandBorder),
-          const SizedBox(height: 12),
-          const Text(
-            'Học tập ngắt quãng (Spaced Repetition) sẽ giúp lưu giữ từ vựng vào trí nhớ dài hạn. Hãy chọn chế độ ôn tập phù hợp bên dưới.',
-            style: TextStyle(
-              fontSize: 12.5,
-              color: AppTheme.brandTextSecondary,
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // 2. Quick stats row
+  // Quick stats row
   Widget _buildStatsRow() {
     final totalCards = _allWords.length;
     final reviewCount = _progress?.reviewCount ?? 0;

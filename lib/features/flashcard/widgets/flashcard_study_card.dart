@@ -172,17 +172,16 @@ class FlashcardStudyCard extends StatelessWidget {
                         ),
                       ),
 
-                      // Phiên âm IPA (chỉ hiện khi không phải mặt tiếng Việt và showIpa = true)
-                      if (!isFrontVietnamese && showIpa && word.formattedTranscription.isNotEmpty) ...[
+                      // Loại từ (chuẩn từ điển) & Phiên âm IPA
+                      if ((!isFrontVietnamese &&
+                              (word.formattedPartOfSpeech.isNotEmpty ||
+                                  (showIpa && word.formattedTranscription.isNotEmpty))) ||
+                          (isFrontVietnamese && word.formattedPartOfSpeech.isNotEmpty)) ...[
                         const SizedBox(height: 8),
-                        Text(
-                          word.formattedTranscription,
-                          textAlign: TextAlign.center,
-                          style: AppTheme.ipaStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w500,
-                            color: AppTheme.onSurfaceVariant,
-                          ),
+                        _buildPosAndIpaRow(
+                          includeIpa: !isFrontVietnamese && showIpa,
+                          ipaFontSize: 18,
+                          posFontSize: 13,
                         ),
                       ],
                       const SizedBox(height: 20),
@@ -345,17 +344,14 @@ class FlashcardStudyCard extends StatelessWidget {
                         ),
                       ),
 
-                      // Nếu mặt trước là Tiếng Việt, mặt sau hiện IPA nếu showIpa
-                      if (isFrontVietnamese && showIpa && word.formattedTranscription.isNotEmpty) ...[
+                      // Nếu mặt trước là Tiếng Việt, mặt sau hiện loại từ & IPA nếu showIpa; ngược lại hiện loại từ cạnh nghĩa
+                      if (word.formattedPartOfSpeech.isNotEmpty ||
+                          (isFrontVietnamese && showIpa && word.formattedTranscription.isNotEmpty)) ...[
                         const SizedBox(height: 6),
-                        Text(
-                          word.formattedTranscription,
-                          textAlign: TextAlign.center,
-                          style: AppTheme.ipaStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: AppTheme.onSurfaceVariant,
-                          ),
+                        _buildPosAndIpaRow(
+                          includeIpa: isFrontVietnamese && showIpa,
+                          ipaFontSize: 16,
+                          posFontSize: 12.5,
                         ),
                       ],
 
@@ -446,6 +442,50 @@ class FlashcardStudyCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  /// Hiển thị nhãn loại từ chuẩn từ điển (n., v., adj., adv.) và phiên âm IPA
+  Widget _buildPosAndIpaRow({
+    required bool includeIpa,
+    required double ipaFontSize,
+    required double posFontSize,
+  }) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (word.formattedPartOfSpeech.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+            decoration: BoxDecoration(
+              color: AppTheme.tintIndigoBg,
+              borderRadius: BorderRadius.circular(AppTheme.radiusXs),
+              border: Border.all(color: AppTheme.brandPrimary.withValues(alpha: 0.2)),
+            ),
+            child: Text(
+              word.formattedPartOfSpeech,
+              style: TextStyle(
+                fontSize: posFontSize,
+                fontWeight: FontWeight.w700,
+                fontStyle: FontStyle.italic,
+                color: AppTheme.brandPrimary,
+              ),
+            ),
+          ),
+        if (includeIpa && word.formattedTranscription.isNotEmpty)
+          Text(
+            word.formattedTranscription,
+            textAlign: TextAlign.center,
+            style: AppTheme.ipaStyle(
+              fontSize: ipaFontSize,
+              fontWeight: FontWeight.w500,
+              color: AppTheme.onSurfaceVariant,
+            ),
+          ),
+      ],
     );
   }
 }

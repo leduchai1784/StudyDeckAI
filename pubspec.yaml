@@ -47,13 +47,15 @@ flutter_launcher_icons:
     theme_color: "#3525CD"
 
 flutter_native_splash:
-  color: "#F6F5FF"
+  color: "#FFFFFF"
+  color_dark: "#FFFFFF"
   image: "assets/images/app_logo_native_splash.png"
   fullscreen: true
   ios: false
   android_12:
     image: "assets/images/app_logo_native_splash.png"
-    color: "#F6F5FF"
+    color: "#FFFFFF"
+    color_dark: "#FFFFFF"
 
 flutter:
   uses-material-design: true

@@ -125,74 +125,7 @@ class _WritingTranslationHubScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Hub Header Banner
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF312E81), Color(0xFF4338CA), Color(0xFF6366F1)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF4338CA).withValues(alpha: 0.25),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          'TRANSLATION HUB',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      const Icon(Icons.translate_rounded, color: Colors.white70, size: 22),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'LỘ TRÌNH 5 BƯỚC LUYỆN DỊCH',
-                    style: TextStyle(
-                      fontSize: 17.5,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Rèn tư duy chuyển ngữ từ câu đơn S-V-O đến bài luận IELTS Task 2 hoàn chỉnh. Chọn từng phần để vào luyện tập.',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: Color(0xFFE0E7FF),
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // 2. Section Header
+            // 1. Section Header
             const Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

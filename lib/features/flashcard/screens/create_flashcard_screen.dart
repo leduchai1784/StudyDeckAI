@@ -192,29 +192,6 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Header Note
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppTheme.chipIndigoBg,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.brandBorder),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.stars_rounded, color: AppTheme.brandPrimary, size: 22),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Chọn bộ thẻ muốn lưu và nhập thông tin từ vựng để luyện tập flashcard.',
-                                style: TextStyle(fontSize: 13, color: AppTheme.brandTextPrimary),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-
                       // 0. CHỌN DECK ĐỂ LƯU
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,

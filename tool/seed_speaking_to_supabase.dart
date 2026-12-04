@@ -54,7 +54,7 @@ void main() {
         print('✅ [Topic $topicNumber/44] Đã nạp: $topicTitle (${questionsRaw.length} câu hỏi)');
       } catch (e) {
         print('❌ Lỗi khi nạp chủ đề $topicId: $e');
-        print('💡 Nếu bảng chưa tồn tại, vui lòng chạy scratch/supabase_speaking_schema.sql trên Supabase SQL Editor.');
+        print('💡 Nếu bảng chưa tồn tại, vui lòng chạy supabase_speaking_schema.sql trên Supabase SQL Editor.');
         return;
       }
 

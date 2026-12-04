@@ -188,14 +188,6 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Intro Card (Retro-styled with border & shadow)
-            _buildIntroHeroCard(),
-            const SizedBox(height: 16),
-
-            // 3 Stats Boxes (42 Cặp âm, 407 Câu luyện, 2 Giọng)
-            _buildStatsRow(),
-            const SizedBox(height: 20),
-
             // Category Filter Tabs
             _buildCategoryFilterTabs(),
             const SizedBox(height: 16),
@@ -228,111 +220,6 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             const SizedBox(height: 24),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildIntroHeroCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFF16A34A)),
-                ),
-                child: const Text(
-                  'MINIMAL PAIRS · IPA',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF166534),
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              const Icon(Icons.volume_up_outlined, size: 18, color: Color(0xFF4F46E5)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'LUYỆN TAI PHÂN BIỆT ÂM',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF0F172A),
-              letterSpacing: 0.2,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Nghe một từ, chọn đúng từ vừa nghe. Hai từ chỉ khác nhau đúng một âm — nếu tai chưa tách được bad với bed, thì miệng cũng chưa nói tách được.',
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF475569), height: 1.45),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatsRow() {
-    return Row(
-      children: [
-        Expanded(child: _buildStatTile('42', 'CẶP ÂM')),
-        const SizedBox(width: 8),
-        Expanded(child: _buildStatTile('407', 'CÂU LUYỆN')),
-        const SizedBox(width: 8),
-        Expanded(child: _buildStatTile('2', 'GIỌNG ANH')),
-      ],
-    );
-  }
-
-  Widget _buildStatTile(String number, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0xFFCBD5E1),
-            offset: Offset(2, 2),
-            blurRadius: 0,
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Text(
-            number,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
-          ),
-        ],
       ),
     );
   }

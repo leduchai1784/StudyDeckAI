@@ -87,8 +87,6 @@ class _CambridgeReadingTestsScreenState
   Widget build(BuildContext context) {
     final themeColor = _getVolumeColor(widget.volume);
     final themeBg = _getVolumeBgColor(widget.volume);
-    final totalQuestions =
-        widget.tests.fold<int>(0, (sum, t) => sum + t.totalQuestions);
 
     return Scaffold(
       backgroundColor: AppTheme.brandBackground,
@@ -140,114 +138,6 @@ class _CambridgeReadingTestsScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Banner giới thiệu bộ đề Reading
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 54,
-                          height: 58,
-                          decoration: BoxDecoration(
-                            color: themeBg,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: themeColor.withValues(alpha: 0.25),
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'CAM',
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: themeColor.withValues(alpha: 0.8),
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                              Text(
-                                '${widget.volume}',
-                                style: TextStyle(
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.w700,
-                                  color: themeColor,
-                                  height: 1.1,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    'Cambridge IELTS ${widget.volume}',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppTheme.brandTextPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: widget.volume >= 20
-                                          ? const Color(0xFFFEF3C7)
-                                          : const Color(0xFFDCFCE7),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      widget.volume >= 20
-                                          ? 'MỚI NHẤT'
-                                          : 'CHÍNH THỨC',
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: widget.volume >= 20
-                                            ? const Color(0xFFB45309)
-                                            : const Color(0xFF166534),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${widget.tests.length} bài test • $totalQuestions câu hỏi Academic chuẩn Cambridge. Thời gian 60 phút/đề.',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF64748B),
-                                  height: 1.35,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
                   // Header danh sách đề thi
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
