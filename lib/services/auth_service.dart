@@ -270,7 +270,7 @@ class AuthService {
       try {
         await _client.from(SupabaseTables.users).upsert({
           'id': user.id,
-          'email': cleanEmail,
+          'email': user.email ?? cleanEmail,
           'full_name': cleanName,
           'created_at': DateTime.now().toIso8601String(),
           'last_login_at': DateTime.now().toIso8601String(),
@@ -450,7 +450,6 @@ class AuthService {
   Future<Map<String, dynamic>> verifyEmailOtp({required String email, required String code, required bool recovery}) async {
     isVerifyingOtp = recovery;
     isRegistering = true;
-    var verified = false;
     try {
       final response = await _client.auth.verifyOTP(
         email: email.trim(), token: code.trim(),
@@ -459,7 +458,6 @@ class AuthService {
       if (response.session == null) {
         return {'success': false, 'message': 'Không thể xác thực mã. Vui lòng thử lại.'};
       }
-      verified = true;
       if (!recovery) await signOut();
       return {'success': true};
     } on AuthException catch (e) {
@@ -470,7 +468,7 @@ class AuthService {
       return {'success': false, 'message': _friendlyFallbackError(e)};
     } finally {
       isRegistering = false;
-      if (!verified) isVerifyingOtp = false;
+      isVerifyingOtp = false;
     }
   }
 

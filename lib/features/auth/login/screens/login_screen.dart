@@ -39,9 +39,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (data.event == AuthChangeEvent.signedIn &&
           !_isLoading &&
           !AuthService.isRegistering &&
-          mounted) {
+          mounted &&
+          ModalRoute.of(context)?.isCurrent == true) {
         final userName = await _authService.syncCurrentOAuthUser();
-        if (!mounted) return;
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('🎉 Chào mừng $userName đăng nhập thành công!'),
@@ -56,7 +57,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _loadSavedAccounts() async {
     final isLoggedIn = await _authService.isUserLoggedIn();
-    if (isLoggedIn && !AuthService.isRegistering && mounted) {
+    if (isLoggedIn &&
+        !AuthService.isRegistering &&
+        mounted &&
+        ModalRoute.of(context)?.isCurrent == true) {
       context.go('/');
       return;
     }

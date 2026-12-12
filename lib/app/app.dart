@@ -28,7 +28,7 @@ class _StudyDeckAppState extends State<StudyDeckApp> {
         AppRouter.router.go('/reset-password');
         return;
       }
-      if ((data.event == AuthChangeEvent.signedIn || data.event == AuthChangeEvent.userUpdated) &&
+      if (data.event == AuthChangeEvent.signedIn &&
           !AuthService.isRegistering) {
         AuthService().syncCurrentOAuthUser();
       }
