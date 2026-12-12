@@ -1,0 +1,4 @@
+project_id = "studydeckai"
+
+[db.seed]
+enabled = false

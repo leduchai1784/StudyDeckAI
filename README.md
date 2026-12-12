@@ -38,3 +38,5 @@ lib/
 ├── features/             # Các màn hình và tính năng chính (Home, Learning, Flashcard, AI Tutor, Profile...)
 └── shared/               # Widgets và Layout dùng chung (MobileScaffold, AppBackButton...)
 ```
+
+`supabase/` chứa cấu hình CLI và migration được quản lý qua Git. [Hướng dẫn kết nối GitHub với Supabase](supabase/README.md)
