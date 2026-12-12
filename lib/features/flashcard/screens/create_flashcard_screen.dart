@@ -186,15 +186,20 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20.0),
+                padding: const EdgeInsets.all(16),
                 child: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // 0. CHỌN DECK ĐỂ LƯU
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
                           const Text(
                             'CHỌN BỘ THẺ (DECK) MUỐN LƯU *',
@@ -211,6 +216,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                             child: const Padding(
                               padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                               child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(Icons.add, size: 14, color: AppTheme.brandPrimary),
                                   SizedBox(width: 2),
@@ -227,6 +233,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                             ),
                           ),
                         ],
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Container(

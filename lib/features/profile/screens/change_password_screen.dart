@@ -104,6 +104,26 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       return;
     }
 
+    if (newPass.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Mật khẩu mới phải có tối thiểu 6 ký tự.'),
+          backgroundColor: AppTheme.brandAccent,
+        ),
+      );
+      return;
+    }
+
+    if (newPass == oldPass) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Mật khẩu mới phải khác mật khẩu hiện tại.'),
+          backgroundColor: AppTheme.brandAccent,
+        ),
+      );
+      return;
+    }
+
     if (newPass != confirmPass) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -182,7 +202,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       backgroundColor: AppTheme.brandBackground,
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: const Text('Đổi Mật Khẩu', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text('Đổi Mật Khẩu', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
         backgroundColor: AppTheme.brandSurface,
         foregroundColor: AppTheme.brandTextPrimary,
         elevation: 0,
@@ -194,11 +214,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20.0),
+            padding: const EdgeInsets.all(16),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: Container(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: AppTheme.brandSurface,
                   borderRadius: BorderRadius.circular(12),
@@ -226,8 +246,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     const SizedBox(height: 20),
 
                     // Mật khẩu mới Header & Small Top-Right Trigger Button
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         const Text('Mật khẩu mới', style: TextStyle(fontWeight: FontWeight.w600, color: AppTheme.brandTextPrimary)),
                         InkWell(
@@ -265,6 +290,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           ),
                         ),
                       ],
+                      ),
                     ),
                     const SizedBox(height: 8),
 

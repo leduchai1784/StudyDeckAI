@@ -78,9 +78,9 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
     final uniqueDistractors = widget.allWords
         .where((w) =>
             w.id != widget.currentWord.id &&
-            w.viword.trim().isNotEmpty &&
-            w.viword.trim().toLowerCase() != correctAnswer.toLowerCase())
-        .map((w) => w.viword.trim())
+            w.displayMeaning.isNotEmpty &&
+            w.displayMeaning.toLowerCase() != correctAnswer.toLowerCase())
+        .map((w) => w.displayMeaning)
         .toSet()
         .toList();
     uniqueDistractors.shuffle(Random());

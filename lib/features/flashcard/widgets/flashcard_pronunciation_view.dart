@@ -426,7 +426,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
           ],
           const SizedBox(height: 4),
           Text(
-            word.viword,
+            word.displayMeaning,
             style: const TextStyle(
               fontSize: 14,
               color: AppTheme.brandTextSecondary,

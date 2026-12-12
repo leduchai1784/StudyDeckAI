@@ -8,6 +8,19 @@
 
 ---
 
+### Cấu hình email OTP trong Supabase
+
+Trong Supabase Dashboard, mở **Authentication → Email Templates → Reset password**. Thay nội dung chứa `{{ .ConfirmationURL }}` bằng mã OTP, ví dụ:
+
+```html
+<h2>Đặt lại mật khẩu StudyDeck AI</h2>
+<p>Nhập mã sau trong ứng dụng để đặt lại mật khẩu:</p>
+<p><strong>{{ .Token }}</strong></p>
+<p>Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.</p>
+```
+
+Lưu mẫu, sau đó yêu cầu mã mới trong ứng dụng. Với xác nhận đăng ký, cấu hình tương tự tại mẫu **Confirm signup**. Đăng nhập Google vẫn cần cấu hình chuyển hướng OAuth cho từng nền tảng.
+
 ## CHƯƠNG 1: KHỞI ĐỘNG, KHẢO SÁT & ĐÁNH GIÁ TRÌNH ĐỘ (ONBOARDING & PLACEMENT TEST)
 
 ### 1.1 Màn hình Giới thiệu & Khởi động (OnboardingScreen)
@@ -83,7 +96,7 @@
 - **Đường dẫn Route:** `/login`
 - **Mục đích:** Đăng nhập vào hệ thống học tập.
 - **Tính năng & Thành phần trên màn hình:**
-  * Hỗ trợ đăng nhập kép: Đăng nhập tài khoản hệ thống NKS (POST https://account.nks.vn/api/nks/user/login) và Supabase Auth.
+  * Hỗ trợ đăng nhập qua Supabase Auth (Email/Mật khẩu và Google OAuth).
   * Tính năng Quản lý đa tài khoản cục bộ: Lưu danh sách tối đa 3 tài khoản đã đăng nhập trong máy, cho phép chuyển đổi tài khoản 1 chạm không cần gõ lại mật khẩu.
   * Nút ẩn/hiện mật khẩu, liên kết "Quên mật khẩu" và "Đăng ký tài khoản mới".
 - **Hướng dẫn thao tác:** Nhập email/tên đăng nhập và mật khẩu, nhấn "Đăng nhập". Nếu đã có tài khoản lưu sẵn, chạm vào avatar tài khoản tương ứng để đăng nhập nhanh.
@@ -102,7 +115,7 @@
 - **Mục đích:** Trung tâm thông tin học viên và theo dõi thành tích.
 - **Tính năng & Thành phần trên màn hình:**
   * Hiển thị Avatar, Họ tên học viên, Email, Cấp độ học tập (Level), Chuỗi ngày học liên tục (Streak) và Điểm kinh nghiệm tích lũy (XP).
-  * Menu chức năng: Chỉnh sửa hồ sơ, Đổi mật khẩu, Xác thực định danh CCCD, Cài đặt ứng dụng, Danh sách bộ thẻ cá nhân, Trợ giúp & Hỗ trợ, Đăng xuất.
+  * Menu chức năng: Chỉnh sửa hồ sơ, Đổi mật khẩu, Cài đặt ứng dụng, Danh sách bộ thẻ cá nhân, Trợ giúp & Hỗ trợ, Đăng xuất.
 - **Hướng dẫn thao tác:** Truy cập tab "Hồ sơ" tại thanh điều hướng dưới cùng để xem toàn bộ thông tin cá nhân và quản lý tài khoản.
 
 ### 2.4 Màn hình Chỉnh sửa thông tin (EditProfileScreen)
@@ -110,7 +123,7 @@
 - **Mục đích:** Cập nhật thông tin cá nhân học viên lên máy chủ.
 - **Tính năng & Thành phần trên màn hình:**
   * Chỉnh sửa Họ tên, Số điện thoại liên lạc, Tiểu sử/Mục tiêu cá nhân.
-  * Tích hợp NKS API (POST https://account.nks.vn/api/nks/user/updateInfo) đồng bộ trực tiếp lên hệ thống tài khoản doanh nghiệp.
+  * Tích hợp Supabase Auth metadata & bảng `users` để đồng bộ trực tiếp thông tin tài khoản.
 - **Hướng dẫn thao tác:** Chỉnh sửa các trường dữ liệu mong muốn, nhấn nút "Lưu thay đổi". Ứng dụng sẽ thông báo cập nhật thành công.
 
 ### 2.5 Màn hình Đổi mật khẩu (ChangePasswordScreen)
@@ -118,17 +131,8 @@
 - **Mục đích:** Bảo mật tài khoản định kỳ.
 - **Tính năng & Thành phần trên màn hình:**
   * Form gồm 3 trường: Mật khẩu hiện tại, Mật khẩu mới và Nhập lại mật khẩu mới.
-  * Tích hợp NKS API (POST https://account.nks.vn/api/nks/user/updatePass) kiểm tra tính hợp lệ của mật khẩu cũ trước khi cập nhật.
+  * Tích hợp Supabase Auth kiểm tra tính hợp lệ của mật khẩu cũ trước khi cập nhật mật khẩu mới.
 - **Hướng dẫn thao tác:** Nhập mật khẩu cũ và mật khẩu mới hai lần, nhấn "Cập nhật mật khẩu".
-
-### 2.6 Màn hình Xác thực Căn cước công dân (UpdateCccdScreen)
-- **Đường dẫn Route:** `/update-cccd`
-- **Mục đích:** Xác thực định danh học viên theo quy chuẩn hệ thống NKS.
-- **Tính năng & Thành phần trên màn hình:**
-  * Khu vực tải lên ảnh mặt trước và mặt sau thẻ CCCD (tự động nén và mã hóa dạng Base64).
-  * Nhập số định danh CCCD và ngày cấp thẻ.
-  * Tích hợp NKS API (POST https://account.nks.vn/api/nks/user/updateCccd) bảo mật an toàn thông tin.
-- **Hướng dẫn thao tác:** Bấm chụp hoặc chọn ảnh mặt trước và mặt sau của thẻ CCCD từ thư viện máy, điền số CCCD và bấm "Gửi xác thực".
 
 ### 2.7 Màn hình Cài đặt ứng dụng (SettingsScreen)
 - **Đường dẫn Route:** `/settings`
@@ -160,7 +164,7 @@
 - **Tính năng & Thành phần trên màn hình:**
   * Bộ lọc phân loại theo chủ đề: Tiếng Anh Giao tiếp, TOEIC 650+, IELTS Band 7.0+ Academic.
   * Hiển thị thông tin từng khóa học: Ảnh thumbnail, Tiêu đề, Cấp độ CEFR áp dụng, Tổng số bài học và % hoàn thành.
-  * Dữ liệu đồng bộ trực tiếp từ Supabase và NKS EduCourse API.
+  * Dữ liệu đồng bộ trực tiếp từ Supabase và kho bài học chuẩn hóa nội bộ.
 - **Hướng dẫn thao tác:** Chạm vào khóa học bạn quan tâm để xem danh sách bài học và bắt đầu lộ trình học lý thuyết.
 
 ### 3.3 Màn hình Chi tiết Bài học Ngữ pháp (GrammarLessonDetailScreen)
@@ -221,7 +225,7 @@
 - **Đường dẫn Route:** `/flashcards (Tab 4 trong thanh điều hướng)`
 - **Mục đích:** Khám phá và lựa chọn các bộ thẻ từ vựng để ôn tập.
 - **Tính năng & Thành phần trên màn hình:**
-  * Các bộ thẻ phân loại theo chuẩn khung tham chiếu Châu Âu CEFR: Bộ thẻ A1, A2, B1, B2, C1, C2 tích hợp từ kho dữ liệu NKS SCRMAI EduWord API.
+  * Các bộ thẻ phân loại theo chuẩn khung tham chiếu Châu Âu CEFR: Bộ thẻ A1, A2, B1, B2, C1, C2 tích hợp từ kho dữ liệu từ vựng chuẩn hóa (`assets/data/eduwords.json`).
   * Hiển thị số lượng thẻ trong bộ, số thẻ cần ôn hôm nay (Due) và thanh tiến độ ghi nhớ tổng quan.
   * Nút chuyển sang "Bộ thẻ cá nhân" và nút "+ Tạo thẻ mới".
 - **Hướng dẫn thao tác:** Chọn một bộ thẻ phù hợp với trình độ hiện tại của bạn để xem danh sách từ và bấm ôn tập.

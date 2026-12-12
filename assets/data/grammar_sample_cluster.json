@@ -1,0 +1,38 @@
+[
+  {
+    "id": "sample_a2_comparatives",
+    "slug": "sample-a2-comparatives",
+    "title": "So sánh hơn — Thư viện cộng đồng",
+    "titleEn": "Comparative adjectives",
+    "titleVi": "So sánh hơn",
+    "category": "reference",
+    "partNumber": 4,
+    "partTitle": "Cấu trúc câu & nhấn mạnh",
+    "bandText": "A2–B1 · Chờ duyệt",
+    "durationMinutes": 8,
+    "questionCount": 3,
+    "subtopics": [
+      {
+        "id": "sample_comparatives_1",
+        "title": "So sánh hai địa điểm",
+        "orderIndex": 1,
+        "theoryContent": [
+          "Dùng so sánh hơn để nói một người hoặc vật có đặc điểm ở mức độ cao hơn người hoặc vật khác.",
+          "Tính từ ngắn thường thêm -er; tính từ dài thường dùng more trước tính từ. Dùng than trước đối tượng được so sánh.",
+          "Ví dụ: The library is quieter on Tuesday mornings than on Saturdays.",
+          "Lỗi thường gặp: không dùng đồng thời more và đuôi -er: nói quieter than, không nói more quieter than."
+        ],
+        "questions": [
+          {"id":"sample_comp_q1","questionText":"The library is ___ on Tuesdays than on Saturdays.","options":["A. quieter","B. quietest","C. more quieter","D. quiet"],"correctIndex":0,"explanation":"Quiet có dạng so sánh hơn quieter; than giới thiệu đối tượng được so sánh."},
+          {"id":"sample_comp_q2","questionText":"The new library is ___ than the old one.","options":["A. moderner","B. more modern","C. most modern","D. modernest"],"correctIndex":1,"explanation":"Dùng more với modern: more modern than."},
+          {"id":"sample_comp_q3","questionText":"The path in East Park is longer ___ the path in Hill Park.","options":["A. then","B. as","C. than","D. that"],"correctIndex":2,"explanation":"Sau dạng so sánh hơn longer, dùng than để nối với đối tượng được so sánh."}
+        ]
+      }
+    ],
+    "theorySections": [],
+    "questions": [],
+    "source_name": "StudyDeck AI biên soạn với AI hỗ trợ; tham khảo British Council LearnEnglish: Comparative adjectives",
+    "source_url": "https://learnenglish.britishcouncil.org/free-resources/grammar/a1-a2/comparative-adjectives",
+    "review_status": "pending"
+  }
+]

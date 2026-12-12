@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme.dart';
 import '../data/reading_mock_data.dart';
+import '../data/reading_sample_cluster.dart';
 import '../models/reading_test_model.dart';
 import '../models/reading_result_model.dart';
 import '../services/reading_progress_service.dart';
+import '../../../../models/user_deck_progress.dart';
+import '../../../../services/flashcard_progress_service.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import 'cambridge_reading_tests_screen.dart';
 
@@ -21,6 +24,7 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
   String _searchQuery = '';
   Map<String, ReadingTestResult> _resultsMap = {};
   bool _isLoading = true;
+  bool _openingSampleWords = false;
 
   @override
   void initState() {
@@ -39,6 +43,34 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
         _resultsMap = map;
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _openSampleReading(ReadingTest test) async {
+    await context.push('/reading/practice', extra: {'test': test});
+    if (mounted) await _loadResults();
+  }
+
+  Widget? _sampleResult(String id) {
+    final result = _resultsMap[id];
+    return result == null ? null : Text('Đã làm: ${result.correctCount}/${result.totalQuestions} câu đúng');
+  }
+
+  Future<void> _openSampleWords() async {
+    if (_openingSampleWords) return;
+    _openingSampleWords = true;
+    try {
+      final progress = await FlashcardProgressService().getDeckProgress('SAMPLE_LIBRARY');
+      if (!mounted) return;
+      await context.push('/flashcard-review', extra: {
+        'level': 'SAMPLE_LIBRARY',
+        'levelTitle': 'Từ vựng: Thư viện cộng đồng',
+        'mode': 'study',
+        'customWords': ReadingSampleCluster.words,
+        'startIndex': progress?.status == DeckStatus.inProgress ? progress!.lastStudiedIndex : 0,
+      });
+    } finally {
+      _openingSampleWords = false;
     }
   }
 
@@ -157,7 +189,7 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
               child: CircularProgressIndicator(color: AppTheme.brandPrimary),
             )
           : SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -201,13 +233,31 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                   ),
                   const SizedBox(height: 16),
 
+                  if (_searchQuery.isEmpty) ...[
+                    const Text('Học theo chủ đề: Thư viện cộng đồng', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary)),
+                    const SizedBox(height: 4),
+                    const Text('Bài mẫu A2–B1 · nội dung đang chờ duyệt', style: TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary)),
+                    ListTile(contentPadding: EdgeInsets.zero, title: const Text('1. Bài đọc: Thư viện cộng đồng'), subtitle: _sampleResult(ReadingSampleCluster.assessment.id), trailing: const Icon(Icons.chevron_right), onTap: () => _openSampleReading(ReadingSampleCluster.assessment)),
+                    ListTile(contentPadding: EdgeInsets.zero, title: const Text('2. Từ vựng trong bài đọc'), trailing: const Icon(Icons.chevron_right), onTap: _openSampleWords),
+                    ListTile(contentPadding: EdgeInsets.zero, title: const Text('3. Ngữ pháp: So sánh hơn'), trailing: const Icon(Icons.chevron_right), onTap: () => context.push('/grammar/lesson', extra: {'lessonId': ReadingSampleCluster.grammarId, 'initialSubtopicIndex': 0})),
+                    ListTile(contentPadding: EdgeInsets.zero, title: const Text('4. Luyện đọc tiếp: Công viên khu phố'), subtitle: _sampleResult(ReadingSampleCluster.practice.id), trailing: const Icon(Icons.chevron_right), onTap: () => _openSampleReading(ReadingSampleCluster.practice)),
+                    const Divider(),
+                    const SizedBox(height: 12),
+                  ],
+
                   // 2. Chế độ hiển thị: Khi đang tìm kiếm vs Khi xem danh sách các bộ Cambridge
                   if (_searchQuery.isNotEmpty) ...[
                     // Kết quả tìm kiếm
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         const Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.search_rounded,
                                 size: 16, color: AppTheme.brandPrimary),
@@ -229,6 +279,7 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                               fontSize: 12, color: Color(0xFF64748B)),
                         ),
                       ],
+                      ),
                     ),
                     const SizedBox(height: 10),
                     if (searchResults.isEmpty)
@@ -262,10 +313,16 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                       ),
                   ] else ...[
                     // Section Title
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         const Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
                               '📖',
@@ -292,6 +349,7 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                           ),
                         ),
                       ],
+                      ),
                     ),
                     const SizedBox(height: 12),
 
@@ -359,13 +417,13 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
           },
           borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
               children: [
                 // Khối vuông CAM $volume
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: bgColor,
                     borderRadius: BorderRadius.circular(10),
@@ -386,7 +444,7 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                       Text(
                         '$volume',
                         style: TextStyle(
-                          fontSize: 19,
+                          fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: color,
                           height: 1.05,
@@ -402,7 +460,10 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        spacing: 7,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             'Cambridge IELTS $volume',
@@ -412,7 +473,6 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                               color: AppTheme.brandTextPrimary,
                             ),
                           ),
-                          const SizedBox(width: 7),
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 6, vertical: 2),

@@ -6,9 +6,12 @@ class EduWord {
   final String videscription;
   final String transcription;
   final String example;
+  final String exampleVi;
   final String level;
   final String? partOfSpeech;
   final String? customDeckId;
+
+  String get displayMeaning => viword.trim().isNotEmpty ? viword.trim() : description.trim();
 
   EduWord({
     required this.id,
@@ -18,6 +21,7 @@ class EduWord {
     required this.videscription,
     required this.transcription,
     required this.example,
+    this.exampleVi = '',
     required this.level,
     this.partOfSpeech,
     this.customDeckId,
@@ -99,6 +103,7 @@ class EduWord {
       videscription: getString('videscription'),
       transcription: getString('transcription'),
       example: getString('example'),
+      exampleVi: getString('example_vi'),
       level: level,
       partOfSpeech: pos.isNotEmpty ? pos : null,
       customDeckId: (json['custom_deck_id'] ?? acf['custom_deck_id']) as String?,
@@ -117,6 +122,7 @@ class EduWord {
         'videscription': videscription,
         'transcription': transcription,
         'example': example,
+        'example_vi': exampleVi,
         'level': level,
         'part_of_speech': partOfSpeech,
         'custom_deck_id': customDeckId,

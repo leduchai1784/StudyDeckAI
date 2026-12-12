@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app/theme.dart';
-import '../../../models/nks_user.dart';
+import '../../../core/network/supabase_service.dart';
+import '../../../models/user_profile.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/user_service.dart';
+import '../../../shared/utils/avatar_helper.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -18,8 +22,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final UserService _userService = UserService();
   final FlashcardProgressService _progressService = FlashcardProgressService();
 
-  NksUserModel? _nksUser;
+  UserProfileModel? _userProfile;
   bool _isLoading = true;
+  StreamSubscription<AuthState>? _authSub;
 
   double _targetBand = 6.5;
   double _learningProgress = 68.0;
@@ -45,6 +50,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _loadAllProfileData();
+    _authSub = SupabaseService.instance.auth.onAuthStateChange.listen((data) {
+      if ((data.event == AuthChangeEvent.signedIn ||
+              data.event == AuthChangeEvent.userUpdated) &&
+          mounted) {
+        _loadAllProfileData();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadAllProfileData() async {
@@ -56,19 +74,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (res['success'] == true) {
         final userMap = _userService.parseUserData(res);
         if (userMap != null) {
-          _nksUser = NksUserModel.fromJson(userMap);
+          _userProfile = UserProfileModel.fromJson(userMap);
         }
       }
     } catch (_) {}
 
-    if (_nksUser == null) {
+    if (_userProfile == null) {
       try {
         final prefs = await SharedPreferences.getInstance();
         final name = prefs.getString('user_name');
         final email = prefs.getString('user_email');
         final avatar = prefs.getString('user_avatar');
         if (email != null && email.isNotEmpty) {
-          _nksUser = NksUserModel(
+          _userProfile = UserProfileModel(
             name: name?.isNotEmpty == true ? name : 'Thành viên StudyDeck',
             email: email,
             avatar: avatar,
@@ -220,28 +238,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 12.0),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Column(
                   children: [
                     // 1. User Header Card
                     _buildUserHeaderCard(),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
 
                     // 2. Top 3 Stats Pill Row: [ Band 6.0 ] [ 68% ] [ 7 Ngày ]
                     _buildTopStatsRow(),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
 
                     // 3. Manifest Band Điểm Card
                     _buildManifestBandCard(),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
 
                     // 4. Chuỗi Ngày Học Card
                     _buildStreakWeekCard(),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
 
                     // 5. Kỹ Năng Gần Đây Card
                     _buildRecentSkillsCard(),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
 
                     // 6. Navigation Action Items
                     _buildMenuActionItem(
@@ -282,7 +300,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       },
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppTheme.brandSurface,
           borderRadius: BorderRadius.circular(12),
@@ -291,31 +309,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Row(
           children: [
             CircleAvatar(
-              radius: 32,
+              radius: 28,
               backgroundColor: AppTheme.tintIndigoBg,
-              backgroundImage: _nksUser?.formattedAvatarUrl != null
-                  ? NetworkImage(_nksUser!.formattedAvatarUrl!)
-                  : null,
-              child: _nksUser?.formattedAvatarUrl == null
-                  ? const Icon(Icons.person, size: 36, color: AppTheme.tintIndigoText)
+              backgroundImage: AvatarHelper.imageProvider(_userProfile?.avatar),
+              onBackgroundImageError:
+                  AvatarHelper.imageProvider(_userProfile?.avatar) != null ? (_, __) {} : null,
+              child: AvatarHelper.imageProvider(_userProfile?.avatar) == null
+                  ? const Icon(Icons.person, size: 32, color: AppTheme.tintIndigoText)
                   : null,
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _nksUser?.fullName ?? 'Thành viên StudyDeck',
+                    _userProfile?.fullName ?? 'Thành viên StudyDeck',
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: AppTheme.brandTextPrimary,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    _nksUser?.email ?? 'hocvien@studydeck.ai',
+                    _userProfile?.email ?? 'hocvien@studydeck.ai',
                     style: const TextStyle(
                       fontSize: 12.5,
                       color: AppTheme.brandTextSecondary,
@@ -456,8 +474,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: badgeBg,
               borderRadius: BorderRadius.circular(6),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
               children: [
                 if (icon != null) ...[
                   Icon(
@@ -467,7 +487,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ? AppTheme.brandAccent
                         : badgeTextColor,
                   ),
-                  const SizedBox(width: 4),
                 ],
                 Text(
                   pillText,
@@ -489,7 +508,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildManifestBandCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppTheme.brandSurface,
         borderRadius: BorderRadius.circular(12),
@@ -540,7 +559,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text(
                 _targetBand.toStringAsFixed(1),
                 style: const TextStyle(
-                  fontSize: 36,
+                  fontSize: 32,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.brandTextPrimary,
                   letterSpacing: -1,
@@ -631,7 +650,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppTheme.brandSurface,
         borderRadius: BorderRadius.circular(12),
@@ -793,7 +812,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildRecentSkillsCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppTheme.brandSurface,
         borderRadius: BorderRadius.circular(12),

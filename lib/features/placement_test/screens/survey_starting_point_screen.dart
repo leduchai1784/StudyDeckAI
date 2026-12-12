@@ -15,8 +15,8 @@ class SurveyStartingPointScreen extends StatelessWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -45,7 +45,7 @@ class SurveyStartingPointScreen extends StatelessWidget {
                     'Bạn muốn bắt đầu\ntừ đâu?',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 24,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: AppTheme.brandTextPrimary,
                       height: 1.25,
@@ -87,7 +87,7 @@ class SurveyStartingPointScreen extends StatelessWidget {
                         const SizedBox(height: 14),
                         const Text(
                           'Bắt đầu từ số 0',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary),
                         ),
                         const SizedBox(height: 6),
                         const Text(
@@ -153,7 +153,7 @@ class SurveyStartingPointScreen extends StatelessWidget {
                             const SizedBox(height: 14),
                             const Text(
                               'Kiểm tra trình độ',
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary),
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary),
                             ),
                             const SizedBox(height: 6),
                             const Text(
@@ -217,7 +217,7 @@ class SurveyStartingPointScreen extends StatelessWidget {
                     ],
                   ),
 
-                  const Spacer(),
+                  const SizedBox(height: 16),
 
                   // Bottom link: Bỏ qua bước này, tôi sẽ chọn sau
                   TextButton(

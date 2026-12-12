@@ -199,7 +199,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       backgroundColor: AppTheme.brandBackground,
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: const Text('Cài Đặt Tài Khoản', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text('Cài Đặt Tài Khoản', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
         backgroundColor: AppTheme.brandSurface,
         foregroundColor: AppTheme.brandTextPrimary,
         elevation: 0,
@@ -210,25 +210,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20.0),
+          padding: const EdgeInsets.all(16),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 500),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // NHÓM 1: TÀI KHOẢN & ĐỊNH DANH
-                  _buildSectionHeader('TÀI KHOẢN & ĐỊNH DANH'),
+                  // NHÓM 1: TÀI KHOẢN
+                  _buildSectionHeader('TÀI KHOẢN'),
                   const SizedBox(height: 10),
                   _buildMenuItem(
                     icon: Icons.edit_note,
                     title: 'Thông Tin Hồ Sơ',
                     onTap: () => context.push('/edit-profile'),
-                  ),
-                  _buildMenuItem(
-                    icon: Icons.badge_outlined,
-                    title: 'Định Danh Cá Nhân',
-                    onTap: () => context.push('/update-cccd'),
                   ),
                   _buildMenuItem(
                     icon: Icons.lock_reset,
@@ -286,7 +281,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: 'Chính Sách Bảo Mật',
                     onTap: () => _showInfoModal(
                       'Chính Sách Bảo Mật StudyDeck AI',
-                      '1. Thu thập thông tin:\nChúng tôi thu thập thông tin tài khoản (Họ tên, Email, SĐT, Ngày sinh, CCCD) để cung cấp tính năng cá nhân hóa bài học và định danh tài khoản.\n\n2. Bảo mật dữ liệu:\nToàn bộ dữ liệu cá nhân và ảnh CCCD được mã hóa và truyền tải an toàn qua phương thức mã hóa SSL/TLS.\n\n3. Cam kết không chia sẻ:\nStudyDeck AI tuyệt đối không bán hoặc chia sẻ dữ liệu cá nhân của người dùng cho bên thứ ba vì mục đích thương mại.',
+                      '1. Thu thập thông tin:\nChúng tôi thu thập thông tin tài khoản (Họ tên, Email, SĐT, Ngày sinh) để cung cấp tính năng cá nhân hóa bài học và quản lý tài khoản.\n\n2. Bảo mật dữ liệu:\nDữ liệu cá nhân được truyền tải qua kết nối mã hóa SSL/TLS.\n\n3. Cam kết không chia sẻ:\nStudyDeck AI tuyệt đối không bán hoặc chia sẻ dữ liệu cá nhân của người dùng cho bên thứ ba vì mục đích thương mại.',
                     ),
                   ),
                   const SizedBox(height: 24),

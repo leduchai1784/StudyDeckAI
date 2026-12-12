@@ -1,279 +1,242 @@
-import 'package:dio/dio.dart';
+import 'dart:io';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/constants/supabase_tables.dart';
+import '../core/network/supabase_service.dart';
+import 'auth_service.dart';
 
 class UserService {
-  final Dio _dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 15),
-      sendTimeout: const Duration(seconds: 15),
-    ),
-  );
+  final SupabaseClient _client = SupabaseService.instance.client;
 
-  // Helper to safely extract user data map regardless of response wrapping format
+  /// Extract user data map safely from service responses.
   Map<String, dynamic>? parseUserData(Map<String, dynamic> responseData) {
-    dynamic target = responseData['data'];
-    if (target == null) {
-      if (responseData['user'] is Map<String, dynamic>) {
-        return responseData['user'] as Map<String, dynamic>;
-      }
-      if (responseData['result'] is Map<String, dynamic>) {
-        return responseData['result'] as Map<String, dynamic>;
-      }
-      return responseData;
-    }
+    final dynamic target = responseData['data'];
     if (target is Map<String, dynamic>) {
       if (target['user'] is Map<String, dynamic>) {
         return target['user'] as Map<String, dynamic>;
-      }
-      if (target['profile'] is Map<String, dynamic>) {
-        return target['profile'] as Map<String, dynamic>;
-      }
-      if (target['info'] is Map<String, dynamic>) {
-        return target['info'] as Map<String, dynamic>;
-      }
-      if (target['data'] is Map<String, dynamic>) {
-        return target['data'] as Map<String, dynamic>;
       }
       return target;
     }
     return null;
   }
 
-  // Helper to get stored access token
-  Future<String?> _getStoredToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('nks_access_token');
-  }
-
-  // 1. Lấy thông tin thành viên (POST https://account.nks.vn/api/nks/user)
-  Future<Map<String, dynamic>> getUserInfo({String? accessToken}) async {
+  /// 1. Lấy thông tin người dùng hiện tại từ Supabase Auth metadata + public.users + local media cache.
+  Future<Map<String, dynamic>> getUserInfo() async {
     try {
-      final token = accessToken ?? await _getStoredToken();
-      if (token == null || token.isEmpty) {
-        return {'success': false, 'message': 'Chưa đăng nhập hoặc thiếu access_token'};
+      final user = _client.auth.currentUser;
+      if (user == null) {
+        return {'success': false, 'message': 'Chưa đăng nhập tài khoản.'};
       }
 
-      final response = await _dio.post(
-        'https://account.nks.vn/api/nks/user',
-        data: {'access_token': token},
-        options: Options(
-          contentType: 'application/x-www-form-urlencoded',
-          headers: {'Accept': 'application/json'},
-        ),
-      );
-
-      final responseData = response.data as Map<String, dynamic>;
-      if (responseData['success'] == true && responseData['data'] != null) {
-        final userData = parseUserData(responseData);
-        if (userData != null) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('user_name', userData['name'] ?? '');
-          await prefs.setString('user_email', userData['email'] ?? '');
-          await prefs.setString('user_avatar', userData['avatar'] ?? '');
+      // Refresh user metadata from Supabase when online (best-effort)
+      User activeUser = user;
+      try {
+        final refreshed = await _client.auth.getUser();
+        if (refreshed.user != null) {
+          activeUser = refreshed.user!;
         }
+      } catch (_) {}
+
+      final meta = Map<String, dynamic>.from(activeUser.userMetadata ?? {});
+
+      Map<String, dynamic>? dbProfile;
+      try {
+        dbProfile = await _client
+            .from(SupabaseTables.users)
+            .select()
+            .eq('id', activeUser.id)
+            .maybeSingle();
+      } catch (_) {}
+
+      final prefs = await SharedPreferences.getInstance();
+      final localAvatar = prefs.getString('avatar_${activeUser.id}');
+
+      final extracted = AuthService.extractUserProfile(activeUser);
+      final dbFullName = (dbProfile?['full_name'] as String?)?.trim() ?? '';
+      final dbAvatar = (dbProfile?['avatar_url'] as String?)?.trim() ?? '';
+
+      final fullName = (extracted['full_name']?.isNotEmpty == true &&
+              extracted['full_name'] != 'Thành viên StudyDeck')
+          ? extracted['full_name']!
+          : dbFullName.isNotEmpty
+              ? dbFullName
+              : (extracted['full_name'] ?? 'Thành viên StudyDeck');
+
+      final avatar = (localAvatar != null && localAvatar.isNotEmpty)
+          ? localAvatar
+          : (extracted['avatar_url']?.isNotEmpty == true)
+              ? extracted['avatar_url']!
+              : dbAvatar;
+
+      final email = (extracted['email']?.isNotEmpty == true)
+          ? extracted['email']!
+          : (dbProfile?['email'] as String? ?? '');
+
+      final userData = <String, dynamic>{
+        'email': email,
+        'name': fullName,
+        'full_name': fullName,
+        'firstname': (meta['firstname'] as String?) ?? (meta['first_name'] as String?) ?? (meta['given_name'] as String?),
+        'lastname': (meta['lastname'] as String?) ?? (meta['last_name'] as String?) ?? (meta['family_name'] as String?),
+        'phone': meta['phone'] as String?,
+        'gender': meta['gender'],
+        'dob': meta['dob'] as String?,
+        'pob': meta['pob'] as String?,
+        'province': meta['province'] as String?,
+        'website': meta['website'] as String?,
+        'intro': meta['intro'] as String?,
+        'avatar': avatar,
+      };
+
+      await prefs.setString('user_name', fullName);
+      await prefs.setString('user_email', userData['email'] as String);
+      if (avatar.isNotEmpty) {
+        await prefs.setString('user_avatar', avatar);
       }
 
-      return responseData;
-    } on DioException catch (e) {
-      if (e.response != null && e.response?.data != null) {
-        return e.response!.data as Map<String, dynamic>;
-      }
-      return {'success': false, 'message': e.message ?? 'Lỗi kết nối máy chủ.'};
+      return {
+        'success': true,
+        'data': userData,
+      };
     } catch (e) {
-      return {'success': false, 'message': 'Lỗi không xác định: $e'};
+      return {'success': false, 'message': 'Không thể tải thông tin tài khoản: $e'};
     }
   }
 
-  // 2. Cập nhật thông tin thành viên (POST https://account.nks.vn/api/nks/user/updateInfo)
+  /// 2. Cập nhật thông tin hồ sơ người dùng (Supabase Auth user_metadata + public.users).
   Future<Map<String, dynamic>> updateUserInfo({
-    String? accessToken,
     required String firstname,
     required String lastname,
     String? intro,
     String? phone,
-    int? gender, // 0 | 1
+    int? gender,
     String? website,
-    String? dob, // yyyy-mm-dd
+    String? dob,
     String? pob,
-    String? idNumber,
-    String? idDate,
-    String? idPlace,
     String? province,
   }) async {
     try {
-      final token = accessToken ?? await _getStoredToken();
-      if (token == null || token.isEmpty) {
-        return {'success': false, 'message': 'Chưa đăng nhập hoặc thiếu access_token'};
+      final user = _client.auth.currentUser;
+      if (user == null) {
+        return {'success': false, 'message': 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'};
       }
 
-      final payload = <String, dynamic>{
-        'access_token': token,
-        'firstname': firstname,
-        'lastname': lastname,
+      final fullName = (firstname == lastname) ? firstname.trim() : '$firstname $lastname'.trim();
+      final mergedMeta = <String, dynamic>{
+        ...?user.userMetadata,
+        'firstname': firstname.trim(),
+        'lastname': lastname.trim(),
+        'full_name': fullName,
         if (intro != null) 'intro': intro,
         if (phone != null) 'phone': phone,
         if (gender != null) 'gender': gender,
         if (website != null) 'website': website,
         if (dob != null) 'dob': dob,
         if (pob != null) 'pob': pob,
-        if (idNumber != null) 'id_number': idNumber,
-        if (idDate != null) 'id_date': idDate,
-        if (idPlace != null) 'id_place': idPlace,
         if (province != null) 'province': province,
       };
 
-      final response = await _dio.post(
-        'https://account.nks.vn/api/nks/user/updateInfo',
-        data: payload,
-        options: Options(
-          contentType: 'application/x-www-form-urlencoded',
-          headers: {'Accept': 'application/json'},
-        ),
-      );
+      await _client.auth.updateUser(UserAttributes(data: mergedMeta));
 
-      final responseData = response.data as Map<String, dynamic>;
+      // Best-effort sync to public.users
+      try {
+        await _client.from(SupabaseTables.users).upsert({
+          'id': user.id,
+          'email': user.email,
+          'full_name': fullName,
+          'updated_at': DateTime.now().toIso8601String(),
+        });
+      } catch (_) {}
 
-      if (responseData['success'] == true && responseData['data'] != null) {
-        final userData = parseUserData(responseData);
-        if (userData != null) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('user_name', userData['name'] ?? '$firstname $lastname');
-        }
-      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user_name', fullName);
 
-      return responseData;
-    } on DioException catch (e) {
-      if (e.response != null && e.response?.data != null) {
-        return e.response!.data as Map<String, dynamic>;
-      }
-      return {'success': false, 'message': e.message ?? 'Lỗi cập nhật thông tin.'};
+      return {
+        'success': true,
+        'message': 'Cập nhật thông tin thành công!',
+        'data': {
+          ...mergedMeta,
+          'name': fullName,
+          'email': user.email,
+        },
+      };
+    } on AuthException catch (e) {
+      return {'success': false, 'message': AuthService.mapAuthError(e.message)};
+    } on SocketException {
+      return {'success': false, 'message': 'Không có kết nối Internet. Vui lòng thử lại.'};
     } catch (e) {
-      return {'success': false, 'message': 'Lỗi không xác định: $e'};
+      return {'success': false, 'message': 'Lỗi cập nhật thông tin: $e'};
     }
   }
 
-  // 3. Cập nhật thông tin mật khẩu (POST https://account.nks.vn/api/nks/user/updatePass)
+  /// 3. Đổi mật khẩu trên Supabase Auth (xác thực mật khẩu cũ trước khi cập nhật mật khẩu mới).
   Future<Map<String, dynamic>> updatePassword({
-    String? accessToken,
     required String oldPassword,
     required String password,
   }) async {
     try {
-      final token = accessToken ?? await _getStoredToken();
-      if (token == null || token.isEmpty) {
-        return {'success': false, 'message': 'Chưa đăng nhập hoặc thiếu access_token'};
+      final user = _client.auth.currentUser;
+      final email = user?.email;
+      if (user == null || email == null || email.isEmpty) {
+        return {
+          'success': false,
+          'message': 'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại trước khi đổi mật khẩu.',
+        };
       }
 
-      final response = await _dio.post(
-        'https://account.nks.vn/api/nks/user/updatePass',
-        data: {
-          'access_token': token,
-          'old_password': oldPassword,
-          'password': password,
-        },
-        options: Options(
-          contentType: 'application/x-www-form-urlencoded',
-          headers: {'Accept': 'application/json'},
-        ),
+      // Step 1: Verify old password by re-authenticating with Supabase Auth
+      try {
+        await _client.auth.signInWithPassword(
+          email: email,
+          password: oldPassword,
+        );
+      } on AuthException {
+        return {
+          'success': false,
+          'message': 'Mật khẩu hiện tại không chính xác.',
+        };
+      }
+
+      // Step 2: Update to the new password
+      await _client.auth.updateUser(
+        UserAttributes(password: password),
       );
 
-      return response.data as Map<String, dynamic>;
-    } on DioException catch (e) {
-      if (e.response != null && e.response?.data != null) {
-        return e.response!.data as Map<String, dynamic>;
-      }
-      return {'success': false, 'message': e.message ?? 'Lỗi cập nhật mật khẩu.'};
+      return {
+        'success': true,
+        'message': 'Cập nhật mật khẩu thành công!',
+      };
+    } on AuthException catch (e) {
+      return {'success': false, 'message': AuthService.mapAuthError(e.message)};
+    } on SocketException {
+      return {'success': false, 'message': 'Không có kết nối Internet. Vui lòng thử lại.'};
     } catch (e) {
-      return {'success': false, 'message': 'Lỗi không xác định: $e'};
+      return {'success': false, 'message': 'Lỗi cập nhật mật khẩu: $e'};
     }
   }
 
-  // 4. Cập nhật ảnh đại diện (POST https://account.nks.vn/api/nks/user/updateAvatar)
+  /// 4. Cập nhật ảnh đại diện (lưu local theo userId để không làm phình JWT token của Supabase).
   Future<Map<String, dynamic>> updateAvatar({
-    String? accessToken,
     required String base64Avatar,
   }) async {
     try {
-      final token = accessToken ?? await _getStoredToken();
-      if (token == null || token.isEmpty) {
-        return {'success': false, 'message': 'Chưa đăng nhập hoặc thiếu access_token'};
+      final user = _client.auth.currentUser;
+      if (user == null) {
+        return {'success': false, 'message': 'Chưa đăng nhập tài khoản.'};
       }
 
-      final response = await _dio.post(
-        'https://account.nks.vn/api/nks/user/updateAvatar',
-        data: {
-          'access_token': token,
-          'avatar': base64Avatar,
-        },
-        options: Options(
-          contentType: 'application/x-www-form-urlencoded',
-          headers: {'Accept': 'application/json'},
-        ),
-      );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('avatar_${user.id}', base64Avatar);
+      await prefs.setString('user_avatar', base64Avatar);
 
-      final responseData = response.data as Map<String, dynamic>;
-      if (responseData['success'] == true && responseData['data'] != null) {
-        final userData = parseUserData(responseData);
-        final newAvatarUrl = userData?['avatar'] as String?;
-        if (newAvatarUrl != null) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('user_avatar', newAvatarUrl);
-        }
-      }
-
-      return responseData;
-    } on DioException catch (e) {
-      if (e.response != null && e.response?.data != null) {
-        return e.response!.data as Map<String, dynamic>;
-      }
-      return {'success': false, 'message': e.message ?? 'Lỗi cập nhật avatar.'};
-    } catch (e) {
-      return {'success': false, 'message': 'Lỗi không xác định: $e'};
-    }
-  }
-
-  // 5. Cập nhật CCCD (POST https://account.nks.vn/api/nks/user/updateCccd)
-  Future<Map<String, dynamic>> updateCccd({
-    String? accessToken,
-    String? frontBase64,
-    String? backBase64,
-    String? number,
-    String? date,
-    String? place,
-  }) async {
-    try {
-      final token = accessToken ?? await _getStoredToken();
-      if (token == null || token.isEmpty) {
-        return {'success': false, 'message': 'Chưa đăng nhập hoặc thiếu access_token'};
-      }
-
-      final payload = <String, dynamic>{
-        'access_token': token,
-        if (frontBase64 != null) 'front': frontBase64,
-        if (backBase64 != null) 'back': backBase64,
-        if (number != null) 'number': number,
-        if (date != null) 'date': date,
-        if (place != null) 'place': place,
+      return {
+        'success': true,
+        'message': 'Cập nhật ảnh đại diện thành công!',
+        'data': {'avatar': base64Avatar},
       };
-
-      final response = await _dio.post(
-        'https://account.nks.vn/api/nks/user/updateCccd',
-        data: payload,
-        options: Options(
-          contentType: 'application/x-www-form-urlencoded',
-          headers: {'Accept': 'application/json'},
-        ),
-      );
-
-      return response.data as Map<String, dynamic>;
-    } on DioException catch (e) {
-      if (e.response != null && e.response?.data != null) {
-        return e.response!.data as Map<String, dynamic>;
-      }
-      return {'success': false, 'message': e.message ?? 'Lỗi cập nhật CCCD.'};
     } catch (e) {
-      return {'success': false, 'message': 'Lỗi không xác định: $e'};
+      return {'success': false, 'message': 'Lỗi cập nhật ảnh đại diện: $e'};
     }
   }
+
 }

@@ -108,7 +108,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Row(
+                  if (widget.test.bookSeries != 'StudyDeck') Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
@@ -144,8 +144,10 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
             const SizedBox(height: 18),
 
             // 2. AI In-Depth Diagnostic Section
-            _buildAiDiagnosticSection(),
-            const SizedBox(height: 18),
+            if (widget.test.bookSeries != 'StudyDeck') ...[
+              _buildAiDiagnosticSection(),
+              const SizedBox(height: 18),
+            ],
 
             // 3. Filter Chips
             Row(

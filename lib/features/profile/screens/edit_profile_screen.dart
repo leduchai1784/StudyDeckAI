@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../app/theme.dart';
-import '../../../models/nks_user.dart';
+import '../../../models/user_profile.dart';
 import '../../../services/user_service.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../shared/utils/date_formatter.dart';
@@ -27,7 +27,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _phoneController = TextEditingController();
   final _dobController = TextEditingController();
   final _pobController = TextEditingController();
-  final _idNumberController = TextEditingController();
   final _provinceController = TextEditingController();
   final _websiteController = TextEditingController();
   final _introController = TextEditingController();
@@ -65,7 +64,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final res = await _userService.getUserInfo();
     final u = _userService.parseUserData(res);
     if (u != null) {
-      final nksUser = NksUserModel.fromJson(u);
+      final profile = UserProfileModel.fromJson(u);
       
       final first = (u['firstname'] as String? ?? u['first_name'] as String? ?? '').trim();
       final last = (u['lastname'] as String? ?? u['last_name'] as String? ?? '').trim();
@@ -73,38 +72,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       if (combined.isNotEmpty) {
         _nameController.text = combined;
-      } else if (nksUser.fullName.isNotEmpty && nksUser.fullName != 'Thành viên StudyDeck') {
-        _nameController.text = nksUser.fullName;
+      } else if (profile.fullName.isNotEmpty && profile.fullName != 'Thành viên StudyDeck') {
+        _nameController.text = profile.fullName;
       }
-      if (nksUser.email != null && nksUser.email!.isNotEmpty) {
-        _emailController.text = nksUser.email!;
+      if (profile.email != null && profile.email!.isNotEmpty) {
+        _emailController.text = profile.email!;
       }
-      if (nksUser.phone != null) {
-        _phoneController.text = nksUser.phone!;
+      if (profile.phone != null) {
+        _phoneController.text = profile.phone!;
       }
-      if (nksUser.displayDob.isNotEmpty) {
-        _dobController.text = nksUser.displayDob;
+      if (profile.displayDob.isNotEmpty) {
+        _dobController.text = profile.displayDob;
       }
-      if (nksUser.pob != null) {
-        _pobController.text = nksUser.pob!;
+      if (profile.pob != null) {
+        _pobController.text = profile.pob!;
       }
-      if (nksUser.idNumber != null) {
-        _idNumberController.text = nksUser.idNumber!;
+      if (profile.province != null) {
+        _provinceController.text = profile.province!;
       }
-      if (nksUser.province != null) {
-        _provinceController.text = nksUser.province!;
+      if (profile.website != null) {
+        _websiteController.text = profile.website!;
       }
-      if (nksUser.website != null) {
-        _websiteController.text = nksUser.website!;
+      if (profile.intro != null) {
+        _introController.text = profile.intro!;
       }
-      if (nksUser.intro != null) {
-        _introController.text = nksUser.intro!;
+      if (profile.gender != null) {
+        _gender = profile.gender!;
       }
-      if (nksUser.gender != null) {
-        _gender = nksUser.gender!;
-      }
-      if (nksUser.avatar != null && nksUser.avatar!.isNotEmpty) {
-        _avatarUrl = nksUser.avatar;
+      if (profile.avatar != null && profile.avatar!.isNotEmpty) {
+        _avatarUrl = profile.avatar;
       }
     }
 
@@ -281,7 +277,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       gender: _gender,
       dob: DateFormatter.toApiDate(_dobController.text.trim()),
       pob: _pobController.text.trim(),
-      idNumber: _idNumberController.text.trim(),
       province: _provinceController.text.trim(),
       website: _websiteController.text.trim(),
       intro: _introController.text.trim(),
@@ -319,7 +314,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _phoneController.dispose();
     _dobController.dispose();
     _pobController.dispose();
-    _idNumberController.dispose();
     _provinceController.dispose();
     _websiteController.dispose();
     _introController.dispose();
@@ -359,7 +353,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       backgroundColor: AppTheme.brandBackground,
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: const Text('Chỉnh Sửa Hồ Sơ Cá Nhân', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text('Chỉnh Sửa Hồ Sơ Cá Nhân', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
         backgroundColor: AppTheme.brandSurface,
         foregroundColor: AppTheme.brandTextPrimary,
         elevation: 0,
@@ -371,7 +365,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppTheme.brandPrimary))
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(20.0),
+              padding: const EdgeInsets.all(16),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 500),
@@ -388,10 +382,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               child: CircleAvatar(
                                 radius: 50,
                                 backgroundColor: AppTheme.chipIndigoBg,
-                                backgroundImage: AvatarHelper.formatUrl(_avatarUrl) != null
-                                    ? NetworkImage(AvatarHelper.formatUrl(_avatarUrl)!)
-                                    : null,
-                                child: AvatarHelper.formatUrl(_avatarUrl) == null
+                                backgroundImage: AvatarHelper.imageProvider(_avatarUrl),
+                                onBackgroundImageError:
+                                    AvatarHelper.imageProvider(_avatarUrl) != null ? (_, __) {} : null,
+                                child: AvatarHelper.imageProvider(_avatarUrl) == null
                                     ? const Icon(Icons.person, size: 54, color: AppTheme.brandPrimary)
                                     : null,
                               ),
@@ -568,25 +562,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         controller: _pobController,
                         style: const TextStyle(color: AppTheme.brandTextPrimary),
                         decoration: _buildInputDecoration(hintText: 'Quê quán', prefixIcon: Icons.location_city_outlined),
-                      ),
-                      const SizedBox(height: 16),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Số CCCD / CMND', style: TextStyle(fontWeight: FontWeight.w600, color: AppTheme.brandTextPrimary)),
-                          TextButton.icon(
-                            onPressed: () => context.push('/update-cccd'),
-                            icon: const Icon(Icons.badge_outlined, size: 16, color: AppTheme.brandPrimary),
-                            label: const Text('Cập nhật CCCD 2 mặt →', style: TextStyle(color: AppTheme.brandPrimary, fontWeight: FontWeight.bold)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      TextField(
-                        controller: _idNumberController,
-                        style: const TextStyle(color: AppTheme.brandTextPrimary),
-                        decoration: _buildInputDecoration(hintText: 'Số CCCD/CMND', prefixIcon: Icons.badge_outlined),
                       ),
                       const SizedBox(height: 16),
 

@@ -4,6 +4,8 @@ import '../../features/home/screens/home_screen.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
 import '../../features/auth/login/screens/login_screen.dart';
 import '../../features/auth/register/screens/register_screen.dart';
+import '../../features/auth/forgot_password/screens/forgot_password_screen.dart';
+import '../../features/auth/forgot_password/screens/reset_password_screen.dart';
 import '../../features/placement_test/screens/survey_goal_screen.dart';
 import '../../features/placement_test/screens/survey_current_level_screen.dart';
 import '../../features/placement_test/screens/survey_time_screen.dart';
@@ -11,6 +13,7 @@ import '../../features/placement_test/screens/survey_referral_screen.dart';
 import '../../features/placement_test/screens/survey_summary_screen.dart';
 import '../../features/placement_test/screens/survey_starting_point_screen.dart';
 import '../../features/learning/screens/course_list_screen.dart';
+import '../../features/learning/screens/ielts_topic_screen.dart';
 import '../../features/flashcard/screens/deck_list_screen.dart';
 import '../../features/flashcard/screens/flashcard_review_screen.dart';
 import '../../features/flashcard/screens/create_flashcard_screen.dart';
@@ -23,7 +26,6 @@ import '../../features/profile/screens/profile_screen.dart';
 import '../../features/profile/screens/settings_screen.dart';
 import '../../features/profile/screens/edit_profile_screen.dart';
 import '../../features/profile/screens/change_password_screen.dart';
-import '../../features/profile/screens/update_cccd_screen.dart';
 import '../../features/documents/screens/document_list_screen.dart';
 import '../../features/skills/listening/screens/listening_hub_screen.dart';
 import '../../features/grammar/screens/grammar_lesson_detail_screen.dart';
@@ -99,7 +101,7 @@ final List<RouteBase> userRoutes = [
     builder: (context, state) => const SurveyStartingPointScreen(),
   ),
 
-  // 8. Login / Register
+  // 8. Login / Register / Forgot Password
   GoRoute(
     path: '/login',
     builder: (context, state) => const LoginScreen(),
@@ -107,6 +109,14 @@ final List<RouteBase> userRoutes = [
   GoRoute(
     path: '/register',
     builder: (context, state) => const RegisterScreen(),
+  ),
+  GoRoute(
+    path: '/forgot-password',
+    builder: (context, state) => const ForgotPasswordScreen(),
+  ),
+  GoRoute(
+    path: '/reset-password',
+    builder: (context, state) => const ResetPasswordScreen(),
   ),
 
   // 9. Main App Layout - Persistent Shell & Stateful IndexedStack
@@ -186,12 +196,13 @@ final List<RouteBase> userRoutes = [
     path: '/change-password',
     builder: (context, state) => const ChangePasswordScreen(),
   ),
-  GoRoute(
-    path: '/update-cccd',
-    builder: (context, state) => const UpdateCccdScreen(),
-  ),
 
   // Sub-screens & Details
+  GoRoute(
+    path: '/ielts-topic',
+    redirect: (context, state) => state.extra is Map<String, dynamic> ? null : '/learning',
+    builder: (context, state) => IeltsTopicScreen(topic: state.extra! as Map<String, dynamic>),
+  ),
   GoRoute(
     path: '/flashcard-review',
     builder: (context, state) {

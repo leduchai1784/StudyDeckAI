@@ -25,7 +25,7 @@ class WritingHubScreen extends StatelessWidget {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -166,7 +166,7 @@ class WritingHubScreen extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 16.5,
+                    fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: AppTheme.brandTextPrimary,
                   ),

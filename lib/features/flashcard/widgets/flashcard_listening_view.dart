@@ -275,7 +275,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
               if (_showMeaningHint)
                 Flexible(
                   child: Text(
-                    widget.word.viword,
+                    widget.word.displayMeaning,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

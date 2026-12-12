@@ -196,7 +196,7 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'GIẢI THÍCH CHI TIẾT THEO CHUẨN CAMBRIDGE',
+                    'GIẢI THÍCH CHI TIẾT',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,

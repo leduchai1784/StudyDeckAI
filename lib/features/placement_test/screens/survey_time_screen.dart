@@ -57,7 +57,7 @@ class _SurveyTimeScreenState extends State<SurveyTimeScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -70,7 +70,7 @@ class _SurveyTimeScreenState extends State<SurveyTimeScreen> {
                     'Mỗi ngày bạn muốn dành\nbao nhiêu thời gian?',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 24,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: AppTheme.brandTextPrimary,
                       height: 1.25,
@@ -131,7 +131,7 @@ class _SurveyTimeScreenState extends State<SurveyTimeScreen> {
                                           Text(
                                             item['title'] as String,
                                             style: const TextStyle(
-                                              fontSize: 18,
+                                              fontSize: 16,
                                               fontWeight: FontWeight.bold,
                                               color: AppTheme.brandTextPrimary,
                                             ),

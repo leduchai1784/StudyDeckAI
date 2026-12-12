@@ -63,11 +63,11 @@ class FlashcardStudyCard extends StatelessWidget {
   // --- MẶT TRƯỚC (Front) ---
   Widget _buildCardFront(BuildContext context) {
     final badgeText = isFrontVietnamese
-        ? '• Từ vựng (Tiếng Việt)'
+        ? (word.viword.isEmpty ? '• Giải nghĩa tiếng Anh' : '• Từ vựng (Tiếng Việt)')
         : (levelBadgeText ?? '• Từ vựng - ${word.level.isNotEmpty ? word.level : 'A1'}');
 
     final mainTitle = isFrontVietnamese
-        ? (word.viword.isNotEmpty ? word.viword : word.title)
+        ? (word.viword.isNotEmpty ? word.viword : word.description)
         : word.title;
 
     final hintText = isFrontVietnamese
@@ -368,6 +368,11 @@ class FlashcardStudyCard extends StatelessWidget {
                         ),
                       ],
 
+                      if (word.videscription.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(word.videscription, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary)),
+                      ],
+
                       // Khung Ví dụ ngữ cảnh (chỉ hiện khi showExample = true)
                       if (showExample && word.example.isNotEmpty) ...[
                         const SizedBox(height: 14),
@@ -401,10 +406,10 @@ class FlashcardStudyCard extends StatelessWidget {
                                   height: 1.4,
                                 ),
                               ),
-                              if (word.videscription.isNotEmpty) ...[
+                              if (word.exampleVi.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
-                                  word.videscription,
+                                  word.exampleVi,
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: AppTheme.brandTextSecondary,

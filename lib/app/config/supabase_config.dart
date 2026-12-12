@@ -1,6 +1,6 @@
 class SupabaseConfig {
-  static const String url = 'https://ddbvzrzsqoaacsprlmah.supabase.co';
-  static const String anonKey = 'sb_publishable_IN2KQZdoNMQbDRaSp_VC1w_Mp7BcqzP';
+  static const String url = 'https://sxrbxlsuuqidjrpgzxwb.supabase.co';
+  static const String anonKey = 'sb_publishable_OPnwWovDvn3btALZyRMrug_TY0mBna3';
 
   // Auth Redirect URLs
   static const String authRedirectUrlMobile = 'studydeckai://login-callback';

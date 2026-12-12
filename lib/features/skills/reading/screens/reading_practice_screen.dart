@@ -172,7 +172,9 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
       }
     }
 
-    final bandScore = ReadingTestResult.calculateBandScore(correctCount);
+    final bandScore = widget.test.bookSeries == 'StudyDeck'
+        ? 0.0
+        : ReadingTestResult.calculateBandScore(correctCount);
 
     final result = ReadingTestResult(
       testId: widget.test.id,

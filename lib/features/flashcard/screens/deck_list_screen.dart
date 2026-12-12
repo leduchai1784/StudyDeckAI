@@ -190,6 +190,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
   List<EduWord> _getFilteredWords() {
     final List<EduWord> allWords = [];
     _groupedWords.forEach((levelKey, words) {
+      if (levelKey == 'IELTS' || levelKey == 'SAMPLE_LIBRARY') return;
       if (_selectedLevelFilter == null ||
           _selectedLevelFilter == 'ALL' ||
           _selectedLevelFilter == levelKey.toUpperCase()) {
@@ -877,9 +878,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     const SizedBox(height: 14),
 
                     // Meaning
-                    const Text(
-                      'NGHĨA TIẾNG VIỆT',
-                      style: TextStyle(
+                    Text(
+                      word.viword.isNotEmpty ? 'NGHĨA TIẾNG VIỆT' : 'GIẢI NGHĨA TIẾNG ANH',
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: AppTheme.brandTextSecondary,
@@ -888,7 +889,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      word.viword,
+                      word.displayMeaning,
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
@@ -898,7 +899,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     const SizedBox(height: 14),
 
                     // Definition
-                    if (word.description.isNotEmpty || word.videscription.isNotEmpty) ...[
+                    if ((word.viword.isNotEmpty && word.description.isNotEmpty) || word.videscription.isNotEmpty) ...[
                       const Text(
                         'GIẢI NGHĨA',
                         style: TextStyle(
@@ -909,7 +910,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      if (word.description.isNotEmpty)
+                      if (word.viword.isNotEmpty && word.description.isNotEmpty)
                         Text(
                           word.description,
                           style: const TextStyle(fontSize: 13.5, color: AppTheme.brandTextPrimary, height: 1.35),
@@ -961,8 +962,28 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        onPressed: () {
+                        onPressed: () async {
                           Navigator.pop(ctx);
+                          if ((word.level.toUpperCase() == 'IELTS' || word.customDeckId == 'SAMPLE_LIBRARY') && word.customDeckId != null) {
+                            final deckId = word.customDeckId!;
+                            final group = deckId == 'SAMPLE_LIBRARY' ? 'SAMPLE_LIBRARY' : 'IELTS';
+                            final words = (_groupedWords[group] ?? [])
+                                .where((item) => item.customDeckId == deckId).toList();
+                            if (words.isEmpty) return;
+                            final progress = await _progressService.getDeckProgress(deckId);
+                            if (!mounted) return;
+                            await context.push('/flashcard-review', extra: {
+                              'level': deckId,
+                              'levelTitle': deckId == 'SAMPLE_LIBRARY' ? 'Thư viện cộng đồng' : 'Từ vựng IELTS',
+                              'mode': 'study',
+                              'customWords': words,
+                              'startIndex': progress?.status == DeckStatus.inProgress
+                                  ? progress!.lastStudiedIndex : 0,
+                            });
+                            if (!mounted) return;
+                            _loadRealtimeData();
+                            return;
+                          }
                           final deckConfig = _levelDecksConfig.firstWhere(
                             (d) => (d['level'] as String).toUpperCase() == word.level.toUpperCase(),
                             orElse: () => _levelDecksConfig.first,
@@ -972,7 +993,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
                           _handleDeckTap(word.level, title, count);
                         },
                         icon: const Icon(Icons.school_rounded, color: Colors.white, size: 18),
-                        label: Text('Học bộ thẻ ${word.level.toUpperCase()}'),
+                        label: Text(word.customDeckId == 'SAMPLE_LIBRARY'
+                            ? 'Học bộ thẻ Thư viện cộng đồng'
+                            : 'Học bộ thẻ ${word.level.toUpperCase()}'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.brandPrimary,
                           foregroundColor: Colors.white,
@@ -1091,7 +1114,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
 
                 // Vietnamese Meaning
                 Text(
-                  word.viword,
+                  word.displayMeaning,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -1645,7 +1668,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
       backgroundColor: AppTheme.brandBackground,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 12.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

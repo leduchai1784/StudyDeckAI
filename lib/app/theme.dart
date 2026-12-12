@@ -135,17 +135,22 @@ class AppTheme {
           fontWeight: FontWeight.bold,
           color: onSurface,
         ),
-        titleLarge: baseTextTheme.titleLarge?.copyWith(
+        headlineSmall: baseTextTheme.headlineSmall?.copyWith(
           fontSize: 20,
+          fontWeight: FontWeight.bold,
+          color: onSurface,
+        ),
+        titleLarge: baseTextTheme.titleLarge?.copyWith(
+          fontSize: 18,
           fontWeight: FontWeight.w600,
           color: onSurface,
         ),
         bodyLarge: baseTextTheme.bodyLarge?.copyWith(
-          fontSize: 18,
+          fontSize: 16,
           color: onSurface,
         ),
         bodyMedium: baseTextTheme.bodyMedium?.copyWith(
-          fontSize: 16,
+          fontSize: 14,
           color: onSurfaceVariant,
         ),
         labelLarge: baseTextTheme.labelLarge?.copyWith(
@@ -165,7 +170,7 @@ class AppTheme {
             borderRadius: BorderRadius.circular(8),
           ),
           textStyle: GoogleFonts.beVietnamPro(
-            fontSize: 16,
+            fontSize: 14,
             fontWeight: FontWeight.bold,
             height: 1.25,
           ),
@@ -181,7 +186,7 @@ class AppTheme {
             borderRadius: BorderRadius.circular(8),
           ),
           textStyle: GoogleFonts.beVietnamPro(
-            fontSize: 16,
+            fontSize: 14,
             fontWeight: FontWeight.bold,
             height: 1.25,
           ),
@@ -195,7 +200,7 @@ class AppTheme {
             borderRadius: BorderRadius.circular(8),
           ),
           textStyle: GoogleFonts.beVietnamPro(
-            fontSize: 16,
+            fontSize: 14,
             fontWeight: FontWeight.bold,
             height: 1.25,
           ),

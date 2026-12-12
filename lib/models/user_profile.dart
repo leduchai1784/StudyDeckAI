@@ -1,7 +1,7 @@
 import '../shared/utils/avatar_helper.dart';
 import '../shared/utils/date_formatter.dart';
 
-class NksUserModel {
+class UserProfileModel {
   final int? id;
   final String? firstname;
   final String? lastname;
@@ -11,17 +11,12 @@ class NksUserModel {
   final int? gender; // 0 | 1
   final String? dob; // yyyy-mm-dd or dd/mm/yyyy
   final String? pob;
-  final String? idNumber;
-  final String? idDate;
-  final String? idPlace;
-  final String? cccdFront;
-  final String? cccdBack;
   final String? province;
   final String? website;
   final String? intro;
   final String? avatar;
 
-  NksUserModel({
+  UserProfileModel({
     this.id,
     this.firstname,
     this.lastname,
@@ -31,11 +26,6 @@ class NksUserModel {
     this.gender,
     this.dob,
     this.pob,
-    this.idNumber,
-    this.idDate,
-    this.idPlace,
-    this.cccdFront,
-    this.cccdBack,
     this.province,
     this.website,
     this.intro,
@@ -55,15 +45,11 @@ class NksUserModel {
     return DateFormatter.toDisplayDate(dob);
   }
 
-  String get displayCccdDate {
-    return DateFormatter.toDisplayDate(idDate);
-  }
-
   String? get formattedAvatarUrl {
     return AvatarHelper.formatUrl(avatar);
   }
 
-  factory NksUserModel.fromJson(Map<String, dynamic> json) {
+  factory UserProfileModel.fromJson(Map<String, dynamic> json) {
     int? parseGender(dynamic g) {
       if (g is num) return g.toInt();
       if (g is String) {
@@ -87,7 +73,7 @@ class NksUserModel {
     final last = json['lastname'] as String? ?? json['last_name'] as String?;
     final rawName = json['name'] as String? ?? json['fullname'] as String? ?? json['full_name'] as String?;
 
-    return NksUserModel(
+    return UserProfileModel(
       id: (json['id'] as num?)?.toInt(),
       firstname: first,
       lastname: last,
@@ -97,11 +83,6 @@ class NksUserModel {
       gender: parseGender(json['gender']),
       dob: json['dob'] as String? ?? json['formatedDob'] as String? ?? json['date_of_birth'] as String? ?? json['birthday'] as String?,
       pob: json['pob'] as String? ?? json['place_of_birth'] as String? ?? json['birthplace'] as String?,
-      idNumber: json['id_number'] as String? ?? json['number'] as String? ?? json['cccd_number'] as String? ?? json['id_card'] as String?,
-      idDate: json['id_date'] as String? ?? json['formatedCccdDate'] as String? ?? json['cccd_date'] as String? ?? json['date'] as String?,
-      idPlace: json['id_place'] as String? ?? json['place'] as String? ?? json['cccd_place'] as String?,
-      cccdFront: json['cccd_front'] as String? ?? json['id_front'] as String? ?? json['front'] as String?,
-      cccdBack: json['cccd_back'] as String? ?? json['id_back'] as String? ?? json['back'] as String?,
       province: parseProvince(json['province'] ?? json['city']),
       website: json['website'] as String? ?? json['url'] as String? ?? json['link'] as String?,
       intro: json['intro'] as String? ?? json['bio'] as String? ?? json['description'] as String?,
@@ -120,11 +101,6 @@ class NksUserModel {
       'gender': gender,
       'dob': dob,
       'pob': pob,
-      'id_number': idNumber,
-      'id_date': idDate,
-      'id_place': idPlace,
-      'cccd_front': cccdFront,
-      'cccd_back': cccdBack,
       'province': province,
       'website': website,
       'intro': intro,

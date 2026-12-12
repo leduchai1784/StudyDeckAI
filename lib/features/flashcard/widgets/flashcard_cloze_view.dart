@@ -157,7 +157,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
     }
 
     // Thay thế từ vựng (không phân biệt hoa thường) bằng [ _ _ ... _ ] với số ký tự khớp 100%
-    final regex = RegExp(RegExp.escape(target), caseSensitive: false);
+    final regex = RegExp(r'\b' + RegExp.escape(target) + r'\b', caseSensitive: false);
     if (regex.hasMatch(example)) {
       return example.replaceAll(regex, blankPlaceholder);
     }

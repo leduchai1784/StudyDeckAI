@@ -64,7 +64,7 @@ class _SurveyGoalScreenState extends State<SurveyGoalScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -77,7 +77,7 @@ class _SurveyGoalScreenState extends State<SurveyGoalScreen> {
                     'Bạn muốn học tiếng Anh\nđể làm gì?',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 24,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: AppTheme.brandTextPrimary,
                       height: 1.25,

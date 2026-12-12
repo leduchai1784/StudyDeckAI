@@ -45,6 +45,14 @@ class GrammarLessonsRepository {
 
   /// Lấy bài học theo ID hoặc Slug
   Future<GrammarLessonModel?> getLessonById(String id) async {
+    if (id == 'sample_a2_comparatives' || id == 'sample-a2-comparatives') {
+      try {
+        final data = jsonDecode(await rootBundle.loadString('assets/data/grammar_sample_cluster.json')) as List<dynamic>;
+        return GrammarLessonModel.fromJson(data.first as Map<String, dynamic>);
+      } catch (_) {
+        return null;
+      }
+    }
     final all = await getAllLessons();
     try {
       return all.firstWhere((l) => l.id == id || l.slug == id);

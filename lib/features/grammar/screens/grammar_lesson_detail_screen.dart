@@ -54,7 +54,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     final fallbackLesson = GrammarLessonsData.getLessonById(widget.lessonId);
     final fallbackFirst = GrammarLessonsData.getAllLessons().first;
 
-    final resolved = repoLesson ?? fallbackLesson ?? fallbackFirst;
+    final isSample = widget.lessonId == 'sample_a2_comparatives' || widget.lessonId == 'sample-a2-comparatives';
+    final resolved = isSample ? repoLesson : (repoLesson ?? fallbackLesson ?? fallbackFirst);
 
     if (mounted) {
       setState(() {
@@ -191,6 +192,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       _lesson!.id,
       durationMinutes: _lesson!.durationMinutes,
       lessonTitle: _lesson!.title,
+      countForDailyGoal: _lesson!.id != 'sample_a2_comparatives',
     );
 
     if (mounted) {

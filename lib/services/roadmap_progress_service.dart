@@ -51,7 +51,7 @@ class RoadmapProgressService {
 
   Future<int> getTodayCompletedLessonsCount() async {
     final list = await getTodayCompletedLessonIds();
-    return list.length;
+    return list.where((id) => id != 'sample_a2_comparatives').length;
   }
 
   Future<Set<String>> getAllCompletedLessonIds() async {
@@ -64,11 +64,12 @@ class RoadmapProgressService {
     String lessonId, {
     int durationMinutes = 15,
     String? lessonTitle,
+    bool countForDailyGoal = true,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final today = await getTodayCompletedLessonIds();
 
-    if (!today.contains(lessonId)) {
+    if (countForDailyGoal && !today.contains(lessonId)) {
       today.add(lessonId);
       await prefs.setStringList(_todayKey(), today);
     }

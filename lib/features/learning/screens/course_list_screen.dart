@@ -6,7 +6,10 @@ import '../../grammar/data/grammar_lessons_repository.dart';
 import '../../grammar/models/grammar_lesson_model.dart';
 
 class CourseListScreen extends StatefulWidget {
-  const CourseListScreen({super.key});
+  const CourseListScreen({super.key, this.showAppBar = true, this.active = true});
+
+  final bool showAppBar;
+  final bool active;
 
   @override
   State<CourseListScreen> createState() => _CourseListScreenState();
@@ -154,15 +157,15 @@ class _CourseListScreenState extends State<CourseListScreen> {
         : null;
 
     return PopScope(
-      canPop: _selectedPart == null,
+      canPop: _selectedPart == null || !widget.active,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _selectedPart != null) {
+        if (!didPop && widget.active && _selectedPart != null) {
           setState(() => _selectedPart = null);
         }
       },
       child: Scaffold(
         backgroundColor: AppTheme.brandBackground,
-        appBar: AppBar(
+        appBar: !widget.showAppBar ? null : AppBar(
           backgroundColor: Colors.white,
           elevation: 0.5,
           leading: _selectedPart != null
@@ -179,7 +182,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               color: AppTheme.brandTextPrimary,
-              fontSize: 16.5,
+              fontSize: 17,
             ),
           ),
         ),
@@ -191,7 +194,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
                   color: AppTheme.brandPrimary,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -265,6 +268,14 @@ class _CourseListScreenState extends State<CourseListScreen> {
                           ],
                         ] else ...[
                           // Level 2: Đang xem chi tiết một Phần lớn -> Toàn bộ không gian dành cho chuyên đề & mục nhỏ
+                          if (!widget.showAppBar) ...[
+                            TextButton.icon(
+                              onPressed: () => setState(() => _selectedPart = null),
+                              icon: const Icon(Icons.arrow_back_rounded),
+                              label: Text('Phần ${activePart!['badge']}: ${activePart['title']}'),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
                           _buildSelectedPartDetailView(refLessons, activePart!),
                         ],
                         const SizedBox(height: 32),

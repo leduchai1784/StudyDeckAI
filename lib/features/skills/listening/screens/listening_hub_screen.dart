@@ -116,7 +116,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -125,10 +125,16 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
             const SizedBox(height: 22),
 
             // 2. Đề Thi Cambridge Header (Đồng bộ chuẩn phong cách với Section 1)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 const Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       '📖',
@@ -155,6 +161,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
                   ),
                 ),
               ],
+              ),
             ),
             const SizedBox(height: 12),
 

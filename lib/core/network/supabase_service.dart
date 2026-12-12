@@ -16,8 +16,7 @@ class SupabaseService {
     try {
       await Supabase.initialize(
         url: SupabaseConfig.url,
-        // ignore: deprecated_member_use
-        anonKey: SupabaseConfig.anonKey,
+        publishableKey: SupabaseConfig.anonKey,
         debug: false,
       );
       AppLogger.log('Supabase successfully initialized with URL: ${SupabaseConfig.url}');

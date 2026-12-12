@@ -1,14 +1,11 @@
 import 'dart:convert';
-import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import '../models/edu_word.dart';
+import '../features/skills/reading/data/reading_sample_cluster.dart';
 import 'flashcard_progress_service.dart';
 
 class EduwordsService {
-  final Dio _dio = Dio();
   final FlashcardProgressService _progressService = FlashcardProgressService();
-  static const String _apiUrl = 'https://sdata.io.vn/wp-json/scrmai/v1/eduwords';
-  static const String _bearerToken = '01KWKATNQGB5TWXYDPJ671X3X1';
 
   List<EduWord>? _cachedLocalWords;
 
@@ -30,35 +27,8 @@ class EduwordsService {
     }
   }
 
-  // Fetch words from API (tự động fallback sang assets/data/eduwords.json khi offline/token hết hạn)
+  /// Lấy danh sách từ vựng chuẩn hóa từ kho dữ liệu nội bộ (assets/data/eduwords.json).
   Future<List<EduWord>> fetchWords() async {
-    try {
-      final response = await _dio.post(
-        _apiUrl,
-        data: {'limit': 500},
-        options: Options(
-          contentType: Headers.formUrlEncodedContentType,
-          headers: {
-            'Authorization': 'Bearer $_bearerToken',
-          },
-          receiveTimeout: const Duration(seconds: 5),
-          sendTimeout: const Duration(seconds: 5),
-        ),
-      );
-
-      if (response.statusCode == 200 && response.data != null) {
-        final Map<String, dynamic> body = response.data is String
-            ? (response.data.isEmpty ? {} : response.data)
-            : response.data;
-        
-        final List<dynamic> dataList = body['data'] as List<dynamic>? ?? [];
-        if (dataList.isNotEmpty) {
-          return dataList.map((json) => EduWord.fromJson(json as Map<String, dynamic>)).toList();
-        }
-      }
-    } catch (e) {
-      // Fallback offline data if API network call fails
-    }
     return await loadLocalWords();
   }
 
@@ -70,14 +40,39 @@ class EduwordsService {
 
     // Personal deck combines self-added custom words AND favorited/starred words from any level
     final List<EduWord> personalList = [...customWords];
+    final sampleWords = ReadingSampleCluster.words;
+    for (final word in sampleWords) {
+      if (favoriteIds.contains(word.id) && !personalList.any((item) => item.id == word.id)) {
+        personalList.add(word);
+      }
+    }
     for (final w in words) {
       if (favoriteIds.contains(w.id) && !personalList.any((e) => e.id == w.id)) {
         personalList.add(w);
       }
     }
+    final ieltsWords = <EduWord>[];
+    for (final path in ['assets/data/ielts_topics.json', 'assets/data/ielts_open_topics.json']) {
+      try {
+      final topics = jsonDecode(await rootBundle.loadString(path)) as List<dynamic>;
+      for (final topic in topics) {
+        for (final item in (topic as Map<String, dynamic>)['words'] as List<dynamic>) {
+          final word = EduWord.fromJson(item as Map<String, dynamic>);
+          ieltsWords.add(word);
+          if (favoriteIds.contains(word.id) && !personalList.any((item) => item.id == word.id)) {
+            personalList.add(word);
+          }
+        }
+      }
+    } catch (_) {
+      // Các bộ thẻ khác vẫn có thể học khi dữ liệu IELTS không tải được.
+    }
+    }
 
     final Map<String, List<EduWord>> grouped = {
       'PERSONAL': personalList,
+      'IELTS': ieltsWords,
+      'SAMPLE_LIBRARY': sampleWords,
       'A1': [],
       'A2': [],
       'B1': [],

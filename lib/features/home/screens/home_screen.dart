@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app/theme.dart';
-import '../../../models/nks_user.dart';
+import '../../../core/network/supabase_service.dart';
+import '../../../models/user_profile.dart';
 import '../../../services/eduwords_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../../services/user_service.dart';
+import '../../../shared/utils/avatar_helper.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,16 +25,31 @@ class _HomeScreenState extends State<HomeScreen> {
   final RoadmapProgressService _roadmapService = RoadmapProgressService();
   final EduwordsService _eduwordsService = EduwordsService();
 
-  NksUserModel? _user;
+  UserProfileModel? _user;
   int _streakDays = 1;
   RoadmapDailyGoalSummary? _roadmapSummary;
   FlashcardDueSummary? _dueSummary;
   bool _isLoading = true;
+  StreamSubscription<AuthState>? _authSub;
 
   @override
   void initState() {
     super.initState();
     _fetchDashboardData();
+    _authSub = SupabaseService.instance.auth.onAuthStateChange.listen((data) {
+      if ((data.event == AuthChangeEvent.signedIn ||
+              data.event == AuthChangeEvent.userUpdated ||
+              data.event == AuthChangeEvent.initialSession) &&
+          mounted) {
+        _fetchDashboardData();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _fetchDashboardData() async {
@@ -40,7 +59,8 @@ class _HomeScreenState extends State<HomeScreen> {
       if (res['success'] == true) {
         final userMap = _userService.parseUserData(res);
         if (userMap != null) {
-          _user = NksUserModel.fromJson(userMap);
+          _user = UserProfileModel.fromJson(userMap);
+          if (mounted) setState(() {});
         }
       }
     } catch (_) {}
@@ -52,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final email = prefs.getString('user_email');
         final avatar = prefs.getString('user_avatar');
         if (email != null && email.isNotEmpty) {
-          _user = NksUserModel(
+          _user = UserProfileModel(
             name: name?.isNotEmpty == true ? name : 'Thành viên StudyDeck',
             email: email,
             avatar: avatar,
@@ -94,19 +114,19 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final String fullName = _user?.fullName ?? 'bạn';
-    final String? avatarUrl = _user?.formattedAvatarUrl;
+    final String? avatarSource = _user?.avatar;
 
     return Scaffold(
       backgroundColor: AppTheme.brandBackground,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 14.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Top Bar Header with Real User Name, Avatar & Live Streak
-              _buildTopBarHeader(fullName, avatarUrl),
-              const SizedBox(height: 18),
+              _buildTopBarHeader(fullName, avatarSource),
+              const SizedBox(height: 16),
 
               // 1. Thẻ Mục Tiêu Hôm Nay (Theme Vuông 8px)
               _buildTodayGoalCard(),
@@ -146,7 +166,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Header Top Bar
-  Widget _buildTopBarHeader(String fullName, String? avatarUrl) {
+  Widget _buildTopBarHeader(String fullName, String? avatarSource) {
+    final avatarProvider = AvatarHelper.imageProvider(avatarSource);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -158,8 +179,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 CircleAvatar(
                   radius: 20,
                   backgroundColor: AppTheme.tintIndigoBg,
-                  backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
-                  child: avatarUrl == null
+                  backgroundImage: avatarProvider,
+                  onBackgroundImageError: avatarProvider != null ? (_, __) {} : null,
+                  child: avatarProvider == null
                       ? Text(
                           _getInitials(fullName),
                           style: const TextStyle(
@@ -487,7 +509,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const Text(
           'Luyện tập kỹ năng',
           style: TextStyle(
-            fontSize: 17,
+            fontSize: 16,
             fontWeight: FontWeight.bold,
             color: AppTheme.brandTextPrimary,
           ),
@@ -578,16 +600,16 @@ class _HomeScreenState extends State<HomeScreen> {
             borderRadius: BorderRadius.circular(14),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(icon, color: iconColor, size: 24),
-                const SizedBox(height: 14),
+                const SizedBox(height: 8),
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 15.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: titleColor,
                   ),
@@ -617,7 +639,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const Text(
           'Lộ Trình Học AI Đề Xuất',
           style: TextStyle(
-            fontSize: 17,
+            fontSize: 16,
             fontWeight: FontWeight.bold,
             color: AppTheme.brandTextPrimary,
           ),

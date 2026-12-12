@@ -1,6 +1,10 @@
+import '../../otp_dialog.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../app/theme.dart';
+import '../../../../core/network/supabase_service.dart';
 import '../../../../services/auth_service.dart';
 import '../../../../shared/utils/avatar_helper.dart';
 import '../../../../shared/widgets/studydeck_logo_header.dart';
@@ -25,28 +29,58 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _rememberMe = true;
   bool _isLoading = false;
+  StreamSubscription<AuthState>? _authSub;
 
   @override
   void initState() {
     super.initState();
     _loadSavedAccounts();
+    _authSub = SupabaseService.instance.auth.onAuthStateChange.listen((data) async {
+      if (data.event == AuthChangeEvent.signedIn &&
+          !_isLoading &&
+          !AuthService.isRegistering &&
+          mounted) {
+        final userName = await _authService.syncCurrentOAuthUser();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('🎉 Chào mừng $userName đăng nhập thành công!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        final fromSurvey = GoRouterState.of(context).uri.queryParameters['fromSurvey'] == 'true';
+        context.go(fromSurvey ? '/survey-start' : '/');
+      }
+    });
   }
 
   Future<void> _loadSavedAccounts() async {
     final isLoggedIn = await _authService.isUserLoggedIn();
-    if (isLoggedIn && mounted) {
+    if (isLoggedIn && !AuthService.isRegistering && mounted) {
       context.go('/');
       return;
     }
     final list = await _authService.getSavedAccounts();
     if (!mounted) return;
+    final prefilledEmail = GoRouterState.of(context).uri.queryParameters['email']?.trim() ?? '';
     setState(() {
       _savedAccounts = list;
-      if (list.isNotEmpty) {
+      if (prefilledEmail.isNotEmpty) {
+        _isManualEntry = true;
+        _emailController.text = prefilledEmail;
+        if (list.isNotEmpty) {
+          _selectedAccount = list.first;
+        }
+      } else if (list.isNotEmpty) {
         _selectedAccount = list.first;
         _emailController.text = _selectedAccount!['email'] as String? ?? '';
       }
     });
+    if (prefilledEmail.isNotEmpty && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _passwordFocusNode.requestFocus();
+      });
+    }
   }
 
   Future<void> _removeSavedAccount(String email) async {
@@ -140,10 +174,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               leading: CircleAvatar(
                                 radius: 18,
                                 backgroundColor: const Color(0xFF4F46E5).withValues(alpha: 0.2),
-                                backgroundImage: AvatarHelper.formatUrl(avatar) != null
-                                    ? NetworkImage(AvatarHelper.formatUrl(avatar)!)
-                                    : null,
-                                child: AvatarHelper.formatUrl(avatar) == null
+                                backgroundImage: AvatarHelper.imageProvider(avatar),
+                                onBackgroundImageError:
+                                    AvatarHelper.imageProvider(avatar) != null ? (_, __) {} : null,
+                                child: AvatarHelper.imageProvider(avatar) == null
                                     ? const Icon(Icons.person, size: 20, color: Color(0xFF4F46E5))
                                     : null,
                               ),
@@ -163,28 +197,18 @@ class _LoginScreenState extends State<LoginScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 11, color: AppTheme.onSurfaceVariant),
                               ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (isSelected)
-                                    const Padding(
-                                      padding: EdgeInsets.only(right: 6),
-                                      child: Icon(Icons.check_circle, size: 20, color: Color(0xFF4F46E5)),
-                                    ),
-                                  IconButton(
-                                    icon: const Icon(Icons.close, size: 18, color: Colors.grey),
-                                    tooltip: 'Gỡ tài khoản',
-                                    onPressed: () async {
-                                      await _removeSavedAccount(email);
-                                      if (!sheetContext.mounted) return;
-                                      if (_savedAccounts.isEmpty) {
-                                        Navigator.pop(sheetContext);
-                                      } else {
-                                        setModalState(() {});
-                                      }
-                                    },
-                                  ),
-                                ],
+                              trailing: IconButton(
+                                icon: const Icon(Icons.close, size: 18, color: Colors.grey),
+                                tooltip: 'Gỡ tài khoản',
+                                onPressed: () async {
+                                  await _removeSavedAccount(email);
+                                  if (!sheetContext.mounted) return;
+                                  if (_savedAccounts.isEmpty) {
+                                    Navigator.pop(sheetContext);
+                                  } else {
+                                    setModalState(() {});
+                                  }
+                                },
                               ),
                               onTap: () {
                                 setState(() {
@@ -238,20 +262,48 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _authSub?.cancel();
     _emailController.dispose();
     _passwordController.dispose();
     _passwordFocusNode.dispose();
     super.dispose();
   }
 
+  Future<void> _handleSocialLogin(OAuthProvider provider) async {
+    setState(() => _isLoading = true);
+    final res = await _authService.signInWithOAuth(provider);
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (res['success'] != true) {
+      final msg = res['message'] as String? ?? 'Đăng nhập thất bại. Vui lòng thử lại.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('❌ $msg'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   Future<void> _handleLogin() async {
-    final usernameOrEmail = _emailController.text.trim();
+    final email = _emailController.text.trim();
     final password = _passwordController.text;
 
-    if (usernameOrEmail.isEmpty || password.isEmpty) {
+    if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Vui lòng nhập đầy đủ Email/Tên đăng nhập và Mật khẩu.'),
+          content: Text('Vui lòng nhập đầy đủ Email và Mật khẩu.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Vui lòng nhập địa chỉ Email hợp lệ.'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -262,8 +314,8 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
     });
 
-    final res = await _authService.loginWithNksApi(
-      usernameOrEmail: usernameOrEmail,
+    final res = await _authService.loginWithEmail(
+      email: email,
       password: password,
       rememberMe: _rememberMe,
     );
@@ -275,12 +327,8 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     if (res['success'] == true) {
-      Map<String, dynamic>? userMap;
-      if (res['data'] is Map<String, dynamic>) {
-        final data = res['data'] as Map<String, dynamic>;
-        userMap = (data['user'] is Map<String, dynamic>) ? data['user'] as Map<String, dynamic> : data;
-      }
-      final userName = userMap?['name'] as String? ?? userMap?['firstname'] as String? ?? 'bạn';
+      final data = res['data'] is Map<String, dynamic> ? res['data'] as Map<String, dynamic> : null;
+      final userName = data?['name'] as String? ?? 'bạn';
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -297,16 +345,17 @@ class _LoginScreenState extends State<LoginScreen> {
         context.go('/');
       }
     } else {
-      String errorMsg = 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.';
-      if (res['error'] != null && res['error'].toString().isNotEmpty) {
-        errorMsg = res['error'].toString();
-      } else if (res['message'] != null && res['message'].toString().isNotEmpty) {
-        if (res['message'] == 'Unauthorized') {
-          errorMsg = 'Tài khoản hoặc mật khẩu không chính xác.';
-        } else {
-          errorMsg = res['message'].toString();
+      if (res['emailNotConfirmed'] == true) {
+        final verified = await showEmailOtpDialog(context, email: email, recovery: false);
+        if (!mounted) return;
+        if (verified) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Xác nhận email thành công. Vui lòng đăng nhập.')));
         }
+        return;
       }
+      final errorMsg = (res['message'] as String?)?.isNotEmpty == true
+          ? res['message'] as String
+          : 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('❌ $errorMsg'),
@@ -318,7 +367,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool showSavedAccountView = _savedAccounts.isNotEmpty && !_isManualEntry;
+    final bool showSavedAccountView = _savedAccounts.isNotEmpty && !_isManualEntry && _selectedAccount != null;
+    final String selectedEmail = (_selectedAccount?['email'] as String? ?? '').trim();
 
     return Scaffold(
       backgroundColor: AppTheme.brandBackground,
@@ -358,15 +408,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             color: AppTheme.brandTextPrimary,
                           ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Đăng nhập để tiếp tục học tập cùng AI.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppTheme.brandTextSecondary,
-                          ),
-                    ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
 
                     // Saved Accounts View Mode (Active Selected Account Card)
                     if (showSavedAccountView) ...[
@@ -380,72 +422,92 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 8),
 
                       // Currently Selected Active Account Card
-                      if (_selectedAccount != null) ...[
-                        Builder(builder: (context) {
-                          final email = _selectedAccount!['email'] as String? ?? '';
-                          final name = _selectedAccount!['name'] as String? ?? email;
-                          final avatar = _selectedAccount!['avatar'] as String?;
+                      Builder(builder: (context) {
+                        final email = selectedEmail;
+                        final name = _selectedAccount!['name'] as String? ?? email;
+                        final avatar = _selectedAccount!['avatar'] as String?;
 
-                          return Container(
-                            decoration: BoxDecoration(
-                              color: AppTheme.chipIndigoBg,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppTheme.brandPrimary, width: 1.5),
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: AppTheme.chipIndigoBg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.brandPrimary, width: 1.5),
+                          ),
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.only(left: 10, right: 4, top: 2, bottom: 2),
+                            horizontalTitleGap: 10,
+                            leading: CircleAvatar(
+                              radius: 18,
+                              backgroundColor: AppTheme.brandPrimaryLight,
+                              backgroundImage: AvatarHelper.imageProvider(avatar),
+                              onBackgroundImageError:
+                                  AvatarHelper.imageProvider(avatar) != null ? (_, __) {} : null,
+                              child: AvatarHelper.imageProvider(avatar) == null
+                                  ? const Icon(Icons.person, size: 20, color: AppTheme.brandPrimary)
+                                  : null,
                             ),
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                              horizontalTitleGap: 10,
-                              leading: CircleAvatar(
-                                radius: 18,
-                                backgroundColor: AppTheme.brandPrimaryLight,
-                                backgroundImage: AvatarHelper.formatUrl(avatar) != null
-                                    ? NetworkImage(AvatarHelper.formatUrl(avatar)!)
-                                    : null,
-                                child: AvatarHelper.formatUrl(avatar) == null
-                                    ? const Icon(Icons.person, size: 20, color: AppTheme.brandPrimary)
-                                    : null,
-                              ),
-                              title: Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.brandTextPrimary),
-                              ),
-                              subtitle: Text(
-                                email,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
-                              ),
-                              trailing: IconButton(
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                icon: const Icon(Icons.switch_account_rounded, size: 22, color: AppTheme.brandPrimary),
-                                tooltip: 'Đổi tài khoản',
-                                onPressed: _showSavedAccountsBottomSheet,
-                              ),
-                              onTap: _showSavedAccountsBottomSheet,
+                            title: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.brandTextPrimary),
                             ),
-                          );
-                        }),
-                      ],
+                            subtitle: Text(
+                              email,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                            ),
+                            trailing: IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: const Icon(Icons.switch_account_rounded, size: 22, color: AppTheme.brandPrimary),
+                              tooltip: 'Đổi tài khoản',
+                              onPressed: _showSavedAccountsBottomSheet,
+                            ),
+                            onTap: _showSavedAccountsBottomSheet,
+                          ),
+                        );
+                      }),
                       const SizedBox(height: 16),
                     ],
 
-                    // Manual Email Entry Form (Only shown if NO saved accounts OR user clicked "Đăng nhập bằng tài khoản khác")
-                    if (_isManualEntry || _savedAccounts.isEmpty) ...[
-                      Text(
-                        'Email / Tên đăng nhập',
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: AppTheme.brandTextPrimary,
+                    // Manual Email Entry Form (Only shown if NO saved accounts OR user clicked "Dùng tài khoản khác")
+                    if (!showSavedAccountView) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Email',
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: AppTheme.brandTextPrimary,
+                                ),
+                          ),
+                          if (_savedAccounts.isNotEmpty)
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _isManualEntry = false;
+                                  _selectedAccount ??= _savedAccounts.first;
+                                  _emailController.text = _selectedAccount!['email'] as String? ?? '';
+                                });
+                              },
+                              child: Text(
+                                'Tài khoản đã lưu',
+                                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                      color: AppTheme.brandPrimary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                              ),
                             ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       TextField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
-                          hintText: 'Nhập email hoặc tên đăng nhập',
+                          hintText: 'Nhập địa chỉ email',
                           hintStyle: const TextStyle(color: AppTheme.brandTextMuted, fontSize: 13),
                           prefixIcon: const Icon(Icons.email_outlined, color: AppTheme.brandTextMuted),
                           filled: true,
@@ -578,13 +640,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
                             )
-                          : const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text('Đăng nhập'),
-                                SizedBox(width: 8),
-                                Icon(Icons.login, size: 20),
-                              ],
+                          : const Text(
+                              'Đăng nhập',
+                              style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                     ),
                     const SizedBox(height: 24),
@@ -606,43 +664,28 @@ class _LoginScreenState extends State<LoginScreen> {
                         const Expanded(child: Divider(color: AppTheme.brandBorder)),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
 
-                    // Social Buttons
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _handleLogin,
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              side: const BorderSide(color: AppTheme.brandBorder),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            icon: const Icon(Icons.g_mobiledata, size: 24, color: Colors.red),
-                            label: const Text('Google', style: TextStyle(color: AppTheme.brandTextPrimary)),
-                          ),
+                    // Google Sign-In Button (always opens Google account picker)
+                    OutlinedButton.icon(
+                      onPressed: _isLoading ? null : () => _handleSocialLogin(OAuthProvider.google),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        side: const BorderSide(color: AppTheme.brandBorder),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _handleLogin,
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              side: const BorderSide(color: AppTheme.brandBorder),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            icon: const Icon(Icons.facebook, size: 22, color: Color(0xFF1877F2)),
-                            label: const Text('Facebook', style: TextStyle(color: AppTheme.brandTextPrimary)),
-                          ),
+                      ),
+                      icon: const Icon(Icons.g_mobiledata, size: 26, color: Colors.red),
+                      label: const Text(
+                        'Tiếp tục với Google',
+                        style: TextStyle(
+                          color: AppTheme.brandTextPrimary,
+                          fontWeight: FontWeight.w600,
                         ),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
 
                     // Sign up link
                     Row(
@@ -655,7 +698,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         GestureDetector(
                           onTap: () => context.push('/register'),
                           child: const Text(
-                            'Đăng ký ngay',
+                            'Đăng ký',
                             style: TextStyle(
                               color: AppTheme.brandPrimary,
                               fontWeight: FontWeight.bold,
