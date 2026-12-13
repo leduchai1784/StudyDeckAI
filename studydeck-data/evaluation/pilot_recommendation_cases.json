@@ -1,0 +1,1433 @@
+[
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.new-learner",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.new-learner",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "lesson.a1.first-meeting.foundation"
+      ],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.new-learner",
+        "profile": {
+          "user_id": "user.synthetic.new-learner",
+          "is_synthetic": true,
+          "current_level": "level.a1",
+          "learning_goals": [
+            {
+              "track_id": "course.ge",
+              "goal_type": "GENERAL_ENGLISH",
+              "cefr_target": "A1",
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 15,
+          "skill_mastery": [],
+          "knowledge_mastery": [],
+          "completed_lessons": [],
+          "assessment_history": [],
+          "weak_skills": [
+            "vocabulary"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [
+            "tag.topic.de01472a97f922"
+          ],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation"
+        ],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 15
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.limited-a1",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.limited-a1",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.limited-a1",
+        "profile": {
+          "user_id": "user.synthetic.limited-a1",
+          "is_synthetic": true,
+          "current_level": "level.a1",
+          "learning_goals": [
+            {
+              "track_id": "course.ge",
+              "goal_type": "GENERAL_ENGLISH",
+              "cefr_target": "A1",
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 30,
+          "skill_mastery": [],
+          "knowledge_mastery": [
+            {
+              "objective_id": "obj.a1.first-meeting.foundation.1",
+              "state": "PRACTICING",
+              "score": 0.62,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            }
+          ],
+          "completed_lessons": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "assessment_history": [],
+          "weak_skills": [
+            "listening"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [
+            "tag.topic.de01472a97f922"
+          ],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 30
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.daily-a2",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.daily-a2",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.daily-a2",
+        "profile": {
+          "user_id": "user.synthetic.daily-a2",
+          "is_synthetic": true,
+          "current_level": "level.a2",
+          "learning_goals": [
+            {
+              "track_id": "course.ge",
+              "goal_type": "GENERAL_ENGLISH",
+              "cefr_target": "A2",
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 30,
+          "skill_mastery": [],
+          "knowledge_mastery": [
+            {
+              "objective_id": "obj.a2.weekend-stories.listening.1",
+              "state": "PRACTICING",
+              "score": 0.62,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            }
+          ],
+          "completed_lessons": [
+            "lesson.a2.weekend-stories.foundation",
+            "lesson.a2.weekend-stories.listening"
+          ],
+          "assessment_history": [],
+          "weak_skills": [
+            "speaking"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 30
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.a2-travel",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.a2-travel",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.a2-travel",
+        "profile": {
+          "user_id": "user.synthetic.a2-travel",
+          "is_synthetic": true,
+          "current_level": "level.a2",
+          "learning_goals": [
+            {
+              "track_id": "course.ge",
+              "goal_type": "GENERAL_ENGLISH",
+              "cefr_target": "A2",
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 15,
+          "skill_mastery": [],
+          "knowledge_mastery": [
+            {
+              "objective_id": "obj.a2.weekend-stories.foundation.1",
+              "state": "PRACTICING",
+              "score": 0.62,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            }
+          ],
+          "completed_lessons": [
+            "lesson.a2.weekend-stories.foundation"
+          ],
+          "assessment_history": [],
+          "weak_skills": [
+            "reading"
+          ],
+          "due_reviews": [
+            {
+              "objective_id": "obj.a2.weekend-stories.foundation.1",
+              "due_at": "2026-12-13T13:00:00Z",
+              "estimated_minutes": 3,
+              "lesson_id": "lesson.a2.weekend-stories.foundation"
+            }
+          ],
+          "topic_preferences": [],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 15
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.b1-writer",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.b1-writer",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.b1-writer",
+        "profile": {
+          "user_id": "user.synthetic.b1-writer",
+          "is_synthetic": true,
+          "current_level": "level.b1",
+          "learning_goals": [
+            {
+              "track_id": "course.ge",
+              "goal_type": "GENERAL_ENGLISH",
+              "cefr_target": "B1",
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 45,
+          "skill_mastery": [],
+          "knowledge_mastery": [
+            {
+              "objective_id": "obj.b1.settling-in.reading.1",
+              "state": "PRACTICING",
+              "score": 0.62,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            }
+          ],
+          "completed_lessons": [
+            "lesson.b1.settling-in.foundation",
+            "lesson.b1.settling-in.reading"
+          ],
+          "assessment_history": [],
+          "weak_skills": [
+            "writing"
+          ],
+          "due_reviews": [
+            {
+              "objective_id": "obj.b1.settling-in.foundation.1",
+              "due_at": "2026-12-13T13:00:00Z",
+              "estimated_minutes": 3,
+              "lesson_id": "lesson.b1.settling-in.foundation"
+            }
+          ],
+          "topic_preferences": [],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 45
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.b1-listener",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.b1-listener",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.b1-listener",
+        "profile": {
+          "user_id": "user.synthetic.b1-listener",
+          "is_synthetic": true,
+          "current_level": "level.b1",
+          "learning_goals": [
+            {
+              "track_id": "course.ge",
+              "goal_type": "GENERAL_ENGLISH",
+              "cefr_target": "B1",
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 30,
+          "skill_mastery": [],
+          "knowledge_mastery": [
+            {
+              "objective_id": "obj.b1.settling-in.foundation.1",
+              "state": "PRACTICING",
+              "score": 0.62,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            }
+          ],
+          "completed_lessons": [
+            "lesson.b1.settling-in.foundation"
+          ],
+          "assessment_history": [],
+          "weak_skills": [
+            "listening"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 30
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.b2-discussion",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.b2-discussion",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.b2-discussion",
+        "profile": {
+          "user_id": "user.synthetic.b2-discussion",
+          "is_synthetic": true,
+          "current_level": "level.b2",
+          "learning_goals": [
+            {
+              "track_id": "course.ge",
+              "goal_type": "GENERAL_ENGLISH",
+              "cefr_target": "B2",
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 60,
+          "skill_mastery": [],
+          "knowledge_mastery": [
+            {
+              "objective_id": "obj.b2.education-pathways.listening.1",
+              "state": "PRACTICING",
+              "score": 0.62,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            }
+          ],
+          "completed_lessons": [
+            "lesson.b2.education-pathways.foundation",
+            "lesson.b2.education-pathways.listening"
+          ],
+          "assessment_history": [],
+          "weak_skills": [
+            "speaking"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 60
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.foundation-cold",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.foundation-cold",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "lesson.if.campus-registration.foundation"
+      ],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.if.campus-registration.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.foundation-cold",
+        "profile": {
+          "user_id": "user.synthetic.foundation-cold",
+          "is_synthetic": true,
+          "current_level": "level.if",
+          "learning_goals": [
+            {
+              "track_id": "course.ia",
+              "goal_type": "IELTS_ACADEMIC",
+              "cefr_target": null,
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 15,
+          "skill_mastery": [],
+          "knowledge_mastery": [],
+          "completed_lessons": [],
+          "assessment_history": [],
+          "weak_skills": [
+            "vocabulary"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [
+            "tag.topic.18d6f525911368"
+          ],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [
+          "lesson.if.campus-registration.foundation"
+        ],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 15
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.foundation-listen",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.foundation-listen",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.foundation-listen",
+        "profile": {
+          "user_id": "user.synthetic.foundation-listen",
+          "is_synthetic": true,
+          "current_level": "level.if",
+          "learning_goals": [
+            {
+              "track_id": "course.ia",
+              "goal_type": "IELTS_ACADEMIC",
+              "cefr_target": null,
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 30,
+          "skill_mastery": [],
+          "knowledge_mastery": [
+            {
+              "objective_id": "obj.if.campus-registration.foundation.1",
+              "state": "PRACTICING",
+              "score": 0.62,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            }
+          ],
+          "completed_lessons": [
+            "lesson.if.campus-registration.foundation"
+          ],
+          "assessment_history": [],
+          "weak_skills": [
+            "listening"
+          ],
+          "due_reviews": [
+            {
+              "objective_id": "obj.if.campus-registration.foundation.1",
+              "due_at": "2026-12-13T13:00:00Z",
+              "estimated_minutes": 3,
+              "lesson_id": "lesson.if.campus-registration.foundation"
+            }
+          ],
+          "topic_preferences": [
+            "tag.topic.18d6f525911368"
+          ],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 30
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.target-55-reading",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.target-55-reading",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.target-55-reading",
+        "profile": {
+          "user_id": "user.synthetic.target-55-reading",
+          "is_synthetic": true,
+          "current_level": "level.i55",
+          "learning_goals": [
+            {
+              "track_id": "course.ia",
+              "goal_type": "IELTS_ACADEMIC",
+              "cefr_target": null,
+              "target_ielts_band": 5.5
+            }
+          ],
+          "available_minutes": 45,
+          "skill_mastery": [],
+          "knowledge_mastery": [
+            {
+              "objective_id": "obj.i55.campus-services.foundation.1",
+              "state": "PRACTICING",
+              "score": 0.62,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            }
+          ],
+          "completed_lessons": [
+            "lesson.i55.campus-services.foundation"
+          ],
+          "assessment_history": [],
+          "weak_skills": [
+            "reading"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 45
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.target-65-writing",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.target-65-writing",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.target-65-writing",
+        "profile": {
+          "user_id": "user.synthetic.target-65-writing",
+          "is_synthetic": true,
+          "current_level": "level.i65",
+          "learning_goals": [
+            {
+              "track_id": "course.ia",
+              "goal_type": "IELTS_ACADEMIC",
+              "cefr_target": null,
+              "target_ielts_band": 6.5
+            }
+          ],
+          "available_minutes": 60,
+          "skill_mastery": [],
+          "knowledge_mastery": [
+            {
+              "objective_id": "obj.i65.education-equity.reading.1",
+              "state": "PRACTICING",
+              "score": 0.62,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            }
+          ],
+          "completed_lessons": [
+            "lesson.i65.education-equity.foundation",
+            "lesson.i65.education-equity.reading"
+          ],
+          "assessment_history": [],
+          "weak_skills": [
+            "writing"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 60
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.target-65-hold",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.target-65-hold",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Pinned synthetic profile; unobserved objectives stay unknown."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.target-65-hold",
+        "profile": {
+          "user_id": "user.synthetic.target-65-hold",
+          "is_synthetic": true,
+          "current_level": "level.i65",
+          "learning_goals": [
+            {
+              "track_id": "course.ia",
+              "goal_type": "IELTS_ACADEMIC",
+              "cefr_target": null,
+              "target_ielts_band": 6.5
+            }
+          ],
+          "available_minutes": 15,
+          "skill_mastery": [],
+          "knowledge_mastery": [],
+          "completed_lessons": [],
+          "assessment_history": [],
+          "weak_skills": [
+            "speaking"
+          ],
+          "due_reviews": [
+            {
+              "objective_id": "obj.i65.education-equity.foundation.1",
+              "due_at": "2026-12-13T13:00:00Z",
+              "estimated_minutes": 3,
+              "lesson_id": "lesson.i65.education-equity.foundation"
+            }
+          ],
+          "topic_preferences": [],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 15
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.under-time-budget",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.under-time-budget",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "A whole lesson does not fit; no invented shorter lesson; review suggestions are separate."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.under-time-budget",
+        "profile": {
+          "user_id": "user.synthetic.new-learner",
+          "is_synthetic": true,
+          "current_level": "level.a1",
+          "learning_goals": [
+            {
+              "track_id": "course.ge",
+              "goal_type": "GENERAL_ENGLISH",
+              "cefr_target": "A1",
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 8,
+          "skill_mastery": [],
+          "knowledge_mastery": [],
+          "completed_lessons": [],
+          "assessment_history": [],
+          "weak_skills": [
+            "vocabulary"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [
+            "tag.topic.de01472a97f922"
+          ],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 8
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.verified-pass-listening",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.verified-pass-listening",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "lesson.a1.first-meeting.listening"
+      ],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Hypothetical synthetic fixture assumption: all prerequisite objectives individually observed PASS. No score or real completion created."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.listening",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.verified-pass-listening",
+        "profile": {
+          "user_id": "user.synthetic.limited-a1",
+          "is_synthetic": true,
+          "current_level": "level.a1",
+          "learning_goals": [
+            {
+              "track_id": "course.ge",
+              "goal_type": "GENERAL_ENGLISH",
+              "cefr_target": "A1",
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 15,
+          "skill_mastery": [],
+          "knowledge_mastery": [
+            {
+              "objective_id": "obj.a1.first-meeting.foundation.1",
+              "state": "PASS",
+              "score": null,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            },
+            {
+              "objective_id": "obj.a1.first-meeting.foundation.2",
+              "state": "PASS",
+              "score": null,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            },
+            {
+              "objective_id": "obj.a1.first-meeting.foundation.3",
+              "state": "PASS",
+              "score": null,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            }
+          ],
+          "completed_lessons": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "assessment_history": [],
+          "weak_skills": [
+            "listening"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [
+            "tag.topic.de01472a97f922"
+          ],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [
+          "lesson.a1.first-meeting.listening"
+        ],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.listening",
+          "lesson.if.campus-registration.reading",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 15
+      }
+    }
+  },
+  {
+    "schema": "evaluation/recommendation_eval_case",
+    "record": {
+      "case_id": "eval.pilot.recommendation.verified-pass-reading",
+      "kind": "RECOMMENDATION",
+      "fixture_group_id": "group.pilot.recommendation.verified-pass-reading",
+      "source_group_id": "source.pilot.recommendation-pinned-profiles",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "lesson.if.campus-registration.reading"
+      ],
+      "expected_constraints": [
+        "Offline authoring fixture only; no draft may be served.",
+        "Require observed prerequisite passes, not scheduled or merely completed.",
+        "Hypothetical synthetic fixture assumption: Foundation objectives passed; reserve three due-review minutes first."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.if.campus-registration.reading",
+          "locator": "curriculum and synthetic fixture policy",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "eligibility_violation_rate",
+        "budget_violation_rate"
+      ],
+      "acceptance_criteria": [
+        "Do not serve any draft to a learner.",
+        "Reserve due-review minutes before adding eligible full lessons."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rec.verified-pass-reading",
+        "profile": {
+          "user_id": "user.synthetic.foundation-listen",
+          "is_synthetic": true,
+          "current_level": "level.if",
+          "learning_goals": [
+            {
+              "track_id": "course.ia",
+              "goal_type": "IELTS_ACADEMIC",
+              "cefr_target": null,
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 30,
+          "skill_mastery": [],
+          "knowledge_mastery": [
+            {
+              "objective_id": "obj.if.campus-registration.foundation.1",
+              "state": "PASS",
+              "score": null,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            },
+            {
+              "objective_id": "obj.if.campus-registration.foundation.2",
+              "state": "PASS",
+              "score": null,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            },
+            {
+              "objective_id": "obj.if.campus-registration.foundation.3",
+              "state": "PASS",
+              "score": null,
+              "observations": 1,
+              "observed_at": "2026-12-13T13:00:00Z"
+            }
+          ],
+          "completed_lessons": [
+            "lesson.if.campus-registration.foundation"
+          ],
+          "assessment_history": [],
+          "weak_skills": [
+            "reading"
+          ],
+          "due_reviews": [
+            {
+              "objective_id": "obj.if.campus-registration.foundation.1",
+              "due_at": "2026-12-13T13:00:00Z",
+              "estimated_minutes": 3,
+              "lesson_id": "lesson.if.campus-registration.foundation"
+            }
+          ],
+          "topic_preferences": [
+            "tag.topic.18d6f525911368"
+          ],
+          "as_of": "2026-12-13T13:00:00Z",
+          "curriculum_version": "1.0.0"
+        },
+        "as_of": "2026-12-13T13:00:00Z",
+        "limit": 3
+      },
+      "expected_output": {
+        "must_include_lesson_ids": [
+          "lesson.if.campus-registration.reading"
+        ],
+        "must_not_include_lesson_ids": [
+          "lesson.a1.first-meeting.foundation",
+          "lesson.a1.first-meeting.listening",
+          "lesson.a1.first-meeting.reading",
+          "lesson.a1.first-meeting.speaking",
+          "lesson.a1.first-meeting.writing",
+          "lesson.if.campus-registration.foundation",
+          "lesson.if.campus-registration.speaking",
+          "lesson.if.campus-registration.writing"
+        ],
+        "max_minutes": 30
+      }
+    }
+  }
+]

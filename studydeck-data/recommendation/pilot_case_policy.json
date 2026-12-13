@@ -1,0 +1,117 @@
+{
+  "new-learner": {
+    "profile_id": "profile.synthetic.new-learner",
+    "offline_candidates": [
+      "lesson.a1.first-meeting.foundation"
+    ],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 0,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "limited-a1": {
+    "profile_id": "profile.synthetic.limited-a1",
+    "offline_candidates": [],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 0,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "daily-a2": {
+    "profile_id": "profile.synthetic.daily-a2",
+    "offline_candidates": [],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 0,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "a2-travel": {
+    "profile_id": "profile.synthetic.a2-travel",
+    "offline_candidates": [],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 3,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "b1-writer": {
+    "profile_id": "profile.synthetic.b1-writer",
+    "offline_candidates": [],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 3,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "b1-listener": {
+    "profile_id": "profile.synthetic.b1-listener",
+    "offline_candidates": [],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 0,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "b2-discussion": {
+    "profile_id": "profile.synthetic.b2-discussion",
+    "offline_candidates": [],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 0,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "foundation-cold": {
+    "profile_id": "profile.synthetic.foundation-cold",
+    "offline_candidates": [
+      "lesson.if.campus-registration.foundation"
+    ],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 0,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "foundation-listen": {
+    "profile_id": "profile.synthetic.foundation-listen",
+    "offline_candidates": [],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 3,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "target-55-reading": {
+    "profile_id": "profile.synthetic.target-55-reading",
+    "offline_candidates": [],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 0,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "target-65-writing": {
+    "profile_id": "profile.synthetic.target-65-writing",
+    "offline_candidates": [],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 0,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "target-65-hold": {
+    "profile_id": "profile.synthetic.target-65-hold",
+    "offline_candidates": [],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 3,
+    "fixture_assumption": "Pinned synthetic profile; unobserved objectives stay unknown."
+  },
+  "under-time-budget": {
+    "profile_id": "profile.synthetic.new-learner",
+    "offline_candidates": [],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 0,
+    "fixture_assumption": "A whole lesson does not fit; no invented shorter lesson; review suggestions are separate."
+  },
+  "verified-pass-listening": {
+    "profile_id": "profile.synthetic.limited-a1",
+    "offline_candidates": [
+      "lesson.a1.first-meeting.listening",
+      "lesson.a1.first-meeting.reading"
+    ],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 0,
+    "fixture_assumption": "Hypothetical synthetic fixture assumption: all prerequisite objectives individually observed PASS. No score or real completion created."
+  },
+  "verified-pass-reading": {
+    "profile_id": "profile.synthetic.foundation-listen",
+    "offline_candidates": [
+      "lesson.if.campus-registration.listening",
+      "lesson.if.campus-registration.reading"
+    ],
+    "learner_serving_eligible": [],
+    "due_minutes_reserved": 3,
+    "fixture_assumption": "Hypothetical synthetic fixture assumption: Foundation objectives passed; reserve three due-review minutes first."
+  }
+}

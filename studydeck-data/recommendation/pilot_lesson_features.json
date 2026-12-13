@@ -1,0 +1,411 @@
+[
+  {
+    "schema": "recommendation/lesson_features",
+    "record": {
+      "lesson_id": "lesson.a1.first-meeting.foundation",
+      "cefr_level": "A1",
+      "target_ielts_band": null,
+      "primary_skill": "vocabulary",
+      "secondary_skills": [
+        "grammar",
+        "pronunciation"
+      ],
+      "topic_ids": [
+        "tag.topic.de01472a97f922"
+      ],
+      "knowledge_tags": [
+        "tag.topic.de01472a97f922",
+        "tag.skill.0c7e0de28a70f3",
+        "tag.skill.e05eb8a4a25574",
+        "tag.skill.ce978dc7829d3b",
+        "tag.grammar.3bf764b9edeb25",
+        "tag.grammar.2c7ebe73051082",
+        "tag.grammar.a4cfc3af143d2a",
+        "tag.vocabulary.82a3537ff0dbce",
+        "tag.vocabulary.75857a45899985",
+        "tag.vocabulary.247610f4dedd4a",
+        "tag.vocabulary.264c8c381bf16c",
+        "tag.vocabulary.1057a9604e04b2",
+        "tag.vocabulary.0eaa523b086902",
+        "tag.pronunciation.638f58fd43a421"
+      ],
+      "difficulty": 1,
+      "estimated_minutes": 12,
+      "prerequisite_ids": [],
+      "mastery_threshold": 0.75,
+      "content_readiness": "CONTENT_DRAFT",
+      "review_status": "DRAFT",
+      "curriculum_version": "1.0.0"
+    }
+  },
+  {
+    "schema": "recommendation/lesson_features",
+    "record": {
+      "lesson_id": "lesson.a1.first-meeting.listening",
+      "cefr_level": "A1",
+      "target_ielts_band": null,
+      "primary_skill": "listening",
+      "secondary_skills": [
+        "vocabulary",
+        "pronunciation"
+      ],
+      "topic_ids": [
+        "tag.topic.de01472a97f922"
+      ],
+      "knowledge_tags": [
+        "tag.topic.de01472a97f922",
+        "tag.skill.8560878b8782af",
+        "tag.skill.0c7e0de28a70f3",
+        "tag.skill.ce978dc7829d3b",
+        "tag.grammar.3bf764b9edeb25",
+        "tag.grammar.2c7ebe73051082",
+        "tag.grammar.a4cfc3af143d2a",
+        "tag.vocabulary.82a3537ff0dbce",
+        "tag.vocabulary.75857a45899985",
+        "tag.vocabulary.247610f4dedd4a",
+        "tag.vocabulary.264c8c381bf16c",
+        "tag.vocabulary.1057a9604e04b2",
+        "tag.vocabulary.0eaa523b086902",
+        "tag.pronunciation.638f58fd43a421"
+      ],
+      "difficulty": 1,
+      "estimated_minutes": 12,
+      "prerequisite_ids": [
+        "lesson.a1.first-meeting.foundation"
+      ],
+      "mastery_threshold": 0.75,
+      "content_readiness": "CONTENT_DRAFT",
+      "review_status": "DRAFT",
+      "curriculum_version": "1.0.0"
+    }
+  },
+  {
+    "schema": "recommendation/lesson_features",
+    "record": {
+      "lesson_id": "lesson.a1.first-meeting.reading",
+      "cefr_level": "A1",
+      "target_ielts_band": null,
+      "primary_skill": "reading",
+      "secondary_skills": [
+        "vocabulary",
+        "grammar"
+      ],
+      "topic_ids": [
+        "tag.topic.de01472a97f922"
+      ],
+      "knowledge_tags": [
+        "tag.topic.de01472a97f922",
+        "tag.skill.d70afca6152038",
+        "tag.skill.0c7e0de28a70f3",
+        "tag.skill.e05eb8a4a25574",
+        "tag.grammar.3bf764b9edeb25",
+        "tag.grammar.2c7ebe73051082",
+        "tag.grammar.a4cfc3af143d2a",
+        "tag.vocabulary.82a3537ff0dbce",
+        "tag.vocabulary.75857a45899985",
+        "tag.vocabulary.247610f4dedd4a",
+        "tag.vocabulary.264c8c381bf16c",
+        "tag.vocabulary.1057a9604e04b2",
+        "tag.vocabulary.0eaa523b086902",
+        "tag.pronunciation.638f58fd43a421"
+      ],
+      "difficulty": 1,
+      "estimated_minutes": 12,
+      "prerequisite_ids": [
+        "lesson.a1.first-meeting.foundation"
+      ],
+      "mastery_threshold": 0.75,
+      "content_readiness": "CONTENT_DRAFT",
+      "review_status": "DRAFT",
+      "curriculum_version": "1.0.0"
+    }
+  },
+  {
+    "schema": "recommendation/lesson_features",
+    "record": {
+      "lesson_id": "lesson.a1.first-meeting.speaking",
+      "cefr_level": "A1",
+      "target_ielts_band": null,
+      "primary_skill": "speaking",
+      "secondary_skills": [
+        "pronunciation",
+        "vocabulary"
+      ],
+      "topic_ids": [
+        "tag.topic.de01472a97f922"
+      ],
+      "knowledge_tags": [
+        "tag.topic.de01472a97f922",
+        "tag.skill.875c34e615c2d9",
+        "tag.skill.ce978dc7829d3b",
+        "tag.skill.0c7e0de28a70f3",
+        "tag.grammar.3bf764b9edeb25",
+        "tag.grammar.2c7ebe73051082",
+        "tag.grammar.a4cfc3af143d2a",
+        "tag.vocabulary.82a3537ff0dbce",
+        "tag.vocabulary.75857a45899985",
+        "tag.vocabulary.247610f4dedd4a",
+        "tag.vocabulary.264c8c381bf16c",
+        "tag.vocabulary.1057a9604e04b2",
+        "tag.vocabulary.0eaa523b086902",
+        "tag.pronunciation.638f58fd43a421"
+      ],
+      "difficulty": 1,
+      "estimated_minutes": 14,
+      "prerequisite_ids": [
+        "lesson.a1.first-meeting.listening"
+      ],
+      "mastery_threshold": 0.75,
+      "content_readiness": "CONTENT_DRAFT",
+      "review_status": "DRAFT",
+      "curriculum_version": "1.0.0"
+    }
+  },
+  {
+    "schema": "recommendation/lesson_features",
+    "record": {
+      "lesson_id": "lesson.a1.first-meeting.writing",
+      "cefr_level": "A1",
+      "target_ielts_band": null,
+      "primary_skill": "writing",
+      "secondary_skills": [
+        "grammar",
+        "vocabulary",
+        "review"
+      ],
+      "topic_ids": [
+        "tag.topic.de01472a97f922"
+      ],
+      "knowledge_tags": [
+        "tag.topic.de01472a97f922",
+        "tag.skill.ee871105e875f3",
+        "tag.skill.e05eb8a4a25574",
+        "tag.skill.0c7e0de28a70f3",
+        "tag.skill.c97ace4c8fef2c",
+        "tag.grammar.3bf764b9edeb25",
+        "tag.grammar.2c7ebe73051082",
+        "tag.grammar.a4cfc3af143d2a",
+        "tag.vocabulary.82a3537ff0dbce",
+        "tag.vocabulary.75857a45899985",
+        "tag.vocabulary.247610f4dedd4a",
+        "tag.vocabulary.264c8c381bf16c",
+        "tag.vocabulary.1057a9604e04b2",
+        "tag.vocabulary.0eaa523b086902",
+        "tag.pronunciation.638f58fd43a421"
+      ],
+      "difficulty": 1,
+      "estimated_minutes": 15,
+      "prerequisite_ids": [
+        "lesson.a1.first-meeting.reading"
+      ],
+      "mastery_threshold": 0.75,
+      "content_readiness": "CONTENT_DRAFT",
+      "review_status": "DRAFT",
+      "curriculum_version": "1.0.0"
+    }
+  },
+  {
+    "schema": "recommendation/lesson_features",
+    "record": {
+      "lesson_id": "lesson.if.campus-registration.foundation",
+      "cefr_level": null,
+      "target_ielts_band": null,
+      "primary_skill": "vocabulary",
+      "secondary_skills": [
+        "grammar",
+        "pronunciation"
+      ],
+      "topic_ids": [
+        "tag.topic.18d6f525911368"
+      ],
+      "knowledge_tags": [
+        "tag.topic.18d6f525911368",
+        "tag.skill.0c7e0de28a70f3",
+        "tag.skill.e05eb8a4a25574",
+        "tag.skill.ce978dc7829d3b",
+        "tag.grammar.5540edf4ffeb90",
+        "tag.grammar.fe1471568e1aa2",
+        "tag.vocabulary.655c32fb8455e9",
+        "tag.vocabulary.ac3e2841145596",
+        "tag.vocabulary.e4e42840d5d977",
+        "tag.vocabulary.42c97db3df4b13",
+        "tag.vocabulary.cde47acbecf327",
+        "tag.vocabulary.dfc8aeb39828e3",
+        "tag.pronunciation.907dc2fe24d9a2"
+      ],
+      "difficulty": 2,
+      "estimated_minutes": 12,
+      "prerequisite_ids": [],
+      "mastery_threshold": 0.75,
+      "content_readiness": "CONTENT_DRAFT",
+      "review_status": "DRAFT",
+      "curriculum_version": "1.0.0"
+    }
+  },
+  {
+    "schema": "recommendation/lesson_features",
+    "record": {
+      "lesson_id": "lesson.if.campus-registration.listening",
+      "cefr_level": null,
+      "target_ielts_band": null,
+      "primary_skill": "listening",
+      "secondary_skills": [
+        "vocabulary",
+        "pronunciation"
+      ],
+      "topic_ids": [
+        "tag.topic.18d6f525911368"
+      ],
+      "knowledge_tags": [
+        "tag.topic.18d6f525911368",
+        "tag.skill.8560878b8782af",
+        "tag.skill.0c7e0de28a70f3",
+        "tag.skill.ce978dc7829d3b",
+        "tag.grammar.5540edf4ffeb90",
+        "tag.grammar.fe1471568e1aa2",
+        "tag.vocabulary.655c32fb8455e9",
+        "tag.vocabulary.ac3e2841145596",
+        "tag.vocabulary.e4e42840d5d977",
+        "tag.vocabulary.42c97db3df4b13",
+        "tag.vocabulary.cde47acbecf327",
+        "tag.vocabulary.dfc8aeb39828e3",
+        "tag.pronunciation.907dc2fe24d9a2",
+        "tag.task.44b6deb0791980"
+      ],
+      "difficulty": 2,
+      "estimated_minutes": 14,
+      "prerequisite_ids": [
+        "lesson.if.campus-registration.foundation"
+      ],
+      "mastery_threshold": 0.75,
+      "content_readiness": "CONTENT_DRAFT",
+      "review_status": "DRAFT",
+      "curriculum_version": "1.0.0"
+    }
+  },
+  {
+    "schema": "recommendation/lesson_features",
+    "record": {
+      "lesson_id": "lesson.if.campus-registration.reading",
+      "cefr_level": null,
+      "target_ielts_band": null,
+      "primary_skill": "reading",
+      "secondary_skills": [
+        "vocabulary",
+        "grammar"
+      ],
+      "topic_ids": [
+        "tag.topic.18d6f525911368"
+      ],
+      "knowledge_tags": [
+        "tag.topic.18d6f525911368",
+        "tag.skill.d70afca6152038",
+        "tag.skill.0c7e0de28a70f3",
+        "tag.skill.e05eb8a4a25574",
+        "tag.grammar.5540edf4ffeb90",
+        "tag.grammar.fe1471568e1aa2",
+        "tag.vocabulary.655c32fb8455e9",
+        "tag.vocabulary.ac3e2841145596",
+        "tag.vocabulary.e4e42840d5d977",
+        "tag.vocabulary.42c97db3df4b13",
+        "tag.vocabulary.cde47acbecf327",
+        "tag.vocabulary.dfc8aeb39828e3",
+        "tag.pronunciation.907dc2fe24d9a2",
+        "tag.task.cf3b1071a6ad77"
+      ],
+      "difficulty": 2,
+      "estimated_minutes": 14,
+      "prerequisite_ids": [
+        "lesson.if.campus-registration.foundation"
+      ],
+      "mastery_threshold": 0.75,
+      "content_readiness": "CONTENT_DRAFT",
+      "review_status": "DRAFT",
+      "curriculum_version": "1.0.0"
+    }
+  },
+  {
+    "schema": "recommendation/lesson_features",
+    "record": {
+      "lesson_id": "lesson.if.campus-registration.speaking",
+      "cefr_level": null,
+      "target_ielts_band": null,
+      "primary_skill": "speaking",
+      "secondary_skills": [
+        "pronunciation",
+        "vocabulary"
+      ],
+      "topic_ids": [
+        "tag.topic.18d6f525911368"
+      ],
+      "knowledge_tags": [
+        "tag.topic.18d6f525911368",
+        "tag.skill.875c34e615c2d9",
+        "tag.skill.ce978dc7829d3b",
+        "tag.skill.0c7e0de28a70f3",
+        "tag.grammar.5540edf4ffeb90",
+        "tag.grammar.fe1471568e1aa2",
+        "tag.vocabulary.655c32fb8455e9",
+        "tag.vocabulary.ac3e2841145596",
+        "tag.vocabulary.e4e42840d5d977",
+        "tag.vocabulary.42c97db3df4b13",
+        "tag.vocabulary.cde47acbecf327",
+        "tag.vocabulary.dfc8aeb39828e3",
+        "tag.pronunciation.907dc2fe24d9a2",
+        "tag.task.6556de6092de65"
+      ],
+      "difficulty": 2,
+      "estimated_minutes": 15,
+      "prerequisite_ids": [
+        "lesson.if.campus-registration.listening"
+      ],
+      "mastery_threshold": 0.75,
+      "content_readiness": "CONTENT_DRAFT",
+      "review_status": "DRAFT",
+      "curriculum_version": "1.0.0"
+    }
+  },
+  {
+    "schema": "recommendation/lesson_features",
+    "record": {
+      "lesson_id": "lesson.if.campus-registration.writing",
+      "cefr_level": null,
+      "target_ielts_band": null,
+      "primary_skill": "writing",
+      "secondary_skills": [
+        "grammar",
+        "vocabulary",
+        "review"
+      ],
+      "topic_ids": [
+        "tag.topic.18d6f525911368"
+      ],
+      "knowledge_tags": [
+        "tag.topic.18d6f525911368",
+        "tag.skill.ee871105e875f3",
+        "tag.skill.e05eb8a4a25574",
+        "tag.skill.0c7e0de28a70f3",
+        "tag.skill.c97ace4c8fef2c",
+        "tag.grammar.5540edf4ffeb90",
+        "tag.grammar.fe1471568e1aa2",
+        "tag.vocabulary.655c32fb8455e9",
+        "tag.vocabulary.ac3e2841145596",
+        "tag.vocabulary.e4e42840d5d977",
+        "tag.vocabulary.42c97db3df4b13",
+        "tag.vocabulary.cde47acbecf327",
+        "tag.vocabulary.dfc8aeb39828e3",
+        "tag.pronunciation.907dc2fe24d9a2",
+        "tag.task.577e2985579946"
+      ],
+      "difficulty": 2,
+      "estimated_minutes": 16,
+      "prerequisite_ids": [
+        "lesson.if.campus-registration.reading"
+      ],
+      "mastery_threshold": 0.75,
+      "content_readiness": "CONTENT_DRAFT",
+      "review_status": "DRAFT",
+      "curriculum_version": "1.0.0"
+    }
+  }
+]
