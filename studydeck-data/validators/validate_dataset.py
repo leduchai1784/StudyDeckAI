@@ -243,12 +243,60 @@ class Engine:
             if mode=='production' and d['readiness'] not in ('CONTENT_APPROVED','PUBLISHED'):err('READINESS_GATE',d['lesson_id'])
             known(d['activity_ids'],{**self.catalog_ids,**ctx.get('activities/learning_activity',{})})
         if n in ('rag/knowledge_document','rag/knowledge_chunk'):
+            rid=d['metadata']['external_id']
+            m=d['metadata']
             if sha(d['content'])!=d['content_hash']:err('CONTENT_HASH',d['content_hash'])
+            for field,code in (
+                ('review_status','RAG_REVIEW_STATUS'),('content_version','RAG_CONTENT_VERSION'),
+                ('language','RAG_METADATA_LANGUAGE'),('license_id','RAG_METADATA_LICENSE')):
+                if d[field]!=m[field]:err(code,rid)
+            if d['source_id'] not in m['source_ids']:err('RAG_SOURCE_METADATA',rid)
+            if d['topic'] not in self.cat['knowledge_tags']:err('RAG_TOPIC_UNKNOWN',d['topic'])
+            if d['topic'] not in d['knowledge_tags']:err('RAG_TOPIC_MEMBERSHIP',d['topic'])
+            if d['status']=='WITHDRAWN' or d['review_status'] in ('ARCHIVED','REJECTED'):
+                err('RAG_WITHDRAWN',rid)
+            if d['status']=='ACTIVE' and (not m['is_active'] or d['review_status']!='APPROVED'):
+                err('RAG_ACTIVE_REVIEW',rid)
+            if d['status']=='DRAFT' and m['is_active']:err('RAG_DRAFT_ACTIVE',rid)
+            forbidden={'correct_answer','accepted_answers','answer_key','answer_key_private',
+                       'private_rubric','raw_answers','private_transcript','scoring_evidence'}
+            private_schemas={'assessment/answer_key_private','assessment/rubric'}
+            for k,_,path in walk(d):
+                if k in forbidden:err('RAG_SCORER_ONLY',path)
+            # Provenance boundary, not a classifier for copied free text. Reserved source
+            # namespaces and resolved scorer-store IDs must never enter a shared bundle.
+            for ref in d['source_references']:
+                item=ref.get('source_item_id','')
+                if (item.startswith(('scorer.','answerkey.','placement.private.','rubric.private.'))
+                    or any(item in ctx.get(schema,{}) for schema in private_schemas)):
+                    err('RAG_SCORER_ONLY',item)
+            license=ctx.get('governance/content_license',{}).get(d['license_id'])
+            if license and (license['decision'] in ('RESTRICTED','REJECTED','REFERENCE_ONLY') or license.get('revoked_at')):
+                err('RAG_RIGHTS',rid)
+            if d['status']=='ACTIVE' and (not license or license['decision']!='ALLOWED'
+                 or 'RAG' not in license['allowed_surfaces'] or self.source_registry.get(d['source_id'])!='APPROVED_SOURCE'):
+                err('RAG_ACTIVE_RIGHTS',rid)
+            if n.endswith('document') and (d['rights_state'] in ('RESTRICTED','REFERENCE_ONLY','REJECTED')
+                or (d['status']=='ACTIVE' and d['rights_state']!='ALLOWED')):
+                err('RAG_RIGHTS',rid)
             if mode=='production' and (d['status']!='ACTIVE' or (n.endswith('document') and d['rights_state']!='ALLOWED')):err('RAG_PUBLICATION_GATE',d['source_id'])
             if n.endswith('chunk'):
                 doc=ctx.get('rag/knowledge_document',{}).get(d['document_id'])
                 if not doc:err('UNKNOWN_DOCUMENT',d['document_id'])
-                elif (doc['source_id'],doc['source_url'],doc['license_id'])!=(d['source_id'],d['source_url'],d['license_id']) or (d['status']=='ACTIVE' and doc['status']!='ACTIVE'):err('RAG_LINEAGE',d['document_id'])
+                else:
+                    pid=d['document_id']
+                    if d['content_version']!=doc['content_version']:err('RAG_PARENT_VERSION',pid)
+                    if any(d[k]!=doc[k] for k in ('source_id','source_url')):err('RAG_PARENT_SOURCE',pid)
+                    if d['license_id']!=doc['license_id']:err('RAG_PARENT_LICENSE',pid)
+                    if d['language']!=doc['language']:err('RAG_PARENT_LANGUAGE',pid)
+                    if d['review_status']!=doc['review_status']:err('RAG_PARENT_REVIEW',pid)
+                    if d['topic']!=doc['topic'] or not set(d['knowledge_tags']).issubset(doc['knowledge_tags']):
+                        err('RAG_PARENT_TOPIC',pid)
+                    if doc['status']=='WITHDRAWN' or (d['status']=='ACTIVE' and doc['status']!='ACTIVE'):
+                        err('RAG_PARENT_LIFECYCLE',pid)
+                    if doc['rights_state'] in ('RESTRICTED','REFERENCE_ONLY','REJECTED') or (
+                        d['status']=='ACTIVE' and doc['rights_state']!='ALLOWED'):
+                        err('RAG_PARENT_RIGHTS',pid)
         if n=='rag/citation':
             ch=ctx.get('rag/knowledge_chunk',{}).get(d['chunk_id'])
             if not ch:err('UNKNOWN_CHUNK',d['chunk_id'])

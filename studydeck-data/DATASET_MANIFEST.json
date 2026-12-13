@@ -5,7 +5,7 @@
   "curriculum_version": "1.0.0",
   "source_registry_version": "1.0.0",
   "previous_dataset_version": "0.2.0",
-  "created_at": "2026-12-13T08:30:00Z",
+  "created_at": "2026-12-13T13:00:00Z",
   "entity_counts": {
     "sources": 20,
     "courses": 2,
@@ -29,7 +29,7 @@
     "schemas": 68,
     "fixtures": 102
   },
-  "base_git_commit": "42a49eee9dd1ef161309becd42a515420d25dbc1",
+  "base_git_commit": "0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951",
   "release_scope": "SCHEMA_REVIEW",
   "file_paths": [
     "CHANGELOG.md",
@@ -302,7 +302,7 @@
     "schemas/vocabulary/vocabulary_sense.schema.json": "f4c9ef8fd9b852b36bdf88ac0d4e109be9754b5d414efdd85d9562b5a47c565b",
     "tests/test_contracts.py": "801db8e110a5f6b67967ae363ce82837445d2f403fe8cd1276b26df1e889bb95",
     "validators/build_manifest.py": "046fb92514b4bd7ac10f7fb77b456e021ec3db6509d4bfa49c078ea0d4af3c9d",
-    "validators/validate_dataset.py": "59c206665aaca166ba7cbfbaa3b83e13f360a70281343501f6ac29e43cf2b0c0",
+    "validators/validate_dataset.py": "c5bd441ddd8df2f670de6cbed795d72ff1c13132cb6c4310fab61b74e9ba4c4b",
     "validators/validate_phase_2.py": "e8028e4601d2569130f640f95df0c09bec6a9c63f64f08022db76c9f41037dfc"
   },
   "validation_status": "PASS",
