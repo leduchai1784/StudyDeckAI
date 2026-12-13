@@ -1,0 +1,364 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/recommendation/user_features.schema.json",
+  "title": "User Features",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(user[.]synthetic[.][a-z0-9-]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+    },
+    "is_synthetic": {
+      "type": "boolean"
+    },
+    "current_level": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^level[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "learning_goals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "track_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^course[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "goal_type": {
+            "enum": [
+              "GENERAL_ENGLISH",
+              "IELTS_ACADEMIC"
+            ]
+          },
+          "cefr_target": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A1",
+                  "A2",
+                  "B1",
+                  "B2",
+                  "C1",
+                  "C2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_ielts_band": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 9,
+                "multipleOf": 0.5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_date": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date"
+          }
+        },
+        "required": [
+          "track_id",
+          "goal_type",
+          "cefr_target",
+          "target_ielts_band"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "available_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 240
+    },
+    "skill_mastery": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "enum": [
+              "listening",
+              "reading",
+              "writing",
+              "speaking",
+              "vocabulary",
+              "grammar",
+              "pronunciation",
+              "review",
+              "assessment"
+            ]
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "UNKNOWN",
+              "PRACTICING",
+              "PASS",
+              "FAIL"
+            ]
+          },
+          "evidence_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "skill",
+          "score",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "knowledge_mastery": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "objective_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "state": {
+            "enum": [
+              "UNKNOWN",
+              "PRACTICING",
+              "PASS",
+              "FAIL"
+            ]
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "objective_id",
+          "state",
+          "score",
+          "observations",
+          "observed_at"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "completed_lessons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "assessment_history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^assess[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "time": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "assessment_id",
+          "time",
+          "score"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "weak_skills": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "listening",
+          "reading",
+          "writing",
+          "speaking",
+          "vocabulary",
+          "grammar",
+          "pronunciation",
+          "review",
+          "assessment"
+        ]
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "due_reviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "objective_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "due_at": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "estimated_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 240
+          },
+          "lesson_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          }
+        },
+        "required": [
+          "objective_id",
+          "due_at",
+          "estimated_minutes"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "topic_preferences": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "as_of": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "curriculum_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    }
+  },
+  "required": [
+    "user_id",
+    "is_synthetic",
+    "current_level",
+    "learning_goals",
+    "available_minutes",
+    "skill_mastery",
+    "knowledge_mastery",
+    "completed_lessons",
+    "assessment_history",
+    "weak_skills",
+    "due_reviews",
+    "topic_preferences",
+    "as_of",
+    "curriculum_version"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "is_synthetic": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^user[.]synthetic[.][a-z0-9-]+$"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "minLength": 1,
+            "format": "uuid"
+          }
+        }
+      }
+    }
+  ]
+}

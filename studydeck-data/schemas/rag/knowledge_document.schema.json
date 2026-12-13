@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/rag/knowledge_document.schema.json",
+  "title": "Knowledge Document",
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+    },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+      },
+      "minItems": 1
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "source_url": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "license_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "attribution": {
+      "$ref": "https://schemas.studydeck.invalid/v1/governance/attribution.schema.json"
+    },
+    "language": {
+      "enum": [
+        "en",
+        "vi",
+        "mul",
+        "en-GB",
+        "en-US"
+      ]
+    },
+    "cefr_level": {
+      "anyOf": [
+        {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "skill": {
+      "enum": [
+        "listening",
+        "reading",
+        "writing",
+        "speaking",
+        "vocabulary",
+        "grammar",
+        "pronunciation",
+        "review",
+        "assessment"
+      ]
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "lesson_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "objective_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "knowledge_tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "review_status": {
+      "enum": [
+        "DRAFT",
+        "VALIDATED",
+        "NEEDS_REVIEW",
+        "APPROVED",
+        "REJECTED",
+        "ARCHIVED"
+      ]
+    },
+    "content_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "content_hash": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "document_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^document[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "content": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rights_state": {
+      "enum": [
+        "ALLOWED",
+        "REFERENCE_ONLY",
+        "UNVERIFIED",
+        "RESTRICTED",
+        "REJECTED"
+      ]
+    },
+    "status": {
+      "enum": [
+        "DRAFT",
+        "ACTIVE",
+        "WITHDRAWN"
+      ]
+    },
+    "supersedes_document_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^document[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "withdrawal_reason": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "metadata",
+    "source_references",
+    "source_id",
+    "source_url",
+    "license_id",
+    "attribution",
+    "language",
+    "cefr_level",
+    "skill",
+    "topic",
+    "lesson_ids",
+    "objective_ids",
+    "knowledge_tags",
+    "review_status",
+    "content_version",
+    "content_hash",
+    "document_id",
+    "title",
+    "content",
+    "source_revision",
+    "rights_state",
+    "status"
+  ],
+  "additionalProperties": false
+}

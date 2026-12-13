@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/rag/tutor_response.schema.json",
+  "title": "Tutor Response",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "status": {
+          "const": "ANSWERED"
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/rag/citation.schema.json"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "answer",
+        "citations"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "status": {
+          "const": "INSUFFICIENT_EVIDENCE"
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/rag/citation.schema.json"
+          },
+          "minItems": 0,
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "request_id",
+        "status",
+        "answer",
+        "citations"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

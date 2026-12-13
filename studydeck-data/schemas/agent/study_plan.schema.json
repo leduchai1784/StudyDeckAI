@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/agent/study_plan.schema.json",
+  "title": "Study Plan",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(user[.]synthetic[.][a-z0-9-]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+    },
+    "is_synthetic": {
+      "type": "boolean"
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^plan[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "learning_goal": {
+      "type": "object",
+      "properties": {
+        "track_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^course[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "goal_type": {
+          "enum": [
+            "GENERAL_ENGLISH",
+            "IELTS_ACADEMIC"
+          ]
+        },
+        "cefr_target": {
+          "anyOf": [
+            {
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target_ielts_band": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 9,
+              "multipleOf": 0.5
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target_date": {
+          "type": "string",
+          "minLength": 1,
+          "format": "date"
+        }
+      },
+      "required": [
+        "track_id",
+        "goal_type",
+        "cefr_target",
+        "target_ielts_band"
+      ],
+      "additionalProperties": false
+    },
+    "target_date": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "available_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 240
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?:UTC|[A-Za-z_]+(?:/[A-Za-z0-9_+-]+)+)$"
+    },
+    "daily_tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/agent/study_plan_task.schema.json"
+      },
+      "minItems": 1
+    },
+    "lesson_references": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "review_task_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "assessment_task_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "plan_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "plan_status": {
+      "enum": [
+        "DRAFT",
+        "NEEDS_REVIEW",
+        "APPROVED",
+        "CANCELLED"
+      ]
+    },
+    "adjustment_reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "curriculum_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    }
+  },
+  "required": [
+    "user_id",
+    "is_synthetic",
+    "plan_id",
+    "learning_goal",
+    "target_date",
+    "available_minutes",
+    "timezone",
+    "daily_tasks",
+    "lesson_references",
+    "review_task_ids",
+    "assessment_task_ids",
+    "plan_version",
+    "plan_status",
+    "adjustment_reason",
+    "curriculum_version"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "is_synthetic": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^user[.]synthetic[.][a-z0-9-]+$"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "minLength": 1,
+            "format": "uuid"
+          }
+        }
+      }
+    }
+  ]
+}

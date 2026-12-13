@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/recommendation/recommendation_request.schema.json",
+  "title": "Recommendation Request",
+  "type": "object",
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "profile": {
+      "$ref": "https://schemas.studydeck.invalid/v1/recommendation/user_features.schema.json"
+    },
+    "as_of": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    }
+  },
+  "required": [
+    "request_id",
+    "profile",
+    "as_of",
+    "limit"
+  ],
+  "additionalProperties": false
+}
