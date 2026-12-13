@@ -8,3 +8,8 @@ Ngày audit: 13/12/2026. Repository `leduchai1784/StudyDeckAI`; nhánh dữ li�
 - Shared curriculum RAG không dùng nguyên bảng tài liệu owner-only hoặc bịa người sở hữu để vượt quyền. SQL có vector(1536) ở kho hiện tại nhưng schema mới để dimension theo model. Recommendation, progress logs và profile chưa đủ để suy ra mastery, nên thiết kế lớp evidence mới. Thiết kế schema không xác nhận có backend API hoặc service Recommendation/RAG/Agent đang chạy.
 - RLS: dữ liệu catalog chỉ hiển thị bản có quyền/duyệt; user profile, plans, embeddings tài liệu riêng, tiến độ, bài làm và sự kiện cần owner-only đối với người dùng bình thường. Cần kiểm role anon/authenticated/service và PostgREST trên staging, không giả grant mới.
 - `DATABASE_MAPPING.csv` có 41 dòng về table/column/type/PK/FK/RLS và 6 trạng thái REUSE, TRANSFORM, ADD_COLUMN, ADD_TABLE, CONFLICT, BLOCKED. Anchor nêu các nhóm dòng bằng chứng trong migration; đọc kèm phụ thuộc và chính sách bên cạnh.
+
+## Phase 4 proposed mapping decisions, no database writes
+- Keep all 41 rows and existing UUID and EduWord integer mappings unchanged. Pilot references the two existing external unit IDs and ten existing lesson IDs; no IDs derived from DB titles, order or unsupported fallbacks.
+- Future read adapters for knowledge mastery and assessment results require verified session identity, consent, released outcomes/trusted evidence, cache/cursor isolation and deny-by-default scorer boundaries. No new rows/tables or mappings approved by proposal.
+- Shared inactive RAG drafts must not map into the private-user store, published retrieval catalog or learner export. Existing score/result/progress rows are untouched.

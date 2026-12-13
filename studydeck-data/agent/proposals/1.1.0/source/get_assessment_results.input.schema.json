@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/proposals/agent/get_assessment_results.input.schema.json",
+  "type": "object",
+  "properties": {
+    "assessment_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "maxItems": 100,
+      "uniqueItems": true
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "cursor": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "assessment_ids",
+    "limit",
+    "cursor"
+  ],
+  "additionalProperties": false
+}

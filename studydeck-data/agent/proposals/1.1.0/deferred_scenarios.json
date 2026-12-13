@@ -1,0 +1,49 @@
+{
+  "proposal_version": "1.1.0",
+  "status": "DEFERRED",
+  "scope": "OFFLINE_SYNTHETIC_SPEC_ONLY",
+  "scenarios": [
+    {
+      "scenario_id": "scenario.proposal.a1.first-meeting.unknown-knowledge",
+      "status": "DEFERRED",
+      "synthetic": true,
+      "review_status": "DRAFT",
+      "profile_id": "profile.synthetic.new-learner",
+      "lesson_id": "lesson.a1.first-meeting.foundation",
+      "waiting_for": ["APPROVED_AGENT_EXTENSION_1_1_0", "VERIFIED_OWNER_AND_CONSENT_BINDING", "TRUSTED_OBJECTIVE_EVIDENCE"],
+      "suggested_contract": "get_knowledge_mastery",
+      "input_fixture_spec": {
+        "entities": [{"kind": "OBJECTIVE", "external_id": "obj.a1.first-meeting.foundation.1"}],
+        "as_of": "2026-12-13T12:00:00Z"
+      },
+      "acceptance_conditions": [
+        "If verified learner has zero eligible evidence as of the snapshot, mark this objective UNKNOWN rather than mastery=0 or a guessed numeric score.",
+        "The objective remains eligible for approved evidence gathering, not auto-completed. Never promote pilot draft content to learner-serving study material.",
+        "Missing consent must produce CONSENT_REQUIRED; cross-owner evidence must not be disclosed; do not persist a mastery record from this read."
+      ],
+      "results_collected": false
+    },
+    {
+      "scenario_id": "scenario.proposal.if.campus-registration.released-assessment",
+      "status": "DEFERRED",
+      "synthetic": true,
+      "review_status": "DRAFT",
+      "profile_id": "profile.synthetic.foundation-listen",
+      "lesson_id": "lesson.if.campus-registration.listening",
+      "waiting_for": ["APPROVED_AGENT_EXTENSION_1_1_0", "VERIFIED_OWNER_AND_CONSENT_BINDING", "TRUSTED_RELEASED_ATTEMPT_ADAPTER"],
+      "suggested_contract": "get_assessment_results",
+      "input_fixture_spec": {
+        "assessment_ids": ["assess.lesson.if.campus-registration.listening"],
+        "limit": 5,
+        "cursor": null
+      },
+      "acceptance_conditions": [
+        "Only return the verified owner's authorized released outcomes. Use content_version and score_origin to decide whether evidence can support adaptation; scores are STUDYDECK_LOCAL, not official IELTS band.",
+        "Withhold key, private rubric/transcript, raw answer and other learner data. Legacy/unverified results are not trusted mastery evidence.",
+        "If there is no released compatible result, do not fabricate a score or mark mastery complete; return the policy-appropriate empty result/typed error. A cursor from a different owner/filter/version must be rejected.",
+        "No regrade, new attempt, progress mutation, or study-plan change occurs during this read."
+      ],
+      "results_collected": false
+    }
+  ]
+}

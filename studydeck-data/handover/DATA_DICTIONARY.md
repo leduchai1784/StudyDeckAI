@@ -8,3 +8,9 @@
 - **AI:** lesson feature từ catalog, user feature và interaction event là dữ liệu riêng; fixture bắt buộc synthetic. doc/chunk/citation gắn cùng nguồn đã xác minh; content_hash khác checksum bản ghi. Agent tools đóng `arguments` theo tool_name. Evaluation phân split theo nhóm nguồn và nhóm fixture.
 
 Bảng tra đầy đủ đường dẫn, kiểu, trường bắt buộc và giá trị enum/const: `DATA_DICTIONARY.csv`. Với payload có oneOf, mỗi dòng trường chỉ áp dụng nhánh được ghi. Định nghĩa máy đọc trong `schemas/` là chuẩn khi dữ liệu và mô tả khác nhau.
+
+## Phase 4 offline vocabulary in use
+- `license.studydeck-pilot-draft`: decision UNVERIFIED for downstream rights; repository draft review only. No blanket reuse grant.
+- `AI_ASSISTED`, `DRAFT`, `CONTENT_DRAFT`: original text, no human review claim, no service eligibility. Technical PASS is separate.
+- `NOT_PRODUCED` audio: no URL, actual byte hash or measured runtime. Mandatory v1 transcript timing data are authoring estimates, not asset verification.
+- Agent 1.1.0 fields live in the proposal input/output schemas only; baseline dictionary remains fixed.

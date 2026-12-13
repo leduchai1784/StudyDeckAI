@@ -1,0 +1,92 @@
+{
+  "status": "PASS",
+  "structural_fixtures": [
+    {
+      "fixture": "mastery-input",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "status": "PASS",
+      "release_test": false
+    },
+    {
+      "fixture": "mastery-owner-forgery",
+      "expected": "REJECTED",
+      "observed": "REJECTED",
+      "status": "PASS",
+      "release_test": false
+    },
+    {
+      "fixture": "mastery-unknown-output",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "status": "PASS",
+      "release_test": false
+    },
+    {
+      "fixture": "mastery-fabricated-no-evidence",
+      "expected": "REJECTED",
+      "observed": "REJECTED",
+      "status": "PASS",
+      "release_test": false
+    },
+    {
+      "fixture": "assessment-input",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "status": "PASS",
+      "release_test": false
+    },
+    {
+      "fixture": "assessment-owner-forgery",
+      "expected": "REJECTED",
+      "observed": "REJECTED",
+      "status": "PASS",
+      "release_test": false
+    },
+    {
+      "fixture": "assessment-unavailable",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "status": "PASS",
+      "release_test": false
+    },
+    {
+      "fixture": "assessment-key-leak",
+      "expected": "REJECTED",
+      "observed": "REJECTED",
+      "status": "PASS",
+      "release_test": false
+    }
+  ],
+  "v1_tool_variants": [
+    "create_study_plan",
+    "get_due_reviews",
+    "get_learning_progress",
+    "get_skill_mastery",
+    "get_user_profile",
+    "recommend_lessons",
+    "retrieve_knowledge",
+    "search_lessons",
+    "update_study_plan"
+  ],
+  "proposal_tool_names": [
+    "get_assessment_results",
+    "get_knowledge_mastery"
+  ],
+  "python": "3.12.16",
+  "dependencies": {
+    "jsonschema": "4.26.0",
+    "referencing": "0.37.0"
+  },
+  "path_role_sha256": {
+    "agent-fixtures.json": "0ae83cf0e45ded1f9c8a001b1373bd89678b58f9a790bb74bceba791a64f15b7",
+    "get_assessment_results.input.schema.json": "07b73f177ccbd8b7375af9b13264ace594cad35191155a367c3d0d6926df9619",
+    "get_assessment_results.output.schema.json": "f68fff573746c83410361a410c09f61e23843fa3639fc322850bccbda62e6f42",
+    "get_knowledge_mastery.input.schema.json": "b8c49b35add5a8822076ab7a933d7c66da79da2a93ecbea3219f03dac823fc5c",
+    "get_knowledge_mastery.output.schema.json": "604d56c269c9e0079c6ea196d02a9dfdcdcfcc2c83f57a84de1c230128c83770",
+    "agent_tool_call.schema.json": "1288da5a10ffca8d62ba7791fd4a8af769253fc1094012631a56ea30e3164ec2",
+    "agent_tool_result.schema.json": "ee1887dbd7f09d3cc2619af3511a0f13b00739d7576329b8c97f3212f11db669"
+  },
+  "elapsed_seconds": 0.0613,
+  "runtime_owner_and_consent_validation": "BLOCKED_NOT_IMPLEMENTED"
+}
