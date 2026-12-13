@@ -28,7 +28,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "89989a1eb1ff2d9b182fba1897e08a635a08240c79dc3563a59f746a9696ee00",
+        "checksum": "5861b5015f6eb2cd5f991579fd9fecfc903c2a7975310d169c2ed115a35c488b",
         "is_active": false
       },
       "source_references": [
@@ -104,6 +104,12 @@
           "kind": "TIP",
           "language": "mul",
           "text": "Ôn buổi sau: viết lại một câu khẳng định, một câu phủ định và một câu hỏi mà không nhìn mẫu. Đọc name/meet trong cụm, rồi mở thẻ từ để kiểm chứng."
+        },
+        {
+          "block_id": "block.pilot.a1.foundation.facilitator",
+          "kind": "TIP",
+          "language": "vi",
+          "text": "Đổi vai: người A nêu tên và quê; người B hỏi lại bằng mẫu What hoặc Where. Nếu nhầm am/is/are, chỉ sửa một lỗi rồi thử lại từ đầu."
         }
       ],
       "objective_ids": [
@@ -151,7 +157,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "5c45fe19eb7c72baac295445a9a5e2ce24b4158abb4abd221f1efce8b9d68ef5",
+        "checksum": "bf386e5b90d135d21ecec95a568bdd22499643e5461500535ef0c1e7991575c7",
         "is_active": false
       },
       "source_references": [
@@ -227,6 +233,12 @@
           "kind": "TIP",
           "language": "mul",
           "text": "Ôn buổi sau bằng một hội thoại mới: chỉ nghe lần đầu, điền phần chắc chắn và đánh dấu phần cần nghe lại; sau đó dùng cụm tín hiệu để kiểm."
+        },
+        {
+          "block_id": "block.pilot.a1.listening.facilitator",
+          "kind": "TIP",
+          "language": "vi",
+          "text": "Người hướng dẫn đọc nguyên văn, không đọc tên của các nhãn người nói. Khi ôn, dùng hai lượt riêng: ghi chi tiết, sau đó đối chiếu câu chứa from."
         }
       ],
       "objective_ids": [
@@ -272,7 +284,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "6041b689917fe99ac10ea304be56e32a84dd900b2b36e96e8cf4510c77c03864",
+        "checksum": "f3cba6d5d264f16edd1396137c48fbdddec2ebcb1b98936ef94606c2ea4c7270",
         "is_active": false
       },
       "source_references": [
@@ -348,6 +360,12 @@
           "kind": "TIP",
           "language": "mul",
           "text": "Ôn buổi sau: tự viết một thẻ 3 câu với quê khác nơi ở, nhờ bạn điền NAME/FROM và gạch bằng chứng."
+        },
+        {
+          "block_id": "block.pilot.a1.reading.facilitator",
+          "kind": "TIP",
+          "language": "vi",
+          "text": "Mỗi hồ sơ một hàng. Nếu một địa danh xuất hiện hai lần, chỉ đánh dấu nơi đứng sau I’m from trong đúng hồ sơ."
         }
       ],
       "objective_ids": [
@@ -393,7 +411,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "edea2b155478b7b66bfd451ce1716cc099a8a89f44505f76cc82f477a4b283f2",
+        "checksum": "b87f0ab455fd3acee3232162e7bc3e0dbc0c3fe3581580820f8e5148efa90696",
         "is_active": false
       },
       "source_references": [
@@ -469,6 +487,12 @@
           "kind": "TIP",
           "language": "mul",
           "text": "Ôn bằng ba thẻ tên–quê–vai trò; bốc thẻ ngẫu nhiên rồi giới thiệu trong 30 giây và hỏi hai câu khác nhau."
+        },
+        {
+          "block_id": "block.pilot.a1.speaking.facilitator",
+          "kind": "TIP",
+          "language": "vi",
+          "text": "Bạn tập có thể dùng tên hư cấu. Người nghe chỉ nhận xét một điểm dễ hiểu và một âm cuối, không chấm giọng bản xứ."
         }
       ],
       "objective_ids": [
@@ -515,7 +539,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "a7c606d30cef61563a7a778a80f383c72ef38c0dc201e058c568bcb39e01be66",
+        "checksum": "fa08acebae18db5bf3fb8fc3ee39423ff6755b4014237310ad4495d701f0dc26",
         "is_active": false
       },
       "source_references": [
@@ -591,6 +615,12 @@
           "kind": "TIP",
           "language": "mul",
           "text": "Ôn buổi sau: tự chọn thông tin giả mới và hoàn thành thẻ trong một phút, viết ba câu, rồi gạch từ tín hiệu của mỗi câu trước khi xem lại mẫu."
+        },
+        {
+          "block_id": "block.pilot.a1.writing.facilitator",
+          "kind": "TIP",
+          "language": "vi",
+          "text": "Tách thẻ thông tin khỏi phần ba câu. Khi đổi vai, chỉ dùng thẻ giả thay cho địa chỉ và tên thật."
         }
       ],
       "objective_ids": [
@@ -637,7 +667,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "3fafaed8617f20cf994d2d7753df99d8ce09fefcb675abe91bcb688a44e1a4c6",
+        "checksum": "d822a22d73d898b0becbca4c63d35255ac9c63ef15a6ea4ee012fb3a384ee26d",
         "is_active": false
       },
       "source_references": [
@@ -713,6 +743,12 @@
           "kind": "TIP",
           "language": "mul",
           "text": "Ngày hôm sau, ôn thẻ surname, postcode và deadline bằng nghĩa Việt trước; làm lại một câu ngữ pháp đã sai và một cặp teen/ty bằng số khác để kiểm tra đã nhớ nguyên tắc."
+        },
+        {
+          "block_id": "block.pilot.if.foundation.facilitator",
+          "kind": "TIP",
+          "language": "vi",
+          "text": "Dùng thẻ hư cấu rồi đánh vần họ. Đổi giữa câu hỏi với do/does và câu trả lời có my/your; không thu thập thông tin sinh viên thật."
         }
       ],
       "objective_ids": [
@@ -760,7 +796,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "7010bcd31d0fea5b08dc34a18b5477444b6e853c1e0390f5910a3672d413b742",
+        "checksum": "c788971ec94ff6c935230f0dc2522d1c29d9059d8121530f4fa0b5a454836947",
         "is_active": false
       },
       "source_references": [
@@ -836,6 +872,12 @@
           "kind": "TIP",
           "language": "mul",
           "text": "Ôn sau một ngày bằng một mã hư cấu khác và cặp forty/fourteen. Trước bài đọc tiếp theo, nhắc lại sự khác nhau giữa một giá trị được sửa và một giá trị không hề được nêu."
+        },
+        {
+          "block_id": "block.pilot.if.listening.facilitator",
+          "kind": "TIP",
+          "language": "vi",
+          "text": "Người đọc nhấn nhẹ chi tiết đã sửa mà không đánh dấu đáp án trên mẫu công khai. Mã giữ nguyên thứ tự chữ, số và khoảng trắng theo yêu cầu."
         }
       ],
       "objective_ids": [
@@ -881,7 +923,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "64e1ded8948b0fe7be6eae31b89b2deeeaae2706aba69331f0273fa53e5c0b79",
+        "checksum": "828de9f8af0985473f54eae6523e04202affc1883c681f939c173b84be5d8a62",
         "is_active": false
       },
       "source_references": [
@@ -957,6 +999,12 @@
           "kind": "TIP",
           "language": "mul",
           "text": "Sau một ngày, dùng một thông báo tự viết khác (giờ 8:00–11:00, chỉ người đã hẹn) để tự làm hai ô: giờ và điều kiện. Cất danh sách từ và chỉ mở sau khi hoàn thành."
+        },
+        {
+          "block_id": "block.pilot.if.reading.facilitator",
+          "kind": "TIP",
+          "language": "vi",
+          "text": "Câu trả lời phải khớp cả nhóm đối tượng và ngày. Dùng một cụm nguyên văn làm bằng chứng; thông tin gần đúng nhưng khác nhóm không được tính."
         }
       ],
       "objective_ids": [
@@ -1002,7 +1050,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "9627314a45282dd3b0d7b12811c26a5348356ba2fc613f96d3add262b818f394",
+        "checksum": "47b3b76824a1217e6ef97a581a17e8066be3e16b29ab00c6a51e08117edebe38",
         "is_active": false
       },
       "source_references": [
@@ -1078,6 +1126,12 @@
           "kind": "TIP",
           "language": "mul",
           "text": "Ngày hôm sau bốc câu hỏi Part 1 khác; dùng một lý do và một chi tiết mới, rồi kiểm tra một cặp -teen/-ty với bạn. Không chấm phát âm dựa theo giọng giống mẫu."
+        },
+        {
+          "block_id": "block.pilot.if.speaking.facilitator",
+          "kind": "TIP",
+          "language": "vi",
+          "text": "Cho câu trả lời đầu tiên trước khi xem mẫu. Chỉ yêu cầu một lý do và một chi tiết, không giả lập giám khảo hoặc quy điểm IELTS."
         }
       ],
       "objective_ids": [
@@ -1124,7 +1178,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "1d759456506d8252eafca008b447783080ebd879a46f05870d8018466907871a",
+        "checksum": "290b0a46cfddda1ca1cf9884a18edfe31ef46963471e7e138b2fa08ce09b7765",
         "is_active": false
       },
       "source_references": [
@@ -1200,6 +1254,12 @@
           "kind": "TIP",
           "language": "mul",
           "text": "Ngày hôm sau làm bảng hai hàng mới mà không xem mẫu, hoàn thành overview trước khi viết số. Dành một phút cuối kiểm tra số, đơn vị, thời gian và không thêm nguyên nhân."
+        },
+        {
+          "block_id": "block.pilot.if.writing.facilitator",
+          "kind": "TIP",
+          "language": "vi",
+          "text": "Đặt hai số của bảng cạnh hai nhãn cơ sở. Viết một overview không nêu nguyên nhân; giữ lại một thay đổi có thể giải thích được khi sửa nháp."
         }
       ],
       "objective_ids": [
