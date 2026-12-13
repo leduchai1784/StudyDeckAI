@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/prerequisites.schema.json",
+  "title": "Prerequisites",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "direction": {
+      "const": "dependent -> prerequisite"
+    },
+    "lessons": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "minItems": 0,
+        "uniqueItems": true
+      }
+    },
+    "units": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^unit[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^unit[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "minItems": 0,
+        "uniqueItems": true
+      }
+    }
+  },
+  "required": [
+    "version",
+    "direction",
+    "lessons",
+    "units"
+  ],
+  "additionalProperties": false
+}

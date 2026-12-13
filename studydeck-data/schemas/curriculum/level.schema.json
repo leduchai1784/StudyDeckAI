@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/level.schema.json",
+  "title": "Level",
+  "type": "object",
+  "properties": {
+    "cefr_level": {
+      "anyOf": [
+        {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "completion_criteria": {
+      "type": "object",
+      "properties": {
+        "exit_assessment_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "min_mastery_local": {
+          "type": "number"
+        },
+        "min_per_skill_observations": {
+          "type": "integer"
+        },
+        "studydeck_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "exit_assessment_id",
+        "min_mastery_local",
+        "min_per_skill_observations",
+        "studydeck_only"
+      ],
+      "additionalProperties": false
+    },
+    "course_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^course[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "entry_requirements": {
+      "type": "object",
+      "properties": {
+        "hard_previous_level_required": {
+          "type": "boolean"
+        },
+        "missing_skill_route": {
+          "type": "string",
+          "minLength": 1
+        },
+        "placement_or_prior_exit": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "hard_previous_level_required",
+        "missing_skill_route",
+        "placement_or_prior_exit"
+      ],
+      "additionalProperties": false
+    },
+    "estimated_minutes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ielts_target": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9,
+          "multipleOf": 0.5
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "learning_goals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "level_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^level[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "readiness_label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "review_status": {
+      "const": "DRAFT"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "enum": [
+              "studydeck_original",
+              "cefr_coe",
+              "ielts_official"
+            ]
+          },
+          "usage": {
+            "enum": [
+              "original_blueprint",
+              "alignment_only_no_copied_content"
+            ]
+          }
+        },
+        "required": [
+          "source_id",
+          "usage"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "title_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title_vi": {
+      "type": "string",
+      "minLength": 1
+    },
+    "unit_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^unit[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "version": {
+      "const": "1.0.0"
+    }
+  },
+  "required": [
+    "cefr_level",
+    "completion_criteria",
+    "course_id",
+    "entry_requirements",
+    "estimated_minutes",
+    "ielts_target",
+    "learning_goals",
+    "level_id",
+    "readiness_label",
+    "review_status",
+    "sequence",
+    "source_references",
+    "title_en",
+    "title_vi",
+    "unit_ids",
+    "version"
+  ],
+  "additionalProperties": false
+}

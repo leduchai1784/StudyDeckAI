@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/graph_node.schema.json",
+  "title": "Graph Node",
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "type": {
+      "enum": [
+        "course",
+        "level",
+        "unit",
+        "lesson",
+        "activity",
+        "objective",
+        "assessment",
+        "tag"
+      ]
+    }
+  },
+  "required": [
+    "node_id",
+    "type"
+  ],
+  "additionalProperties": false
+}

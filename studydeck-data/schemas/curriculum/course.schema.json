@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/course.schema.json",
+  "title": "Course",
+  "type": "object",
+  "properties": {
+    "completion_criteria": {
+      "type": "object",
+      "properties": {
+        "no_band_or_certificate_guarantee": {
+          "type": "boolean"
+        },
+        "skill_specific_evidence_required": {
+          "type": "boolean"
+        },
+        "target_level_exit_required": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "no_band_or_certificate_guarantee",
+        "skill_specific_evidence_required",
+        "target_level_exit_required"
+      ],
+      "additionalProperties": false
+    },
+    "course_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^course[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entry_requirements": {
+      "type": "object",
+      "properties": {
+        "beginner_allowed": {
+          "type": "boolean"
+        },
+        "fallback_course_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ]
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "beginner_allowed",
+        "fallback_course_id",
+        "method"
+      ],
+      "additionalProperties": false
+    },
+    "estimated_duration": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scope",
+        "unit",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "learning_outcomes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 3
+    },
+    "level_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^level[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "review_status": {
+      "const": "DRAFT"
+    },
+    "target_audience": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "const": "1.0.0"
+    }
+  },
+  "required": [
+    "completion_criteria",
+    "course_id",
+    "description",
+    "entry_requirements",
+    "estimated_duration",
+    "learning_outcomes",
+    "level_ids",
+    "review_status",
+    "target_audience",
+    "title",
+    "version"
+  ],
+  "additionalProperties": false
+}

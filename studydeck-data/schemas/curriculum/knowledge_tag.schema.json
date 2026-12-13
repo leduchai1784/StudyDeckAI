@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/knowledge_tag.schema.json",
+  "title": "Knowledge Tag",
+  "type": "object",
+  "properties": {
+    "canonical_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "review_status": {
+      "const": "DRAFT"
+    },
+    "tag_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "const": "1.0.0"
+    }
+  },
+  "required": [
+    "canonical_key",
+    "label",
+    "review_status",
+    "tag_id",
+    "type",
+    "version"
+  ],
+  "additionalProperties": false
+}

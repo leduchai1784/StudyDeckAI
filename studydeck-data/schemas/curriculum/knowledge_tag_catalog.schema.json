@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/knowledge_tag_catalog.schema.json",
+  "title": "Knowledge Tag Catalog",
+  "type": "array",
+  "items": {
+    "$ref": "https://schemas.studydeck.invalid/v1/curriculum/knowledge_tag.schema.json"
+  },
+  "minItems": 1
+}

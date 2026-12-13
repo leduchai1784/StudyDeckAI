@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/baseline_activity.schema.json",
+  "title": "Baseline Activity",
+  "type": "object",
+  "properties": {
+    "activity_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "activity_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assessment_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^assess[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "estimated_minutes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "is_assessment": {
+      "type": "boolean"
+    },
+    "objective_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "review_status": {
+      "const": "DRAFT"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "task_spec_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "const": "1.0.0"
+    }
+  },
+  "required": [
+    "activity_id",
+    "activity_type",
+    "assessment_id",
+    "estimated_minutes",
+    "is_assessment",
+    "objective_ids",
+    "review_status",
+    "sequence",
+    "task_spec_en",
+    "version"
+  ],
+  "additionalProperties": false
+}

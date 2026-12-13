@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/governance/attribution.schema.json",
+  "title": "Attribution",
+  "type": "object",
+  "properties": {
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "creator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_url": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "license_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "changes": {
+      "type": "string",
+      "minLength": 1
+    },
+    "copyright_notice": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_item_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "label",
+    "creator",
+    "source_url",
+    "license_id",
+    "changes"
+  ],
+  "additionalProperties": false
+}

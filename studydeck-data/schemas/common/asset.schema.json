@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/common/asset.schema.json",
+  "title": "Asset",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "asset_type": {
+          "enum": [
+            "AUDIO",
+            "IMAGE",
+            "TRANSCRIPT",
+            "FIGURE"
+          ]
+        },
+        "availability": {
+          "const": "AVAILABLE"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "mime_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "duration_seconds": {
+          "type": "number",
+          "minimum": 0.01
+        }
+      },
+      "required": [
+        "asset_id",
+        "asset_type",
+        "availability",
+        "url",
+        "sha256",
+        "mime_type",
+        "source_references"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "asset_type": {
+          "enum": [
+            "AUDIO",
+            "IMAGE",
+            "TRANSCRIPT",
+            "FIGURE"
+          ]
+        },
+        "availability": {
+          "enum": [
+            "NOT_PRODUCED",
+            "UNAVAILABLE",
+            "WITHDRAWN"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "asset_id",
+        "asset_type",
+        "availability",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
