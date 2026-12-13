@@ -4650,7 +4650,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "0f749e279c81f5058c9ef8dd25e335052a2b0ff402e49a43ccf727e8b1c1b9f2",
+        "checksum": "72aaae39f1284764b87e2a565136e913a71b4844a6de6ca4a555c0a7f237bba3",
         "is_active": false
       },
       "source_references": [
@@ -4663,7 +4663,7 @@
         }
       ],
       "question_id": "question.pilot.if.listening.d1.1",
-      "question_text": "Surname: ___",
+      "question_text": "Dialogue 1 · Surname: ___",
       "difficulty": 2,
       "learning_objective_ids": [
         "obj.if.campus-registration.listening.1"
@@ -4688,7 +4688,7 @@
       "purpose": "PRACTICE",
       "question_type": "FILL_IN_THE_BLANK",
       "question_payload": {
-        "prompt": "Surname: ___",
+        "prompt": "Dialogue 1 · Surname: ___",
         "format": "FORM",
         "slots": [
           {
@@ -4735,7 +4735,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "a6a3a5f6a4975ae5aa756faaa02df08ed267186534a7f1c21406e5115cb9fcdf",
+        "checksum": "579b1319b1134bc4ee4ffe60cd3be9c925decedfe9a6940653f0e4acd577fb74",
         "is_active": false
       },
       "source_references": [
@@ -4748,7 +4748,7 @@
         }
       ],
       "question_id": "question.pilot.if.listening.d1.2",
-      "question_text": "Current postcode: ___",
+      "question_text": "Dialogue 1 · Current postcode: ___",
       "difficulty": 2,
       "learning_objective_ids": [
         "obj.if.campus-registration.listening.1"
@@ -4773,7 +4773,7 @@
       "purpose": "PRACTICE",
       "question_type": "FILL_IN_THE_BLANK",
       "question_payload": {
-        "prompt": "Current postcode: ___",
+        "prompt": "Dialogue 1 · Current postcode: ___",
         "format": "FORM",
         "slots": [
           {
@@ -4820,7 +4820,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "3d07485ccc4a7dd709603401ef015f6a89c06b84f0943ef61322358839ef245e",
+        "checksum": "bcf485c19fa2b3be69d5d2cf035cc20179ea3c878703c6ad7abe6ecf25e88fb8",
         "is_active": false
       },
       "source_references": [
@@ -4833,7 +4833,7 @@
         }
       ],
       "question_id": "question.pilot.if.listening.d1.3",
-      "question_text": "Desk number: ___",
+      "question_text": "Dialogue 1 · Desk number: ___",
       "difficulty": 2,
       "learning_objective_ids": [
         "obj.if.campus-registration.listening.1"
@@ -4858,7 +4858,7 @@
       "purpose": "PRACTICE",
       "question_type": "FILL_IN_THE_BLANK",
       "question_payload": {
-        "prompt": "Desk number: ___",
+        "prompt": "Dialogue 1 · Desk number: ___",
         "format": "FORM",
         "slots": [
           {
@@ -4990,7 +4990,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "ba56a5d51bc97d295385164700263e10c04456d245567b5ed74ed5135c1c4d42",
+        "checksum": "097479bdf8a1ac769df70b21e42735456fd13b6d191441d08b68164e1b527060",
         "is_active": false
       },
       "source_references": [
@@ -5003,7 +5003,7 @@
         }
       ],
       "question_id": "question.pilot.if.listening.d2.1",
-      "question_text": "Surname: ___",
+      "question_text": "Dialogue 2 · Surname: ___",
       "difficulty": 2,
       "learning_objective_ids": [
         "obj.if.campus-registration.listening.1"
@@ -5028,7 +5028,7 @@
       "purpose": "PRACTICE",
       "question_type": "FILL_IN_THE_BLANK",
       "question_payload": {
-        "prompt": "Surname: ___",
+        "prompt": "Dialogue 2 · Surname: ___",
         "format": "FORM",
         "slots": [
           {
@@ -5075,7 +5075,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "0dcd341a442ab44f578facdba781c0419909881c8b6ab321debd6b18c1c6348a",
+        "checksum": "13b4b9672df4fbc6fb3e770a9ccef2485a874e7c1e33f575d9305ffb80146b3a",
         "is_active": false
       },
       "source_references": [
@@ -5088,7 +5088,7 @@
         }
       ],
       "question_id": "question.pilot.if.listening.d2.2",
-      "question_text": "Current postcode: ___",
+      "question_text": "Dialogue 2 · Current postcode: ___",
       "difficulty": 2,
       "learning_objective_ids": [
         "obj.if.campus-registration.listening.1"
@@ -5113,7 +5113,7 @@
       "purpose": "PRACTICE",
       "question_type": "FILL_IN_THE_BLANK",
       "question_payload": {
-        "prompt": "Current postcode: ___",
+        "prompt": "Dialogue 2 · Current postcode: ___",
         "format": "FORM",
         "slots": [
           {
@@ -5160,7 +5160,7 @@
         "updated_at": "2026-12-13T13:00:00Z",
         "reviewed_at": null,
         "reviewer_id": null,
-        "checksum": "b03ae6b04a0aefd78fff2e2c42f5cc8af1670694853d4e623e8aad04e0217b73",
+        "checksum": "3bc447732bc26e13623d0ab2a084ef5a9766346b97afec8a8ae172c82c49c21a",
         "is_active": false
       },
       "source_references": [
@@ -5173,7 +5173,7 @@
         }
       ],
       "question_id": "question.pilot.if.listening.d2.3",
-      "question_text": "Desk number: ___",
+      "question_text": "Dialogue 2 · Desk number: ___",
       "difficulty": 2,
       "learning_objective_ids": [
         "obj.if.campus-registration.listening.1"
@@ -5198,7 +5198,7 @@
       "purpose": "PRACTICE",
       "question_type": "FILL_IN_THE_BLANK",
       "question_payload": {
-        "prompt": "Desk number: ___",
+        "prompt": "Dialogue 2 · Desk number: ___",
         "format": "FORM",
         "slots": [
           {

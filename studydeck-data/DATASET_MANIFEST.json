@@ -61,6 +61,7 @@
     "curriculum/source_reference_policy.json",
     "curriculum/units.json",
     "datasets/approved/README.md",
+    "datasets/pilot/PILOT_DATASET_MANIFEST.json",
     "datasets/pilot/README.md",
     "datasets/pilot/four_skills.json",
     "datasets/pilot/grammar.json",
@@ -202,7 +203,8 @@
     "tests/test_rag_semantics.py",
     "validators/build_manifest.py",
     "validators/validate_dataset.py",
-    "validators/validate_phase_2.py"
+    "validators/validate_phase_2.py",
+    "validators/validate_pilot.py"
   ],
   "file_checksums": {
     "CHANGELOG.md": "f0e39640b1576281542459e032a9c820ff7c09805310b65ad97ac46d49b02bef",
@@ -234,6 +236,7 @@
     "curriculum/source_reference_policy.json": "17872d10c8979b1545e9e02eb4a5f25cdb295a9e58aaa802901c8b6b67929da5",
     "curriculum/units.json": "9af6f4c9e118699639e8f27dde2ce8ad6829917e95f2e4a2015bb21781c2e6ba",
     "datasets/approved/README.md": "38e28695be67308f1e20b48d82afa3bae44dddd4234faec0a97b7ffa07f14037",
+    "datasets/pilot/PILOT_DATASET_MANIFEST.json": "422c1b17a7f068f5d44e3a1c188776719d72b93f1bbaa2544e5d6b4d889f7908",
     "datasets/pilot/README.md": "296787202c87288a9a2d8ac759962f5076eb4172b753cbe8268e062f49b8fc37",
     "datasets/pilot/four_skills.json": "626638afed91cd5c482ad837e93aa8f2e1dc55c1fe14f7d6d4e55d95b03498e9",
     "datasets/pilot/grammar.json": "5a802b4e1ba0382bc24b2c86a6f2a829421ad5cbd01b3271975794f9e3a66b7c",
@@ -244,8 +247,8 @@
     "datasets/pilot/license_inventory.json": "7ba6865dd39d6d508f7b79a7819bed6e630e70bc18220d112cb35fabdf6fe4b9",
     "datasets/pilot/practice_answer_fixtures.json": "dfec3bf2445d200d509eb4475ca7a0fb738662d39cf105d5148b123bf9d95879",
     "datasets/pilot/practice_assessments.json": "7ecbf21e84ca6c3b2d16050d696f9b362c81c19cd888955cfc61e3a5ff6ff29f",
-    "datasets/pilot/practice_questions.json": "537f8760ef959f1d7f1049958cf311c234be6b2614d33f345d5df7a8efd53d98",
-    "datasets/pilot/public_question_dto.json": "41ebfe905d1240df0da240b27312fdcd3ae41f3fba7894d7cec9a34fdbacbabf",
+    "datasets/pilot/practice_questions.json": "da233e774d5874be6a04e9a0e2434100d2c75a7b83b4c2016f7280a73cdaf81c",
+    "datasets/pilot/public_question_dto.json": "dcf9d628ebf04da8664f4297b1570d4038fbb8559d0824c51b16575a827acb30",
     "datasets/pilot/skills_authoring_notes.json": "3fefa4b12c16742dd98d9c1f48d5ed205be08837ed5c9a27205a08406dd5d999",
     "datasets/pilot/vocabulary.json": "09e96a778e0d35cfbcba319923eb383c0620d6fd4c6e8a5c58d3efb3ebebd9d5",
     "datasets/pilot/vocabulary_lesson_links.json": "a5458c4d9b781d5e309cff49fcafab57efd74c2759295db66fb7ccd3b9fdbe2a",
@@ -375,7 +378,8 @@
     "tests/test_rag_semantics.py": "907c15acfe76381a4bda4e62af13cbb3c85e53a6af5f2224b3fd556bc7548f79",
     "validators/build_manifest.py": "046fb92514b4bd7ac10f7fb77b456e021ec3db6509d4bfa49c078ea0d4af3c9d",
     "validators/validate_dataset.py": "c5bd441ddd8df2f670de6cbed795d72ff1c13132cb6c4310fab61b74e9ba4c4b",
-    "validators/validate_phase_2.py": "e8028e4601d2569130f640f95df0c09bec6a9c63f64f08022db76c9f41037dfc"
+    "validators/validate_phase_2.py": "e8028e4601d2569130f640f95df0c09bec6a9c63f64f08022db76c9f41037dfc",
+    "validators/validate_pilot.py": "71593a938e1142bbf6770e6de9e94cea41ee6e36421d9844df6624afb5af8d76"
   },
   "validation_status": "PASS",
   "approval_status": "READY_FOR_CODEX_REVIEW",
