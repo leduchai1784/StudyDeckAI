@@ -1,0 +1,545 @@
+[
+  {
+    "case_id": "reviewer-rag-review_status",
+    "records": [
+      {
+        "schema": "rag/knowledge_document",
+        "record": {
+          "metadata": {
+            "id": "document.demo",
+            "external_id": "document.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "cd4edcc930d8a621a5986d836fa4cdb96efefa01ca8a778b2beac0c319289a0f",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "language": "en",
+          "cefr_level": "A1",
+          "skill": "speaking",
+          "topic": "tag.topic.de01472a97f922",
+          "lesson_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "review_status": "APPROVED",
+          "content_version": "1.0.0",
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01",
+          "document_id": "document.demo",
+          "title": "One introduction tip",
+          "content": "Say your name before you ask someone else to introduce themselves.",
+          "source_revision": "1.0.0",
+          "rights_state": "UNVERIFIED",
+          "status": "DRAFT"
+        }
+      },
+      {
+        "schema": "rag/knowledge_chunk",
+        "record": {
+          "metadata": {
+            "id": "chunk.demo",
+            "external_id": "chunk.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "ec5c2d8f58c2d8b4cc53d47e1a56f1b3a5de09327ddb3f8a84c50f2f7b74105d",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "language": "en",
+          "cefr_level": "A1",
+          "skill": "speaking",
+          "topic": "tag.topic.de01472a97f922",
+          "lesson_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "review_status": "DRAFT",
+          "content_version": "1.0.0",
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01",
+          "chunk_id": "chunk.demo",
+          "document_id": "document.demo",
+          "chunk_index": 0,
+          "content": "Say your name before you ask someone else to introduce themselves.",
+          "section_locator": "tip:introduction",
+          "status": "DRAFT"
+        }
+      },
+      {
+        "schema": "rag/citation",
+        "record": {
+          "citation_id": "cite.demo",
+          "document_id": "document.demo",
+          "chunk_id": "chunk.demo",
+          "section_locator": "tip:introduction",
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01"
+        }
+      },
+      {
+        "schema": "rag/tutor_request",
+        "record": {
+          "request_id": "request.rag",
+          "question": "What can I say first when I meet someone?",
+          "language": "en",
+          "retrieval_k": 4,
+          "curriculum_version": "1.0.0",
+          "lesson_id": "lesson.a1.first-meeting.foundation"
+        }
+      },
+      {
+        "schema": "rag/tutor_response",
+        "record": {
+          "request_id": "request.rag",
+          "status": "INSUFFICIENT_EVIDENCE",
+          "answer": "No approved content is indexed.",
+          "citations": []
+        }
+      }
+    ],
+    "expected": "REJECT",
+    "mode": "fixture"
+  },
+  {
+    "case_id": "reviewer-rag-content_version",
+    "records": [
+      {
+        "schema": "rag/knowledge_document",
+        "record": {
+          "metadata": {
+            "id": "document.demo",
+            "external_id": "document.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "c633cf40ddba9989b5ccb619f6ef270eb208dfe6790327e9180ca76890a2c084",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "language": "en",
+          "cefr_level": "A1",
+          "skill": "speaking",
+          "topic": "tag.topic.de01472a97f922",
+          "lesson_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "review_status": "DRAFT",
+          "content_version": "9.0.0",
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01",
+          "document_id": "document.demo",
+          "title": "One introduction tip",
+          "content": "Say your name before you ask someone else to introduce themselves.",
+          "source_revision": "1.0.0",
+          "rights_state": "UNVERIFIED",
+          "status": "DRAFT"
+        }
+      },
+      {
+        "schema": "rag/knowledge_chunk",
+        "record": {
+          "metadata": {
+            "id": "chunk.demo",
+            "external_id": "chunk.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "ec5c2d8f58c2d8b4cc53d47e1a56f1b3a5de09327ddb3f8a84c50f2f7b74105d",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "language": "en",
+          "cefr_level": "A1",
+          "skill": "speaking",
+          "topic": "tag.topic.de01472a97f922",
+          "lesson_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "review_status": "DRAFT",
+          "content_version": "1.0.0",
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01",
+          "chunk_id": "chunk.demo",
+          "document_id": "document.demo",
+          "chunk_index": 0,
+          "content": "Say your name before you ask someone else to introduce themselves.",
+          "section_locator": "tip:introduction",
+          "status": "DRAFT"
+        }
+      },
+      {
+        "schema": "rag/citation",
+        "record": {
+          "citation_id": "cite.demo",
+          "document_id": "document.demo",
+          "chunk_id": "chunk.demo",
+          "section_locator": "tip:introduction",
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01"
+        }
+      },
+      {
+        "schema": "rag/tutor_request",
+        "record": {
+          "request_id": "request.rag",
+          "question": "What can I say first when I meet someone?",
+          "language": "en",
+          "retrieval_k": 4,
+          "curriculum_version": "1.0.0",
+          "lesson_id": "lesson.a1.first-meeting.foundation"
+        }
+      },
+      {
+        "schema": "rag/tutor_response",
+        "record": {
+          "request_id": "request.rag",
+          "status": "INSUFFICIENT_EVIDENCE",
+          "answer": "No approved content is indexed.",
+          "citations": []
+        }
+      }
+    ],
+    "expected": "REJECT",
+    "mode": "fixture"
+  },
+  {
+    "case_id": "reviewer-rag-topic",
+    "records": [
+      {
+        "schema": "rag/knowledge_document",
+        "record": {
+          "metadata": {
+            "id": "document.demo",
+            "external_id": "document.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "f475a46c433f62887b21f00880b54a5de502527f5d654cd8b4a7244f375486b7",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "language": "en",
+          "cefr_level": "A1",
+          "skill": "speaking",
+          "topic": "tag.topic.unknown",
+          "lesson_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "review_status": "DRAFT",
+          "content_version": "1.0.0",
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01",
+          "document_id": "document.demo",
+          "title": "One introduction tip",
+          "content": "Say your name before you ask someone else to introduce themselves.",
+          "source_revision": "1.0.0",
+          "rights_state": "UNVERIFIED",
+          "status": "DRAFT"
+        }
+      },
+      {
+        "schema": "rag/knowledge_chunk",
+        "record": {
+          "metadata": {
+            "id": "chunk.demo",
+            "external_id": "chunk.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "ec5c2d8f58c2d8b4cc53d47e1a56f1b3a5de09327ddb3f8a84c50f2f7b74105d",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "language": "en",
+          "cefr_level": "A1",
+          "skill": "speaking",
+          "topic": "tag.topic.de01472a97f922",
+          "lesson_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "review_status": "DRAFT",
+          "content_version": "1.0.0",
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01",
+          "chunk_id": "chunk.demo",
+          "document_id": "document.demo",
+          "chunk_index": 0,
+          "content": "Say your name before you ask someone else to introduce themselves.",
+          "section_locator": "tip:introduction",
+          "status": "DRAFT"
+        }
+      },
+      {
+        "schema": "rag/citation",
+        "record": {
+          "citation_id": "cite.demo",
+          "document_id": "document.demo",
+          "chunk_id": "chunk.demo",
+          "section_locator": "tip:introduction",
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01"
+        }
+      },
+      {
+        "schema": "rag/tutor_request",
+        "record": {
+          "request_id": "request.rag",
+          "question": "What can I say first when I meet someone?",
+          "language": "en",
+          "retrieval_k": 4,
+          "curriculum_version": "1.0.0",
+          "lesson_id": "lesson.a1.first-meeting.foundation"
+        }
+      },
+      {
+        "schema": "rag/tutor_response",
+        "record": {
+          "request_id": "request.rag",
+          "status": "INSUFFICIENT_EVIDENCE",
+          "answer": "No approved content is indexed.",
+          "citations": []
+        }
+      }
+    ],
+    "expected": "REJECT",
+    "mode": "fixture"
+  }
+]

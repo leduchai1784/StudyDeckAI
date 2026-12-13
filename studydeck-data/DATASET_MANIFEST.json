@@ -163,7 +163,9 @@
     "schemas/skills/speaking.schema.json",
     "schemas/skills/writing.schema.json",
     "schemas/vocabulary/vocabulary_sense.schema.json",
+    "tests/fixtures/rag-codex-probes.json",
     "tests/test_contracts.py",
+    "tests/test_rag_semantics.py",
     "validators/build_manifest.py",
     "validators/validate_dataset.py",
     "validators/validate_phase_2.py"
@@ -300,7 +302,9 @@
     "schemas/skills/speaking.schema.json": "34112b72fc7cb861ca36501e00af5047ab6cbe303dcdcebf9f29b98abe2dec3a",
     "schemas/skills/writing.schema.json": "97690d5ad2e71d226dfb1f4327e1c574dae194441a34fd76c91f2dc25eebbe8f",
     "schemas/vocabulary/vocabulary_sense.schema.json": "f4c9ef8fd9b852b36bdf88ac0d4e109be9754b5d414efdd85d9562b5a47c565b",
+    "tests/fixtures/rag-codex-probes.json": "3c830ecb304d1202e97d623d3e3c30c67605d474f83f648d0bba3bd52180287d",
     "tests/test_contracts.py": "801db8e110a5f6b67967ae363ce82837445d2f403fe8cd1276b26df1e889bb95",
+    "tests/test_rag_semantics.py": "907c15acfe76381a4bda4e62af13cbb3c85e53a6af5f2224b3fd556bc7548f79",
     "validators/build_manifest.py": "046fb92514b4bd7ac10f7fb77b456e021ec3db6509d4bfa49c078ea0d4af3c9d",
     "validators/validate_dataset.py": "c5bd441ddd8df2f670de6cbed795d72ff1c13132cb6c4310fab61b74e9ba4c4b",
     "validators/validate_phase_2.py": "e8028e4601d2569130f640f95df0c09bec6a9c63f64f08022db76c9f41037dfc"
