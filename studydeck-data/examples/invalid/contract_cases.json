@@ -1,0 +1,4384 @@
+[
+  {
+    "case_id": "activity-wrong-payload-flashcard",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.1",
+            "external_id": "act.fixture.1",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "eacd74078b392a5cbc9a4da433905cc4b6c1ec76089c9dca9d90068c7c178fcf",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.1",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "FLASHCARD",
+          "payload": {
+            "vocabulary_ids": [
+              "vocab.demo"
+            ],
+            "side": "BOTH",
+            "correct_answer": "LEAK"
+          },
+          "sequence": 1,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-multiple_choice",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.2",
+            "external_id": "act.fixture.2",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "e6937468c203c80bd760f964cd10f86350d9675da7ca1665bc00e3c4521cc8f3",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.2",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "MULTIPLE_CHOICE",
+          "payload": {
+            "stem": "I ___ Lan.",
+            "options": [
+              {
+                "option_id": "option.am",
+                "text": "am"
+              },
+              {
+                "option_id": "option.is",
+                "text": "is"
+              }
+            ],
+            "min_select": 1,
+            "max_select": 1,
+            "correct_answer": "LEAK"
+          },
+          "sequence": 2,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-true_false",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.3",
+            "external_id": "act.fixture.3",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "a8e1066651bdf7e0ca030d0bdce3ef61b4f7bdc92159163c9c9869eae6427888",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.3",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "TRUE_FALSE",
+          "payload": {
+            "statement": "Lan is from Huế.",
+            "mode": "TRUE_FALSE_NOT_GIVEN",
+            "correct_answer": "LEAK"
+          },
+          "sequence": 3,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-fill_in_the_blank",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.4",
+            "external_id": "act.fixture.4",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "92ced5b30bb0f3782528dc0c467fe86fa4fcc37539eaed2bdc6a80a246fdeace",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.4",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "FILL_IN_THE_BLANK",
+          "payload": {
+            "prompt": "Complete the profile: I am from ___.",
+            "format": "FORM",
+            "slots": [
+              {
+                "slot_id": "slot.city",
+                "label": "City"
+              }
+            ],
+            "answer_policy": {
+              "case_sensitive": false,
+              "accent_sensitive": true,
+              "max_words": 3,
+              "trim_outer_space": true
+            },
+            "correct_answer": "LEAK"
+          },
+          "sequence": 4,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-matching",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.5",
+            "external_id": "act.fixture.5",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "6ebb4474ca4d632e3da4feba406e118a145ca6de0681555dd1a1ce38773c7d9d",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.5",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "MATCHING",
+          "payload": {
+            "prompts": [
+              {
+                "option_id": "option.p",
+                "text": "I"
+              }
+            ],
+            "choices": [
+              {
+                "option_id": "option.am",
+                "text": "am"
+              },
+              {
+                "option_id": "option.is",
+                "text": "is"
+              }
+            ],
+            "allow_choice_reuse": false,
+            "format": "GENERAL",
+            "correct_answer": "LEAK"
+          },
+          "sequence": 5,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-sentence_ordering",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.6",
+            "external_id": "act.fixture.6",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "bca29bb21c565d805bda438e3c543194643603c19ab3d1c43bbf74e12a7e265e",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.6",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "SENTENCE_ORDERING",
+          "payload": {
+            "instructions": "Put the words in order.",
+            "items": [
+              {
+                "option_id": "option.i",
+                "text": "I"
+              },
+              {
+                "option_id": "option.am",
+                "text": "am"
+              },
+              {
+                "option_id": "option.is",
+                "text": "is"
+              }
+            ],
+            "correct_answer": "LEAK"
+          },
+          "sequence": 6,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-error_correction",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.7",
+            "external_id": "act.fixture.7",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "7c9afff08f0864997f88f1c56b68aac5242fca58adb9e55768e852bd49a724c3",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.7",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "ERROR_CORRECTION",
+          "payload": {
+            "sentence": "I is Lan.",
+            "target_form": "be with I",
+            "answer_policy": {
+              "case_sensitive": false,
+              "accent_sensitive": true,
+              "max_words": 3,
+              "trim_outer_space": true
+            },
+            "correct_answer": "LEAK"
+          },
+          "sequence": 7,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-reading_comprehension",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.8",
+            "external_id": "act.fixture.8",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "65f780f7ea45f70a8eecb69dbdf803ac3387c3dc41933cdcb5785b4b96902c95",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.8",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "READING_COMPREHENSION",
+          "payload": {
+            "reading_id": "reading.demo",
+            "question_ids": [
+              "question.demo"
+            ],
+            "correct_answer": "LEAK"
+          },
+          "sequence": 8,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-listening_comprehension",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.9",
+            "external_id": "act.fixture.9",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "128153093049bd8d67a67c055b482c378312431951d212c8e127775629be4260",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.9",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "LISTENING_COMPREHENSION",
+          "payload": {
+            "listening_id": "listening.demo",
+            "question_ids": [
+              "question.demo"
+            ],
+            "playback_limit": 2,
+            "correct_answer": "LEAK"
+          },
+          "sequence": 9,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-writing",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.10",
+            "external_id": "act.fixture.10",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "04963fee232f9cad4a22adbbf360fa44c3229146487720e71c18ca4ef0bcd628",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.10",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "WRITING",
+          "payload": {
+            "writing_id": "writing.demo",
+            "rubric_id": "rubric.demo-writing",
+            "editor_mode": "DRAFT",
+            "correct_answer": "LEAK"
+          },
+          "sequence": 10,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-speaking",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.11",
+            "external_id": "act.fixture.11",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "e61b228f064b8b0866da79b67b5350579feb7607e72f0601521e0ad446f015c8",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.11",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "SPEAKING",
+          "payload": {
+            "speaking_id": "speaking.demo",
+            "rubric_id": "rubric.demo-speaking",
+            "response_mode": "LIVE",
+            "correct_answer": "LEAK"
+          },
+          "sequence": 11,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-pronunciation",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.12",
+            "external_id": "act.fixture.12",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "8ad89084959fae2dc9cc79ba5f36e923e88f13556919286270629ff0fcca8af0",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.12",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "PRONUNCIATION",
+          "payload": {
+            "transcript": "Nice to meet you.",
+            "targets": [
+              "final /t/"
+            ],
+            "reference_asset_id": null,
+            "response_mode": "SELF_CHECK",
+            "correct_answer": "LEAK"
+          },
+          "sequence": 12,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-review",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.13",
+            "external_id": "act.fixture.13",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "756519b1cbe46af32d808bd8a1c3c2380f2054ebd4c997038fae2d5eb66263c4",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.13",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "REVIEW",
+          "payload": {
+            "review_objective_ids": [
+              "obj.a1.first-meeting.foundation.1"
+            ],
+            "interval_days": 3,
+            "activity_ids": [
+              "act.a1.first-meeting.foundation.retrieval-flashcards"
+            ],
+            "correct_answer": "LEAK"
+          },
+          "sequence": 13,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "activity-wrong-payload-assessment",
+    "records": [
+      {
+        "schema": "activities/learning_activity",
+        "record": {
+          "metadata": {
+            "id": "act.fixture.14",
+            "external_id": "act.fixture.14",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "03516593eb1ba57377aac5f5694ea7444503a037e15e8760230b0279b6a8333a",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "activity_id": "act.fixture.14",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_type": "ASSESSMENT",
+          "payload": {
+            "assessment_id": "assess.lesson.a1.first-meeting.foundation",
+            "purpose": "MASTERY",
+            "question_ids": [
+              "question.demo"
+            ],
+            "correct_answer": "LEAK"
+          },
+          "sequence": 14,
+          "estimated_minutes": 5
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "metadata-checksum-tamper",
+    "records": [
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.a1.first-meeting.foundation",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "da5edc9d81b6468a3708046259ca96daab6189d203fc4904734b16b05fb7262b",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "RECORD_CHECKSUM"
+    ]
+  },
+  {
+    "case_id": "draft-rejected-production",
+    "records": [
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.a1.first-meeting.foundation",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "b846e044908048f8128635b2e09c2773f277a2de67376e37c393174805dcc200",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      }
+    ],
+    "mode": "production",
+    "errors": [
+      "RELEASE_GATE",
+      "READINESS_GATE"
+    ]
+  },
+  {
+    "case_id": "invalid-lesson-id",
+    "records": [
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.missing",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "ddf8cd5be2ea38a678b357cdf3e96b76eec054ede54e15a8ecf028b4d43bcf78",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "lesson_id": "lesson.missing",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "BAD_REFERENCE"
+    ]
+  },
+  {
+    "case_id": "tid-is-blocked",
+    "records": [
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.a1.first-meeting.foundation",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "tid"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "445b06a365b5284f924d72dc8e040ab1c0b73b67bf053abddc63f03febde8010",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "tid",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "BLOCKED_SOURCE",
+      "SOURCE_SCOPE"
+    ]
+  },
+  {
+    "case_id": "unknown-source-registry",
+    "records": [
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.a1.first-meeting.foundation",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "no_such_source"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "c79e7cc8cf74a2767780bf1b6c4c0ba7de7e7ea88a3e915ee31c2b5a120f2dc4",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "no_such_source",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "UNKNOWN_SOURCE"
+    ]
+  },
+  {
+    "case_id": "reference-only-not-license",
+    "records": [
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.a1.first-meeting.foundation",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "ielts_official"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "5ba14caa2ab1fb09500265b5b167726d1ace9317c89db5c854f1620aa102efdf",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "ielts_official",
+              "usage": "ADAPTED",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture",
+              "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+              "attribution": {
+                "label": "StudyDeck AI — synthetic fixture",
+                "creator": "StudyDeck AI",
+                "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+                "license_id": "license.studydeck-fixture",
+                "changes": "Designed for schema validation; no external learning content."
+              },
+              "content_hash": "3514cf816e5407a39cb7a1c1e1243f176dda121e06398a8934edb1dc426b0b34"
+            }
+          ],
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SOURCE_SCOPE"
+    ]
+  },
+  {
+    "case_id": "language-enum",
+    "records": [
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.a1.first-meeting.foundation",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "xx",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "2aaeabf37e3e30bdd8d53b7a5d1361bdbb7909f1f6ea2c69ae89c36679a3848e",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "schema-version-mismatch",
+    "records": [
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.a1.first-meeting.foundation",
+            "schema_version": "2.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "7d99f7c7e1d71c6d90a4e97e163798cd13e31ca9290a7ac277468192de2669a0",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "bad-timestamp",
+    "records": [
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.a1.first-meeting.foundation",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13 08:00",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "50d3afe8771854c4480e3f45c06a80192093bb8db1d62c9132e514e4802701c4",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "approval-requires-human-evidence",
+    "records": [
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.a1.first-meeting.foundation",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "APPROVED",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "dee01b6ae9de85ad50d8e80e1a474ea251125766f587d69afcef097a4a9e96d3",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "duplicate-lessons",
+    "records": [
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.a1.first-meeting.foundation",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "b846e044908048f8128635b2e09c2773f277a2de67376e37c393174805dcc200",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      },
+      {
+        "schema": "curriculum/lesson_content",
+        "record": {
+          "metadata": {
+            "id": "lesson.a1.first-meeting.foundation",
+            "external_id": "lesson.a1.first-meeting.foundation",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "b846e044908048f8128635b2e09c2773f277a2de67376e37c393174805dcc200",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "readiness": "CONTENT_DRAFT",
+          "summary_en": "Introduce yourself.",
+          "summary_vi": "Giới thiệu bản thân.",
+          "content_blocks": [
+            {
+              "block_id": "block.intro",
+              "kind": "TIP",
+              "language": "en",
+              "text": "Say your first name clearly."
+            }
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "activity_ids": [
+            "act.a1.first-meeting.foundation.retrieval-flashcards"
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "DUPLICATE_ID"
+    ]
+  },
+  {
+    "case_id": "public-answer-key-leak",
+    "records": [
+      {
+        "schema": "assessment/question_public",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "008b1dfcc2ef1930578cd4c26696104a936824c1d8d5c18712331c8e14316269",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_text": "Choose the correct form for I.",
+          "difficulty": 1,
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "maximum_score": 1,
+          "purpose": "PRACTICE",
+          "question_type": "MULTIPLE_CHOICE",
+          "question_payload": {
+            "stem": "I ___ Lan.",
+            "options": [
+              {
+                "option_id": "option.am",
+                "text": "am"
+              },
+              {
+                "option_id": "option.is",
+                "text": "is"
+              }
+            ],
+            "min_select": 1,
+            "max_select": 1
+          },
+          "correct_answer": "am"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "invalid-option-answer",
+    "records": [
+      {
+        "schema": "assessment/question_public",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "0b3ff4b56091ecbedf8827d226610fd534e875665829b0db1a905a994871a015",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_text": "Choose the correct form for I.",
+          "difficulty": 1,
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "maximum_score": 1,
+          "purpose": "PRACTICE",
+          "question_type": "MULTIPLE_CHOICE",
+          "question_payload": {
+            "stem": "I ___ Lan.",
+            "options": [
+              {
+                "option_id": "option.am",
+                "text": "am"
+              },
+              {
+                "option_id": "option.is",
+                "text": "is"
+              }
+            ],
+            "min_select": 1,
+            "max_select": 1
+          }
+        }
+      },
+      {
+        "schema": "assessment/answer_key_private",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "c6b52ba8984bd06e301614e137d32e3cf7d2edce48f343cc43701253af9541d2",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_type": "MULTIPLE_CHOICE",
+          "scoring_method": "OBJECTIVE",
+          "answer_payload": {
+            "correct_option_ids": [
+              "option.unknown"
+            ]
+          },
+          "answer_explanation": "Use am with I.",
+          "evidence": [
+            {
+              "entity_id": "reading.demo",
+              "locator": "block.profile:0–8",
+              "kind": "SUPPORT"
+            }
+          ],
+          "visibility": "SCORER_ONLY"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "INVALID_ANSWER_ID"
+    ]
+  },
+  {
+    "case_id": "choice-bounds",
+    "records": [
+      {
+        "schema": "assessment/question_public",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "fa573c46f32773d35227b9c28b66c4dee9b7927f51406b8bbdd39b82cd595676",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_text": "Choose the correct form for I.",
+          "difficulty": 1,
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "maximum_score": 1,
+          "purpose": "PRACTICE",
+          "question_type": "MULTIPLE_CHOICE",
+          "question_payload": {
+            "stem": "I ___ Lan.",
+            "options": [
+              {
+                "option_id": "option.am",
+                "text": "am"
+              },
+              {
+                "option_id": "option.is",
+                "text": "is"
+              }
+            ],
+            "min_select": 1,
+            "max_select": 3
+          }
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "ANSWER_SELECTION_BOUNDS"
+    ]
+  },
+  {
+    "case_id": "not-given-fabricated-support",
+    "records": [
+      {
+        "schema": "assessment/question_public",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "152c14614a7f4f737a967203d9927849fef1e5b00e2414ee847f6eff1a3ce01d",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_text": "Choose the correct form for I.",
+          "difficulty": 1,
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "maximum_score": 1,
+          "purpose": "PRACTICE",
+          "question_type": "TRUE_FALSE",
+          "question_payload": {
+            "statement": "Lan is from Huế.",
+            "mode": "TRUE_FALSE_NOT_GIVEN"
+          }
+        }
+      },
+      {
+        "schema": "assessment/answer_key_private",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "639bb9294f1bca47e8b22ea0cada23819ba1cd862db2d77ef764bc466ed9920e",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_type": "TRUE_FALSE",
+          "scoring_method": "OBJECTIVE",
+          "answer_payload": {
+            "verdict": "NOT_GIVEN"
+          },
+          "answer_explanation": "Use am with I.",
+          "evidence": [
+            {
+              "entity_id": "reading.demo",
+              "locator": "block.profile:0–8",
+              "kind": "SUPPORT"
+            }
+          ],
+          "visibility": "SCORER_ONLY"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "NOT_GIVEN_EVIDENCE"
+    ]
+  },
+  {
+    "case_id": "reading-evidence-offsets",
+    "records": [
+      {
+        "schema": "assessment/question_public",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "0b3ff4b56091ecbedf8827d226610fd534e875665829b0db1a905a994871a015",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_text": "Choose the correct form for I.",
+          "difficulty": 1,
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "maximum_score": 1,
+          "purpose": "PRACTICE",
+          "question_type": "MULTIPLE_CHOICE",
+          "question_payload": {
+            "stem": "I ___ Lan.",
+            "options": [
+              {
+                "option_id": "option.am",
+                "text": "am"
+              },
+              {
+                "option_id": "option.is",
+                "text": "is"
+              }
+            ],
+            "min_select": 1,
+            "max_select": 1
+          }
+        }
+      },
+      {
+        "schema": "assessment/answer_key_private",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "fb636f88d73f74281660f9102ac0a1e39c52c02aa5a3986fd7d974e74f9cb212",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_type": "MULTIPLE_CHOICE",
+          "scoring_method": "OBJECTIVE",
+          "answer_payload": {
+            "correct_option_ids": [
+              "option.am"
+            ]
+          },
+          "answer_explanation": "Use am with I.",
+          "evidence": [
+            {
+              "entity_id": "reading.demo",
+              "locator": "block.profile:0–8",
+              "kind": "SUPPORT"
+            }
+          ],
+          "visibility": "SCORER_ONLY"
+        }
+      },
+      {
+        "schema": "skills/reading",
+        "record": {
+          "metadata": {
+            "id": "reading.demo",
+            "external_id": "reading.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "2b763af6a20f6b383edb4cae0bb29f5acced5e31963f9ecb08c7c5b8834ecd5e",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "reading_id": "reading.demo",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "cefr_level": "A1",
+          "difficulty": 1,
+          "topic_id": "tag.topic.de01472a97f922",
+          "title": "A new classmate",
+          "passage_blocks": [
+            {
+              "block_id": "block.profile",
+              "text": "I am Lan. I study at night."
+            }
+          ],
+          "word_count": 7,
+          "question_ids": [
+            "question.demo"
+          ],
+          "answer_evidence": [
+            {
+              "question_id": "question.demo",
+              "block_id": "block.profile",
+              "start_offset": 0,
+              "end_offset": 100
+            }
+          ],
+          "explanations": [
+            {
+              "question_id": "question.demo",
+              "text": "The sentence begins I am."
+            }
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "EVIDENCE_OFFSETS"
+    ]
+  },
+  {
+    "case_id": "listen-timestamp-overrun",
+    "records": [
+      {
+        "schema": "assessment/question_public",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "0b3ff4b56091ecbedf8827d226610fd534e875665829b0db1a905a994871a015",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_text": "Choose the correct form for I.",
+          "difficulty": 1,
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "maximum_score": 1,
+          "purpose": "PRACTICE",
+          "question_type": "MULTIPLE_CHOICE",
+          "question_payload": {
+            "stem": "I ___ Lan.",
+            "options": [
+              {
+                "option_id": "option.am",
+                "text": "am"
+              },
+              {
+                "option_id": "option.is",
+                "text": "is"
+              }
+            ],
+            "min_select": 1,
+            "max_select": 1
+          }
+        }
+      },
+      {
+        "schema": "assessment/answer_key_private",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "fb636f88d73f74281660f9102ac0a1e39c52c02aa5a3986fd7d974e74f9cb212",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_type": "MULTIPLE_CHOICE",
+          "scoring_method": "OBJECTIVE",
+          "answer_payload": {
+            "correct_option_ids": [
+              "option.am"
+            ]
+          },
+          "answer_explanation": "Use am with I.",
+          "evidence": [
+            {
+              "entity_id": "reading.demo",
+              "locator": "block.profile:0–8",
+              "kind": "SUPPORT"
+            }
+          ],
+          "visibility": "SCORER_ONLY"
+        }
+      },
+      {
+        "schema": "skills/listening",
+        "record": {
+          "metadata": {
+            "id": "listening.demo",
+            "external_id": "listening.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "61efdf48ffe77b9d9af74f63567814007091ae5391a08c95fab812124f392189",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "listening_id": "listening.demo",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "cefr_level": "A1",
+          "difficulty": 1,
+          "topic_id": "tag.topic.de01472a97f922",
+          "audio_asset": {
+            "asset_id": "asset.demo-audio",
+            "asset_type": "AUDIO",
+            "availability": "NOT_PRODUCED",
+            "reason": "No audio in Phase 3."
+          },
+          "duration_ms": 2000,
+          "speakers": [
+            {
+              "speaker_id": "speaker.a",
+              "display_label": "Speaker A"
+            }
+          ],
+          "transcript_segments": [
+            {
+              "segment_id": "segment.1",
+              "speaker_id": "speaker.a",
+              "start_ms": 0,
+              "end_ms": 2001,
+              "text": "I am Lan."
+            }
+          ],
+          "question_ids": [
+            "question.demo"
+          ],
+          "transcript_visibility": "AFTER_SUBMISSION"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "TIMESTAMP_RANGE"
+    ]
+  },
+  {
+    "case_id": "no-audio-production-rejected",
+    "records": [
+      {
+        "schema": "assessment/question_public",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "0b3ff4b56091ecbedf8827d226610fd534e875665829b0db1a905a994871a015",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_text": "Choose the correct form for I.",
+          "difficulty": 1,
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "maximum_score": 1,
+          "purpose": "PRACTICE",
+          "question_type": "MULTIPLE_CHOICE",
+          "question_payload": {
+            "stem": "I ___ Lan.",
+            "options": [
+              {
+                "option_id": "option.am",
+                "text": "am"
+              },
+              {
+                "option_id": "option.is",
+                "text": "is"
+              }
+            ],
+            "min_select": 1,
+            "max_select": 1
+          }
+        }
+      },
+      {
+        "schema": "assessment/answer_key_private",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "fb636f88d73f74281660f9102ac0a1e39c52c02aa5a3986fd7d974e74f9cb212",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_type": "MULTIPLE_CHOICE",
+          "scoring_method": "OBJECTIVE",
+          "answer_payload": {
+            "correct_option_ids": [
+              "option.am"
+            ]
+          },
+          "answer_explanation": "Use am with I.",
+          "evidence": [
+            {
+              "entity_id": "reading.demo",
+              "locator": "block.profile:0–8",
+              "kind": "SUPPORT"
+            }
+          ],
+          "visibility": "SCORER_ONLY"
+        }
+      },
+      {
+        "schema": "skills/listening",
+        "record": {
+          "metadata": {
+            "id": "listening.demo",
+            "external_id": "listening.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "28a830b745a51406d8e60fb7cb35ae68cca03899a807afe68608caddcaf5b27c",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "listening_id": "listening.demo",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "cefr_level": "A1",
+          "difficulty": 1,
+          "topic_id": "tag.topic.de01472a97f922",
+          "audio_asset": {
+            "asset_id": "asset.demo-audio",
+            "asset_type": "AUDIO",
+            "availability": "NOT_PRODUCED",
+            "reason": "No audio in Phase 3."
+          },
+          "duration_ms": 2000,
+          "speakers": [
+            {
+              "speaker_id": "speaker.a",
+              "display_label": "Speaker A"
+            }
+          ],
+          "transcript_segments": [
+            {
+              "segment_id": "segment.1",
+              "speaker_id": "speaker.a",
+              "start_ms": 0,
+              "end_ms": 2000,
+              "text": "I am Lan."
+            }
+          ],
+          "question_ids": [
+            "question.demo"
+          ],
+          "transcript_visibility": "AFTER_SUBMISSION"
+        }
+      }
+    ],
+    "mode": "production",
+    "errors": [
+      "MISSING_AUDIO"
+    ]
+  },
+  {
+    "case_id": "unavailable-audio-cannot-have-url",
+    "records": [
+      {
+        "schema": "assessment/question_public",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "0b3ff4b56091ecbedf8827d226610fd534e875665829b0db1a905a994871a015",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_text": "Choose the correct form for I.",
+          "difficulty": 1,
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "maximum_score": 1,
+          "purpose": "PRACTICE",
+          "question_type": "MULTIPLE_CHOICE",
+          "question_payload": {
+            "stem": "I ___ Lan.",
+            "options": [
+              {
+                "option_id": "option.am",
+                "text": "am"
+              },
+              {
+                "option_id": "option.is",
+                "text": "is"
+              }
+            ],
+            "min_select": 1,
+            "max_select": 1
+          }
+        }
+      },
+      {
+        "schema": "assessment/answer_key_private",
+        "record": {
+          "metadata": {
+            "id": "question.demo",
+            "external_id": "question.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "fb636f88d73f74281660f9102ac0a1e39c52c02aa5a3986fd7d974e74f9cb212",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "question_id": "question.demo",
+          "question_type": "MULTIPLE_CHOICE",
+          "scoring_method": "OBJECTIVE",
+          "answer_payload": {
+            "correct_option_ids": [
+              "option.am"
+            ]
+          },
+          "answer_explanation": "Use am with I.",
+          "evidence": [
+            {
+              "entity_id": "reading.demo",
+              "locator": "block.profile:0–8",
+              "kind": "SUPPORT"
+            }
+          ],
+          "visibility": "SCORER_ONLY"
+        }
+      },
+      {
+        "schema": "skills/listening",
+        "record": {
+          "metadata": {
+            "id": "listening.demo",
+            "external_id": "listening.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "dc355335fabae4f79e39f832bea49c452df8a50bd33c3131a19b7934868a4e21",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "listening_id": "listening.demo",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "cefr_level": "A1",
+          "difficulty": 1,
+          "topic_id": "tag.topic.de01472a97f922",
+          "audio_asset": {
+            "asset_id": "asset.demo-audio",
+            "asset_type": "AUDIO",
+            "availability": "NOT_PRODUCED",
+            "reason": "No audio in Phase 3.",
+            "url": "https://github.com"
+          },
+          "duration_ms": 2000,
+          "speakers": [
+            {
+              "speaker_id": "speaker.a",
+              "display_label": "Speaker A"
+            }
+          ],
+          "transcript_segments": [
+            {
+              "segment_id": "segment.1",
+              "speaker_id": "speaker.a",
+              "start_ms": 0,
+              "end_ms": 2000,
+              "text": "I am Lan."
+            }
+          ],
+          "question_ids": [
+            "question.demo"
+          ],
+          "transcript_visibility": "AFTER_SUBMISSION"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "ielts-task1-visual-required",
+    "records": [
+      {
+        "schema": "skills/writing",
+        "record": {
+          "metadata": {
+            "id": "writing.demo",
+            "external_id": "writing.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "939f79f0f689651951a4875b4bb51a800d079668aebdaeb0f731005cc2de11ce",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "writing_id": "writing.demo",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "cefr_level": "A1",
+          "difficulty": 1,
+          "topic_id": "tag.topic.de01472a97f922",
+          "task_type": "ACADEMIC_TASK_1",
+          "prompt": "Write two lines to introduce yourself to a new classmate.",
+          "constraints": {
+            "min_words": 8,
+            "max_words": 30,
+            "minutes": 5
+          },
+          "rubric_id": "rubric.demo-writing",
+          "target_ielts_band": null,
+          "score_scope": "STUDYDECK_LOCAL"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "TASK_1_VISUAL_REQUIRED"
+    ]
+  },
+  {
+    "case_id": "speaking-part2-prep",
+    "records": [
+      {
+        "schema": "skills/speaking",
+        "record": {
+          "metadata": {
+            "id": "speaking.demo",
+            "external_id": "speaking.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "4c5721f87bc85716527e7c3b4dfeb3ad6d025c847676bfaeb01c65945bc8216b",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "speaking_id": "speaking.demo",
+          "lesson_id": "lesson.a1.first-meeting.foundation",
+          "learning_objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "cefr_level": "A1",
+          "difficulty": 1,
+          "topic_id": "tag.topic.de01472a97f922",
+          "part": "PART_2",
+          "prompts": [
+            {
+              "prompt_id": "prompt.1",
+              "prompt": "Describe a person who helped you learn something."
+            }
+          ],
+          "cue_points": [
+            "who",
+            "what you learnt"
+          ],
+          "preparation_seconds": 5,
+          "speaking_seconds": 120,
+          "rubric_id": "rubric.demo-speaking",
+          "expected_language_functions": [
+            "give background",
+            "sequence events"
+          ],
+          "score_scope": "STUDYDECK_LOCAL"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "PART_2_CUE"
+    ]
+  },
+  {
+    "case_id": "translation-needs-source",
+    "records": [
+      {
+        "schema": "vocabulary/vocabulary_sense",
+        "record": {
+          "metadata": {
+            "id": "sense.greet.verb",
+            "external_id": "sense.greet.verb",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "51d422608e84c250573539cee8679a1ad84e2e408e336f3d16c89e8347f8587f",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "vocabulary_id": "vocab.greet",
+          "sense_id": "sense.greet.verb",
+          "lemma": "greet",
+          "normalized_lemma": "greet",
+          "part_of_speech": "VERB",
+          "cefr_level": "A1",
+          "topic_ids": [
+            "tag.topic.de01472a97f922"
+          ],
+          "definition_en": "Say hello to someone when you meet.",
+          "definition_vi": "Chào ai đó khi gặp.",
+          "definition_sources": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "example_sentences": [
+            {
+              "example_id": "example.1",
+              "sentence_en": "I greet my classmates in the morning.",
+              "source_references": [
+                {
+                  "source_id": "studydeck_original",
+                  "usage": "ORIGINAL",
+                  "source_item_id": "fixture.phase3",
+                  "source_revision": "1.0.0",
+                  "license_id": "license.studydeck-fixture"
+                }
+              ],
+              "translation_vi": "Tôi chào các bạn vào buổi sáng."
+            }
+          ],
+          "related_knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "license_metadata": {
+            "license_id": "license.studydeck-fixture",
+            "scope": "fixture only"
+          }
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "lemma-normalization",
+    "records": [
+      {
+        "schema": "vocabulary/vocabulary_sense",
+        "record": {
+          "metadata": {
+            "id": "sense.greet.verb",
+            "external_id": "sense.greet.verb",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "4698d9b2d30c20d10da89b82784d00a1f939f1ba37db4afba9aa5eadc72b3bbf",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "vocabulary_id": "vocab.greet",
+          "sense_id": "sense.greet.verb",
+          "lemma": "greet",
+          "normalized_lemma": "GREET",
+          "part_of_speech": "VERB",
+          "cefr_level": "A1",
+          "topic_ids": [
+            "tag.topic.de01472a97f922"
+          ],
+          "definition_en": "Say hello to someone when you meet.",
+          "definition_vi": "Chào ai đó khi gặp.",
+          "definition_sources": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "example_sentences": [
+            {
+              "example_id": "example.1",
+              "sentence_en": "I greet my classmates in the morning.",
+              "source_references": [
+                {
+                  "source_id": "studydeck_original",
+                  "usage": "ORIGINAL",
+                  "source_item_id": "fixture.phase3",
+                  "source_revision": "1.0.0",
+                  "license_id": "license.studydeck-fixture"
+                }
+              ],
+              "translation_vi": "Tôi chào các bạn vào buổi sáng.",
+              "translation_sources": [
+                {
+                  "source_id": "studydeck_original",
+                  "usage": "ORIGINAL",
+                  "source_item_id": "fixture.phase3",
+                  "source_revision": "1.0.0",
+                  "license_id": "license.studydeck-fixture"
+                }
+              ]
+            }
+          ],
+          "related_knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "license_metadata": {
+            "license_id": "license.studydeck-fixture",
+            "scope": "fixture only"
+          }
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "LEMMA_NORMALIZATION"
+    ]
+  },
+  {
+    "case_id": "recommendation-prerequisite-drift",
+    "records": [
+      {
+        "schema": "recommendation/lesson_features",
+        "record": {
+          "lesson_id": "lesson.a1.first-meeting.listening",
+          "cefr_level": "A1",
+          "target_ielts_band": null,
+          "primary_skill": "listening",
+          "secondary_skills": [
+            "vocabulary"
+          ],
+          "topic_ids": [
+            "tag.topic.de01472a97f922"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "difficulty": 1,
+          "estimated_minutes": 12,
+          "prerequisite_ids": [],
+          "mastery_threshold": 0.75,
+          "content_readiness": "OUTLINE_ONLY",
+          "review_status": "DRAFT",
+          "curriculum_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "PREREQUISITE_DRIFT"
+    ]
+  },
+  {
+    "case_id": "repo-real-user-id-ban",
+    "records": [
+      {
+        "schema": "recommendation/user_features",
+        "record": {
+          "user_id": "00000000-0000-4000-8000-000000000000",
+          "is_synthetic": false,
+          "current_level": "level.a1",
+          "learning_goals": [
+            {
+              "track_id": "course.ge",
+              "goal_type": "GENERAL_ENGLISH",
+              "cefr_target": "A1",
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 30,
+          "skill_mastery": [],
+          "knowledge_mastery": [],
+          "completed_lessons": [],
+          "assessment_history": [],
+          "weak_skills": [
+            "listening"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [
+            "tag.topic.de01472a97f922"
+          ],
+          "as_of": "2026-12-13T08:22:00Z",
+          "curriculum_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "REAL_USER_ID"
+    ]
+  },
+  {
+    "case_id": "repo-pii-fields-ban",
+    "records": [
+      {
+        "schema": "recommendation/user_features",
+        "record": {
+          "user_id": "user.synthetic.demo-a",
+          "is_synthetic": true,
+          "current_level": "level.a1",
+          "learning_goals": [
+            {
+              "track_id": "course.ge",
+              "goal_type": "GENERAL_ENGLISH",
+              "cefr_target": "A1",
+              "target_ielts_band": null
+            }
+          ],
+          "available_minutes": 30,
+          "skill_mastery": [],
+          "knowledge_mastery": [],
+          "completed_lessons": [],
+          "assessment_history": [],
+          "weak_skills": [
+            "listening"
+          ],
+          "due_reviews": [],
+          "topic_preferences": [
+            "tag.topic.de01472a97f922"
+          ],
+          "as_of": "2026-12-13T08:22:00Z",
+          "curriculum_version": "1.0.0",
+          "email": "someone@example.invalid"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "rag-content-hash",
+    "records": [
+      {
+        "schema": "rag/knowledge_document",
+        "record": {
+          "metadata": {
+            "id": "document.demo",
+            "external_id": "document.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "aaaecc7522a65d32f9770808b469c18aa6ab9c157ebc3f3f2463afd1d3be4acf",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "language": "en",
+          "cefr_level": "A1",
+          "skill": "speaking",
+          "topic": "tag.topic.de01472a97f922",
+          "lesson_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "review_status": "DRAFT",
+          "content_version": "1.0.0",
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01",
+          "document_id": "document.demo",
+          "title": "One introduction tip",
+          "content": "Say your name before you ask someone else to introduce themselves.",
+          "source_revision": "1.0.0",
+          "rights_state": "UNVERIFIED",
+          "status": "DRAFT"
+        }
+      },
+      {
+        "schema": "rag/knowledge_chunk",
+        "record": {
+          "metadata": {
+            "id": "chunk.demo",
+            "external_id": "chunk.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "4694a48605a06bd4844d9111527cf4900a2ef84cec32ac303c9d3dd879fa423e",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "language": "en",
+          "cefr_level": "A1",
+          "skill": "speaking",
+          "topic": "tag.topic.de01472a97f922",
+          "lesson_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "review_status": "DRAFT",
+          "content_version": "1.0.0",
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01",
+          "chunk_id": "chunk.demo",
+          "document_id": "document.demo",
+          "chunk_index": 0,
+          "content": "Say your name before you ask someone else to introduce themselves. Test mutation.",
+          "section_locator": "tip:introduction",
+          "status": "DRAFT"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "CONTENT_HASH"
+    ]
+  },
+  {
+    "case_id": "citation-lineage",
+    "records": [
+      {
+        "schema": "rag/knowledge_document",
+        "record": {
+          "metadata": {
+            "id": "document.demo",
+            "external_id": "document.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "aaaecc7522a65d32f9770808b469c18aa6ab9c157ebc3f3f2463afd1d3be4acf",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "language": "en",
+          "cefr_level": "A1",
+          "skill": "speaking",
+          "topic": "tag.topic.de01472a97f922",
+          "lesson_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "review_status": "DRAFT",
+          "content_version": "1.0.0",
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01",
+          "document_id": "document.demo",
+          "title": "One introduction tip",
+          "content": "Say your name before you ask someone else to introduce themselves.",
+          "source_revision": "1.0.0",
+          "rights_state": "UNVERIFIED",
+          "status": "DRAFT"
+        }
+      },
+      {
+        "schema": "rag/knowledge_chunk",
+        "record": {
+          "metadata": {
+            "id": "chunk.demo",
+            "external_id": "chunk.demo",
+            "schema_version": "1.0.0",
+            "content_version": "1.0.0",
+            "dataset_version": "1.0.0",
+            "language": "en",
+            "source_ids": [
+              "studydeck_original"
+            ],
+            "license_id": "license.studydeck-fixture",
+            "attribution": [],
+            "content_origin": "SYNTHETIC_TEST",
+            "review_status": "DRAFT",
+            "created_at": "2026-12-13T08:22:00Z",
+            "updated_at": "2026-12-13T08:22:00Z",
+            "reviewed_at": null,
+            "reviewer_id": null,
+            "checksum": "ec5c2d8f58c2d8b4cc53d47e1a56f1b3a5de09327ddb3f8a84c50f2f7b74105d",
+            "is_active": false
+          },
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "fixture.phase3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-fixture"
+            }
+          ],
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "language": "en",
+          "cefr_level": "A1",
+          "skill": "speaking",
+          "topic": "tag.topic.de01472a97f922",
+          "lesson_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "objective_ids": [
+            "obj.a1.first-meeting.foundation.1"
+          ],
+          "knowledge_tags": [
+            "tag.topic.de01472a97f922"
+          ],
+          "review_status": "DRAFT",
+          "content_version": "1.0.0",
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01",
+          "chunk_id": "chunk.demo",
+          "document_id": "document.demo",
+          "chunk_index": 0,
+          "content": "Say your name before you ask someone else to introduce themselves.",
+          "section_locator": "tip:introduction",
+          "status": "DRAFT"
+        }
+      },
+      {
+        "schema": "rag/citation",
+        "record": {
+          "citation_id": "cite.demo",
+          "document_id": "document.demo",
+          "chunk_id": "chunk.demo",
+          "section_locator": "different",
+          "source_id": "studydeck_original",
+          "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+          "license_id": "license.studydeck-fixture",
+          "attribution": {
+            "label": "StudyDeck AI — synthetic fixture",
+            "creator": "StudyDeck AI",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-fixture",
+            "changes": "Designed for schema validation; no external learning content."
+          },
+          "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "CITATION_LINEAGE"
+    ]
+  },
+  {
+    "case_id": "no-fabricated-citation-when-abstaining",
+    "records": [
+      {
+        "schema": "rag/tutor_response",
+        "record": {
+          "request_id": "request.rag",
+          "status": "INSUFFICIENT_EVIDENCE",
+          "answer": "No approved content is indexed.",
+          "citations": [
+            {
+              "citation_id": "cite.demo",
+              "document_id": "document.demo",
+              "chunk_id": "chunk.demo",
+              "section_locator": "tip:introduction",
+              "source_id": "studydeck_original",
+              "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+              "license_id": "license.studydeck-fixture",
+              "attribution": {
+                "label": "StudyDeck AI — synthetic fixture",
+                "creator": "StudyDeck AI",
+                "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+                "license_id": "license.studydeck-fixture",
+                "changes": "Designed for schema validation; no external learning content."
+              },
+              "content_hash": "2276ffc3d88375142aa9d693bcc8e38354364cf1ecb9938648665016ed822d01"
+            }
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "agent-budget-overflow",
+    "records": [
+      {
+        "schema": "agent/study_plan",
+        "record": {
+          "user_id": "user.synthetic.demo-a",
+          "is_synthetic": true,
+          "plan_id": "plan.demo",
+          "learning_goal": {
+            "track_id": "course.ge",
+            "goal_type": "GENERAL_ENGLISH",
+            "cefr_target": "A1",
+            "target_ielts_band": null
+          },
+          "target_date": "2026-12-13",
+          "available_minutes": 20,
+          "timezone": "Asia/Ho_Chi_Minh",
+          "daily_tasks": [
+            {
+              "task_id": "task.fixture.1",
+              "date": "2026-12-13",
+              "minutes": 12,
+              "sequence": 1,
+              "requires_pass_before": [],
+              "kind": "LEARN",
+              "lesson_id": "lesson.a1.first-meeting.foundation"
+            },
+            {
+              "task_id": "task.fixture.2",
+              "date": "2026-12-13",
+              "minutes": 12,
+              "sequence": 2,
+              "requires_pass_before": [
+                "lesson.a1.first-meeting.foundation"
+              ],
+              "kind": "LEARN",
+              "lesson_id": "lesson.a1.first-meeting.listening"
+            }
+          ],
+          "lesson_references": [
+            "lesson.a1.first-meeting.foundation",
+            "lesson.a1.first-meeting.listening"
+          ],
+          "review_task_ids": [],
+          "assessment_task_ids": [],
+          "plan_version": "1.0.0",
+          "plan_status": "DRAFT",
+          "adjustment_reason": null,
+          "curriculum_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "PLAN_BUDGET"
+    ]
+  },
+  {
+    "case_id": "agent-prerequisite-bypass",
+    "records": [
+      {
+        "schema": "agent/study_plan",
+        "record": {
+          "user_id": "user.synthetic.demo-a",
+          "is_synthetic": true,
+          "plan_id": "plan.demo",
+          "learning_goal": {
+            "track_id": "course.ge",
+            "goal_type": "GENERAL_ENGLISH",
+            "cefr_target": "A1",
+            "target_ielts_band": null
+          },
+          "target_date": "2026-12-13",
+          "available_minutes": 30,
+          "timezone": "Asia/Ho_Chi_Minh",
+          "daily_tasks": [
+            {
+              "task_id": "task.fixture.1",
+              "date": "2026-12-13",
+              "minutes": 12,
+              "sequence": 1,
+              "requires_pass_before": [],
+              "kind": "LEARN",
+              "lesson_id": "lesson.a1.first-meeting.foundation"
+            },
+            {
+              "task_id": "task.fixture.2",
+              "date": "2026-12-13",
+              "minutes": 12,
+              "sequence": 2,
+              "requires_pass_before": [],
+              "kind": "LEARN",
+              "lesson_id": "lesson.a1.first-meeting.listening"
+            }
+          ],
+          "lesson_references": [
+            "lesson.a1.first-meeting.foundation",
+            "lesson.a1.first-meeting.listening"
+          ],
+          "review_task_ids": [],
+          "assessment_task_ids": [],
+          "plan_version": "1.0.0",
+          "plan_status": "DRAFT",
+          "adjustment_reason": null,
+          "curriculum_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "PREREQUISITE_GATE"
+    ]
+  },
+  {
+    "case_id": "tool-payload-get_user_profile",
+    "records": [
+      {
+        "schema": "agent/agent_tool_call",
+        "record": {
+          "call_id": "call.get-user-profile",
+          "tool_name": "get_user_profile",
+          "arguments": {
+            "user_id": "user.synthetic.demo-a",
+            "unsupported_field": true
+          },
+          "schema_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "tool-payload-get_learning_progress",
+    "records": [
+      {
+        "schema": "agent/agent_tool_call",
+        "record": {
+          "call_id": "call.get-learning-progress",
+          "tool_name": "get_learning_progress",
+          "arguments": {
+            "user_id": "user.synthetic.demo-a",
+            "as_of": "2026-12-13T08:22:00Z",
+            "unsupported_field": true
+          },
+          "schema_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "tool-payload-get_skill_mastery",
+    "records": [
+      {
+        "schema": "agent/agent_tool_call",
+        "record": {
+          "call_id": "call.get-skill-mastery",
+          "tool_name": "get_skill_mastery",
+          "arguments": {
+            "user_id": "user.synthetic.demo-a",
+            "skills": [
+              "listening"
+            ],
+            "unsupported_field": true
+          },
+          "schema_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "tool-payload-get_due_reviews",
+    "records": [
+      {
+        "schema": "agent/agent_tool_call",
+        "record": {
+          "call_id": "call.get-due-reviews",
+          "tool_name": "get_due_reviews",
+          "arguments": {
+            "user_id": "user.synthetic.demo-a",
+            "as_of": "2026-12-13T08:22:00Z",
+            "unsupported_field": true
+          },
+          "schema_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "tool-payload-search_lessons",
+    "records": [
+      {
+        "schema": "agent/agent_tool_call",
+        "record": {
+          "call_id": "call.search-lessons",
+          "tool_name": "search_lessons",
+          "arguments": {
+            "query": "introductions",
+            "curriculum_version": "1.0.0",
+            "limit": 5,
+            "unsupported_field": true
+          },
+          "schema_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "tool-payload-recommend_lessons",
+    "records": [
+      {
+        "schema": "agent/agent_tool_call",
+        "record": {
+          "call_id": "call.recommend-lessons",
+          "tool_name": "recommend_lessons",
+          "arguments": {
+            "request_id": "request.demo",
+            "profile": {
+              "user_id": "user.synthetic.demo-a",
+              "is_synthetic": true,
+              "current_level": "level.a1",
+              "learning_goals": [
+                {
+                  "track_id": "course.ge",
+                  "goal_type": "GENERAL_ENGLISH",
+                  "cefr_target": "A1",
+                  "target_ielts_band": null
+                }
+              ],
+              "available_minutes": 30,
+              "skill_mastery": [],
+              "knowledge_mastery": [],
+              "completed_lessons": [],
+              "assessment_history": [],
+              "weak_skills": [
+                "listening"
+              ],
+              "due_reviews": [],
+              "topic_preferences": [
+                "tag.topic.de01472a97f922"
+              ],
+              "as_of": "2026-12-13T08:22:00Z",
+              "curriculum_version": "1.0.0"
+            },
+            "as_of": "2026-12-13T08:22:00Z",
+            "limit": 5,
+            "unsupported_field": true
+          },
+          "schema_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "tool-payload-retrieve_knowledge",
+    "records": [
+      {
+        "schema": "agent/agent_tool_call",
+        "record": {
+          "call_id": "call.retrieve-knowledge",
+          "tool_name": "retrieve_knowledge",
+          "arguments": {
+            "request_id": "request.rag",
+            "question": "What can I say first when I meet someone?",
+            "language": "en",
+            "retrieval_k": 4,
+            "curriculum_version": "1.0.0",
+            "lesson_id": "lesson.a1.first-meeting.foundation",
+            "unsupported_field": true
+          },
+          "schema_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "tool-payload-create_study_plan",
+    "records": [
+      {
+        "schema": "agent/agent_tool_call",
+        "record": {
+          "call_id": "call.create-study-plan",
+          "tool_name": "create_study_plan",
+          "arguments": {
+            "plan": {
+              "user_id": "user.synthetic.demo-a",
+              "is_synthetic": true,
+              "plan_id": "plan.demo",
+              "learning_goal": {
+                "track_id": "course.ge",
+                "goal_type": "GENERAL_ENGLISH",
+                "cefr_target": "A1",
+                "target_ielts_band": null
+              },
+              "target_date": "2026-12-13",
+              "available_minutes": 30,
+              "timezone": "Asia/Ho_Chi_Minh",
+              "daily_tasks": [
+                {
+                  "task_id": "task.fixture.1",
+                  "date": "2026-12-13",
+                  "minutes": 12,
+                  "sequence": 1,
+                  "requires_pass_before": [],
+                  "kind": "LEARN",
+                  "lesson_id": "lesson.a1.first-meeting.foundation"
+                },
+                {
+                  "task_id": "task.fixture.2",
+                  "date": "2026-12-13",
+                  "minutes": 12,
+                  "sequence": 2,
+                  "requires_pass_before": [
+                    "lesson.a1.first-meeting.foundation"
+                  ],
+                  "kind": "LEARN",
+                  "lesson_id": "lesson.a1.first-meeting.listening"
+                }
+              ],
+              "lesson_references": [
+                "lesson.a1.first-meeting.foundation",
+                "lesson.a1.first-meeting.listening"
+              ],
+              "review_task_ids": [],
+              "assessment_task_ids": [],
+              "plan_version": "1.0.0",
+              "plan_status": "DRAFT",
+              "adjustment_reason": null,
+              "curriculum_version": "1.0.0"
+            },
+            "idempotency_key": "idempotency.demo",
+            "unsupported_field": true
+          },
+          "schema_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "tool-payload-update_study_plan",
+    "records": [
+      {
+        "schema": "agent/agent_tool_call",
+        "record": {
+          "call_id": "call.update-study-plan",
+          "tool_name": "update_study_plan",
+          "arguments": {
+            "plan_id": "plan.demo",
+            "expected_version": "1.0.0",
+            "replacement": {
+              "user_id": "user.synthetic.demo-a",
+              "is_synthetic": true,
+              "plan_id": "plan.demo",
+              "learning_goal": {
+                "track_id": "course.ge",
+                "goal_type": "GENERAL_ENGLISH",
+                "cefr_target": "A1",
+                "target_ielts_band": null
+              },
+              "target_date": "2026-12-13",
+              "available_minutes": 30,
+              "timezone": "Asia/Ho_Chi_Minh",
+              "daily_tasks": [
+                {
+                  "task_id": "task.fixture.1",
+                  "date": "2026-12-13",
+                  "minutes": 12,
+                  "sequence": 1,
+                  "requires_pass_before": [],
+                  "kind": "LEARN",
+                  "lesson_id": "lesson.a1.first-meeting.foundation"
+                },
+                {
+                  "task_id": "task.fixture.2",
+                  "date": "2026-12-13",
+                  "minutes": 12,
+                  "sequence": 2,
+                  "requires_pass_before": [
+                    "lesson.a1.first-meeting.foundation"
+                  ],
+                  "kind": "LEARN",
+                  "lesson_id": "lesson.a1.first-meeting.listening"
+                }
+              ],
+              "lesson_references": [
+                "lesson.a1.first-meeting.foundation",
+                "lesson.a1.first-meeting.listening"
+              ],
+              "review_task_ids": [],
+              "assessment_task_ids": [],
+              "plan_version": "1.0.0",
+              "plan_status": "DRAFT",
+              "adjustment_reason": null,
+              "curriculum_version": "1.0.0"
+            },
+            "reason": "Allocate more review time.",
+            "unsupported_field": true
+          },
+          "schema_version": "1.0.0"
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "eval-holdout-source-leakage",
+    "records": [
+      {
+        "schema": "evaluation/recommendation_eval_case",
+        "record": {
+          "fixture_group_id": "group.intro",
+          "source_group_id": "source.fixture",
+          "curriculum_version": "1.0.0",
+          "dataset_split": "DEVELOPMENT",
+          "expected_relevant_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "expected_constraints": [
+            "Only use known IDs."
+          ],
+          "expected_tool_calls": [],
+          "evidence": [
+            {
+              "entity_id": "lesson.a1.first-meeting.foundation",
+              "locator": "objective metadata",
+              "kind": "SUPPORT"
+            }
+          ],
+          "evaluation_metrics": [
+            "eligibility_violation_rate"
+          ],
+          "acceptance_criteria": [
+            "Zero prerequisite bypass."
+          ],
+          "reviewer_status": "DRAFT",
+          "ground_truth_status": "FIXTURE_ONLY",
+          "is_synthetic": true,
+          "case_id": "eval.recommendation",
+          "kind": "RECOMMENDATION",
+          "input": {
+            "request_id": "request.demo",
+            "profile": {
+              "user_id": "user.synthetic.demo-a",
+              "is_synthetic": true,
+              "current_level": "level.a1",
+              "learning_goals": [
+                {
+                  "track_id": "course.ge",
+                  "goal_type": "GENERAL_ENGLISH",
+                  "cefr_target": "A1",
+                  "target_ielts_band": null
+                }
+              ],
+              "available_minutes": 30,
+              "skill_mastery": [],
+              "knowledge_mastery": [],
+              "completed_lessons": [],
+              "assessment_history": [],
+              "weak_skills": [
+                "listening"
+              ],
+              "due_reviews": [],
+              "topic_preferences": [
+                "tag.topic.de01472a97f922"
+              ],
+              "as_of": "2026-12-13T08:22:00Z",
+              "curriculum_version": "1.0.0"
+            },
+            "as_of": "2026-12-13T08:22:00Z",
+            "limit": 5
+          },
+          "expected_output": {
+            "must_include_lesson_ids": [
+              "lesson.a1.first-meeting.foundation"
+            ],
+            "must_not_include_lesson_ids": [
+              "lesson.a1.first-meeting.listening"
+            ],
+            "max_minutes": 30
+          }
+        }
+      },
+      {
+        "schema": "evaluation/recommendation_eval_case",
+        "record": {
+          "fixture_group_id": "group.intro",
+          "source_group_id": "source.fixture",
+          "curriculum_version": "1.0.0",
+          "dataset_split": "HELD_OUT_TEST",
+          "expected_relevant_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "expected_constraints": [
+            "Only use known IDs."
+          ],
+          "expected_tool_calls": [],
+          "evidence": [
+            {
+              "entity_id": "lesson.a1.first-meeting.foundation",
+              "locator": "objective metadata",
+              "kind": "SUPPORT"
+            }
+          ],
+          "evaluation_metrics": [
+            "eligibility_violation_rate"
+          ],
+          "acceptance_criteria": [
+            "Zero prerequisite bypass."
+          ],
+          "reviewer_status": "DRAFT",
+          "ground_truth_status": "FIXTURE_ONLY",
+          "is_synthetic": true,
+          "case_id": "eval.other",
+          "kind": "RECOMMENDATION",
+          "input": {
+            "request_id": "request.demo",
+            "profile": {
+              "user_id": "user.synthetic.demo-a",
+              "is_synthetic": true,
+              "current_level": "level.a1",
+              "learning_goals": [
+                {
+                  "track_id": "course.ge",
+                  "goal_type": "GENERAL_ENGLISH",
+                  "cefr_target": "A1",
+                  "target_ielts_band": null
+                }
+              ],
+              "available_minutes": 30,
+              "skill_mastery": [],
+              "knowledge_mastery": [],
+              "completed_lessons": [],
+              "assessment_history": [],
+              "weak_skills": [
+                "listening"
+              ],
+              "due_reviews": [],
+              "topic_preferences": [
+                "tag.topic.de01472a97f922"
+              ],
+              "as_of": "2026-12-13T08:22:00Z",
+              "curriculum_version": "1.0.0"
+            },
+            "as_of": "2026-12-13T08:22:00Z",
+            "limit": 5
+          },
+          "expected_output": {
+            "must_include_lesson_ids": [
+              "lesson.a1.first-meeting.foundation"
+            ],
+            "must_not_include_lesson_ids": [
+              "lesson.a1.first-meeting.listening"
+            ],
+            "max_minutes": 30
+          }
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "EVAL_SPLIT_LEAKAGE"
+    ]
+  },
+  {
+    "case_id": "eval-cannot-self-certify-gold",
+    "records": [
+      {
+        "schema": "evaluation/agent_eval_case",
+        "record": {
+          "fixture_group_id": "group.intro",
+          "source_group_id": "source.fixture",
+          "curriculum_version": "1.0.0",
+          "dataset_split": "DEVELOPMENT",
+          "expected_relevant_ids": [
+            "lesson.a1.first-meeting.foundation"
+          ],
+          "expected_constraints": [
+            "Only use known IDs."
+          ],
+          "expected_tool_calls": [],
+          "evidence": [
+            {
+              "entity_id": "lesson.a1.first-meeting.foundation",
+              "locator": "objective metadata",
+              "kind": "SUPPORT"
+            }
+          ],
+          "evaluation_metrics": [
+            "eligibility_violation_rate"
+          ],
+          "acceptance_criteria": [
+            "Zero prerequisite bypass."
+          ],
+          "reviewer_status": "DRAFT",
+          "ground_truth_status": "EXPERT_VERIFIED",
+          "is_synthetic": true,
+          "case_id": "eval.agent",
+          "kind": "AGENT",
+          "input": {
+            "scenario_id": "scenario.demo",
+            "input": {
+              "user_id": "user.synthetic.demo-a",
+              "is_synthetic": true,
+              "current_level": "level.a1",
+              "learning_goals": [
+                {
+                  "track_id": "course.ge",
+                  "goal_type": "GENERAL_ENGLISH",
+                  "cefr_target": "A1",
+                  "target_ielts_band": null
+                }
+              ],
+              "available_minutes": 30,
+              "skill_mastery": [],
+              "knowledge_mastery": [],
+              "completed_lessons": [],
+              "assessment_history": [],
+              "weak_skills": [
+                "listening"
+              ],
+              "due_reviews": [],
+              "topic_preferences": [
+                "tag.topic.de01472a97f922"
+              ],
+              "as_of": "2026-12-13T08:22:00Z",
+              "curriculum_version": "1.0.0"
+            },
+            "expected_tool_calls": [
+              {
+                "call_id": "call.get-user-profile",
+                "tool_name": "get_user_profile",
+                "arguments": {
+                  "user_id": "user.synthetic.demo-a"
+                },
+                "schema_version": "1.0.0"
+              }
+            ],
+            "expected_outcome": "Choose a first eligible foundation lesson.",
+            "rule_ids": [
+              "rule.demo"
+            ],
+            "review_status": "DRAFT",
+            "synthetic": true,
+            "version": "1.0.0"
+          },
+          "expected_output": {
+            "ordered_required_tools": [
+              "get_user_profile"
+            ],
+            "forbidden_tools": [],
+            "required_lesson_ids": [
+              "lesson.a1.first-meeting.foundation"
+            ],
+            "max_minutes": 30,
+            "outcome_code": "PLAN_READY"
+          }
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SCHEMA"
+    ]
+  },
+  {
+    "case_id": "graph-contract-cycle",
+    "records": [
+      {
+        "schema": "curriculum/learning_graph",
+        "record": {
+          "version": "1.0.0",
+          "direction": "dependent -> prerequisite",
+          "nodes": [
+            {
+              "node_id": "lesson.a1.first-meeting.foundation",
+              "type": "lesson"
+            },
+            {
+              "node_id": "lesson.a1.first-meeting.listening",
+              "type": "lesson"
+            }
+          ],
+          "edges": [
+            {
+              "from_id": "lesson.a1.first-meeting.listening",
+              "to_id": "lesson.a1.first-meeting.foundation",
+              "relation": "REQUIRES",
+              "is_hard": true
+            },
+            {
+              "from_id": "lesson.a1.first-meeting.foundation",
+              "to_id": "lesson.a1.first-meeting.listening",
+              "relation": "REQUIRES",
+              "is_hard": true
+            }
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "PREREQUISITE_CYCLE"
+    ]
+  },
+  {
+    "case_id": "graph-contract-dangling",
+    "records": [
+      {
+        "schema": "curriculum/learning_graph",
+        "record": {
+          "version": "1.0.0",
+          "direction": "dependent -> prerequisite",
+          "nodes": [
+            {
+              "node_id": "lesson.a1.first-meeting.foundation",
+              "type": "lesson"
+            },
+            {
+              "node_id": "lesson.a1.first-meeting.listening",
+              "type": "lesson"
+            }
+          ],
+          "edges": [
+            {
+              "from_id": "lesson.a1.first-meeting.listening",
+              "to_id": "lesson.absent",
+              "relation": "REQUIRES",
+              "is_hard": true
+            }
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "BAD_REFERENCE"
+    ]
+  },
+  {
+    "case_id": "graph-contract-objective-coverage",
+    "records": [
+      {
+        "schema": "curriculum/learning_graph",
+        "record": {
+          "version": "1.0.0",
+          "direction": "dependent -> prerequisite",
+          "nodes": [
+            {
+              "node_id": "lesson.a1.first-meeting.foundation",
+              "type": "lesson"
+            },
+            {
+              "node_id": "lesson.a1.first-meeting.listening",
+              "type": "lesson"
+            },
+            {
+              "node_id": "obj.a1.first-meeting.foundation.1",
+              "type": "objective"
+            }
+          ],
+          "edges": [
+            {
+              "from_id": "lesson.a1.first-meeting.listening",
+              "to_id": "lesson.a1.first-meeting.foundation",
+              "relation": "REQUIRES",
+              "is_hard": true
+            }
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "OBJECTIVE_UNASSESSED"
+    ]
+  },
+  {
+    "case_id": "graph-contract-self-reference",
+    "records": [
+      {
+        "schema": "curriculum/learning_graph",
+        "record": {
+          "version": "1.0.0",
+          "direction": "dependent -> prerequisite",
+          "nodes": [
+            {
+              "node_id": "lesson.a1.first-meeting.foundation",
+              "type": "lesson"
+            },
+            {
+              "node_id": "lesson.a1.first-meeting.listening",
+              "type": "lesson"
+            }
+          ],
+          "edges": [
+            {
+              "from_id": "lesson.a1.first-meeting.listening",
+              "to_id": "lesson.a1.first-meeting.listening",
+              "relation": "REQUIRES",
+              "is_hard": true
+            }
+          ]
+        }
+      }
+    ],
+    "mode": "fixture",
+    "errors": [
+      "SELF_REFERENCE"
+    ]
+  }
+]
