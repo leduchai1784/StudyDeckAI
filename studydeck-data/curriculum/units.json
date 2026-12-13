@@ -1,0 +1,5067 @@
+[
+  {
+    "unit_id": "unit.a1.first-meeting",
+    "course_id": "course.ge",
+    "level_id": "level.a1",
+    "title": "First meetings",
+    "title_vi": "Lần đầu gặp mặt",
+    "topic": "first-meeting",
+    "sequence": 1,
+    "learning_objectives": [
+      "obj.a1.first-meeting.foundation.1",
+      "obj.a1.first-meeting.foundation.2",
+      "obj.a1.first-meeting.foundation.3",
+      "obj.a1.first-meeting.listening.1",
+      "obj.a1.first-meeting.reading.1",
+      "obj.a1.first-meeting.speaking.1",
+      "obj.a1.first-meeting.speaking.2",
+      "obj.a1.first-meeting.writing.1",
+      "obj.a1.first-meeting.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a1.first-meeting.foundation",
+      "lesson.a1.first-meeting.listening",
+      "lesson.a1.first-meeting.reading",
+      "lesson.a1.first-meeting.speaking",
+      "lesson.a1.first-meeting.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 75,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a1.first-meeting",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a1.first-meeting.writing"
+    },
+    "vocabulary_plan": [
+      "name",
+      "from",
+      "live",
+      "student",
+      "teacher",
+      "nice to meet you"
+    ],
+    "grammar_plan": [
+      "subject pronouns",
+      "affirmative and negative be",
+      "be questions"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a1.people-around-me",
+    "course_id": "course.ge",
+    "level_id": "level.a1",
+    "title": "People around me",
+    "title_vi": "Những người quanh tôi",
+    "topic": "people-around-me",
+    "sequence": 2,
+    "learning_objectives": [
+      "obj.a1.people-around-me.foundation.1",
+      "obj.a1.people-around-me.foundation.2",
+      "obj.a1.people-around-me.foundation.3",
+      "obj.a1.people-around-me.listening.1",
+      "obj.a1.people-around-me.reading.1",
+      "obj.a1.people-around-me.speaking.1",
+      "obj.a1.people-around-me.speaking.2",
+      "obj.a1.people-around-me.writing.1",
+      "obj.a1.people-around-me.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a1.people-around-me.foundation",
+      "lesson.a1.people-around-me.listening",
+      "lesson.a1.people-around-me.reading",
+      "lesson.a1.people-around-me.speaking",
+      "lesson.a1.people-around-me.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a1.first-meeting"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 75,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a1.people-around-me",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a1.people-around-me.writing"
+    },
+    "vocabulary_plan": [
+      "mother",
+      "father",
+      "sister",
+      "brother",
+      "friend",
+      "kind",
+      "tall"
+    ],
+    "grammar_plan": [
+      "possessive adjectives",
+      "possessive 's",
+      "have and has"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a1.everyday-routines",
+    "course_id": "course.ge",
+    "level_id": "level.a1",
+    "title": "Everyday routines",
+    "title_vi": "Sinh hoạt hằng ngày",
+    "topic": "everyday-routines",
+    "sequence": 3,
+    "learning_objectives": [
+      "obj.a1.everyday-routines.foundation.1",
+      "obj.a1.everyday-routines.foundation.2",
+      "obj.a1.everyday-routines.foundation.3",
+      "obj.a1.everyday-routines.listening.1",
+      "obj.a1.everyday-routines.reading.1",
+      "obj.a1.everyday-routines.speaking.1",
+      "obj.a1.everyday-routines.speaking.2",
+      "obj.a1.everyday-routines.writing.1",
+      "obj.a1.everyday-routines.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a1.everyday-routines.foundation",
+      "lesson.a1.everyday-routines.listening",
+      "lesson.a1.everyday-routines.reading",
+      "lesson.a1.everyday-routines.speaking",
+      "lesson.a1.everyday-routines.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a1.people-around-me"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 75,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a1.everyday-routines",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a1.everyday-routines.writing"
+    },
+    "vocabulary_plan": [
+      "get up",
+      "have breakfast",
+      "go to class",
+      "work",
+      "go home",
+      "usually",
+      "at seven"
+    ],
+    "grammar_plan": [
+      "present simple affirmative",
+      "third-person -s",
+      "at with clock times"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a1.food-and-drink",
+    "course_id": "course.ge",
+    "level_id": "level.a1",
+    "title": "Ordering food and drinks",
+    "title_vi": "Gọi món và đồ uống",
+    "topic": "food-and-drink",
+    "sequence": 4,
+    "learning_objectives": [
+      "obj.a1.food-and-drink.foundation.1",
+      "obj.a1.food-and-drink.foundation.2",
+      "obj.a1.food-and-drink.foundation.3",
+      "obj.a1.food-and-drink.listening.1",
+      "obj.a1.food-and-drink.reading.1",
+      "obj.a1.food-and-drink.speaking.1",
+      "obj.a1.food-and-drink.speaking.2",
+      "obj.a1.food-and-drink.writing.1",
+      "obj.a1.food-and-drink.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a1.food-and-drink.foundation",
+      "lesson.a1.food-and-drink.listening",
+      "lesson.a1.food-and-drink.reading",
+      "lesson.a1.food-and-drink.speaking",
+      "lesson.a1.food-and-drink.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a1.everyday-routines"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 75,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a1.food-and-drink",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a1.food-and-drink.writing"
+    },
+    "vocabulary_plan": [
+      "rice",
+      "noodles",
+      "water",
+      "juice",
+      "menu",
+      "bill",
+      "a glass of"
+    ],
+    "grammar_plan": [
+      "countable and uncountable nouns",
+      "some and any",
+      "I'd like"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a1.my-room",
+    "course_id": "course.ge",
+    "level_id": "level.a1",
+    "title": "My room and belongings",
+    "title_vi": "Phòng và đồ dùng của tôi",
+    "topic": "my-room",
+    "sequence": 5,
+    "learning_objectives": [
+      "obj.a1.my-room.foundation.1",
+      "obj.a1.my-room.foundation.2",
+      "obj.a1.my-room.foundation.3",
+      "obj.a1.my-room.listening.1",
+      "obj.a1.my-room.reading.1",
+      "obj.a1.my-room.speaking.1",
+      "obj.a1.my-room.speaking.2",
+      "obj.a1.my-room.writing.1",
+      "obj.a1.my-room.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a1.my-room.foundation",
+      "lesson.a1.my-room.listening",
+      "lesson.a1.my-room.reading",
+      "lesson.a1.my-room.speaking",
+      "lesson.a1.my-room.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a1.food-and-drink"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 75,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a1.my-room",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a1.my-room.writing"
+    },
+    "vocabulary_plan": [
+      "desk",
+      "chair",
+      "bed",
+      "bag",
+      "under",
+      "behind",
+      "next to"
+    ],
+    "grammar_plan": [
+      "there is and there are",
+      "prepositions of place",
+      "this and these"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a1.getting-around",
+    "course_id": "course.ge",
+    "level_id": "level.a1",
+    "title": "Getting around town",
+    "title_vi": "Đi lại trong thành phố",
+    "topic": "getting-around",
+    "sequence": 6,
+    "learning_objectives": [
+      "obj.a1.getting-around.foundation.1",
+      "obj.a1.getting-around.foundation.2",
+      "obj.a1.getting-around.foundation.3",
+      "obj.a1.getting-around.listening.1",
+      "obj.a1.getting-around.reading.1",
+      "obj.a1.getting-around.speaking.1",
+      "obj.a1.getting-around.speaking.2",
+      "obj.a1.getting-around.writing.1",
+      "obj.a1.getting-around.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a1.getting-around.foundation",
+      "lesson.a1.getting-around.listening",
+      "lesson.a1.getting-around.reading",
+      "lesson.a1.getting-around.speaking",
+      "lesson.a1.getting-around.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a1.my-room"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 75,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a1.getting-around",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a1.getting-around.writing"
+    },
+    "vocabulary_plan": [
+      "bus stop",
+      "market",
+      "library",
+      "crossroads",
+      "turn left",
+      "go straight",
+      "opposite"
+    ],
+    "grammar_plan": [
+      "imperatives",
+      "where questions",
+      "place prepositions with landmarks"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a1.at-the-shop",
+    "course_id": "course.ge",
+    "level_id": "level.a1",
+    "title": "At the shop",
+    "title_vi": "Mua sắm",
+    "topic": "at-the-shop",
+    "sequence": 7,
+    "learning_objectives": [
+      "obj.a1.at-the-shop.foundation.1",
+      "obj.a1.at-the-shop.foundation.2",
+      "obj.a1.at-the-shop.foundation.3",
+      "obj.a1.at-the-shop.listening.1",
+      "obj.a1.at-the-shop.reading.1",
+      "obj.a1.at-the-shop.speaking.1",
+      "obj.a1.at-the-shop.speaking.2",
+      "obj.a1.at-the-shop.writing.1",
+      "obj.a1.at-the-shop.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a1.at-the-shop.foundation",
+      "lesson.a1.at-the-shop.listening",
+      "lesson.a1.at-the-shop.reading",
+      "lesson.a1.at-the-shop.speaking",
+      "lesson.a1.at-the-shop.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a1.getting-around"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 75,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a1.at-the-shop",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a1.at-the-shop.writing"
+    },
+    "vocabulary_plan": [
+      "shirt",
+      "shoes",
+      "size",
+      "small",
+      "large",
+      "price",
+      "try on"
+    ],
+    "grammar_plan": [
+      "how much questions",
+      "plural demonstratives",
+      "object pronouns"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a1.my-free-time",
+    "course_id": "course.ge",
+    "level_id": "level.a1",
+    "title": "Free time and hobbies",
+    "title_vi": "Sở thích và thời gian rảnh",
+    "topic": "my-free-time",
+    "sequence": 8,
+    "learning_objectives": [
+      "obj.a1.my-free-time.foundation.1",
+      "obj.a1.my-free-time.foundation.2",
+      "obj.a1.my-free-time.foundation.3",
+      "obj.a1.my-free-time.listening.1",
+      "obj.a1.my-free-time.reading.1",
+      "obj.a1.my-free-time.speaking.1",
+      "obj.a1.my-free-time.speaking.2",
+      "obj.a1.my-free-time.writing.1",
+      "obj.a1.my-free-time.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a1.my-free-time.foundation",
+      "lesson.a1.my-free-time.listening",
+      "lesson.a1.my-free-time.reading",
+      "lesson.a1.my-free-time.speaking",
+      "lesson.a1.my-free-time.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a1.at-the-shop"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 75,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a1.my-free-time",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a1.my-free-time.writing"
+    },
+    "vocabulary_plan": [
+      "read",
+      "swim",
+      "draw",
+      "play chess",
+      "watch films",
+      "weekend",
+      "after class"
+    ],
+    "grammar_plan": [
+      "can and can't",
+      "like plus -ing",
+      "do questions"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a1.weather-today",
+    "course_id": "course.ge",
+    "level_id": "level.a1",
+    "title": "Weather and what people are doing",
+    "title_vi": "Thời tiết và việc đang diễn ra",
+    "topic": "weather-today",
+    "sequence": 9,
+    "learning_objectives": [
+      "obj.a1.weather-today.foundation.1",
+      "obj.a1.weather-today.foundation.2",
+      "obj.a1.weather-today.foundation.3",
+      "obj.a1.weather-today.listening.1",
+      "obj.a1.weather-today.reading.1",
+      "obj.a1.weather-today.speaking.1",
+      "obj.a1.weather-today.speaking.2",
+      "obj.a1.weather-today.writing.1",
+      "obj.a1.weather-today.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a1.weather-today.foundation",
+      "lesson.a1.weather-today.listening",
+      "lesson.a1.weather-today.reading",
+      "lesson.a1.weather-today.speaking",
+      "lesson.a1.weather-today.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a1.my-free-time"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 75,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a1.weather-today",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a1.weather-today.writing"
+    },
+    "vocabulary_plan": [
+      "sunny",
+      "rainy",
+      "hot",
+      "cold",
+      "umbrella",
+      "wear",
+      "carry"
+    ],
+    "grammar_plan": [
+      "present continuous",
+      "weather with it",
+      "now versus every day"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a1.meet-up",
+    "course_id": "course.ge",
+    "level_id": "level.a1",
+    "title": "Making a simple plan",
+    "title_vi": "Hẹn gặp đơn giản",
+    "topic": "meet-up",
+    "sequence": 10,
+    "learning_objectives": [
+      "obj.a1.meet-up.foundation.1",
+      "obj.a1.meet-up.foundation.2",
+      "obj.a1.meet-up.foundation.3",
+      "obj.a1.meet-up.listening.1",
+      "obj.a1.meet-up.reading.1",
+      "obj.a1.meet-up.speaking.1",
+      "obj.a1.meet-up.speaking.2",
+      "obj.a1.meet-up.writing.1",
+      "obj.a1.meet-up.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a1.meet-up.foundation",
+      "lesson.a1.meet-up.listening",
+      "lesson.a1.meet-up.reading",
+      "lesson.a1.meet-up.speaking",
+      "lesson.a1.meet-up.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a1.weather-today"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 75,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a1.meet-up",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a1.meet-up.writing"
+    },
+    "vocabulary_plan": [
+      "meet",
+      "invite",
+      "free",
+      "busy",
+      "Friday",
+      "afternoon",
+      "see you"
+    ],
+    "grammar_plan": [
+      "on with days",
+      "at with times",
+      "let's and can we"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a2.weekend-stories",
+    "course_id": "course.ge",
+    "level_id": "level.a2",
+    "title": "Weekend stories",
+    "title_vi": "Kể lại cuối tuần",
+    "topic": "weekend-stories",
+    "sequence": 1,
+    "learning_objectives": [
+      "obj.a2.weekend-stories.foundation.1",
+      "obj.a2.weekend-stories.foundation.2",
+      "obj.a2.weekend-stories.foundation.3",
+      "obj.a2.weekend-stories.listening.1",
+      "obj.a2.weekend-stories.reading.1",
+      "obj.a2.weekend-stories.speaking.1",
+      "obj.a2.weekend-stories.speaking.2",
+      "obj.a2.weekend-stories.writing.1",
+      "obj.a2.weekend-stories.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a2.weekend-stories.foundation",
+      "lesson.a2.weekend-stories.listening",
+      "lesson.a2.weekend-stories.reading",
+      "lesson.a2.weekend-stories.speaking",
+      "lesson.a2.weekend-stories.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 80,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a2.weekend-stories",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a2.weekend-stories.writing"
+    },
+    "vocabulary_plan": [
+      "visited",
+      "stayed",
+      "met",
+      "took photos",
+      "trip",
+      "first",
+      "then"
+    ],
+    "grammar_plan": [
+      "past simple regular verbs",
+      "past simple common irregulars",
+      "sequence markers"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a2.travel-bookings",
+    "course_id": "course.ge",
+    "level_id": "level.a2",
+    "title": "Travel and bookings",
+    "title_vi": "Du lịch và đặt chỗ",
+    "topic": "travel-bookings",
+    "sequence": 2,
+    "learning_objectives": [
+      "obj.a2.travel-bookings.foundation.1",
+      "obj.a2.travel-bookings.foundation.2",
+      "obj.a2.travel-bookings.foundation.3",
+      "obj.a2.travel-bookings.listening.1",
+      "obj.a2.travel-bookings.reading.1",
+      "obj.a2.travel-bookings.speaking.1",
+      "obj.a2.travel-bookings.speaking.2",
+      "obj.a2.travel-bookings.writing.1",
+      "obj.a2.travel-bookings.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a2.travel-bookings.foundation",
+      "lesson.a2.travel-bookings.listening",
+      "lesson.a2.travel-bookings.reading",
+      "lesson.a2.travel-bookings.speaking",
+      "lesson.a2.travel-bookings.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a2.weekend-stories"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 80,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a2.travel-bookings",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a2.travel-bookings.writing"
+    },
+    "vocabulary_plan": [
+      "book",
+      "confirm",
+      "return ticket",
+      "platform",
+      "departure",
+      "delay",
+      "check in"
+    ],
+    "grammar_plan": [
+      "past simple questions",
+      "from and to",
+      "how long questions"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a2.health-and-advice",
+    "course_id": "course.ge",
+    "level_id": "level.a2",
+    "title": "Health and everyday advice",
+    "title_vi": "Sức khỏe và lời khuyên",
+    "topic": "health-and-advice",
+    "sequence": 3,
+    "learning_objectives": [
+      "obj.a2.health-and-advice.foundation.1",
+      "obj.a2.health-and-advice.foundation.2",
+      "obj.a2.health-and-advice.foundation.3",
+      "obj.a2.health-and-advice.listening.1",
+      "obj.a2.health-and-advice.reading.1",
+      "obj.a2.health-and-advice.speaking.1",
+      "obj.a2.health-and-advice.speaking.2",
+      "obj.a2.health-and-advice.writing.1",
+      "obj.a2.health-and-advice.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a2.health-and-advice.foundation",
+      "lesson.a2.health-and-advice.listening",
+      "lesson.a2.health-and-advice.reading",
+      "lesson.a2.health-and-advice.speaking",
+      "lesson.a2.health-and-advice.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a2.travel-bookings"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 80,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a2.health-and-advice",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a2.health-and-advice.writing"
+    },
+    "vocabulary_plan": [
+      "headache",
+      "cough",
+      "sore throat",
+      "rest",
+      "appointment",
+      "medicine",
+      "feel better"
+    ],
+    "grammar_plan": [
+      "have got for symptoms",
+      "should and shouldn't",
+      "because"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a2.home-and-neighbourhood",
+    "course_id": "course.ge",
+    "level_id": "level.a2",
+    "title": "Homes and neighbourhoods",
+    "title_vi": "Nhà ở và khu phố",
+    "topic": "home-and-neighbourhood",
+    "sequence": 4,
+    "learning_objectives": [
+      "obj.a2.home-and-neighbourhood.foundation.1",
+      "obj.a2.home-and-neighbourhood.foundation.2",
+      "obj.a2.home-and-neighbourhood.foundation.3",
+      "obj.a2.home-and-neighbourhood.listening.1",
+      "obj.a2.home-and-neighbourhood.reading.1",
+      "obj.a2.home-and-neighbourhood.speaking.1",
+      "obj.a2.home-and-neighbourhood.speaking.2",
+      "obj.a2.home-and-neighbourhood.writing.1",
+      "obj.a2.home-and-neighbourhood.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a2.home-and-neighbourhood.foundation",
+      "lesson.a2.home-and-neighbourhood.listening",
+      "lesson.a2.home-and-neighbourhood.reading",
+      "lesson.a2.home-and-neighbourhood.speaking",
+      "lesson.a2.home-and-neighbourhood.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a2.health-and-advice"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 80,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a2.home-and-neighbourhood",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a2.home-and-neighbourhood.writing"
+    },
+    "vocabulary_plan": [
+      "apartment",
+      "rent",
+      "quiet",
+      "crowded",
+      "nearby",
+      "balcony",
+      "convenient"
+    ],
+    "grammar_plan": [
+      "comparative adjectives",
+      "superlative adjectives",
+      "than"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a2.errands-and-returns",
+    "course_id": "course.ge",
+    "level_id": "level.a2",
+    "title": "Errands and returns",
+    "title_vi": "Việc vặt và đổi trả hàng",
+    "topic": "errands-and-returns",
+    "sequence": 5,
+    "learning_objectives": [
+      "obj.a2.errands-and-returns.foundation.1",
+      "obj.a2.errands-and-returns.foundation.2",
+      "obj.a2.errands-and-returns.foundation.3",
+      "obj.a2.errands-and-returns.listening.1",
+      "obj.a2.errands-and-returns.reading.1",
+      "obj.a2.errands-and-returns.speaking.1",
+      "obj.a2.errands-and-returns.speaking.2",
+      "obj.a2.errands-and-returns.writing.1",
+      "obj.a2.errands-and-returns.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a2.errands-and-returns.foundation",
+      "lesson.a2.errands-and-returns.listening",
+      "lesson.a2.errands-and-returns.reading",
+      "lesson.a2.errands-and-returns.speaking",
+      "lesson.a2.errands-and-returns.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a2.home-and-neighbourhood"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 80,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a2.errands-and-returns",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a2.errands-and-returns.writing"
+    },
+    "vocabulary_plan": [
+      "receipt",
+      "exchange",
+      "refund",
+      "counter",
+      "faulty",
+      "available",
+      "customer service"
+    ],
+    "grammar_plan": [
+      "could for polite requests",
+      "too and enough",
+      "past simple review"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a2.work-and-study",
+    "course_id": "course.ge",
+    "level_id": "level.a2",
+    "title": "Work and study habits",
+    "title_vi": "Thói quen học tập và làm việc",
+    "topic": "work-and-study",
+    "sequence": 6,
+    "learning_objectives": [
+      "obj.a2.work-and-study.foundation.1",
+      "obj.a2.work-and-study.foundation.2",
+      "obj.a2.work-and-study.foundation.3",
+      "obj.a2.work-and-study.listening.1",
+      "obj.a2.work-and-study.reading.1",
+      "obj.a2.work-and-study.speaking.1",
+      "obj.a2.work-and-study.speaking.2",
+      "obj.a2.work-and-study.writing.1",
+      "obj.a2.work-and-study.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a2.work-and-study.foundation",
+      "lesson.a2.work-and-study.listening",
+      "lesson.a2.work-and-study.reading",
+      "lesson.a2.work-and-study.speaking",
+      "lesson.a2.work-and-study.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a2.errands-and-returns"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 80,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a2.work-and-study",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a2.work-and-study.writing"
+    },
+    "vocabulary_plan": [
+      "assignment",
+      "deadline",
+      "shift",
+      "attendance",
+      "prepare",
+      "submit",
+      "teamwork"
+    ],
+    "grammar_plan": [
+      "have to and don't have to",
+      "must and mustn't",
+      "frequency expressions"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a2.food-and-festivals",
+    "course_id": "course.ge",
+    "level_id": "level.a2",
+    "title": "Food and festivals",
+    "title_vi": "Ẩm thực và lễ hội",
+    "topic": "food-and-festivals",
+    "sequence": 7,
+    "learning_objectives": [
+      "obj.a2.food-and-festivals.foundation.1",
+      "obj.a2.food-and-festivals.foundation.2",
+      "obj.a2.food-and-festivals.foundation.3",
+      "obj.a2.food-and-festivals.listening.1",
+      "obj.a2.food-and-festivals.reading.1",
+      "obj.a2.food-and-festivals.speaking.1",
+      "obj.a2.food-and-festivals.speaking.2",
+      "obj.a2.food-and-festivals.writing.1",
+      "obj.a2.food-and-festivals.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a2.food-and-festivals.foundation",
+      "lesson.a2.food-and-festivals.listening",
+      "lesson.a2.food-and-festivals.reading",
+      "lesson.a2.food-and-festivals.speaking",
+      "lesson.a2.food-and-festivals.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a2.work-and-study"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 80,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a2.food-and-festivals",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a2.food-and-festivals.writing"
+    },
+    "vocabulary_plan": [
+      "festival",
+      "traditional",
+      "dish",
+      "ingredient",
+      "recipe",
+      "serve",
+      "celebrate"
+    ],
+    "grammar_plan": [
+      "quantifiers much and many",
+      "a few and a little",
+      "first and after that"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a2.experiences",
+    "course_id": "course.ge",
+    "level_id": "level.a2",
+    "title": "Life experiences",
+    "title_vi": "Những trải nghiệm đáng nhớ",
+    "topic": "experiences",
+    "sequence": 8,
+    "learning_objectives": [
+      "obj.a2.experiences.foundation.1",
+      "obj.a2.experiences.foundation.2",
+      "obj.a2.experiences.foundation.3",
+      "obj.a2.experiences.listening.1",
+      "obj.a2.experiences.reading.1",
+      "obj.a2.experiences.speaking.1",
+      "obj.a2.experiences.speaking.2",
+      "obj.a2.experiences.writing.1",
+      "obj.a2.experiences.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a2.experiences.foundation",
+      "lesson.a2.experiences.listening",
+      "lesson.a2.experiences.reading",
+      "lesson.a2.experiences.speaking",
+      "lesson.a2.experiences.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a2.food-and-festivals"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 80,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a2.experiences",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a2.experiences.writing"
+    },
+    "vocabulary_plan": [
+      "ever",
+      "never",
+      "abroad",
+      "join",
+      "try",
+      "since",
+      "experience"
+    ],
+    "grammar_plan": [
+      "present perfect with ever and never",
+      "past simple for finished time",
+      "past participles"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a2.future-arrangements",
+    "course_id": "course.ge",
+    "level_id": "level.a2",
+    "title": "Future plans and arrangements",
+    "title_vi": "Kế hoạch và lịch hẹn sắp tới",
+    "topic": "future-arrangements",
+    "sequence": 9,
+    "learning_objectives": [
+      "obj.a2.future-arrangements.foundation.1",
+      "obj.a2.future-arrangements.foundation.2",
+      "obj.a2.future-arrangements.foundation.3",
+      "obj.a2.future-arrangements.listening.1",
+      "obj.a2.future-arrangements.reading.1",
+      "obj.a2.future-arrangements.speaking.1",
+      "obj.a2.future-arrangements.speaking.2",
+      "obj.a2.future-arrangements.writing.1",
+      "obj.a2.future-arrangements.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a2.future-arrangements.foundation",
+      "lesson.a2.future-arrangements.listening",
+      "lesson.a2.future-arrangements.reading",
+      "lesson.a2.future-arrangements.speaking",
+      "lesson.a2.future-arrangements.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a2.experiences"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 80,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a2.future-arrangements",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a2.future-arrangements.writing"
+    },
+    "vocabulary_plan": [
+      "arrange",
+      "calendar",
+      "reschedule",
+      "available",
+      "confirm",
+      "pick up",
+      "plan ahead"
+    ],
+    "grammar_plan": [
+      "be going to",
+      "present continuous for arrangements",
+      "when clauses for scheduling"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.a2.local-community",
+    "course_id": "course.ge",
+    "level_id": "level.a2",
+    "title": "Helping the local community",
+    "title_vi": "Hoạt động cộng đồng",
+    "topic": "local-community",
+    "sequence": 10,
+    "learning_objectives": [
+      "obj.a2.local-community.foundation.1",
+      "obj.a2.local-community.foundation.2",
+      "obj.a2.local-community.foundation.3",
+      "obj.a2.local-community.listening.1",
+      "obj.a2.local-community.reading.1",
+      "obj.a2.local-community.speaking.1",
+      "obj.a2.local-community.speaking.2",
+      "obj.a2.local-community.writing.1",
+      "obj.a2.local-community.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.a2.local-community.foundation",
+      "lesson.a2.local-community.listening",
+      "lesson.a2.local-community.reading",
+      "lesson.a2.local-community.speaking",
+      "lesson.a2.local-community.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.a2.future-arrangements"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 80,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.a2.local-community",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.a2.local-community.writing"
+    },
+    "vocabulary_plan": [
+      "volunteer",
+      "donate",
+      "clean up",
+      "community",
+      "sign up",
+      "collect",
+      "recycle"
+    ],
+    "grammar_plan": [
+      "will for offers",
+      "first conditional",
+      "reason and result linkers"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.settling-in",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "Settling Into a New Place",
+    "title_vi": "Thích nghi ở nơi ở mới",
+    "topic": "settling-in",
+    "sequence": 1,
+    "learning_objectives": [
+      "obj.b1.settling-in.foundation.1",
+      "obj.b1.settling-in.foundation.2",
+      "obj.b1.settling-in.foundation.3",
+      "obj.b1.settling-in.listening.1",
+      "obj.b1.settling-in.reading.1",
+      "obj.b1.settling-in.speaking.1",
+      "obj.b1.settling-in.speaking.2",
+      "obj.b1.settling-in.writing.1",
+      "obj.b1.settling-in.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.settling-in.foundation",
+      "lesson.b1.settling-in.listening",
+      "lesson.b1.settling-in.reading",
+      "lesson.b1.settling-in.speaking",
+      "lesson.b1.settling-in.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.settling-in",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.settling-in.writing"
+    },
+    "vocabulary_plan": [
+      "neighbourhood",
+      "commute",
+      "landlord",
+      "deposit",
+      "facilities",
+      "settle in"
+    ],
+    "grammar_plan": [
+      "present perfect with for and since",
+      "past simple contrast"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.study-habits",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "Building Better Study Habits",
+    "title_vi": "Xây dựng thói quen học tốt",
+    "topic": "study-habits",
+    "sequence": 2,
+    "learning_objectives": [
+      "obj.b1.study-habits.foundation.1",
+      "obj.b1.study-habits.foundation.2",
+      "obj.b1.study-habits.foundation.3",
+      "obj.b1.study-habits.listening.1",
+      "obj.b1.study-habits.reading.1",
+      "obj.b1.study-habits.speaking.1",
+      "obj.b1.study-habits.speaking.2",
+      "obj.b1.study-habits.writing.1",
+      "obj.b1.study-habits.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.study-habits.foundation",
+      "lesson.b1.study-habits.listening",
+      "lesson.b1.study-habits.reading",
+      "lesson.b1.study-habits.speaking",
+      "lesson.b1.study-habits.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b1.settling-in"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.study-habits",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.study-habits.writing"
+    },
+    "vocabulary_plan": [
+      "deadline",
+      "revision",
+      "distraction",
+      "study session",
+      "feedback",
+      "stick to"
+    ],
+    "grammar_plan": [
+      "gerunds after common verbs",
+      "adverbs of frequency"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.travel-problems",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "When Travel Plans Change",
+    "title_vi": "Xử lý khi kế hoạch đi lại thay đổi",
+    "topic": "travel-problems",
+    "sequence": 3,
+    "learning_objectives": [
+      "obj.b1.travel-problems.foundation.1",
+      "obj.b1.travel-problems.foundation.2",
+      "obj.b1.travel-problems.foundation.3",
+      "obj.b1.travel-problems.listening.1",
+      "obj.b1.travel-problems.reading.1",
+      "obj.b1.travel-problems.speaking.1",
+      "obj.b1.travel-problems.speaking.2",
+      "obj.b1.travel-problems.writing.1",
+      "obj.b1.travel-problems.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.travel-problems.foundation",
+      "lesson.b1.travel-problems.listening",
+      "lesson.b1.travel-problems.reading",
+      "lesson.b1.travel-problems.speaking",
+      "lesson.b1.travel-problems.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b1.study-habits"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.travel-problems",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.travel-problems.writing"
+    },
+    "vocabulary_plan": [
+      "cancellation",
+      "platform",
+      "delay",
+      "refund",
+      "valid",
+      "alternative"
+    ],
+    "grammar_plan": [
+      "first conditional",
+      "indirect questions"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.healthy-choices",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "Making Healthy Choices",
+    "title_vi": "Lựa chọn thói quen lành mạnh",
+    "topic": "healthy-choices",
+    "sequence": 4,
+    "learning_objectives": [
+      "obj.b1.healthy-choices.foundation.1",
+      "obj.b1.healthy-choices.foundation.2",
+      "obj.b1.healthy-choices.foundation.3",
+      "obj.b1.healthy-choices.listening.1",
+      "obj.b1.healthy-choices.reading.1",
+      "obj.b1.healthy-choices.speaking.1",
+      "obj.b1.healthy-choices.speaking.2",
+      "obj.b1.healthy-choices.writing.1",
+      "obj.b1.healthy-choices.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.healthy-choices.foundation",
+      "lesson.b1.healthy-choices.listening",
+      "lesson.b1.healthy-choices.reading",
+      "lesson.b1.healthy-choices.speaking",
+      "lesson.b1.healthy-choices.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b1.travel-problems"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.healthy-choices",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.healthy-choices.writing"
+    },
+    "vocabulary_plan": [
+      "symptom",
+      "rest",
+      "appointment",
+      "balanced diet",
+      "energy",
+      "cut down on"
+    ],
+    "grammar_plan": [
+      "should and ought to",
+      "too and enough"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.workplace-tasks",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "Handling Workplace Tasks",
+    "title_vi": "Xử lý công việc hằng ngày",
+    "topic": "workplace-tasks",
+    "sequence": 5,
+    "learning_objectives": [
+      "obj.b1.workplace-tasks.foundation.1",
+      "obj.b1.workplace-tasks.foundation.2",
+      "obj.b1.workplace-tasks.foundation.3",
+      "obj.b1.workplace-tasks.listening.1",
+      "obj.b1.workplace-tasks.reading.1",
+      "obj.b1.workplace-tasks.speaking.1",
+      "obj.b1.workplace-tasks.speaking.2",
+      "obj.b1.workplace-tasks.writing.1",
+      "obj.b1.workplace-tasks.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.workplace-tasks.foundation",
+      "lesson.b1.workplace-tasks.listening",
+      "lesson.b1.workplace-tasks.reading",
+      "lesson.b1.workplace-tasks.speaking",
+      "lesson.b1.workplace-tasks.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b1.healthy-choices"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.workplace-tasks",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.workplace-tasks.writing"
+    },
+    "vocabulary_plan": [
+      "shift",
+      "assignment",
+      "priority",
+      "inventory",
+      "supervisor",
+      "swap"
+    ],
+    "grammar_plan": [
+      "have to and must",
+      "passive voice in instructions"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.life-stories",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "Telling a Personal Story",
+    "title_vi": "Kể một trải nghiệm cá nhân",
+    "topic": "life-stories",
+    "sequence": 6,
+    "learning_objectives": [
+      "obj.b1.life-stories.foundation.1",
+      "obj.b1.life-stories.foundation.2",
+      "obj.b1.life-stories.foundation.3",
+      "obj.b1.life-stories.listening.1",
+      "obj.b1.life-stories.reading.1",
+      "obj.b1.life-stories.speaking.1",
+      "obj.b1.life-stories.speaking.2",
+      "obj.b1.life-stories.writing.1",
+      "obj.b1.life-stories.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.life-stories.foundation",
+      "lesson.b1.life-stories.listening",
+      "lesson.b1.life-stories.reading",
+      "lesson.b1.life-stories.speaking",
+      "lesson.b1.life-stories.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b1.workplace-tasks"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.life-stories",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.life-stories.writing"
+    },
+    "vocabulary_plan": [
+      "unexpected",
+      "embarrassed",
+      "relieved",
+      "turning point",
+      "fortunately",
+      "memorable"
+    ],
+    "grammar_plan": [
+      "past continuous and past simple",
+      "past perfect for earlier events"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.shopping-issues",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "Solving a Shopping Problem",
+    "title_vi": "Giải quyết vấn đề khi mua hàng",
+    "topic": "shopping-issues",
+    "sequence": 7,
+    "learning_objectives": [
+      "obj.b1.shopping-issues.foundation.1",
+      "obj.b1.shopping-issues.foundation.2",
+      "obj.b1.shopping-issues.foundation.3",
+      "obj.b1.shopping-issues.listening.1",
+      "obj.b1.shopping-issues.reading.1",
+      "obj.b1.shopping-issues.speaking.1",
+      "obj.b1.shopping-issues.speaking.2",
+      "obj.b1.shopping-issues.writing.1",
+      "obj.b1.shopping-issues.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.shopping-issues.foundation",
+      "lesson.b1.shopping-issues.listening",
+      "lesson.b1.shopping-issues.reading",
+      "lesson.b1.shopping-issues.speaking",
+      "lesson.b1.shopping-issues.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b1.life-stories"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.shopping-issues",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.shopping-issues.writing"
+    },
+    "vocabulary_plan": [
+      "receipt",
+      "exchange",
+      "defective",
+      "warranty",
+      "return policy",
+      "charge"
+    ],
+    "grammar_plan": [
+      "relative clauses with who and that",
+      "polite requests with could and would"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.digital-life",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "Using Technology Wisely",
+    "title_vi": "Sử dụng công nghệ có chủ đích",
+    "topic": "digital-life",
+    "sequence": 8,
+    "learning_objectives": [
+      "obj.b1.digital-life.foundation.1",
+      "obj.b1.digital-life.foundation.2",
+      "obj.b1.digital-life.foundation.3",
+      "obj.b1.digital-life.listening.1",
+      "obj.b1.digital-life.reading.1",
+      "obj.b1.digital-life.speaking.1",
+      "obj.b1.digital-life.speaking.2",
+      "obj.b1.digital-life.writing.1",
+      "obj.b1.digital-life.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.digital-life.foundation",
+      "lesson.b1.digital-life.listening",
+      "lesson.b1.digital-life.reading",
+      "lesson.b1.digital-life.speaking",
+      "lesson.b1.digital-life.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b1.shopping-issues"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.digital-life",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.digital-life.writing"
+    },
+    "vocabulary_plan": [
+      "notification",
+      "screen time",
+      "privacy",
+      "password",
+      "settings",
+      "back up"
+    ],
+    "grammar_plan": [
+      "comparative adverbs",
+      "quantifiers with count and noncount nouns"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.community-events",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "Organising a Community Event",
+    "title_vi": "Tổ chức sự kiện cộng đồng",
+    "topic": "community-events",
+    "sequence": 9,
+    "learning_objectives": [
+      "obj.b1.community-events.foundation.1",
+      "obj.b1.community-events.foundation.2",
+      "obj.b1.community-events.foundation.3",
+      "obj.b1.community-events.listening.1",
+      "obj.b1.community-events.reading.1",
+      "obj.b1.community-events.speaking.1",
+      "obj.b1.community-events.speaking.2",
+      "obj.b1.community-events.writing.1",
+      "obj.b1.community-events.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.community-events.foundation",
+      "lesson.b1.community-events.listening",
+      "lesson.b1.community-events.reading",
+      "lesson.b1.community-events.speaking",
+      "lesson.b1.community-events.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b1.digital-life"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.community-events",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.community-events.writing"
+    },
+    "vocabulary_plan": [
+      "venue",
+      "budget",
+      "volunteer",
+      "supplies",
+      "sign up",
+      "turnout"
+    ],
+    "grammar_plan": [
+      "be going to and will",
+      "relative clauses with where"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.news-and-rumours",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "Checking Everyday News",
+    "title_vi": "Kiểm tra tin tức thường ngày",
+    "topic": "news-and-rumours",
+    "sequence": 10,
+    "learning_objectives": [
+      "obj.b1.news-and-rumours.foundation.1",
+      "obj.b1.news-and-rumours.foundation.2",
+      "obj.b1.news-and-rumours.foundation.3",
+      "obj.b1.news-and-rumours.listening.1",
+      "obj.b1.news-and-rumours.reading.1",
+      "obj.b1.news-and-rumours.speaking.1",
+      "obj.b1.news-and-rumours.speaking.2",
+      "obj.b1.news-and-rumours.writing.1",
+      "obj.b1.news-and-rumours.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.news-and-rumours.foundation",
+      "lesson.b1.news-and-rumours.listening",
+      "lesson.b1.news-and-rumours.reading",
+      "lesson.b1.news-and-rumours.speaking",
+      "lesson.b1.news-and-rumours.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b1.community-events"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.news-and-rumours",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.news-and-rumours.writing"
+    },
+    "vocabulary_plan": [
+      "headline",
+      "source",
+      "claim",
+      "report",
+      "confirm",
+      "misleading"
+    ],
+    "grammar_plan": [
+      "reported statements",
+      "say versus tell"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.greener-neighbourhood",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "Improving the Neighbourhood",
+    "title_vi": "Cải thiện môi trường khu dân cư",
+    "topic": "greener-neighbourhood",
+    "sequence": 11,
+    "learning_objectives": [
+      "obj.b1.greener-neighbourhood.foundation.1",
+      "obj.b1.greener-neighbourhood.foundation.2",
+      "obj.b1.greener-neighbourhood.foundation.3",
+      "obj.b1.greener-neighbourhood.listening.1",
+      "obj.b1.greener-neighbourhood.reading.1",
+      "obj.b1.greener-neighbourhood.speaking.1",
+      "obj.b1.greener-neighbourhood.speaking.2",
+      "obj.b1.greener-neighbourhood.writing.1",
+      "obj.b1.greener-neighbourhood.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.greener-neighbourhood.foundation",
+      "lesson.b1.greener-neighbourhood.listening",
+      "lesson.b1.greener-neighbourhood.reading",
+      "lesson.b1.greener-neighbourhood.speaking",
+      "lesson.b1.greener-neighbourhood.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b1.news-and-rumours"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.greener-neighbourhood",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.greener-neighbourhood.writing"
+    },
+    "vocabulary_plan": [
+      "waste collection",
+      "reusable",
+      "litter",
+      "local council",
+      "repair",
+      "recycling bin"
+    ],
+    "grammar_plan": [
+      "present passive",
+      "linkers for cause and result"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b1.future-options",
+    "course_id": "course.ge",
+    "level_id": "level.b1",
+    "title": "Choosing a Next Step",
+    "title_vi": "Lựa chọn bước đi tiếp theo",
+    "topic": "future-options",
+    "sequence": 12,
+    "learning_objectives": [
+      "obj.b1.future-options.foundation.1",
+      "obj.b1.future-options.foundation.2",
+      "obj.b1.future-options.foundation.3",
+      "obj.b1.future-options.listening.1",
+      "obj.b1.future-options.reading.1",
+      "obj.b1.future-options.speaking.1",
+      "obj.b1.future-options.speaking.2",
+      "obj.b1.future-options.writing.1",
+      "obj.b1.future-options.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b1.future-options.foundation",
+      "lesson.b1.future-options.listening",
+      "lesson.b1.future-options.reading",
+      "lesson.b1.future-options.speaking",
+      "lesson.b1.future-options.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b1.greener-neighbourhood"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 90,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b1.future-options",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b1.future-options.writing"
+    },
+    "vocabulary_plan": [
+      "qualification",
+      "prospect",
+      "internship",
+      "requirement",
+      "benefit",
+      "trade-off"
+    ],
+    "grammar_plan": [
+      "second conditional",
+      "both versus either versus neither"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.education-pathways",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Comparing Education Pathways",
+    "title_vi": "So sánh các con đường học tập",
+    "topic": "education-pathways",
+    "sequence": 1,
+    "learning_objectives": [
+      "obj.b2.education-pathways.foundation.1",
+      "obj.b2.education-pathways.foundation.2",
+      "obj.b2.education-pathways.foundation.3",
+      "obj.b2.education-pathways.listening.1",
+      "obj.b2.education-pathways.reading.1",
+      "obj.b2.education-pathways.speaking.1",
+      "obj.b2.education-pathways.speaking.2",
+      "obj.b2.education-pathways.writing.1",
+      "obj.b2.education-pathways.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.education-pathways.foundation",
+      "lesson.b2.education-pathways.listening",
+      "lesson.b2.education-pathways.reading",
+      "lesson.b2.education-pathways.speaking",
+      "lesson.b2.education-pathways.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.education-pathways",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.education-pathways.writing"
+    },
+    "vocabulary_plan": [
+      "vocational route",
+      "academic pathway",
+      "bursary",
+      "work placement",
+      "accessibility",
+      "transferable skills"
+    ],
+    "grammar_plan": [
+      "concessive clauses",
+      "complex comparatives"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.workplace-negotiation",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Negotiating at Work",
+    "title_vi": "Thương lượng trong công việc",
+    "topic": "workplace-negotiation",
+    "sequence": 2,
+    "learning_objectives": [
+      "obj.b2.workplace-negotiation.foundation.1",
+      "obj.b2.workplace-negotiation.foundation.2",
+      "obj.b2.workplace-negotiation.foundation.3",
+      "obj.b2.workplace-negotiation.listening.1",
+      "obj.b2.workplace-negotiation.reading.1",
+      "obj.b2.workplace-negotiation.speaking.1",
+      "obj.b2.workplace-negotiation.speaking.2",
+      "obj.b2.workplace-negotiation.writing.1",
+      "obj.b2.workplace-negotiation.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.workplace-negotiation.foundation",
+      "lesson.b2.workplace-negotiation.listening",
+      "lesson.b2.workplace-negotiation.reading",
+      "lesson.b2.workplace-negotiation.speaking",
+      "lesson.b2.workplace-negotiation.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b2.education-pathways"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.workplace-negotiation",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.workplace-negotiation.writing"
+    },
+    "vocabulary_plan": [
+      "workload",
+      "scope",
+      "deliverable",
+      "compromise",
+      "bottleneck",
+      "escalate"
+    ],
+    "grammar_plan": [
+      "modal perfects",
+      "second and third conditionals"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.media-literacy",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Interpreting Media Claims",
+    "title_vi": "Đánh giá tuyên bố trên truyền thông",
+    "topic": "media-literacy",
+    "sequence": 3,
+    "learning_objectives": [
+      "obj.b2.media-literacy.foundation.1",
+      "obj.b2.media-literacy.foundation.2",
+      "obj.b2.media-literacy.foundation.3",
+      "obj.b2.media-literacy.listening.1",
+      "obj.b2.media-literacy.reading.1",
+      "obj.b2.media-literacy.speaking.1",
+      "obj.b2.media-literacy.speaking.2",
+      "obj.b2.media-literacy.writing.1",
+      "obj.b2.media-literacy.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.media-literacy.foundation",
+      "lesson.b2.media-literacy.listening",
+      "lesson.b2.media-literacy.reading",
+      "lesson.b2.media-literacy.speaking",
+      "lesson.b2.media-literacy.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b2.workplace-negotiation"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.media-literacy",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.media-literacy.writing"
+    },
+    "vocabulary_plan": [
+      "framing",
+      "credibility",
+      "misinformation",
+      "selective evidence",
+      "corroborate",
+      "bias"
+    ],
+    "grammar_plan": [
+      "reporting verbs",
+      "hedging with may and appears to"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.urban-mobility",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Rethinking Urban Travel",
+    "title_vi": "Đề xuất giải pháp giao thông đô thị",
+    "topic": "urban-mobility",
+    "sequence": 4,
+    "learning_objectives": [
+      "obj.b2.urban-mobility.foundation.1",
+      "obj.b2.urban-mobility.foundation.2",
+      "obj.b2.urban-mobility.foundation.3",
+      "obj.b2.urban-mobility.listening.1",
+      "obj.b2.urban-mobility.reading.1",
+      "obj.b2.urban-mobility.speaking.1",
+      "obj.b2.urban-mobility.speaking.2",
+      "obj.b2.urban-mobility.writing.1",
+      "obj.b2.urban-mobility.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.urban-mobility.foundation",
+      "lesson.b2.urban-mobility.listening",
+      "lesson.b2.urban-mobility.reading",
+      "lesson.b2.urban-mobility.speaking",
+      "lesson.b2.urban-mobility.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b2.media-literacy"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.urban-mobility",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.urban-mobility.writing"
+    },
+    "vocabulary_plan": [
+      "congestion",
+      "emissions",
+      "infrastructure",
+      "transit",
+      "accessibility",
+      "pedestrian zone"
+    ],
+    "grammar_plan": [
+      "reduced relative clauses",
+      "comparison with whereas"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.environmental-tradeoffs",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Weighing Environmental Trade-offs",
+    "title_vi": "Cân nhắc đánh đổi về môi trường",
+    "topic": "environmental-tradeoffs",
+    "sequence": 5,
+    "learning_objectives": [
+      "obj.b2.environmental-tradeoffs.foundation.1",
+      "obj.b2.environmental-tradeoffs.foundation.2",
+      "obj.b2.environmental-tradeoffs.foundation.3",
+      "obj.b2.environmental-tradeoffs.listening.1",
+      "obj.b2.environmental-tradeoffs.reading.1",
+      "obj.b2.environmental-tradeoffs.speaking.1",
+      "obj.b2.environmental-tradeoffs.speaking.2",
+      "obj.b2.environmental-tradeoffs.writing.1",
+      "obj.b2.environmental-tradeoffs.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.environmental-tradeoffs.foundation",
+      "lesson.b2.environmental-tradeoffs.listening",
+      "lesson.b2.environmental-tradeoffs.reading",
+      "lesson.b2.environmental-tradeoffs.speaking",
+      "lesson.b2.environmental-tradeoffs.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b2.urban-mobility"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.environmental-tradeoffs",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.environmental-tradeoffs.writing"
+    },
+    "vocabulary_plan": [
+      "resource use",
+      "mitigation",
+      "renewable",
+      "footprint",
+      "life cycle",
+      "disposal"
+    ],
+    "grammar_plan": [
+      "mixed conditionals",
+      "linkers for concession and result"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.digital-ethics",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Debating Digital Ethics",
+    "title_vi": "Thảo luận đạo đức số",
+    "topic": "digital-ethics",
+    "sequence": 6,
+    "learning_objectives": [
+      "obj.b2.digital-ethics.foundation.1",
+      "obj.b2.digital-ethics.foundation.2",
+      "obj.b2.digital-ethics.foundation.3",
+      "obj.b2.digital-ethics.listening.1",
+      "obj.b2.digital-ethics.reading.1",
+      "obj.b2.digital-ethics.speaking.1",
+      "obj.b2.digital-ethics.speaking.2",
+      "obj.b2.digital-ethics.writing.1",
+      "obj.b2.digital-ethics.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.digital-ethics.foundation",
+      "lesson.b2.digital-ethics.listening",
+      "lesson.b2.digital-ethics.reading",
+      "lesson.b2.digital-ethics.speaking",
+      "lesson.b2.digital-ethics.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b2.environmental-tradeoffs"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.digital-ethics",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.digital-ethics.writing"
+    },
+    "vocabulary_plan": [
+      "consent",
+      "surveillance",
+      "transparency",
+      "accountability",
+      "data retention",
+      "anonymise"
+    ],
+    "grammar_plan": [
+      "impersonal passives",
+      "modals of deduction"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.culture-and-identity",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Exploring Culture and Identity",
+    "title_vi": "Tìm hiểu văn hóa và bản sắc",
+    "topic": "culture-and-identity",
+    "sequence": 7,
+    "learning_objectives": [
+      "obj.b2.culture-and-identity.foundation.1",
+      "obj.b2.culture-and-identity.foundation.2",
+      "obj.b2.culture-and-identity.foundation.3",
+      "obj.b2.culture-and-identity.listening.1",
+      "obj.b2.culture-and-identity.reading.1",
+      "obj.b2.culture-and-identity.speaking.1",
+      "obj.b2.culture-and-identity.speaking.2",
+      "obj.b2.culture-and-identity.writing.1",
+      "obj.b2.culture-and-identity.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.culture-and-identity.foundation",
+      "lesson.b2.culture-and-identity.listening",
+      "lesson.b2.culture-and-identity.reading",
+      "lesson.b2.culture-and-identity.speaking",
+      "lesson.b2.culture-and-identity.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b2.digital-ethics"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.culture-and-identity",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.culture-and-identity.writing"
+    },
+    "vocabulary_plan": [
+      "belonging",
+      "heritage",
+      "assumption",
+      "stereotype",
+      "adaptation",
+      "perspective"
+    ],
+    "grammar_plan": [
+      "cleft sentences",
+      "non-defining relative clauses"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.research-and-data",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Explaining Research and Data",
+    "title_vi": "Diễn giải nghiên cứu và dữ liệu",
+    "topic": "research-and-data",
+    "sequence": 8,
+    "learning_objectives": [
+      "obj.b2.research-and-data.foundation.1",
+      "obj.b2.research-and-data.foundation.2",
+      "obj.b2.research-and-data.foundation.3",
+      "obj.b2.research-and-data.listening.1",
+      "obj.b2.research-and-data.reading.1",
+      "obj.b2.research-and-data.speaking.1",
+      "obj.b2.research-and-data.speaking.2",
+      "obj.b2.research-and-data.writing.1",
+      "obj.b2.research-and-data.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.research-and-data.foundation",
+      "lesson.b2.research-and-data.listening",
+      "lesson.b2.research-and-data.reading",
+      "lesson.b2.research-and-data.speaking",
+      "lesson.b2.research-and-data.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b2.culture-and-identity"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.research-and-data",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.research-and-data.writing"
+    },
+    "vocabulary_plan": [
+      "sample size",
+      "trend",
+      "correlation",
+      "limitation",
+      "representative",
+      "outlier"
+    ],
+    "grammar_plan": [
+      "nominalisation",
+      "approximators and comparative structures"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.consumer-decisions",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Making Informed Consumer Decisions",
+    "title_vi": "Ra quyết định tiêu dùng có căn cứ",
+    "topic": "consumer-decisions",
+    "sequence": 9,
+    "learning_objectives": [
+      "obj.b2.consumer-decisions.foundation.1",
+      "obj.b2.consumer-decisions.foundation.2",
+      "obj.b2.consumer-decisions.foundation.3",
+      "obj.b2.consumer-decisions.listening.1",
+      "obj.b2.consumer-decisions.reading.1",
+      "obj.b2.consumer-decisions.speaking.1",
+      "obj.b2.consumer-decisions.speaking.2",
+      "obj.b2.consumer-decisions.writing.1",
+      "obj.b2.consumer-decisions.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.consumer-decisions.foundation",
+      "lesson.b2.consumer-decisions.listening",
+      "lesson.b2.consumer-decisions.reading",
+      "lesson.b2.consumer-decisions.speaking",
+      "lesson.b2.consumer-decisions.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b2.research-and-data"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.consumer-decisions",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.consumer-decisions.writing"
+    },
+    "vocabulary_plan": [
+      "durability",
+      "subscription",
+      "hidden fee",
+      "disclosure",
+      "value for money",
+      "claim"
+    ],
+    "grammar_plan": [
+      "participle clauses",
+      "modal perfects for deductions"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.public-debate",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Taking Part in Public Debate",
+    "title_vi": "Tham gia tranh luận công khai",
+    "topic": "public-debate",
+    "sequence": 10,
+    "learning_objectives": [
+      "obj.b2.public-debate.foundation.1",
+      "obj.b2.public-debate.foundation.2",
+      "obj.b2.public-debate.foundation.3",
+      "obj.b2.public-debate.listening.1",
+      "obj.b2.public-debate.reading.1",
+      "obj.b2.public-debate.speaking.1",
+      "obj.b2.public-debate.speaking.2",
+      "obj.b2.public-debate.writing.1",
+      "obj.b2.public-debate.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.public-debate.foundation",
+      "lesson.b2.public-debate.listening",
+      "lesson.b2.public-debate.reading",
+      "lesson.b2.public-debate.speaking",
+      "lesson.b2.public-debate.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b2.consumer-decisions"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.public-debate",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.public-debate.writing"
+    },
+    "vocabulary_plan": [
+      "stakeholder",
+      "counterargument",
+      "feasibility",
+      "equity",
+      "consensus",
+      "implementation"
+    ],
+    "grammar_plan": [
+      "emphatic do",
+      "inversion with limiting adverbials"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.projects-and-change",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Leading a Change Project",
+    "title_vi": "Dẫn dắt một dự án thay đổi",
+    "topic": "projects-and-change",
+    "sequence": 11,
+    "learning_objectives": [
+      "obj.b2.projects-and-change.foundation.1",
+      "obj.b2.projects-and-change.foundation.2",
+      "obj.b2.projects-and-change.foundation.3",
+      "obj.b2.projects-and-change.listening.1",
+      "obj.b2.projects-and-change.reading.1",
+      "obj.b2.projects-and-change.speaking.1",
+      "obj.b2.projects-and-change.speaking.2",
+      "obj.b2.projects-and-change.writing.1",
+      "obj.b2.projects-and-change.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.projects-and-change.foundation",
+      "lesson.b2.projects-and-change.listening",
+      "lesson.b2.projects-and-change.reading",
+      "lesson.b2.projects-and-change.speaking",
+      "lesson.b2.projects-and-change.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b2.public-debate"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.projects-and-change",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.projects-and-change.writing"
+    },
+    "vocabulary_plan": [
+      "milestone",
+      "dependency",
+      "contingency",
+      "rollout",
+      "adoption",
+      "baseline"
+    ],
+    "grammar_plan": [
+      "future perfect",
+      "future continuous for timelines"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.b2.synthesis-and-review",
+    "course_id": "course.ge",
+    "level_id": "level.b2",
+    "title": "Synthesising Ideas and Reviewing Progress",
+    "title_vi": "Tổng hợp ý kiến và đánh giá tiến bộ",
+    "topic": "synthesis-and-review",
+    "sequence": 12,
+    "learning_objectives": [
+      "obj.b2.synthesis-and-review.foundation.1",
+      "obj.b2.synthesis-and-review.foundation.2",
+      "obj.b2.synthesis-and-review.foundation.3",
+      "obj.b2.synthesis-and-review.listening.1",
+      "obj.b2.synthesis-and-review.reading.1",
+      "obj.b2.synthesis-and-review.speaking.1",
+      "obj.b2.synthesis-and-review.speaking.2",
+      "obj.b2.synthesis-and-review.writing.1",
+      "obj.b2.synthesis-and-review.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.b2.synthesis-and-review.foundation",
+      "lesson.b2.synthesis-and-review.listening",
+      "lesson.b2.synthesis-and-review.reading",
+      "lesson.b2.synthesis-and-review.speaking",
+      "lesson.b2.synthesis-and-review.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.b2.projects-and-change"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 97,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.b2.synthesis-and-review",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.b2.synthesis-and-review.writing"
+    },
+    "vocabulary_plan": [
+      "synthesis",
+      "implication",
+      "qualify",
+      "prioritise",
+      "consistent",
+      "revision"
+    ],
+    "grammar_plan": [
+      "reference chains",
+      "complex concessive structures"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.if.campus-registration",
+    "course_id": "course.ia",
+    "level_id": "level.if",
+    "title": "Campus registration",
+    "title_vi": "Đăng ký ở trường",
+    "topic": "campus-registration",
+    "sequence": 1,
+    "learning_objectives": [
+      "obj.if.campus-registration.foundation.1",
+      "obj.if.campus-registration.foundation.2",
+      "obj.if.campus-registration.foundation.3",
+      "obj.if.campus-registration.listening.1",
+      "obj.if.campus-registration.reading.1",
+      "obj.if.campus-registration.speaking.1",
+      "obj.if.campus-registration.speaking.2",
+      "obj.if.campus-registration.writing.1",
+      "obj.if.campus-registration.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.if.campus-registration.foundation",
+      "lesson.if.campus-registration.listening",
+      "lesson.if.campus-registration.reading",
+      "lesson.if.campus-registration.speaking",
+      "lesson.if.campus-registration.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 81,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.if.campus-registration",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.if.campus-registration.writing"
+    },
+    "vocabulary_plan": [
+      "surname",
+      "postcode",
+      "enrol",
+      "campus",
+      "student ID",
+      "deadline"
+    ],
+    "grammar_plan": [
+      "present simple",
+      "possessive adjectives"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.if.housing-and-routines",
+    "course_id": "course.ia",
+    "level_id": "level.if",
+    "title": "Housing and routines",
+    "title_vi": "Chỗ ở và sinh hoạt",
+    "topic": "housing-and-routines",
+    "sequence": 2,
+    "learning_objectives": [
+      "obj.if.housing-and-routines.foundation.1",
+      "obj.if.housing-and-routines.foundation.2",
+      "obj.if.housing-and-routines.foundation.3",
+      "obj.if.housing-and-routines.listening.1",
+      "obj.if.housing-and-routines.reading.1",
+      "obj.if.housing-and-routines.speaking.1",
+      "obj.if.housing-and-routines.speaking.2",
+      "obj.if.housing-and-routines.writing.1",
+      "obj.if.housing-and-routines.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.if.housing-and-routines.foundation",
+      "lesson.if.housing-and-routines.listening",
+      "lesson.if.housing-and-routines.reading",
+      "lesson.if.housing-and-routines.speaking",
+      "lesson.if.housing-and-routines.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.if.campus-registration"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 81,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.if.housing-and-routines",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.if.housing-and-routines.writing"
+    },
+    "vocabulary_plan": [
+      "rent",
+      "deposit",
+      "bills",
+      "shared flat",
+      "commute",
+      "furnished"
+    ],
+    "grammar_plan": [
+      "there is or there are",
+      "prepositions of place"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.if.campus-directions",
+    "course_id": "course.ia",
+    "level_id": "level.if",
+    "title": "Campus directions",
+    "title_vi": "Chỉ đường trong trường",
+    "topic": "campus-directions",
+    "sequence": 3,
+    "learning_objectives": [
+      "obj.if.campus-directions.foundation.1",
+      "obj.if.campus-directions.foundation.2",
+      "obj.if.campus-directions.foundation.3",
+      "obj.if.campus-directions.listening.1",
+      "obj.if.campus-directions.reading.1",
+      "obj.if.campus-directions.speaking.1",
+      "obj.if.campus-directions.speaking.2",
+      "obj.if.campus-directions.writing.1",
+      "obj.if.campus-directions.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.if.campus-directions.foundation",
+      "lesson.if.campus-directions.listening",
+      "lesson.if.campus-directions.reading",
+      "lesson.if.campus-directions.speaking",
+      "lesson.if.campus-directions.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.if.housing-and-routines"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 81,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.if.campus-directions",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.if.campus-directions.writing"
+    },
+    "vocabulary_plan": [
+      "junction",
+      "entrance",
+      "opposite",
+      "corner",
+      "footpath",
+      "crossing"
+    ],
+    "grammar_plan": [
+      "imperatives",
+      "movement prepositions"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.if.study-habits",
+    "course_id": "course.ia",
+    "level_id": "level.if",
+    "title": "Study habits",
+    "title_vi": "Thói quen học tập",
+    "topic": "study-habits",
+    "sequence": 4,
+    "learning_objectives": [
+      "obj.if.study-habits.foundation.1",
+      "obj.if.study-habits.foundation.2",
+      "obj.if.study-habits.foundation.3",
+      "obj.if.study-habits.listening.1",
+      "obj.if.study-habits.reading.1",
+      "obj.if.study-habits.speaking.1",
+      "obj.if.study-habits.speaking.2",
+      "obj.if.study-habits.writing.1",
+      "obj.if.study-habits.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.if.study-habits.foundation",
+      "lesson.if.study-habits.listening",
+      "lesson.if.study-habits.reading",
+      "lesson.if.study-habits.speaking",
+      "lesson.if.study-habits.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.if.campus-directions"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 81,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.if.study-habits",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.if.study-habits.writing"
+    },
+    "vocabulary_plan": [
+      "revision",
+      "notes",
+      "practice",
+      "feedback",
+      "routine",
+      "distraction"
+    ],
+    "grammar_plan": [
+      "adverbs of frequency",
+      "because clauses"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.if.transport-and-time",
+    "course_id": "course.ia",
+    "level_id": "level.if",
+    "title": "Transport and time",
+    "title_vi": "Đi lại và thời gian",
+    "topic": "transport-and-time",
+    "sequence": 5,
+    "learning_objectives": [
+      "obj.if.transport-and-time.foundation.1",
+      "obj.if.transport-and-time.foundation.2",
+      "obj.if.transport-and-time.foundation.3",
+      "obj.if.transport-and-time.listening.1",
+      "obj.if.transport-and-time.reading.1",
+      "obj.if.transport-and-time.speaking.1",
+      "obj.if.transport-and-time.speaking.2",
+      "obj.if.transport-and-time.writing.1",
+      "obj.if.transport-and-time.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.if.transport-and-time.foundation",
+      "lesson.if.transport-and-time.listening",
+      "lesson.if.transport-and-time.reading",
+      "lesson.if.transport-and-time.speaking",
+      "lesson.if.transport-and-time.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.if.study-habits"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 81,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.if.transport-and-time",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.if.transport-and-time.writing"
+    },
+    "vocabulary_plan": [
+      "fare",
+      "route",
+      "transfer",
+      "delay",
+      "peak hour",
+      "timetable"
+    ],
+    "grammar_plan": [
+      "comparatives",
+      "time expressions"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.if.health-and-wellbeing",
+    "course_id": "course.ia",
+    "level_id": "level.if",
+    "title": "Health and wellbeing",
+    "title_vi": "Sức khỏe và tinh thần",
+    "topic": "health-and-wellbeing",
+    "sequence": 6,
+    "learning_objectives": [
+      "obj.if.health-and-wellbeing.foundation.1",
+      "obj.if.health-and-wellbeing.foundation.2",
+      "obj.if.health-and-wellbeing.foundation.3",
+      "obj.if.health-and-wellbeing.listening.1",
+      "obj.if.health-and-wellbeing.reading.1",
+      "obj.if.health-and-wellbeing.speaking.1",
+      "obj.if.health-and-wellbeing.speaking.2",
+      "obj.if.health-and-wellbeing.writing.1",
+      "obj.if.health-and-wellbeing.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.if.health-and-wellbeing.foundation",
+      "lesson.if.health-and-wellbeing.listening",
+      "lesson.if.health-and-wellbeing.reading",
+      "lesson.if.health-and-wellbeing.speaking",
+      "lesson.if.health-and-wellbeing.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.if.transport-and-time"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 81,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.if.health-and-wellbeing",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.if.health-and-wellbeing.writing"
+    },
+    "vocabulary_plan": [
+      "sleep routine",
+      "hydration",
+      "exercise",
+      "rest",
+      "screen time",
+      "habit"
+    ],
+    "grammar_plan": [
+      "should and could",
+      "countable and uncountable nouns"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.if.local-community",
+    "course_id": "course.ia",
+    "level_id": "level.if",
+    "title": "Local community",
+    "title_vi": "Cộng đồng địa phương",
+    "topic": "local-community",
+    "sequence": 7,
+    "learning_objectives": [
+      "obj.if.local-community.foundation.1",
+      "obj.if.local-community.foundation.2",
+      "obj.if.local-community.foundation.3",
+      "obj.if.local-community.listening.1",
+      "obj.if.local-community.reading.1",
+      "obj.if.local-community.speaking.1",
+      "obj.if.local-community.speaking.2",
+      "obj.if.local-community.writing.1",
+      "obj.if.local-community.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.if.local-community.foundation",
+      "lesson.if.local-community.listening",
+      "lesson.if.local-community.reading",
+      "lesson.if.local-community.speaking",
+      "lesson.if.local-community.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.if.health-and-wellbeing"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 81,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.if.local-community",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.if.local-community.writing"
+    },
+    "vocabulary_plan": [
+      "volunteer",
+      "venue",
+      "donation",
+      "local resident",
+      "community event",
+      "participate"
+    ],
+    "grammar_plan": [
+      "past simple",
+      "sequencing linkers"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.if.foundation-checkpoint",
+    "course_id": "course.ia",
+    "level_id": "level.if",
+    "title": "Foundation checkpoint",
+    "title_vi": "Mốc kiểm tra nền tảng",
+    "topic": "foundation-checkpoint",
+    "sequence": 8,
+    "learning_objectives": [
+      "obj.if.foundation-checkpoint.foundation.1",
+      "obj.if.foundation-checkpoint.foundation.2",
+      "obj.if.foundation-checkpoint.foundation.3",
+      "obj.if.foundation-checkpoint.listening.1",
+      "obj.if.foundation-checkpoint.reading.1",
+      "obj.if.foundation-checkpoint.speaking.1",
+      "obj.if.foundation-checkpoint.speaking.2",
+      "obj.if.foundation-checkpoint.writing.1",
+      "obj.if.foundation-checkpoint.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.if.foundation-checkpoint.foundation",
+      "lesson.if.foundation-checkpoint.listening",
+      "lesson.if.foundation-checkpoint.reading",
+      "lesson.if.foundation-checkpoint.speaking",
+      "lesson.if.foundation-checkpoint.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.if.local-community"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 81,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.if.foundation-checkpoint",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.if.foundation-checkpoint.writing"
+    },
+    "vocabulary_plan": [
+      "instruction",
+      "word limit",
+      "overview",
+      "evidence",
+      "reason",
+      "example"
+    ],
+    "grammar_plan": [
+      "question forms",
+      "sentence boundaries"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i55.campus-services",
+    "course_id": "course.ia",
+    "level_id": "level.i55",
+    "title": "Campus services and policies",
+    "title_vi": "Dịch vụ và quy định học đường",
+    "topic": "campus-services",
+    "sequence": 1,
+    "learning_objectives": [
+      "obj.i55.campus-services.foundation.1",
+      "obj.i55.campus-services.foundation.2",
+      "obj.i55.campus-services.foundation.3",
+      "obj.i55.campus-services.listening.1",
+      "obj.i55.campus-services.reading.1",
+      "obj.i55.campus-services.speaking.1",
+      "obj.i55.campus-services.speaking.2",
+      "obj.i55.campus-services.writing.1",
+      "obj.i55.campus-services.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i55.campus-services.foundation",
+      "lesson.i55.campus-services.listening",
+      "lesson.i55.campus-services.reading",
+      "lesson.i55.campus-services.speaking",
+      "lesson.i55.campus-services.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 95,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i55.campus-services",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i55.campus-services.writing"
+    },
+    "vocabulary_plan": [
+      "eligibility",
+      "facility",
+      "accessible",
+      "registration",
+      "appointment",
+      "reschedule"
+    ],
+    "grammar_plan": [
+      "relative clauses",
+      "modals of obligation"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i55.urban-transport",
+    "course_id": "course.ia",
+    "level_id": "level.i55",
+    "title": "Urban transport choices",
+    "title_vi": "Lựa chọn giao thông đô thị",
+    "topic": "urban-transport",
+    "sequence": 2,
+    "learning_objectives": [
+      "obj.i55.urban-transport.foundation.1",
+      "obj.i55.urban-transport.foundation.2",
+      "obj.i55.urban-transport.foundation.3",
+      "obj.i55.urban-transport.listening.1",
+      "obj.i55.urban-transport.reading.1",
+      "obj.i55.urban-transport.speaking.1",
+      "obj.i55.urban-transport.speaking.2",
+      "obj.i55.urban-transport.writing.1",
+      "obj.i55.urban-transport.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i55.urban-transport.foundation",
+      "lesson.i55.urban-transport.listening",
+      "lesson.i55.urban-transport.reading",
+      "lesson.i55.urban-transport.speaking",
+      "lesson.i55.urban-transport.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i55.campus-services"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 95,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i55.urban-transport",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i55.urban-transport.writing"
+    },
+    "vocabulary_plan": [
+      "ridership",
+      "congestion",
+      "cycling lane",
+      "subsidy",
+      "accessibility",
+      "emissions"
+    ],
+    "grammar_plan": [
+      "comparative structures",
+      "whereas clauses"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i55.technology-and-study",
+    "course_id": "course.ia",
+    "level_id": "level.i55",
+    "title": "Technology and study",
+    "title_vi": "Công nghệ và học tập",
+    "topic": "technology-and-study",
+    "sequence": 3,
+    "learning_objectives": [
+      "obj.i55.technology-and-study.foundation.1",
+      "obj.i55.technology-and-study.foundation.2",
+      "obj.i55.technology-and-study.foundation.3",
+      "obj.i55.technology-and-study.listening.1",
+      "obj.i55.technology-and-study.reading.1",
+      "obj.i55.technology-and-study.speaking.1",
+      "obj.i55.technology-and-study.speaking.2",
+      "obj.i55.technology-and-study.writing.1",
+      "obj.i55.technology-and-study.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i55.technology-and-study.foundation",
+      "lesson.i55.technology-and-study.listening",
+      "lesson.i55.technology-and-study.reading",
+      "lesson.i55.technology-and-study.speaking",
+      "lesson.i55.technology-and-study.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i55.urban-transport"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 95,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i55.technology-and-study",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i55.technology-and-study.writing"
+    },
+    "vocabulary_plan": [
+      "notification",
+      "concentration",
+      "platform",
+      "access",
+      "automation",
+      "privacy"
+    ],
+    "grammar_plan": [
+      "first conditional",
+      "concession with although"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i55.food-supply",
+    "course_id": "course.ia",
+    "level_id": "level.i55",
+    "title": "Food supply chains",
+    "title_vi": "Chuỗi cung ứng thực phẩm",
+    "topic": "food-supply",
+    "sequence": 4,
+    "learning_objectives": [
+      "obj.i55.food-supply.foundation.1",
+      "obj.i55.food-supply.foundation.2",
+      "obj.i55.food-supply.foundation.3",
+      "obj.i55.food-supply.listening.1",
+      "obj.i55.food-supply.reading.1",
+      "obj.i55.food-supply.speaking.1",
+      "obj.i55.food-supply.speaking.2",
+      "obj.i55.food-supply.writing.1",
+      "obj.i55.food-supply.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i55.food-supply.foundation",
+      "lesson.i55.food-supply.listening",
+      "lesson.i55.food-supply.reading",
+      "lesson.i55.food-supply.speaking",
+      "lesson.i55.food-supply.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i55.technology-and-study"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 95,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i55.food-supply",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i55.food-supply.writing"
+    },
+    "vocabulary_plan": [
+      "harvest",
+      "storage",
+      "shipment",
+      "waste",
+      "retailer",
+      "process"
+    ],
+    "grammar_plan": [
+      "present simple passive",
+      "sequence clauses"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i55.public-health",
+    "course_id": "course.ia",
+    "level_id": "level.i55",
+    "title": "Public health choices",
+    "title_vi": "Lựa chọn sức khỏe cộng đồng",
+    "topic": "public-health",
+    "sequence": 5,
+    "learning_objectives": [
+      "obj.i55.public-health.foundation.1",
+      "obj.i55.public-health.foundation.2",
+      "obj.i55.public-health.foundation.3",
+      "obj.i55.public-health.listening.1",
+      "obj.i55.public-health.reading.1",
+      "obj.i55.public-health.speaking.1",
+      "obj.i55.public-health.speaking.2",
+      "obj.i55.public-health.writing.1",
+      "obj.i55.public-health.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i55.public-health.foundation",
+      "lesson.i55.public-health.listening",
+      "lesson.i55.public-health.reading",
+      "lesson.i55.public-health.speaking",
+      "lesson.i55.public-health.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i55.food-supply"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 95,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i55.public-health",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i55.public-health.writing"
+    },
+    "vocabulary_plan": [
+      "prevention",
+      "risk factor",
+      "campaign",
+      "barrier",
+      "coverage",
+      "effective"
+    ],
+    "grammar_plan": [
+      "quantifiers",
+      "can and may for cautious claims"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i55.work-and-training",
+    "course_id": "course.ia",
+    "level_id": "level.i55",
+    "title": "Work and training",
+    "title_vi": "Việc làm và đào tạo",
+    "topic": "work-and-training",
+    "sequence": 6,
+    "learning_objectives": [
+      "obj.i55.work-and-training.foundation.1",
+      "obj.i55.work-and-training.foundation.2",
+      "obj.i55.work-and-training.foundation.3",
+      "obj.i55.work-and-training.listening.1",
+      "obj.i55.work-and-training.reading.1",
+      "obj.i55.work-and-training.speaking.1",
+      "obj.i55.work-and-training.speaking.2",
+      "obj.i55.work-and-training.writing.1",
+      "obj.i55.work-and-training.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i55.work-and-training.foundation",
+      "lesson.i55.work-and-training.listening",
+      "lesson.i55.work-and-training.reading",
+      "lesson.i55.work-and-training.speaking",
+      "lesson.i55.work-and-training.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i55.public-health"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 95,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i55.work-and-training",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i55.work-and-training.writing"
+    },
+    "vocabulary_plan": [
+      "apprenticeship",
+      "qualification",
+      "career path",
+      "transferable skill",
+      "employer",
+      "retention"
+    ],
+    "grammar_plan": [
+      "present perfect",
+      "past simple for dated events"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i55.energy-at-home",
+    "course_id": "course.ia",
+    "level_id": "level.i55",
+    "title": "Energy at home",
+    "title_vi": "Năng lượng trong gia đình",
+    "topic": "energy-at-home",
+    "sequence": 7,
+    "learning_objectives": [
+      "obj.i55.energy-at-home.foundation.1",
+      "obj.i55.energy-at-home.foundation.2",
+      "obj.i55.energy-at-home.foundation.3",
+      "obj.i55.energy-at-home.listening.1",
+      "obj.i55.energy-at-home.reading.1",
+      "obj.i55.energy-at-home.speaking.1",
+      "obj.i55.energy-at-home.speaking.2",
+      "obj.i55.energy-at-home.writing.1",
+      "obj.i55.energy-at-home.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i55.energy-at-home.foundation",
+      "lesson.i55.energy-at-home.listening",
+      "lesson.i55.energy-at-home.reading",
+      "lesson.i55.energy-at-home.speaking",
+      "lesson.i55.energy-at-home.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i55.work-and-training"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 95,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i55.energy-at-home",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i55.energy-at-home.writing"
+    },
+    "vocabulary_plan": [
+      "insulation",
+      "consumption",
+      "household",
+      "tariff",
+      "efficiency",
+      "renewable"
+    ],
+    "grammar_plan": [
+      "cause and effect linkers",
+      "indirect questions"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i55.academic-checkpoint",
+    "course_id": "course.ia",
+    "level_id": "level.i55",
+    "title": "Academic skills checkpoint",
+    "title_vi": "Mốc kiểm tra kỹ năng học thuật",
+    "topic": "academic-checkpoint",
+    "sequence": 8,
+    "learning_objectives": [
+      "obj.i55.academic-checkpoint.foundation.1",
+      "obj.i55.academic-checkpoint.foundation.2",
+      "obj.i55.academic-checkpoint.foundation.3",
+      "obj.i55.academic-checkpoint.listening.1",
+      "obj.i55.academic-checkpoint.reading.1",
+      "obj.i55.academic-checkpoint.speaking.1",
+      "obj.i55.academic-checkpoint.speaking.2",
+      "obj.i55.academic-checkpoint.writing.1",
+      "obj.i55.academic-checkpoint.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i55.academic-checkpoint.foundation",
+      "lesson.i55.academic-checkpoint.listening",
+      "lesson.i55.academic-checkpoint.reading",
+      "lesson.i55.academic-checkpoint.speaking",
+      "lesson.i55.academic-checkpoint.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i55.energy-at-home"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 95,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i55.academic-checkpoint",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i55.academic-checkpoint.writing"
+    },
+    "vocabulary_plan": [
+      "paraphrase",
+      "criterion",
+      "position",
+      "cohesion",
+      "trend",
+      "comparison"
+    ],
+    "grammar_plan": [
+      "reference pronouns",
+      "clause punctuation"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i65.education-equity",
+    "course_id": "course.ia",
+    "level_id": "level.i65",
+    "title": "Education and opportunity",
+    "title_vi": "Giáo dục và cơ hội",
+    "topic": "education-equity",
+    "sequence": 1,
+    "learning_objectives": [
+      "obj.i65.education-equity.foundation.1",
+      "obj.i65.education-equity.foundation.2",
+      "obj.i65.education-equity.foundation.3",
+      "obj.i65.education-equity.listening.1",
+      "obj.i65.education-equity.reading.1",
+      "obj.i65.education-equity.speaking.1",
+      "obj.i65.education-equity.speaking.2",
+      "obj.i65.education-equity.writing.1",
+      "obj.i65.education-equity.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i65.education-equity.foundation",
+      "lesson.i65.education-equity.listening",
+      "lesson.i65.education-equity.reading",
+      "lesson.i65.education-equity.speaking",
+      "lesson.i65.education-equity.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 105,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i65.education-equity",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i65.education-equity.writing"
+    },
+    "vocabulary_plan": [
+      "equity",
+      "tuition",
+      "access gap",
+      "scholarship",
+      "attainment",
+      "intervention"
+    ],
+    "grammar_plan": [
+      "complex noun phrases",
+      "concession clauses"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i65.growth-and-environment",
+    "course_id": "course.ia",
+    "level_id": "level.i65",
+    "title": "Growth and the environment",
+    "title_vi": "Tăng trưởng và môi trường",
+    "topic": "growth-and-environment",
+    "sequence": 2,
+    "learning_objectives": [
+      "obj.i65.growth-and-environment.foundation.1",
+      "obj.i65.growth-and-environment.foundation.2",
+      "obj.i65.growth-and-environment.foundation.3",
+      "obj.i65.growth-and-environment.listening.1",
+      "obj.i65.growth-and-environment.reading.1",
+      "obj.i65.growth-and-environment.speaking.1",
+      "obj.i65.growth-and-environment.speaking.2",
+      "obj.i65.growth-and-environment.writing.1",
+      "obj.i65.growth-and-environment.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i65.growth-and-environment.foundation",
+      "lesson.i65.growth-and-environment.listening",
+      "lesson.i65.growth-and-environment.reading",
+      "lesson.i65.growth-and-environment.speaking",
+      "lesson.i65.growth-and-environment.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i65.education-equity"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 105,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i65.growth-and-environment",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i65.growth-and-environment.writing"
+    },
+    "vocabulary_plan": [
+      "mitigation",
+      "trade-off",
+      "biodiversity",
+      "resource demand",
+      "decouple",
+      "baseline"
+    ],
+    "grammar_plan": [
+      "subordinating conjunctions",
+      "hedged generalisations"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i65.cities-and-land-use",
+    "course_id": "course.ia",
+    "level_id": "level.i65",
+    "title": "Cities and land use",
+    "title_vi": "Thành phố và sử dụng đất",
+    "topic": "cities-and-land-use",
+    "sequence": 3,
+    "learning_objectives": [
+      "obj.i65.cities-and-land-use.foundation.1",
+      "obj.i65.cities-and-land-use.foundation.2",
+      "obj.i65.cities-and-land-use.foundation.3",
+      "obj.i65.cities-and-land-use.listening.1",
+      "obj.i65.cities-and-land-use.reading.1",
+      "obj.i65.cities-and-land-use.speaking.1",
+      "obj.i65.cities-and-land-use.speaking.2",
+      "obj.i65.cities-and-land-use.writing.1",
+      "obj.i65.cities-and-land-use.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i65.cities-and-land-use.foundation",
+      "lesson.i65.cities-and-land-use.listening",
+      "lesson.i65.cities-and-land-use.reading",
+      "lesson.i65.cities-and-land-use.speaking",
+      "lesson.i65.cities-and-land-use.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i65.growth-and-environment"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 105,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i65.cities-and-land-use",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i65.cities-and-land-use.writing"
+    },
+    "vocabulary_plan": [
+      "redevelopment",
+      "footprint",
+      "rezoning",
+      "boundary",
+      "green corridor",
+      "public amenity"
+    ],
+    "grammar_plan": [
+      "passives for changes",
+      "spatial comparison structures"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i65.science-and-evidence",
+    "course_id": "course.ia",
+    "level_id": "level.i65",
+    "title": "Science and evidence",
+    "title_vi": "Khoa học và bằng chứng",
+    "topic": "science-and-evidence",
+    "sequence": 4,
+    "learning_objectives": [
+      "obj.i65.science-and-evidence.foundation.1",
+      "obj.i65.science-and-evidence.foundation.2",
+      "obj.i65.science-and-evidence.foundation.3",
+      "obj.i65.science-and-evidence.listening.1",
+      "obj.i65.science-and-evidence.reading.1",
+      "obj.i65.science-and-evidence.speaking.1",
+      "obj.i65.science-and-evidence.speaking.2",
+      "obj.i65.science-and-evidence.writing.1",
+      "obj.i65.science-and-evidence.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i65.science-and-evidence.foundation",
+      "lesson.i65.science-and-evidence.listening",
+      "lesson.i65.science-and-evidence.reading",
+      "lesson.i65.science-and-evidence.speaking",
+      "lesson.i65.science-and-evidence.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i65.cities-and-land-use"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 105,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i65.science-and-evidence",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i65.science-and-evidence.writing"
+    },
+    "vocabulary_plan": [
+      "sample size",
+      "correlation",
+      "confound",
+      "replicate",
+      "findings",
+      "limitations"
+    ],
+    "grammar_plan": [
+      "reporting verbs",
+      "modal perfects"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i65.digital-privacy",
+    "course_id": "course.ia",
+    "level_id": "level.i65",
+    "title": "Digital privacy and consent",
+    "title_vi": "Quyền riêng tư và đồng thuận số",
+    "topic": "digital-privacy",
+    "sequence": 5,
+    "learning_objectives": [
+      "obj.i65.digital-privacy.foundation.1",
+      "obj.i65.digital-privacy.foundation.2",
+      "obj.i65.digital-privacy.foundation.3",
+      "obj.i65.digital-privacy.listening.1",
+      "obj.i65.digital-privacy.reading.1",
+      "obj.i65.digital-privacy.speaking.1",
+      "obj.i65.digital-privacy.speaking.2",
+      "obj.i65.digital-privacy.writing.1",
+      "obj.i65.digital-privacy.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i65.digital-privacy.foundation",
+      "lesson.i65.digital-privacy.listening",
+      "lesson.i65.digital-privacy.reading",
+      "lesson.i65.digital-privacy.speaking",
+      "lesson.i65.digital-privacy.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i65.science-and-evidence"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 105,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i65.digital-privacy",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i65.digital-privacy.writing"
+    },
+    "vocabulary_plan": [
+      "consent",
+      "surveillance",
+      "data retention",
+      "transparency",
+      "breach",
+      "safeguard"
+    ],
+    "grammar_plan": [
+      "non-defining relative clauses",
+      "second conditional"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i65.public-health-data",
+    "course_id": "course.ia",
+    "level_id": "level.i65",
+    "title": "Interpreting health data",
+    "title_vi": "Đọc và diễn giải dữ liệu sức khỏe",
+    "topic": "public-health-data",
+    "sequence": 6,
+    "learning_objectives": [
+      "obj.i65.public-health-data.foundation.1",
+      "obj.i65.public-health-data.foundation.2",
+      "obj.i65.public-health-data.foundation.3",
+      "obj.i65.public-health-data.listening.1",
+      "obj.i65.public-health-data.reading.1",
+      "obj.i65.public-health-data.speaking.1",
+      "obj.i65.public-health-data.speaking.2",
+      "obj.i65.public-health-data.writing.1",
+      "obj.i65.public-health-data.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i65.public-health-data.foundation",
+      "lesson.i65.public-health-data.listening",
+      "lesson.i65.public-health-data.reading",
+      "lesson.i65.public-health-data.speaking",
+      "lesson.i65.public-health-data.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i65.digital-privacy"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 105,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i65.public-health-data",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i65.public-health-data.writing"
+    },
+    "vocabulary_plan": [
+      "prevalence",
+      "incidence",
+      "denominator",
+      "survey",
+      "uptake",
+      "disparity"
+    ],
+    "grammar_plan": [
+      "approximation and proportion",
+      "comparative clauses"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i65.cultural-change",
+    "course_id": "course.ia",
+    "level_id": "level.i65",
+    "title": "Culture and change",
+    "title_vi": "Văn hóa và biến đổi",
+    "topic": "cultural-change",
+    "sequence": 7,
+    "learning_objectives": [
+      "obj.i65.cultural-change.foundation.1",
+      "obj.i65.cultural-change.foundation.2",
+      "obj.i65.cultural-change.foundation.3",
+      "obj.i65.cultural-change.listening.1",
+      "obj.i65.cultural-change.reading.1",
+      "obj.i65.cultural-change.speaking.1",
+      "obj.i65.cultural-change.speaking.2",
+      "obj.i65.cultural-change.writing.1",
+      "obj.i65.cultural-change.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i65.cultural-change.foundation",
+      "lesson.i65.cultural-change.listening",
+      "lesson.i65.cultural-change.reading",
+      "lesson.i65.cultural-change.speaking",
+      "lesson.i65.cultural-change.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i65.public-health-data"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 105,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i65.cultural-change",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i65.cultural-change.writing"
+    },
+    "vocabulary_plan": [
+      "heritage",
+      "adaptation",
+      "intergenerational",
+      "identity",
+      "revival",
+      "commercialisation"
+    ],
+    "grammar_plan": [
+      "past and present comparison",
+      "substitution and ellipsis"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i65.workplace-transition",
+    "course_id": "course.ia",
+    "level_id": "level.i65",
+    "title": "Workplace transitions",
+    "title_vi": "Chuyển dịch nơi làm việc",
+    "topic": "workplace-transition",
+    "sequence": 8,
+    "learning_objectives": [
+      "obj.i65.workplace-transition.foundation.1",
+      "obj.i65.workplace-transition.foundation.2",
+      "obj.i65.workplace-transition.foundation.3",
+      "obj.i65.workplace-transition.listening.1",
+      "obj.i65.workplace-transition.reading.1",
+      "obj.i65.workplace-transition.speaking.1",
+      "obj.i65.workplace-transition.speaking.2",
+      "obj.i65.workplace-transition.writing.1",
+      "obj.i65.workplace-transition.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i65.workplace-transition.foundation",
+      "lesson.i65.workplace-transition.listening",
+      "lesson.i65.workplace-transition.reading",
+      "lesson.i65.workplace-transition.speaking",
+      "lesson.i65.workplace-transition.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i65.cultural-change"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 105,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i65.workplace-transition",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i65.workplace-transition.writing"
+    },
+    "vocabulary_plan": [
+      "reskilling",
+      "displacement",
+      "remote work",
+      "productivity",
+      "job security",
+      "flexibility"
+    ],
+    "grammar_plan": [
+      "reason and result clauses",
+      "parallel structures"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i65.climate-and-adaptation",
+    "course_id": "course.ia",
+    "level_id": "level.i65",
+    "title": "Climate and adaptation",
+    "title_vi": "Khí hậu và thích ứng",
+    "topic": "climate-and-adaptation",
+    "sequence": 9,
+    "learning_objectives": [
+      "obj.i65.climate-and-adaptation.foundation.1",
+      "obj.i65.climate-and-adaptation.foundation.2",
+      "obj.i65.climate-and-adaptation.foundation.3",
+      "obj.i65.climate-and-adaptation.listening.1",
+      "obj.i65.climate-and-adaptation.reading.1",
+      "obj.i65.climate-and-adaptation.speaking.1",
+      "obj.i65.climate-and-adaptation.speaking.2",
+      "obj.i65.climate-and-adaptation.writing.1",
+      "obj.i65.climate-and-adaptation.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i65.climate-and-adaptation.foundation",
+      "lesson.i65.climate-and-adaptation.listening",
+      "lesson.i65.climate-and-adaptation.reading",
+      "lesson.i65.climate-and-adaptation.speaking",
+      "lesson.i65.climate-and-adaptation.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i65.workplace-transition"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 105,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i65.climate-and-adaptation",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i65.climate-and-adaptation.writing"
+    },
+    "vocabulary_plan": [
+      "resilience",
+      "preparedness",
+      "exposure",
+      "adaptation",
+      "flood risk",
+      "infrastructure"
+    ],
+    "grammar_plan": [
+      "complex conditionals",
+      "passive reporting forms"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "unit_id": "unit.i65.target-exit-checkpoint",
+    "course_id": "course.ia",
+    "level_id": "level.i65",
+    "title": "Target 6.5 exit checkpoint",
+    "title_vi": "Mốc đánh giá mục tiêu 6.5",
+    "topic": "target-exit-checkpoint",
+    "sequence": 10,
+    "learning_objectives": [
+      "obj.i65.target-exit-checkpoint.foundation.1",
+      "obj.i65.target-exit-checkpoint.foundation.2",
+      "obj.i65.target-exit-checkpoint.foundation.3",
+      "obj.i65.target-exit-checkpoint.listening.1",
+      "obj.i65.target-exit-checkpoint.reading.1",
+      "obj.i65.target-exit-checkpoint.speaking.1",
+      "obj.i65.target-exit-checkpoint.speaking.2",
+      "obj.i65.target-exit-checkpoint.writing.1",
+      "obj.i65.target-exit-checkpoint.writing.2"
+    ],
+    "lesson_ids": [
+      "lesson.i65.target-exit-checkpoint.foundation",
+      "lesson.i65.target-exit-checkpoint.listening",
+      "lesson.i65.target-exit-checkpoint.reading",
+      "lesson.i65.target-exit-checkpoint.speaking",
+      "lesson.i65.target-exit-checkpoint.writing"
+    ],
+    "prerequisite_units": [],
+    "suggested_previous_units": [
+      "unit.i65.climate-and-adaptation"
+    ],
+    "related_skills": [
+      "vocabulary",
+      "grammar",
+      "pronunciation",
+      "listening",
+      "reading",
+      "speaking",
+      "writing",
+      "review",
+      "assessment"
+    ],
+    "estimated_minutes": 105,
+    "assessment_strategy": {
+      "blueprint_id": "assess.unit.i65.target-exit-checkpoint",
+      "method": "parallel check; evidence per objective; unobserved objectives never inferred",
+      "review_lesson_id": "lesson.i65.target-exit-checkpoint.writing"
+    },
+    "vocabulary_plan": [
+      "task coverage",
+      "overgeneralisation",
+      "cohesion",
+      "lexical precision",
+      "fluency",
+      "accuracy"
+    ],
+    "grammar_plan": [
+      "mixed clause control",
+      "editing for agreement"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  }
+]

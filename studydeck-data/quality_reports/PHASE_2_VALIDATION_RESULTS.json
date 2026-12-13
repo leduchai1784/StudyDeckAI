@@ -1,0 +1,73 @@
+{
+  "status": "PASS",
+  "counts": {
+    "courses": 2,
+    "levels": 7,
+    "units": 70,
+    "lessons": 350,
+    "objectives": 630,
+    "knowledge_tags": 695,
+    "activities": 1400,
+    "assessments": 433,
+    "graph_nodes": 1483,
+    "graph_edges": 2993,
+    "hard_prerequisites": 280,
+    "reachable_lessons": 350,
+    "synthetic_profiles": 12,
+    "daily_plans": 4,
+    "rag_families": 8,
+    "dangling_references": 0,
+    "hard_cycles": 0,
+    "duplicate_ids": 0
+  },
+  "units_per_level": {
+    "a1": 10,
+    "a2": 10,
+    "b1": 12,
+    "b2": 12,
+    "if": 8,
+    "i55": 8,
+    "i65": 10
+  },
+  "edges_per_relation": {
+    "ASSESSES": 1377,
+    "RELATED_TO": 768,
+    "REMEDIATES": 75,
+    "BUILDS_ON": 423,
+    "REQUIRES": 280,
+    "REVIEW_OF": 70
+  },
+  "ielts_formats": {
+    "listening": [
+      "Form Completion",
+      "Map Labelling",
+      "Matching",
+      "Multiple Choice",
+      "Note Completion",
+      "Sentence Completion",
+      "Table Completion"
+    ],
+    "reading": [
+      "Matching Headings",
+      "Matching Information",
+      "Multiple Choice",
+      "Sentence Completion",
+      "Summary Completion",
+      "True/False/Not Given",
+      "Yes/No/Not Given"
+    ],
+    "speaking": [
+      "Speaking Part 1",
+      "Speaking Part 2",
+      "Speaking Part 3"
+    ],
+    "writing": [
+      "Writing Task 1",
+      "Writing Task 2"
+    ]
+  },
+  "negative_tests": [
+    "reject_unknown_dependency",
+    "reject_prerequisite_cycle"
+  ]
+}

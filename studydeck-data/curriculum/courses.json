@@ -1,0 +1,70 @@
+[
+  {
+    "course_id": "course.ge",
+    "title": "General English",
+    "description": "A1–B2 theo mục tiêu sử dụng tiếng Anh thực tế; C1/C2 chỉ định hướng.",
+    "target_audience": "Người Việt học tiếng Anh từ đầu hoặc cần bù các kỹ năng nền.",
+    "entry_requirements": {
+      "method": "placement screen or recent reviewed evidence",
+      "beginner_allowed": true,
+      "fallback_course_id": null
+    },
+    "learning_outcomes": [
+      "Hỏi đáp thông tin, nghe và đọc chỉ dẫn ngắn; viết tin nhắn có thông tin thiết yếu.",
+      "Kể sự kiện đã xảy ra, mô tả lựa chọn và xử lý lịch hẹn, dịch vụ quen thuộc.",
+      "Tóm tắt nội dung quen thuộc, giải thích nguyên nhân, kể chuyện và giải quyết vấn đề.",
+      "Tổng hợp bằng chứng, đánh giá quan điểm, thương lượng và trình bày lập luận có điều kiện."
+    ],
+    "estimated_duration": {
+      "value": 3986,
+      "unit": "minutes",
+      "scope": "all scheduled units and exits; excludes transfer, retakes and external study"
+    },
+    "completion_criteria": {
+      "target_level_exit_required": true,
+      "skill_specific_evidence_required": true,
+      "no_band_or_certificate_guarantee": true
+    },
+    "level_ids": [
+      "level.a1",
+      "level.a2",
+      "level.b1",
+      "level.b2"
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "course_id": "course.ia",
+    "title": "IELTS Academic Preparation",
+    "description": "Foundation → mục tiêu 5.5 → mục tiêu 6.5; mọi mục tiêu dùng để chọn lộ trình.",
+    "target_audience": "Người Việt luyện IELTS Academic; có thể học bổ trợ từ General English.",
+    "entry_requirements": {
+      "method": "placement screen or recent reviewed evidence",
+      "beginner_allowed": false,
+      "fallback_course_id": "course.ge"
+    },
+    "learning_outcomes": [
+      "Đọc chỉ dẫn, tìm bằng chứng, nhận diện lỗi, phát triển câu trả lời ngắn và đoạn văn.",
+      "Chọn chiến lược theo dạng bài; viết phần overview và lập luận, nói có mở rộng.",
+      "Xử lý nhiễu và bằng chứng phân tán, làm bài có kiểm soát thời gian và tự sửa theo rubric."
+    ],
+    "estimated_duration": {
+      "value": 2782,
+      "unit": "minutes",
+      "scope": "all scheduled units and exits; excludes transfer, retakes and external study"
+    },
+    "completion_criteria": {
+      "target_level_exit_required": true,
+      "skill_specific_evidence_required": true,
+      "no_band_or_certificate_guarantee": true
+    },
+    "level_ids": [
+      "level.if",
+      "level.i55",
+      "level.i65"
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  }
+]

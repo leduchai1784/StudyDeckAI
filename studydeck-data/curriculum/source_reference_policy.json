@@ -1,0 +1,28 @@
+[
+  {
+    "source_id": "studydeck_original",
+    "name": "StudyDeck Original Content",
+    "role": "AUTHORSHIP_ONLY",
+    "note": "Thiết kế nguyên bản Phase 2; chưa có bằng chứng duyệt phát hành."
+  },
+  {
+    "source_id": "cefr_coe",
+    "role": "FRAMEWORK_REFERENCE_ONLY"
+  },
+  {
+    "source_id": "ielts_official",
+    "role": "FRAMEWORK_REFERENCE_ONLY"
+  },
+  {
+    "source_id": "cefrj_wordlist",
+    "role": "FUTURE_STAGING_OPTION_ONLY"
+  },
+  {
+    "source_id": "oewn",
+    "role": "FUTURE_STAGING_OPTION_ONLY"
+  },
+  {
+    "source_id": "tatoeba_text",
+    "role": "FUTURE_STAGING_OPTION_ONLY"
+  }
+]

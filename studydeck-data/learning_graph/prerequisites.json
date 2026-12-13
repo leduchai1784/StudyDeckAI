@@ -1,0 +1,988 @@
+{
+  "version": "1.0.0",
+  "direction": "dependent -> prerequisite",
+  "lessons": {
+    "lesson.a1.first-meeting.foundation": [],
+    "lesson.a1.first-meeting.listening": [
+      "lesson.a1.first-meeting.foundation"
+    ],
+    "lesson.a1.first-meeting.reading": [
+      "lesson.a1.first-meeting.foundation"
+    ],
+    "lesson.a1.first-meeting.speaking": [
+      "lesson.a1.first-meeting.listening"
+    ],
+    "lesson.a1.first-meeting.writing": [
+      "lesson.a1.first-meeting.reading"
+    ],
+    "lesson.a1.people-around-me.foundation": [],
+    "lesson.a1.people-around-me.listening": [
+      "lesson.a1.people-around-me.foundation"
+    ],
+    "lesson.a1.people-around-me.reading": [
+      "lesson.a1.people-around-me.foundation"
+    ],
+    "lesson.a1.people-around-me.speaking": [
+      "lesson.a1.people-around-me.listening"
+    ],
+    "lesson.a1.people-around-me.writing": [
+      "lesson.a1.people-around-me.reading"
+    ],
+    "lesson.a1.everyday-routines.foundation": [],
+    "lesson.a1.everyday-routines.listening": [
+      "lesson.a1.everyday-routines.foundation"
+    ],
+    "lesson.a1.everyday-routines.reading": [
+      "lesson.a1.everyday-routines.foundation"
+    ],
+    "lesson.a1.everyday-routines.speaking": [
+      "lesson.a1.everyday-routines.listening"
+    ],
+    "lesson.a1.everyday-routines.writing": [
+      "lesson.a1.everyday-routines.reading"
+    ],
+    "lesson.a1.food-and-drink.foundation": [],
+    "lesson.a1.food-and-drink.listening": [
+      "lesson.a1.food-and-drink.foundation"
+    ],
+    "lesson.a1.food-and-drink.reading": [
+      "lesson.a1.food-and-drink.foundation"
+    ],
+    "lesson.a1.food-and-drink.speaking": [
+      "lesson.a1.food-and-drink.listening"
+    ],
+    "lesson.a1.food-and-drink.writing": [
+      "lesson.a1.food-and-drink.reading"
+    ],
+    "lesson.a1.my-room.foundation": [],
+    "lesson.a1.my-room.listening": [
+      "lesson.a1.my-room.foundation"
+    ],
+    "lesson.a1.my-room.reading": [
+      "lesson.a1.my-room.foundation"
+    ],
+    "lesson.a1.my-room.speaking": [
+      "lesson.a1.my-room.listening"
+    ],
+    "lesson.a1.my-room.writing": [
+      "lesson.a1.my-room.reading"
+    ],
+    "lesson.a1.getting-around.foundation": [],
+    "lesson.a1.getting-around.listening": [
+      "lesson.a1.getting-around.foundation"
+    ],
+    "lesson.a1.getting-around.reading": [
+      "lesson.a1.getting-around.foundation"
+    ],
+    "lesson.a1.getting-around.speaking": [
+      "lesson.a1.getting-around.listening"
+    ],
+    "lesson.a1.getting-around.writing": [
+      "lesson.a1.getting-around.reading"
+    ],
+    "lesson.a1.at-the-shop.foundation": [],
+    "lesson.a1.at-the-shop.listening": [
+      "lesson.a1.at-the-shop.foundation"
+    ],
+    "lesson.a1.at-the-shop.reading": [
+      "lesson.a1.at-the-shop.foundation"
+    ],
+    "lesson.a1.at-the-shop.speaking": [
+      "lesson.a1.at-the-shop.listening"
+    ],
+    "lesson.a1.at-the-shop.writing": [
+      "lesson.a1.at-the-shop.reading"
+    ],
+    "lesson.a1.my-free-time.foundation": [],
+    "lesson.a1.my-free-time.listening": [
+      "lesson.a1.my-free-time.foundation"
+    ],
+    "lesson.a1.my-free-time.reading": [
+      "lesson.a1.my-free-time.foundation"
+    ],
+    "lesson.a1.my-free-time.speaking": [
+      "lesson.a1.my-free-time.listening"
+    ],
+    "lesson.a1.my-free-time.writing": [
+      "lesson.a1.my-free-time.reading"
+    ],
+    "lesson.a1.weather-today.foundation": [],
+    "lesson.a1.weather-today.listening": [
+      "lesson.a1.weather-today.foundation"
+    ],
+    "lesson.a1.weather-today.reading": [
+      "lesson.a1.weather-today.foundation"
+    ],
+    "lesson.a1.weather-today.speaking": [
+      "lesson.a1.weather-today.listening"
+    ],
+    "lesson.a1.weather-today.writing": [
+      "lesson.a1.weather-today.reading"
+    ],
+    "lesson.a1.meet-up.foundation": [],
+    "lesson.a1.meet-up.listening": [
+      "lesson.a1.meet-up.foundation"
+    ],
+    "lesson.a1.meet-up.reading": [
+      "lesson.a1.meet-up.foundation"
+    ],
+    "lesson.a1.meet-up.speaking": [
+      "lesson.a1.meet-up.listening"
+    ],
+    "lesson.a1.meet-up.writing": [
+      "lesson.a1.meet-up.reading"
+    ],
+    "lesson.a2.weekend-stories.foundation": [],
+    "lesson.a2.weekend-stories.listening": [
+      "lesson.a2.weekend-stories.foundation"
+    ],
+    "lesson.a2.weekend-stories.reading": [
+      "lesson.a2.weekend-stories.foundation"
+    ],
+    "lesson.a2.weekend-stories.speaking": [
+      "lesson.a2.weekend-stories.listening"
+    ],
+    "lesson.a2.weekend-stories.writing": [
+      "lesson.a2.weekend-stories.reading"
+    ],
+    "lesson.a2.travel-bookings.foundation": [],
+    "lesson.a2.travel-bookings.listening": [
+      "lesson.a2.travel-bookings.foundation"
+    ],
+    "lesson.a2.travel-bookings.reading": [
+      "lesson.a2.travel-bookings.foundation"
+    ],
+    "lesson.a2.travel-bookings.speaking": [
+      "lesson.a2.travel-bookings.listening"
+    ],
+    "lesson.a2.travel-bookings.writing": [
+      "lesson.a2.travel-bookings.reading"
+    ],
+    "lesson.a2.health-and-advice.foundation": [],
+    "lesson.a2.health-and-advice.listening": [
+      "lesson.a2.health-and-advice.foundation"
+    ],
+    "lesson.a2.health-and-advice.reading": [
+      "lesson.a2.health-and-advice.foundation"
+    ],
+    "lesson.a2.health-and-advice.speaking": [
+      "lesson.a2.health-and-advice.listening"
+    ],
+    "lesson.a2.health-and-advice.writing": [
+      "lesson.a2.health-and-advice.reading"
+    ],
+    "lesson.a2.home-and-neighbourhood.foundation": [],
+    "lesson.a2.home-and-neighbourhood.listening": [
+      "lesson.a2.home-and-neighbourhood.foundation"
+    ],
+    "lesson.a2.home-and-neighbourhood.reading": [
+      "lesson.a2.home-and-neighbourhood.foundation"
+    ],
+    "lesson.a2.home-and-neighbourhood.speaking": [
+      "lesson.a2.home-and-neighbourhood.listening"
+    ],
+    "lesson.a2.home-and-neighbourhood.writing": [
+      "lesson.a2.home-and-neighbourhood.reading"
+    ],
+    "lesson.a2.errands-and-returns.foundation": [],
+    "lesson.a2.errands-and-returns.listening": [
+      "lesson.a2.errands-and-returns.foundation"
+    ],
+    "lesson.a2.errands-and-returns.reading": [
+      "lesson.a2.errands-and-returns.foundation"
+    ],
+    "lesson.a2.errands-and-returns.speaking": [
+      "lesson.a2.errands-and-returns.listening"
+    ],
+    "lesson.a2.errands-and-returns.writing": [
+      "lesson.a2.errands-and-returns.reading"
+    ],
+    "lesson.a2.work-and-study.foundation": [],
+    "lesson.a2.work-and-study.listening": [
+      "lesson.a2.work-and-study.foundation"
+    ],
+    "lesson.a2.work-and-study.reading": [
+      "lesson.a2.work-and-study.foundation"
+    ],
+    "lesson.a2.work-and-study.speaking": [
+      "lesson.a2.work-and-study.listening"
+    ],
+    "lesson.a2.work-and-study.writing": [
+      "lesson.a2.work-and-study.reading"
+    ],
+    "lesson.a2.food-and-festivals.foundation": [],
+    "lesson.a2.food-and-festivals.listening": [
+      "lesson.a2.food-and-festivals.foundation"
+    ],
+    "lesson.a2.food-and-festivals.reading": [
+      "lesson.a2.food-and-festivals.foundation"
+    ],
+    "lesson.a2.food-and-festivals.speaking": [
+      "lesson.a2.food-and-festivals.listening"
+    ],
+    "lesson.a2.food-and-festivals.writing": [
+      "lesson.a2.food-and-festivals.reading"
+    ],
+    "lesson.a2.experiences.foundation": [],
+    "lesson.a2.experiences.listening": [
+      "lesson.a2.experiences.foundation"
+    ],
+    "lesson.a2.experiences.reading": [
+      "lesson.a2.experiences.foundation"
+    ],
+    "lesson.a2.experiences.speaking": [
+      "lesson.a2.experiences.listening"
+    ],
+    "lesson.a2.experiences.writing": [
+      "lesson.a2.experiences.reading"
+    ],
+    "lesson.a2.future-arrangements.foundation": [],
+    "lesson.a2.future-arrangements.listening": [
+      "lesson.a2.future-arrangements.foundation"
+    ],
+    "lesson.a2.future-arrangements.reading": [
+      "lesson.a2.future-arrangements.foundation"
+    ],
+    "lesson.a2.future-arrangements.speaking": [
+      "lesson.a2.future-arrangements.listening"
+    ],
+    "lesson.a2.future-arrangements.writing": [
+      "lesson.a2.future-arrangements.reading"
+    ],
+    "lesson.a2.local-community.foundation": [],
+    "lesson.a2.local-community.listening": [
+      "lesson.a2.local-community.foundation"
+    ],
+    "lesson.a2.local-community.reading": [
+      "lesson.a2.local-community.foundation"
+    ],
+    "lesson.a2.local-community.speaking": [
+      "lesson.a2.local-community.listening"
+    ],
+    "lesson.a2.local-community.writing": [
+      "lesson.a2.local-community.reading"
+    ],
+    "lesson.b1.settling-in.foundation": [],
+    "lesson.b1.settling-in.listening": [
+      "lesson.b1.settling-in.foundation"
+    ],
+    "lesson.b1.settling-in.reading": [
+      "lesson.b1.settling-in.foundation"
+    ],
+    "lesson.b1.settling-in.speaking": [
+      "lesson.b1.settling-in.listening"
+    ],
+    "lesson.b1.settling-in.writing": [
+      "lesson.b1.settling-in.reading"
+    ],
+    "lesson.b1.study-habits.foundation": [],
+    "lesson.b1.study-habits.listening": [
+      "lesson.b1.study-habits.foundation"
+    ],
+    "lesson.b1.study-habits.reading": [
+      "lesson.b1.study-habits.foundation"
+    ],
+    "lesson.b1.study-habits.speaking": [
+      "lesson.b1.study-habits.listening"
+    ],
+    "lesson.b1.study-habits.writing": [
+      "lesson.b1.study-habits.reading"
+    ],
+    "lesson.b1.travel-problems.foundation": [],
+    "lesson.b1.travel-problems.listening": [
+      "lesson.b1.travel-problems.foundation"
+    ],
+    "lesson.b1.travel-problems.reading": [
+      "lesson.b1.travel-problems.foundation"
+    ],
+    "lesson.b1.travel-problems.speaking": [
+      "lesson.b1.travel-problems.listening"
+    ],
+    "lesson.b1.travel-problems.writing": [
+      "lesson.b1.travel-problems.reading"
+    ],
+    "lesson.b1.healthy-choices.foundation": [],
+    "lesson.b1.healthy-choices.listening": [
+      "lesson.b1.healthy-choices.foundation"
+    ],
+    "lesson.b1.healthy-choices.reading": [
+      "lesson.b1.healthy-choices.foundation"
+    ],
+    "lesson.b1.healthy-choices.speaking": [
+      "lesson.b1.healthy-choices.listening"
+    ],
+    "lesson.b1.healthy-choices.writing": [
+      "lesson.b1.healthy-choices.reading"
+    ],
+    "lesson.b1.workplace-tasks.foundation": [],
+    "lesson.b1.workplace-tasks.listening": [
+      "lesson.b1.workplace-tasks.foundation"
+    ],
+    "lesson.b1.workplace-tasks.reading": [
+      "lesson.b1.workplace-tasks.foundation"
+    ],
+    "lesson.b1.workplace-tasks.speaking": [
+      "lesson.b1.workplace-tasks.listening"
+    ],
+    "lesson.b1.workplace-tasks.writing": [
+      "lesson.b1.workplace-tasks.reading"
+    ],
+    "lesson.b1.life-stories.foundation": [],
+    "lesson.b1.life-stories.listening": [
+      "lesson.b1.life-stories.foundation"
+    ],
+    "lesson.b1.life-stories.reading": [
+      "lesson.b1.life-stories.foundation"
+    ],
+    "lesson.b1.life-stories.speaking": [
+      "lesson.b1.life-stories.listening"
+    ],
+    "lesson.b1.life-stories.writing": [
+      "lesson.b1.life-stories.reading"
+    ],
+    "lesson.b1.shopping-issues.foundation": [],
+    "lesson.b1.shopping-issues.listening": [
+      "lesson.b1.shopping-issues.foundation"
+    ],
+    "lesson.b1.shopping-issues.reading": [
+      "lesson.b1.shopping-issues.foundation"
+    ],
+    "lesson.b1.shopping-issues.speaking": [
+      "lesson.b1.shopping-issues.listening"
+    ],
+    "lesson.b1.shopping-issues.writing": [
+      "lesson.b1.shopping-issues.reading"
+    ],
+    "lesson.b1.digital-life.foundation": [],
+    "lesson.b1.digital-life.listening": [
+      "lesson.b1.digital-life.foundation"
+    ],
+    "lesson.b1.digital-life.reading": [
+      "lesson.b1.digital-life.foundation"
+    ],
+    "lesson.b1.digital-life.speaking": [
+      "lesson.b1.digital-life.listening"
+    ],
+    "lesson.b1.digital-life.writing": [
+      "lesson.b1.digital-life.reading"
+    ],
+    "lesson.b1.community-events.foundation": [],
+    "lesson.b1.community-events.listening": [
+      "lesson.b1.community-events.foundation"
+    ],
+    "lesson.b1.community-events.reading": [
+      "lesson.b1.community-events.foundation"
+    ],
+    "lesson.b1.community-events.speaking": [
+      "lesson.b1.community-events.listening"
+    ],
+    "lesson.b1.community-events.writing": [
+      "lesson.b1.community-events.reading"
+    ],
+    "lesson.b1.news-and-rumours.foundation": [],
+    "lesson.b1.news-and-rumours.listening": [
+      "lesson.b1.news-and-rumours.foundation"
+    ],
+    "lesson.b1.news-and-rumours.reading": [
+      "lesson.b1.news-and-rumours.foundation"
+    ],
+    "lesson.b1.news-and-rumours.speaking": [
+      "lesson.b1.news-and-rumours.listening"
+    ],
+    "lesson.b1.news-and-rumours.writing": [
+      "lesson.b1.news-and-rumours.reading"
+    ],
+    "lesson.b1.greener-neighbourhood.foundation": [],
+    "lesson.b1.greener-neighbourhood.listening": [
+      "lesson.b1.greener-neighbourhood.foundation"
+    ],
+    "lesson.b1.greener-neighbourhood.reading": [
+      "lesson.b1.greener-neighbourhood.foundation"
+    ],
+    "lesson.b1.greener-neighbourhood.speaking": [
+      "lesson.b1.greener-neighbourhood.listening"
+    ],
+    "lesson.b1.greener-neighbourhood.writing": [
+      "lesson.b1.greener-neighbourhood.reading"
+    ],
+    "lesson.b1.future-options.foundation": [],
+    "lesson.b1.future-options.listening": [
+      "lesson.b1.future-options.foundation"
+    ],
+    "lesson.b1.future-options.reading": [
+      "lesson.b1.future-options.foundation"
+    ],
+    "lesson.b1.future-options.speaking": [
+      "lesson.b1.future-options.listening"
+    ],
+    "lesson.b1.future-options.writing": [
+      "lesson.b1.future-options.reading"
+    ],
+    "lesson.b2.education-pathways.foundation": [],
+    "lesson.b2.education-pathways.listening": [
+      "lesson.b2.education-pathways.foundation"
+    ],
+    "lesson.b2.education-pathways.reading": [
+      "lesson.b2.education-pathways.foundation"
+    ],
+    "lesson.b2.education-pathways.speaking": [
+      "lesson.b2.education-pathways.listening"
+    ],
+    "lesson.b2.education-pathways.writing": [
+      "lesson.b2.education-pathways.reading"
+    ],
+    "lesson.b2.workplace-negotiation.foundation": [],
+    "lesson.b2.workplace-negotiation.listening": [
+      "lesson.b2.workplace-negotiation.foundation"
+    ],
+    "lesson.b2.workplace-negotiation.reading": [
+      "lesson.b2.workplace-negotiation.foundation"
+    ],
+    "lesson.b2.workplace-negotiation.speaking": [
+      "lesson.b2.workplace-negotiation.listening"
+    ],
+    "lesson.b2.workplace-negotiation.writing": [
+      "lesson.b2.workplace-negotiation.reading"
+    ],
+    "lesson.b2.media-literacy.foundation": [],
+    "lesson.b2.media-literacy.listening": [
+      "lesson.b2.media-literacy.foundation"
+    ],
+    "lesson.b2.media-literacy.reading": [
+      "lesson.b2.media-literacy.foundation"
+    ],
+    "lesson.b2.media-literacy.speaking": [
+      "lesson.b2.media-literacy.listening"
+    ],
+    "lesson.b2.media-literacy.writing": [
+      "lesson.b2.media-literacy.reading"
+    ],
+    "lesson.b2.urban-mobility.foundation": [],
+    "lesson.b2.urban-mobility.listening": [
+      "lesson.b2.urban-mobility.foundation"
+    ],
+    "lesson.b2.urban-mobility.reading": [
+      "lesson.b2.urban-mobility.foundation"
+    ],
+    "lesson.b2.urban-mobility.speaking": [
+      "lesson.b2.urban-mobility.listening"
+    ],
+    "lesson.b2.urban-mobility.writing": [
+      "lesson.b2.urban-mobility.reading"
+    ],
+    "lesson.b2.environmental-tradeoffs.foundation": [],
+    "lesson.b2.environmental-tradeoffs.listening": [
+      "lesson.b2.environmental-tradeoffs.foundation"
+    ],
+    "lesson.b2.environmental-tradeoffs.reading": [
+      "lesson.b2.environmental-tradeoffs.foundation"
+    ],
+    "lesson.b2.environmental-tradeoffs.speaking": [
+      "lesson.b2.environmental-tradeoffs.listening"
+    ],
+    "lesson.b2.environmental-tradeoffs.writing": [
+      "lesson.b2.environmental-tradeoffs.reading"
+    ],
+    "lesson.b2.digital-ethics.foundation": [],
+    "lesson.b2.digital-ethics.listening": [
+      "lesson.b2.digital-ethics.foundation"
+    ],
+    "lesson.b2.digital-ethics.reading": [
+      "lesson.b2.digital-ethics.foundation"
+    ],
+    "lesson.b2.digital-ethics.speaking": [
+      "lesson.b2.digital-ethics.listening"
+    ],
+    "lesson.b2.digital-ethics.writing": [
+      "lesson.b2.digital-ethics.reading"
+    ],
+    "lesson.b2.culture-and-identity.foundation": [],
+    "lesson.b2.culture-and-identity.listening": [
+      "lesson.b2.culture-and-identity.foundation"
+    ],
+    "lesson.b2.culture-and-identity.reading": [
+      "lesson.b2.culture-and-identity.foundation"
+    ],
+    "lesson.b2.culture-and-identity.speaking": [
+      "lesson.b2.culture-and-identity.listening"
+    ],
+    "lesson.b2.culture-and-identity.writing": [
+      "lesson.b2.culture-and-identity.reading"
+    ],
+    "lesson.b2.research-and-data.foundation": [],
+    "lesson.b2.research-and-data.listening": [
+      "lesson.b2.research-and-data.foundation"
+    ],
+    "lesson.b2.research-and-data.reading": [
+      "lesson.b2.research-and-data.foundation"
+    ],
+    "lesson.b2.research-and-data.speaking": [
+      "lesson.b2.research-and-data.listening"
+    ],
+    "lesson.b2.research-and-data.writing": [
+      "lesson.b2.research-and-data.reading"
+    ],
+    "lesson.b2.consumer-decisions.foundation": [],
+    "lesson.b2.consumer-decisions.listening": [
+      "lesson.b2.consumer-decisions.foundation"
+    ],
+    "lesson.b2.consumer-decisions.reading": [
+      "lesson.b2.consumer-decisions.foundation"
+    ],
+    "lesson.b2.consumer-decisions.speaking": [
+      "lesson.b2.consumer-decisions.listening"
+    ],
+    "lesson.b2.consumer-decisions.writing": [
+      "lesson.b2.consumer-decisions.reading"
+    ],
+    "lesson.b2.public-debate.foundation": [],
+    "lesson.b2.public-debate.listening": [
+      "lesson.b2.public-debate.foundation"
+    ],
+    "lesson.b2.public-debate.reading": [
+      "lesson.b2.public-debate.foundation"
+    ],
+    "lesson.b2.public-debate.speaking": [
+      "lesson.b2.public-debate.listening"
+    ],
+    "lesson.b2.public-debate.writing": [
+      "lesson.b2.public-debate.reading"
+    ],
+    "lesson.b2.projects-and-change.foundation": [],
+    "lesson.b2.projects-and-change.listening": [
+      "lesson.b2.projects-and-change.foundation"
+    ],
+    "lesson.b2.projects-and-change.reading": [
+      "lesson.b2.projects-and-change.foundation"
+    ],
+    "lesson.b2.projects-and-change.speaking": [
+      "lesson.b2.projects-and-change.listening"
+    ],
+    "lesson.b2.projects-and-change.writing": [
+      "lesson.b2.projects-and-change.reading"
+    ],
+    "lesson.b2.synthesis-and-review.foundation": [],
+    "lesson.b2.synthesis-and-review.listening": [
+      "lesson.b2.synthesis-and-review.foundation"
+    ],
+    "lesson.b2.synthesis-and-review.reading": [
+      "lesson.b2.synthesis-and-review.foundation"
+    ],
+    "lesson.b2.synthesis-and-review.speaking": [
+      "lesson.b2.synthesis-and-review.listening"
+    ],
+    "lesson.b2.synthesis-and-review.writing": [
+      "lesson.b2.synthesis-and-review.reading"
+    ],
+    "lesson.if.campus-registration.foundation": [],
+    "lesson.if.campus-registration.listening": [
+      "lesson.if.campus-registration.foundation"
+    ],
+    "lesson.if.campus-registration.reading": [
+      "lesson.if.campus-registration.foundation"
+    ],
+    "lesson.if.campus-registration.speaking": [
+      "lesson.if.campus-registration.listening"
+    ],
+    "lesson.if.campus-registration.writing": [
+      "lesson.if.campus-registration.reading"
+    ],
+    "lesson.if.housing-and-routines.foundation": [],
+    "lesson.if.housing-and-routines.listening": [
+      "lesson.if.housing-and-routines.foundation"
+    ],
+    "lesson.if.housing-and-routines.reading": [
+      "lesson.if.housing-and-routines.foundation"
+    ],
+    "lesson.if.housing-and-routines.speaking": [
+      "lesson.if.housing-and-routines.listening"
+    ],
+    "lesson.if.housing-and-routines.writing": [
+      "lesson.if.housing-and-routines.reading"
+    ],
+    "lesson.if.campus-directions.foundation": [],
+    "lesson.if.campus-directions.listening": [
+      "lesson.if.campus-directions.foundation"
+    ],
+    "lesson.if.campus-directions.reading": [
+      "lesson.if.campus-directions.foundation"
+    ],
+    "lesson.if.campus-directions.speaking": [
+      "lesson.if.campus-directions.listening"
+    ],
+    "lesson.if.campus-directions.writing": [
+      "lesson.if.campus-directions.reading"
+    ],
+    "lesson.if.study-habits.foundation": [],
+    "lesson.if.study-habits.listening": [
+      "lesson.if.study-habits.foundation"
+    ],
+    "lesson.if.study-habits.reading": [
+      "lesson.if.study-habits.foundation"
+    ],
+    "lesson.if.study-habits.speaking": [
+      "lesson.if.study-habits.listening"
+    ],
+    "lesson.if.study-habits.writing": [
+      "lesson.if.study-habits.reading"
+    ],
+    "lesson.if.transport-and-time.foundation": [],
+    "lesson.if.transport-and-time.listening": [
+      "lesson.if.transport-and-time.foundation"
+    ],
+    "lesson.if.transport-and-time.reading": [
+      "lesson.if.transport-and-time.foundation"
+    ],
+    "lesson.if.transport-and-time.speaking": [
+      "lesson.if.transport-and-time.listening"
+    ],
+    "lesson.if.transport-and-time.writing": [
+      "lesson.if.transport-and-time.reading"
+    ],
+    "lesson.if.health-and-wellbeing.foundation": [],
+    "lesson.if.health-and-wellbeing.listening": [
+      "lesson.if.health-and-wellbeing.foundation"
+    ],
+    "lesson.if.health-and-wellbeing.reading": [
+      "lesson.if.health-and-wellbeing.foundation"
+    ],
+    "lesson.if.health-and-wellbeing.speaking": [
+      "lesson.if.health-and-wellbeing.listening"
+    ],
+    "lesson.if.health-and-wellbeing.writing": [
+      "lesson.if.health-and-wellbeing.reading"
+    ],
+    "lesson.if.local-community.foundation": [],
+    "lesson.if.local-community.listening": [
+      "lesson.if.local-community.foundation"
+    ],
+    "lesson.if.local-community.reading": [
+      "lesson.if.local-community.foundation"
+    ],
+    "lesson.if.local-community.speaking": [
+      "lesson.if.local-community.listening"
+    ],
+    "lesson.if.local-community.writing": [
+      "lesson.if.local-community.reading"
+    ],
+    "lesson.if.foundation-checkpoint.foundation": [],
+    "lesson.if.foundation-checkpoint.listening": [
+      "lesson.if.foundation-checkpoint.foundation"
+    ],
+    "lesson.if.foundation-checkpoint.reading": [
+      "lesson.if.foundation-checkpoint.foundation"
+    ],
+    "lesson.if.foundation-checkpoint.speaking": [
+      "lesson.if.foundation-checkpoint.listening"
+    ],
+    "lesson.if.foundation-checkpoint.writing": [
+      "lesson.if.foundation-checkpoint.reading"
+    ],
+    "lesson.i55.campus-services.foundation": [],
+    "lesson.i55.campus-services.listening": [
+      "lesson.i55.campus-services.foundation"
+    ],
+    "lesson.i55.campus-services.reading": [
+      "lesson.i55.campus-services.foundation"
+    ],
+    "lesson.i55.campus-services.speaking": [
+      "lesson.i55.campus-services.listening"
+    ],
+    "lesson.i55.campus-services.writing": [
+      "lesson.i55.campus-services.reading"
+    ],
+    "lesson.i55.urban-transport.foundation": [],
+    "lesson.i55.urban-transport.listening": [
+      "lesson.i55.urban-transport.foundation"
+    ],
+    "lesson.i55.urban-transport.reading": [
+      "lesson.i55.urban-transport.foundation"
+    ],
+    "lesson.i55.urban-transport.speaking": [
+      "lesson.i55.urban-transport.listening"
+    ],
+    "lesson.i55.urban-transport.writing": [
+      "lesson.i55.urban-transport.reading"
+    ],
+    "lesson.i55.technology-and-study.foundation": [],
+    "lesson.i55.technology-and-study.listening": [
+      "lesson.i55.technology-and-study.foundation"
+    ],
+    "lesson.i55.technology-and-study.reading": [
+      "lesson.i55.technology-and-study.foundation"
+    ],
+    "lesson.i55.technology-and-study.speaking": [
+      "lesson.i55.technology-and-study.listening"
+    ],
+    "lesson.i55.technology-and-study.writing": [
+      "lesson.i55.technology-and-study.reading"
+    ],
+    "lesson.i55.food-supply.foundation": [],
+    "lesson.i55.food-supply.listening": [
+      "lesson.i55.food-supply.foundation"
+    ],
+    "lesson.i55.food-supply.reading": [
+      "lesson.i55.food-supply.foundation"
+    ],
+    "lesson.i55.food-supply.speaking": [
+      "lesson.i55.food-supply.listening"
+    ],
+    "lesson.i55.food-supply.writing": [
+      "lesson.i55.food-supply.reading"
+    ],
+    "lesson.i55.public-health.foundation": [],
+    "lesson.i55.public-health.listening": [
+      "lesson.i55.public-health.foundation"
+    ],
+    "lesson.i55.public-health.reading": [
+      "lesson.i55.public-health.foundation"
+    ],
+    "lesson.i55.public-health.speaking": [
+      "lesson.i55.public-health.listening"
+    ],
+    "lesson.i55.public-health.writing": [
+      "lesson.i55.public-health.reading"
+    ],
+    "lesson.i55.work-and-training.foundation": [],
+    "lesson.i55.work-and-training.listening": [
+      "lesson.i55.work-and-training.foundation"
+    ],
+    "lesson.i55.work-and-training.reading": [
+      "lesson.i55.work-and-training.foundation"
+    ],
+    "lesson.i55.work-and-training.speaking": [
+      "lesson.i55.work-and-training.listening"
+    ],
+    "lesson.i55.work-and-training.writing": [
+      "lesson.i55.work-and-training.reading"
+    ],
+    "lesson.i55.energy-at-home.foundation": [],
+    "lesson.i55.energy-at-home.listening": [
+      "lesson.i55.energy-at-home.foundation"
+    ],
+    "lesson.i55.energy-at-home.reading": [
+      "lesson.i55.energy-at-home.foundation"
+    ],
+    "lesson.i55.energy-at-home.speaking": [
+      "lesson.i55.energy-at-home.listening"
+    ],
+    "lesson.i55.energy-at-home.writing": [
+      "lesson.i55.energy-at-home.reading"
+    ],
+    "lesson.i55.academic-checkpoint.foundation": [],
+    "lesson.i55.academic-checkpoint.listening": [
+      "lesson.i55.academic-checkpoint.foundation"
+    ],
+    "lesson.i55.academic-checkpoint.reading": [
+      "lesson.i55.academic-checkpoint.foundation"
+    ],
+    "lesson.i55.academic-checkpoint.speaking": [
+      "lesson.i55.academic-checkpoint.listening"
+    ],
+    "lesson.i55.academic-checkpoint.writing": [
+      "lesson.i55.academic-checkpoint.reading"
+    ],
+    "lesson.i65.education-equity.foundation": [],
+    "lesson.i65.education-equity.listening": [
+      "lesson.i65.education-equity.foundation"
+    ],
+    "lesson.i65.education-equity.reading": [
+      "lesson.i65.education-equity.foundation"
+    ],
+    "lesson.i65.education-equity.speaking": [
+      "lesson.i65.education-equity.listening"
+    ],
+    "lesson.i65.education-equity.writing": [
+      "lesson.i65.education-equity.reading"
+    ],
+    "lesson.i65.growth-and-environment.foundation": [],
+    "lesson.i65.growth-and-environment.listening": [
+      "lesson.i65.growth-and-environment.foundation"
+    ],
+    "lesson.i65.growth-and-environment.reading": [
+      "lesson.i65.growth-and-environment.foundation"
+    ],
+    "lesson.i65.growth-and-environment.speaking": [
+      "lesson.i65.growth-and-environment.listening"
+    ],
+    "lesson.i65.growth-and-environment.writing": [
+      "lesson.i65.growth-and-environment.reading"
+    ],
+    "lesson.i65.cities-and-land-use.foundation": [],
+    "lesson.i65.cities-and-land-use.listening": [
+      "lesson.i65.cities-and-land-use.foundation"
+    ],
+    "lesson.i65.cities-and-land-use.reading": [
+      "lesson.i65.cities-and-land-use.foundation"
+    ],
+    "lesson.i65.cities-and-land-use.speaking": [
+      "lesson.i65.cities-and-land-use.listening"
+    ],
+    "lesson.i65.cities-and-land-use.writing": [
+      "lesson.i65.cities-and-land-use.reading"
+    ],
+    "lesson.i65.science-and-evidence.foundation": [],
+    "lesson.i65.science-and-evidence.listening": [
+      "lesson.i65.science-and-evidence.foundation"
+    ],
+    "lesson.i65.science-and-evidence.reading": [
+      "lesson.i65.science-and-evidence.foundation"
+    ],
+    "lesson.i65.science-and-evidence.speaking": [
+      "lesson.i65.science-and-evidence.listening"
+    ],
+    "lesson.i65.science-and-evidence.writing": [
+      "lesson.i65.science-and-evidence.reading"
+    ],
+    "lesson.i65.digital-privacy.foundation": [],
+    "lesson.i65.digital-privacy.listening": [
+      "lesson.i65.digital-privacy.foundation"
+    ],
+    "lesson.i65.digital-privacy.reading": [
+      "lesson.i65.digital-privacy.foundation"
+    ],
+    "lesson.i65.digital-privacy.speaking": [
+      "lesson.i65.digital-privacy.listening"
+    ],
+    "lesson.i65.digital-privacy.writing": [
+      "lesson.i65.digital-privacy.reading"
+    ],
+    "lesson.i65.public-health-data.foundation": [],
+    "lesson.i65.public-health-data.listening": [
+      "lesson.i65.public-health-data.foundation"
+    ],
+    "lesson.i65.public-health-data.reading": [
+      "lesson.i65.public-health-data.foundation"
+    ],
+    "lesson.i65.public-health-data.speaking": [
+      "lesson.i65.public-health-data.listening"
+    ],
+    "lesson.i65.public-health-data.writing": [
+      "lesson.i65.public-health-data.reading"
+    ],
+    "lesson.i65.cultural-change.foundation": [],
+    "lesson.i65.cultural-change.listening": [
+      "lesson.i65.cultural-change.foundation"
+    ],
+    "lesson.i65.cultural-change.reading": [
+      "lesson.i65.cultural-change.foundation"
+    ],
+    "lesson.i65.cultural-change.speaking": [
+      "lesson.i65.cultural-change.listening"
+    ],
+    "lesson.i65.cultural-change.writing": [
+      "lesson.i65.cultural-change.reading"
+    ],
+    "lesson.i65.workplace-transition.foundation": [],
+    "lesson.i65.workplace-transition.listening": [
+      "lesson.i65.workplace-transition.foundation"
+    ],
+    "lesson.i65.workplace-transition.reading": [
+      "lesson.i65.workplace-transition.foundation"
+    ],
+    "lesson.i65.workplace-transition.speaking": [
+      "lesson.i65.workplace-transition.listening"
+    ],
+    "lesson.i65.workplace-transition.writing": [
+      "lesson.i65.workplace-transition.reading"
+    ],
+    "lesson.i65.climate-and-adaptation.foundation": [],
+    "lesson.i65.climate-and-adaptation.listening": [
+      "lesson.i65.climate-and-adaptation.foundation"
+    ],
+    "lesson.i65.climate-and-adaptation.reading": [
+      "lesson.i65.climate-and-adaptation.foundation"
+    ],
+    "lesson.i65.climate-and-adaptation.speaking": [
+      "lesson.i65.climate-and-adaptation.listening"
+    ],
+    "lesson.i65.climate-and-adaptation.writing": [
+      "lesson.i65.climate-and-adaptation.reading"
+    ],
+    "lesson.i65.target-exit-checkpoint.foundation": [],
+    "lesson.i65.target-exit-checkpoint.listening": [
+      "lesson.i65.target-exit-checkpoint.foundation"
+    ],
+    "lesson.i65.target-exit-checkpoint.reading": [
+      "lesson.i65.target-exit-checkpoint.foundation"
+    ],
+    "lesson.i65.target-exit-checkpoint.speaking": [
+      "lesson.i65.target-exit-checkpoint.listening"
+    ],
+    "lesson.i65.target-exit-checkpoint.writing": [
+      "lesson.i65.target-exit-checkpoint.reading"
+    ]
+  },
+  "units": {
+    "unit.a1.first-meeting": [],
+    "unit.a1.people-around-me": [],
+    "unit.a1.everyday-routines": [],
+    "unit.a1.food-and-drink": [],
+    "unit.a1.my-room": [],
+    "unit.a1.getting-around": [],
+    "unit.a1.at-the-shop": [],
+    "unit.a1.my-free-time": [],
+    "unit.a1.weather-today": [],
+    "unit.a1.meet-up": [],
+    "unit.a2.weekend-stories": [],
+    "unit.a2.travel-bookings": [],
+    "unit.a2.health-and-advice": [],
+    "unit.a2.home-and-neighbourhood": [],
+    "unit.a2.errands-and-returns": [],
+    "unit.a2.work-and-study": [],
+    "unit.a2.food-and-festivals": [],
+    "unit.a2.experiences": [],
+    "unit.a2.future-arrangements": [],
+    "unit.a2.local-community": [],
+    "unit.b1.settling-in": [],
+    "unit.b1.study-habits": [],
+    "unit.b1.travel-problems": [],
+    "unit.b1.healthy-choices": [],
+    "unit.b1.workplace-tasks": [],
+    "unit.b1.life-stories": [],
+    "unit.b1.shopping-issues": [],
+    "unit.b1.digital-life": [],
+    "unit.b1.community-events": [],
+    "unit.b1.news-and-rumours": [],
+    "unit.b1.greener-neighbourhood": [],
+    "unit.b1.future-options": [],
+    "unit.b2.education-pathways": [],
+    "unit.b2.workplace-negotiation": [],
+    "unit.b2.media-literacy": [],
+    "unit.b2.urban-mobility": [],
+    "unit.b2.environmental-tradeoffs": [],
+    "unit.b2.digital-ethics": [],
+    "unit.b2.culture-and-identity": [],
+    "unit.b2.research-and-data": [],
+    "unit.b2.consumer-decisions": [],
+    "unit.b2.public-debate": [],
+    "unit.b2.projects-and-change": [],
+    "unit.b2.synthesis-and-review": [],
+    "unit.if.campus-registration": [],
+    "unit.if.housing-and-routines": [],
+    "unit.if.campus-directions": [],
+    "unit.if.study-habits": [],
+    "unit.if.transport-and-time": [],
+    "unit.if.health-and-wellbeing": [],
+    "unit.if.local-community": [],
+    "unit.if.foundation-checkpoint": [],
+    "unit.i55.campus-services": [],
+    "unit.i55.urban-transport": [],
+    "unit.i55.technology-and-study": [],
+    "unit.i55.food-supply": [],
+    "unit.i55.public-health": [],
+    "unit.i55.work-and-training": [],
+    "unit.i55.energy-at-home": [],
+    "unit.i55.academic-checkpoint": [],
+    "unit.i65.education-equity": [],
+    "unit.i65.growth-and-environment": [],
+    "unit.i65.cities-and-land-use": [],
+    "unit.i65.science-and-evidence": [],
+    "unit.i65.digital-privacy": [],
+    "unit.i65.public-health-data": [],
+    "unit.i65.cultural-change": [],
+    "unit.i65.workplace-transition": [],
+    "unit.i65.climate-and-adaptation": [],
+    "unit.i65.target-exit-checkpoint": []
+  }
+}

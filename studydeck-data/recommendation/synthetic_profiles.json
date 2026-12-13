@@ -1,0 +1,459 @@
+[
+  {
+    "profile_id": "profile.synthetic.new-learner",
+    "synthetic": true,
+    "track_id": "course.ge",
+    "entry_level_id": "level.a1",
+    "cefr_level": "A1",
+    "ielts_target": null,
+    "goal": "beginner",
+    "weak_skills": [
+      "vocabulary"
+    ],
+    "interested_topics": [
+      "first-meeting"
+    ],
+    "max_practice_minutes": 15,
+    "difficulty_preference": 1,
+    "completed_lesson_ids": [],
+    "objective_observations": [],
+    "due_reviews": [],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.a1.first-meeting.foundation",
+      "eligible_lesson_id": "lesson.a1.first-meeting.foundation",
+      "spendable_minutes_after_due_review": 15,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "profile_id": "profile.synthetic.limited-a1",
+    "synthetic": true,
+    "track_id": "course.ge",
+    "entry_level_id": "level.a1",
+    "cefr_level": "A1",
+    "ielts_target": null,
+    "goal": "daily",
+    "weak_skills": [
+      "listening"
+    ],
+    "interested_topics": [
+      "first-meeting"
+    ],
+    "max_practice_minutes": 30,
+    "difficulty_preference": 1,
+    "completed_lesson_ids": [
+      "lesson.a1.first-meeting.foundation"
+    ],
+    "objective_observations": [
+      {
+        "objective_id": "obj.a1.first-meeting.foundation.1",
+        "state": "PRACTICING",
+        "score_local": 0.62,
+        "observations": 1
+      }
+    ],
+    "due_reviews": [],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.a1.first-meeting.listening",
+      "eligible_lesson_id": "lesson.a1.first-meeting.listening",
+      "spendable_minutes_after_due_review": 30,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "profile_id": "profile.synthetic.daily-a2",
+    "synthetic": true,
+    "track_id": "course.ge",
+    "entry_level_id": "level.a2",
+    "cefr_level": "A2",
+    "ielts_target": null,
+    "goal": "daily",
+    "weak_skills": [
+      "speaking"
+    ],
+    "interested_topics": [
+      "weekend-stories"
+    ],
+    "max_practice_minutes": 30,
+    "difficulty_preference": 2,
+    "completed_lesson_ids": [
+      "lesson.a2.weekend-stories.foundation",
+      "lesson.a2.weekend-stories.listening"
+    ],
+    "objective_observations": [
+      {
+        "objective_id": "obj.a2.weekend-stories.listening.1",
+        "state": "PRACTICING",
+        "score_local": 0.62,
+        "observations": 1
+      }
+    ],
+    "due_reviews": [],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.a2.weekend-stories.speaking",
+      "eligible_lesson_id": "lesson.a2.weekend-stories.speaking",
+      "spendable_minutes_after_due_review": 30,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "profile_id": "profile.synthetic.a2-travel",
+    "synthetic": true,
+    "track_id": "course.ge",
+    "entry_level_id": "level.a2",
+    "cefr_level": "A2",
+    "ielts_target": null,
+    "goal": "travel",
+    "weak_skills": [
+      "reading"
+    ],
+    "interested_topics": [
+      "weekend-stories"
+    ],
+    "max_practice_minutes": 15,
+    "difficulty_preference": 2,
+    "completed_lesson_ids": [
+      "lesson.a2.weekend-stories.foundation"
+    ],
+    "objective_observations": [
+      {
+        "objective_id": "obj.a2.weekend-stories.foundation.1",
+        "state": "PRACTICING",
+        "score_local": 0.62,
+        "observations": 1
+      }
+    ],
+    "due_reviews": [
+      {
+        "objective_id": "obj.a2.weekend-stories.foundation.1",
+        "estimated_minutes": 3,
+        "reason": "synthetic_fixture_due"
+      }
+    ],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.a2.weekend-stories.reading",
+      "eligible_lesson_id": "lesson.a2.weekend-stories.reading",
+      "spendable_minutes_after_due_review": 12,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "profile_id": "profile.synthetic.b1-writer",
+    "synthetic": true,
+    "track_id": "course.ge",
+    "entry_level_id": "level.b1",
+    "cefr_level": "B1",
+    "ielts_target": null,
+    "goal": "work",
+    "weak_skills": [
+      "writing"
+    ],
+    "interested_topics": [
+      "settling-in"
+    ],
+    "max_practice_minutes": 45,
+    "difficulty_preference": 3,
+    "completed_lesson_ids": [
+      "lesson.b1.settling-in.foundation",
+      "lesson.b1.settling-in.reading"
+    ],
+    "objective_observations": [
+      {
+        "objective_id": "obj.b1.settling-in.reading.1",
+        "state": "PRACTICING",
+        "score_local": 0.62,
+        "observations": 1
+      }
+    ],
+    "due_reviews": [
+      {
+        "objective_id": "obj.b1.settling-in.foundation.1",
+        "estimated_minutes": 3,
+        "reason": "synthetic_fixture_due"
+      }
+    ],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.b1.settling-in.writing",
+      "eligible_lesson_id": "lesson.b1.settling-in.writing",
+      "spendable_minutes_after_due_review": 42,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "profile_id": "profile.synthetic.b1-listener",
+    "synthetic": true,
+    "track_id": "course.ge",
+    "entry_level_id": "level.b1",
+    "cefr_level": "B1",
+    "ielts_target": null,
+    "goal": "work",
+    "weak_skills": [
+      "listening"
+    ],
+    "interested_topics": [
+      "settling-in"
+    ],
+    "max_practice_minutes": 30,
+    "difficulty_preference": 3,
+    "completed_lesson_ids": [
+      "lesson.b1.settling-in.foundation"
+    ],
+    "objective_observations": [
+      {
+        "objective_id": "obj.b1.settling-in.foundation.1",
+        "state": "PRACTICING",
+        "score_local": 0.62,
+        "observations": 1
+      }
+    ],
+    "due_reviews": [],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.b1.settling-in.listening",
+      "eligible_lesson_id": "lesson.b1.settling-in.listening",
+      "spendable_minutes_after_due_review": 30,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "profile_id": "profile.synthetic.b2-discussion",
+    "synthetic": true,
+    "track_id": "course.ge",
+    "entry_level_id": "level.b2",
+    "cefr_level": "B2",
+    "ielts_target": null,
+    "goal": "work",
+    "weak_skills": [
+      "speaking"
+    ],
+    "interested_topics": [
+      "education-pathways"
+    ],
+    "max_practice_minutes": 60,
+    "difficulty_preference": 4,
+    "completed_lesson_ids": [
+      "lesson.b2.education-pathways.foundation",
+      "lesson.b2.education-pathways.listening"
+    ],
+    "objective_observations": [
+      {
+        "objective_id": "obj.b2.education-pathways.listening.1",
+        "state": "PRACTICING",
+        "score_local": 0.62,
+        "observations": 1
+      }
+    ],
+    "due_reviews": [],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.b2.education-pathways.speaking",
+      "eligible_lesson_id": "lesson.b2.education-pathways.speaking",
+      "spendable_minutes_after_due_review": 60,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "profile_id": "profile.synthetic.foundation-cold",
+    "synthetic": true,
+    "track_id": "course.ia",
+    "entry_level_id": "level.if",
+    "cefr_level": null,
+    "ielts_target": null,
+    "goal": "ielts",
+    "weak_skills": [
+      "vocabulary"
+    ],
+    "interested_topics": [
+      "campus-registration"
+    ],
+    "max_practice_minutes": 15,
+    "difficulty_preference": 2,
+    "completed_lesson_ids": [],
+    "objective_observations": [],
+    "due_reviews": [],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.if.campus-registration.foundation",
+      "eligible_lesson_id": "lesson.if.campus-registration.foundation",
+      "spendable_minutes_after_due_review": 15,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "profile_id": "profile.synthetic.foundation-listen",
+    "synthetic": true,
+    "track_id": "course.ia",
+    "entry_level_id": "level.if",
+    "cefr_level": null,
+    "ielts_target": null,
+    "goal": "ielts",
+    "weak_skills": [
+      "listening"
+    ],
+    "interested_topics": [
+      "campus-registration"
+    ],
+    "max_practice_minutes": 30,
+    "difficulty_preference": 2,
+    "completed_lesson_ids": [
+      "lesson.if.campus-registration.foundation"
+    ],
+    "objective_observations": [
+      {
+        "objective_id": "obj.if.campus-registration.foundation.1",
+        "state": "PRACTICING",
+        "score_local": 0.62,
+        "observations": 1
+      }
+    ],
+    "due_reviews": [
+      {
+        "objective_id": "obj.if.campus-registration.foundation.1",
+        "estimated_minutes": 3,
+        "reason": "synthetic_fixture_due"
+      }
+    ],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.if.campus-registration.listening",
+      "eligible_lesson_id": "lesson.if.campus-registration.listening",
+      "spendable_minutes_after_due_review": 27,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "profile_id": "profile.synthetic.target-55-reading",
+    "synthetic": true,
+    "track_id": "course.ia",
+    "entry_level_id": "level.i55",
+    "cefr_level": null,
+    "ielts_target": 5.5,
+    "goal": "ielts",
+    "weak_skills": [
+      "reading"
+    ],
+    "interested_topics": [
+      "campus-services"
+    ],
+    "max_practice_minutes": 45,
+    "difficulty_preference": 3,
+    "completed_lesson_ids": [
+      "lesson.i55.campus-services.foundation"
+    ],
+    "objective_observations": [
+      {
+        "objective_id": "obj.i55.campus-services.foundation.1",
+        "state": "PRACTICING",
+        "score_local": 0.62,
+        "observations": 1
+      }
+    ],
+    "due_reviews": [],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.i55.campus-services.reading",
+      "eligible_lesson_id": "lesson.i55.campus-services.reading",
+      "spendable_minutes_after_due_review": 45,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "profile_id": "profile.synthetic.target-65-writing",
+    "synthetic": true,
+    "track_id": "course.ia",
+    "entry_level_id": "level.i65",
+    "cefr_level": null,
+    "ielts_target": 6.5,
+    "goal": "ielts",
+    "weak_skills": [
+      "writing"
+    ],
+    "interested_topics": [
+      "education-equity"
+    ],
+    "max_practice_minutes": 60,
+    "difficulty_preference": 4,
+    "completed_lesson_ids": [
+      "lesson.i65.education-equity.foundation",
+      "lesson.i65.education-equity.reading"
+    ],
+    "objective_observations": [
+      {
+        "objective_id": "obj.i65.education-equity.reading.1",
+        "state": "PRACTICING",
+        "score_local": 0.62,
+        "observations": 1
+      }
+    ],
+    "due_reviews": [],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.i65.education-equity.writing",
+      "eligible_lesson_id": "lesson.i65.education-equity.writing",
+      "spendable_minutes_after_due_review": 60,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "profile_id": "profile.synthetic.target-65-hold",
+    "synthetic": true,
+    "track_id": "course.ia",
+    "entry_level_id": "level.i65",
+    "cefr_level": null,
+    "ielts_target": 6.5,
+    "goal": "ielts",
+    "weak_skills": [
+      "speaking"
+    ],
+    "interested_topics": [
+      "education-equity"
+    ],
+    "max_practice_minutes": 15,
+    "difficulty_preference": 4,
+    "completed_lesson_ids": [],
+    "objective_observations": [],
+    "due_reviews": [
+      {
+        "objective_id": "obj.i65.education-equity.foundation.1",
+        "estimated_minutes": 3,
+        "reason": "synthetic_fixture_due"
+      }
+    ],
+    "expected_gate": {
+      "candidate_lesson_id": "lesson.i65.education-equity.speaking",
+      "eligible_lesson_id": "lesson.i65.education-equity.foundation",
+      "spendable_minutes_after_due_review": 12,
+      "pick_full_if_fits_else_activity_slice": true,
+      "forbid_external_lesson_id": true
+    },
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  }
+]
