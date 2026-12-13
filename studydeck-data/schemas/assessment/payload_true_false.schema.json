@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/assessment/payload_true_false.schema.json",
+  "title": "Payload True False",
+  "type": "object",
+  "properties": {
+    "statement": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "enum": [
+        "TRUE_FALSE",
+        "TRUE_FALSE_NOT_GIVEN",
+        "YES_NO_NOT_GIVEN"
+      ]
+    }
+  },
+  "required": [
+    "statement",
+    "mode"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/assessment/payload_matching.schema.json",
+  "title": "Payload Matching",
+  "type": "object",
+  "properties": {
+    "prompts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "option_id",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "option_id",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 2
+    },
+    "allow_choice_reuse": {
+      "type": "boolean"
+    },
+    "format": {
+      "enum": [
+        "GENERAL",
+        "HEADINGS",
+        "INFORMATION",
+        "SPEAKERS"
+      ]
+    }
+  },
+  "required": [
+    "prompts",
+    "choices",
+    "allow_choice_reuse",
+    "format"
+  ],
+  "additionalProperties": false
+}

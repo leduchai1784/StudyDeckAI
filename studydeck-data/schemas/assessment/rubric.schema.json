@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/assessment/rubric.schema.json",
+  "title": "Rubric",
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+    },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+      },
+      "minItems": 1
+    },
+    "rubric_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^rubric[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "skill": {
+      "enum": [
+        "WRITING",
+        "SPEAKING",
+        "PRONUNCIATION"
+      ]
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterion_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observable_evidence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "max_points": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 100
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 1
+          },
+          "descriptors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "behavior": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "score",
+                "behavior"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 2
+          }
+        },
+        "required": [
+          "criterion_id",
+          "label",
+          "observable_evidence",
+          "max_points",
+          "weight",
+          "descriptors"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "score_scope": {
+      "const": "STUDYDECK_LOCAL"
+    },
+    "official_band": {
+      "const": false
+    }
+  },
+  "required": [
+    "metadata",
+    "source_references",
+    "rubric_id",
+    "skill",
+    "criteria",
+    "score_scope",
+    "official_band"
+  ],
+  "additionalProperties": false
+}

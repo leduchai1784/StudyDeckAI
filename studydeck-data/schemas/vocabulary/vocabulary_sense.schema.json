@@ -1,0 +1,274 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/vocabulary/vocabulary_sense.schema.json",
+  "title": "Vocabulary Sense",
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+    },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+      },
+      "minItems": 1
+    },
+    "vocabulary_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^vocab[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "sense_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^sense[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "lemma": {
+      "type": "string",
+      "minLength": 1
+    },
+    "normalized_lemma": {
+      "type": "string",
+      "minLength": 1
+    },
+    "part_of_speech": {
+      "enum": [
+        "NOUN",
+        "VERB",
+        "ADJECTIVE",
+        "ADVERB",
+        "PRONOUN",
+        "PREPOSITION",
+        "CONJUNCTION",
+        "INTERJECTION",
+        "DETERMINER",
+        "PHRASE",
+        "OTHER"
+      ]
+    },
+    "cefr_level": {
+      "anyOf": [
+        {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "topic_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "definition_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "definition_vi": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "example_sentences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "example_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "sentence_en": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_references": {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+            },
+            "minItems": 1
+          },
+          "translation_vi": {
+            "type": "string",
+            "minLength": 1
+          },
+          "translation_sources": {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "example_id",
+          "sentence_en",
+          "source_references"
+        ],
+        "additionalProperties": false,
+        "dependentRequired": {
+          "translation_vi": [
+            "translation_sources"
+          ],
+          "translation_sources": [
+            "translation_vi"
+          ]
+        }
+      },
+      "minItems": 0
+    },
+    "related_knowledge_tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "license_metadata": {
+      "type": "object",
+      "properties": {
+        "license_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "license_id",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "ipa_uk": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ipa_us": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pronunciation_audio": {
+      "$ref": "https://schemas.studydeck.invalid/v1/common/asset.schema.json"
+    },
+    "collocations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_references": {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "text",
+          "source_references"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "synonyms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^sense[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "antonyms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^sense[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "word_forms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "form": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "form",
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "definition_sources": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "metadata",
+    "source_references",
+    "vocabulary_id",
+    "sense_id",
+    "lemma",
+    "normalized_lemma",
+    "part_of_speech",
+    "cefr_level",
+    "topic_ids",
+    "definition_en",
+    "definition_vi",
+    "example_sentences",
+    "related_knowledge_tags",
+    "license_metadata"
+  ],
+  "additionalProperties": false
+}

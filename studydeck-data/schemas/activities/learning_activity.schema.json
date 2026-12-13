@@ -1,0 +1,1472 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/activities/learning_activity.schema.json",
+  "title": "Learning Activity",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "FLASHCARD"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "vocabulary_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^vocab[.][a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "side": {
+              "enum": [
+                "RECOGNITION",
+                "RECALL",
+                "BOTH"
+              ]
+            }
+          },
+          "required": [
+            "vocabulary_ids",
+            "side"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "MULTIPLE_CHOICE"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "stem": {
+              "type": "string",
+              "minLength": 1
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "option_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "option_id",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 2
+            },
+            "min_select": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_select": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "stem",
+            "options",
+            "min_select",
+            "max_select"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "TRUE_FALSE"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "statement": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mode": {
+              "enum": [
+                "TRUE_FALSE",
+                "TRUE_FALSE_NOT_GIVEN",
+                "YES_NO_NOT_GIVEN"
+              ]
+            }
+          },
+          "required": [
+            "statement",
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "FILL_IN_THE_BLANK"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "minLength": 1
+            },
+            "format": {
+              "enum": [
+                "FORM",
+                "NOTE",
+                "TABLE",
+                "SUMMARY",
+                "SENTENCE",
+                "MAP",
+                "GENERAL"
+              ]
+            },
+            "slots": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "slot_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "slot_id",
+                  "label"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "answer_policy": {
+              "type": "object",
+              "properties": {
+                "case_sensitive": {
+                  "type": "boolean"
+                },
+                "accent_sensitive": {
+                  "type": "boolean"
+                },
+                "max_words": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                },
+                "max_numbers": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "trim_outer_space": {
+                  "type": "boolean"
+                },
+                "allow_hyphenated_as_one_word": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "case_sensitive",
+                "accent_sensitive",
+                "max_words"
+              ],
+              "additionalProperties": false
+            },
+            "map_asset_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+            },
+            "word_bank": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "option_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "option_id",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "prompt",
+            "format",
+            "slots",
+            "answer_policy"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "format": {
+                    "const": "MAP"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "map_asset_id"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "format": {
+                    "const": "TABLE"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "columns",
+                  "rows"
+                ]
+              }
+            }
+          ]
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "MATCHING"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "prompts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "option_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "option_id",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "choices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "option_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "option_id",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 2
+            },
+            "allow_choice_reuse": {
+              "type": "boolean"
+            },
+            "format": {
+              "enum": [
+                "GENERAL",
+                "HEADINGS",
+                "INFORMATION",
+                "SPEAKERS"
+              ]
+            }
+          },
+          "required": [
+            "prompts",
+            "choices",
+            "allow_choice_reuse",
+            "format"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "SENTENCE_ORDERING"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "instructions": {
+              "type": "string",
+              "minLength": 1
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "option_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "option_id",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 2
+            }
+          },
+          "required": [
+            "instructions",
+            "items"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "ERROR_CORRECTION"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "sentence": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target_form": {
+              "type": "string",
+              "minLength": 1
+            },
+            "answer_policy": {
+              "type": "object",
+              "properties": {
+                "case_sensitive": {
+                  "type": "boolean"
+                },
+                "accent_sensitive": {
+                  "type": "boolean"
+                },
+                "max_words": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                },
+                "max_numbers": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "trim_outer_space": {
+                  "type": "boolean"
+                },
+                "allow_hyphenated_as_one_word": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "case_sensitive",
+                "accent_sensitive",
+                "max_words"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "sentence",
+            "target_form",
+            "answer_policy"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "READING_COMPREHENSION"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "reading_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+            },
+            "question_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "reading_id",
+            "question_ids"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "LISTENING_COMPREHENSION"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "listening_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+            },
+            "question_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "playback_limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            }
+          },
+          "required": [
+            "listening_id",
+            "question_ids",
+            "playback_limit"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "WRITING"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "writing_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+            },
+            "rubric_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^rubric[.][a-z0-9][a-z0-9._:-]{0,127}$"
+            },
+            "editor_mode": {
+              "enum": [
+                "DRAFT",
+                "TIMED"
+              ]
+            }
+          },
+          "required": [
+            "writing_id",
+            "rubric_id"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "SPEAKING"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "speaking_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+            },
+            "rubric_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^rubric[.][a-z0-9][a-z0-9._:-]{0,127}$"
+            },
+            "response_mode": {
+              "enum": [
+                "RECORDING",
+                "LIVE"
+              ]
+            }
+          },
+          "required": [
+            "speaking_id",
+            "rubric_id",
+            "response_mode"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "PRONUNCIATION"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "transcript": {
+              "type": "string",
+              "minLength": 1
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "reference_asset_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "response_mode": {
+              "enum": [
+                "RECORDING",
+                "LIVE",
+                "SELF_CHECK"
+              ]
+            }
+          },
+          "required": [
+            "transcript",
+            "targets",
+            "reference_asset_id",
+            "response_mode"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "REVIEW"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "review_objective_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "interval_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "activity_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "review_objective_ids",
+            "interval_days",
+            "activity_ids"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "activity_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "lesson_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "activity_type": {
+          "const": "ASSESSMENT"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "assessment_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^assess[.][a-z0-9][a-z0-9._:-]{0,127}$"
+            },
+            "purpose": {
+              "enum": [
+                "PLACEMENT",
+                "MASTERY",
+                "REVIEW",
+                "PRACTICE"
+              ]
+            },
+            "question_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "assessment_id",
+            "purpose",
+            "question_ids"
+          ],
+          "additionalProperties": false
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimated_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "activity_id",
+        "lesson_id",
+        "objective_ids",
+        "activity_type",
+        "payload",
+        "sequence",
+        "estimated_minutes"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

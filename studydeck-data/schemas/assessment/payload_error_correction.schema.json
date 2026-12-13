@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/assessment/payload_error_correction.schema.json",
+  "title": "Payload Error Correction",
+  "type": "object",
+  "properties": {
+    "sentence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_form": {
+      "type": "string",
+      "minLength": 1
+    },
+    "answer_policy": {
+      "type": "object",
+      "properties": {
+        "case_sensitive": {
+          "type": "boolean"
+        },
+        "accent_sensitive": {
+          "type": "boolean"
+        },
+        "max_words": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "max_numbers": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "trim_outer_space": {
+          "type": "boolean"
+        },
+        "allow_hyphenated_as_one_word": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "case_sensitive",
+        "accent_sensitive",
+        "max_words"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "sentence",
+    "target_form",
+    "answer_policy"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,1003 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/assessment/answer_key_private.schema.json",
+  "title": "Answer Key Private",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "answer_explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "SUPPORT",
+                  "CONTRADICTION",
+                  "ABSENCE_SCOPE",
+                  "RUBRIC_OBSERVABLE"
+                ]
+              },
+              "block_or_segment_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "start_offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_offset": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "entity_id",
+              "locator",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "question_type": {
+          "const": "MULTIPLE_CHOICE"
+        },
+        "scoring_method": {
+          "const": "OBJECTIVE"
+        },
+        "answer_payload": {
+          "type": "object",
+          "properties": {
+            "correct_option_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "correct_option_ids"
+          ],
+          "additionalProperties": false
+        },
+        "visibility": {
+          "const": "SCORER_ONLY"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "answer_explanation",
+        "evidence",
+        "question_type",
+        "scoring_method",
+        "answer_payload",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "answer_explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "SUPPORT",
+                  "CONTRADICTION",
+                  "ABSENCE_SCOPE",
+                  "RUBRIC_OBSERVABLE"
+                ]
+              },
+              "block_or_segment_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "start_offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_offset": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "entity_id",
+              "locator",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "question_type": {
+          "const": "TRUE_FALSE"
+        },
+        "scoring_method": {
+          "const": "OBJECTIVE"
+        },
+        "answer_payload": {
+          "type": "object",
+          "properties": {
+            "verdict": {
+              "enum": [
+                "TRUE",
+                "FALSE",
+                "NOT_GIVEN",
+                "YES",
+                "NO"
+              ]
+            }
+          },
+          "required": [
+            "verdict"
+          ],
+          "additionalProperties": false
+        },
+        "visibility": {
+          "const": "SCORER_ONLY"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "answer_explanation",
+        "evidence",
+        "question_type",
+        "scoring_method",
+        "answer_payload",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "answer_explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "SUPPORT",
+                  "CONTRADICTION",
+                  "ABSENCE_SCOPE",
+                  "RUBRIC_OBSERVABLE"
+                ]
+              },
+              "block_or_segment_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "start_offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_offset": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "entity_id",
+              "locator",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "question_type": {
+          "const": "FILL_IN_THE_BLANK"
+        },
+        "scoring_method": {
+          "const": "OBJECTIVE"
+        },
+        "answer_payload": {
+          "type": "object",
+          "properties": {
+            "slot_answers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "slot_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+                  },
+                  "accepted_answers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "slot_id",
+                  "accepted_answers"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "slot_answers"
+          ],
+          "additionalProperties": false
+        },
+        "visibility": {
+          "const": "SCORER_ONLY"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "answer_explanation",
+        "evidence",
+        "question_type",
+        "scoring_method",
+        "answer_payload",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "answer_explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "SUPPORT",
+                  "CONTRADICTION",
+                  "ABSENCE_SCOPE",
+                  "RUBRIC_OBSERVABLE"
+                ]
+              },
+              "block_or_segment_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "start_offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_offset": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "entity_id",
+              "locator",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "question_type": {
+          "const": "MATCHING"
+        },
+        "scoring_method": {
+          "const": "OBJECTIVE"
+        },
+        "answer_payload": {
+          "type": "object",
+          "properties": {
+            "pairings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "prompt_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+                  },
+                  "choice_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+                  }
+                },
+                "required": [
+                  "prompt_id",
+                  "choice_id"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "pairings"
+          ],
+          "additionalProperties": false
+        },
+        "visibility": {
+          "const": "SCORER_ONLY"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "answer_explanation",
+        "evidence",
+        "question_type",
+        "scoring_method",
+        "answer_payload",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "answer_explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "SUPPORT",
+                  "CONTRADICTION",
+                  "ABSENCE_SCOPE",
+                  "RUBRIC_OBSERVABLE"
+                ]
+              },
+              "block_or_segment_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "start_offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_offset": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "entity_id",
+              "locator",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "question_type": {
+          "const": "SENTENCE_ORDERING"
+        },
+        "scoring_method": {
+          "const": "OBJECTIVE"
+        },
+        "answer_payload": {
+          "type": "object",
+          "properties": {
+            "correct_item_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "minItems": 2,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "correct_item_ids"
+          ],
+          "additionalProperties": false
+        },
+        "visibility": {
+          "const": "SCORER_ONLY"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "answer_explanation",
+        "evidence",
+        "question_type",
+        "scoring_method",
+        "answer_payload",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "answer_explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "SUPPORT",
+                  "CONTRADICTION",
+                  "ABSENCE_SCOPE",
+                  "RUBRIC_OBSERVABLE"
+                ]
+              },
+              "block_or_segment_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "start_offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_offset": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "entity_id",
+              "locator",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "question_type": {
+          "const": "ERROR_CORRECTION"
+        },
+        "scoring_method": {
+          "const": "OBJECTIVE"
+        },
+        "answer_payload": {
+          "type": "object",
+          "properties": {
+            "accepted_answers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "accepted_answers"
+          ],
+          "additionalProperties": false
+        },
+        "visibility": {
+          "const": "SCORER_ONLY"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "answer_explanation",
+        "evidence",
+        "question_type",
+        "scoring_method",
+        "answer_payload",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "answer_explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "SUPPORT",
+                  "CONTRADICTION",
+                  "ABSENCE_SCOPE",
+                  "RUBRIC_OBSERVABLE"
+                ]
+              },
+              "block_or_segment_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "start_offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_offset": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "entity_id",
+              "locator",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "question_type": {
+          "const": "SPEAKING"
+        },
+        "scoring_method": {
+          "const": "RUBRIC"
+        },
+        "answer_payload": {
+          "type": "object",
+          "properties": {
+            "rubric_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^rubric[.][a-z0-9][a-z0-9._:-]{0,127}$"
+            }
+          },
+          "required": [
+            "rubric_id"
+          ],
+          "additionalProperties": false
+        },
+        "visibility": {
+          "const": "SCORER_ONLY"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "answer_explanation",
+        "evidence",
+        "question_type",
+        "scoring_method",
+        "answer_payload",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "answer_explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "SUPPORT",
+                  "CONTRADICTION",
+                  "ABSENCE_SCOPE",
+                  "RUBRIC_OBSERVABLE"
+                ]
+              },
+              "block_or_segment_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "start_offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_offset": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "entity_id",
+              "locator",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "question_type": {
+          "const": "WRITING"
+        },
+        "scoring_method": {
+          "const": "RUBRIC"
+        },
+        "answer_payload": {
+          "type": "object",
+          "properties": {
+            "rubric_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^rubric[.][a-z0-9][a-z0-9._:-]{0,127}$"
+            }
+          },
+          "required": [
+            "rubric_id"
+          ],
+          "additionalProperties": false
+        },
+        "visibility": {
+          "const": "SCORER_ONLY"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "answer_explanation",
+        "evidence",
+        "question_type",
+        "scoring_method",
+        "answer_payload",
+        "visibility"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "answer_explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entity_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "SUPPORT",
+                  "CONTRADICTION",
+                  "ABSENCE_SCOPE",
+                  "RUBRIC_OBSERVABLE"
+                ]
+              },
+              "block_or_segment_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "start_offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_offset": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "entity_id",
+              "locator",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "question_type": {
+          "const": "PRONUNCIATION"
+        },
+        "scoring_method": {
+          "const": "RUBRIC"
+        },
+        "answer_payload": {
+          "type": "object",
+          "properties": {
+            "rubric_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^rubric[.][a-z0-9][a-z0-9._:-]{0,127}$"
+            }
+          },
+          "required": [
+            "rubric_id"
+          ],
+          "additionalProperties": false
+        },
+        "visibility": {
+          "const": "SCORER_ONLY"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "answer_explanation",
+        "evidence",
+        "question_type",
+        "scoring_method",
+        "answer_payload",
+        "visibility"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
