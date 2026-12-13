@@ -1,5 +1,13 @@
 # Staging security verification
 
+## Approved handover status - 2026-12-13
+
+The owner acknowledged Phase 3.6 local testing and approved handing the remediation to Dots for offline Phase 4, limited to two units and ten existing lesson IDs. Offline Pilot Authoring remains **CONDITIONAL GO**; Staging Integration **NO GO**; Production Publishing **NO GO**. [Authoritative scope and acceptance](HANDOVER_TO_DOTS.md).
+
+Publication branch: `review/phase-3-6`, based on application commit `63fb01d917ebffe8a2bda7c8a0613ad3c6618cb9` already pushed by the owner. Local execution results below were recorded before that packaging commit; this documentation publication does not claim a new runtime test. Earlier pending-owner wording is historical and superseded only for this handover/offline scope. Staging, upstream dataset fixes and all production restrictions remain unchanged. No Phase 4.5 execution is authorized.
+
+---
+
 **STAGING_SECURITY_NOT_VERIFIED. NO GO.** No authorized staging runtime/credentials provided; production project sxrbxlsuuqidjrpgzxwb is never a substitute. Do not create another Cloud/paid project automatically. Local Supabase is acceptable later if provisioned and authorized. PGlite is not GoTrue/PostgREST/Storage.
 
 Preparation for an authorized operator (not executed here):
