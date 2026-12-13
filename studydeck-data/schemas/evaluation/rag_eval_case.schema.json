@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/evaluation/rag_eval_case.schema.json",
+  "title": "Rag Eval Case",
+  "type": "object",
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^eval[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "dataset_split": {
+      "enum": [
+        "DEVELOPMENT",
+        "VALIDATION",
+        "HELD_OUT_TEST"
+      ]
+    },
+    "fixture_group_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "source_group_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "curriculum_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "expected_relevant_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "expected_constraints": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "expected_tool_calls": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/agent/agent_tool_call.schema.json"
+      },
+      "minItems": 0
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entity_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "SUPPORT",
+              "CONTRADICTION",
+              "ABSENCE_SCOPE",
+              "RUBRIC_OBSERVABLE"
+            ]
+          },
+          "block_or_segment_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "start_offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_offset": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "entity_id",
+          "locator",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "evaluation_metrics": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "reviewer_status": {
+      "enum": [
+        "DRAFT",
+        "VALIDATED",
+        "NEEDS_REVIEW",
+        "APPROVED",
+        "REJECTED",
+        "ARCHIVED"
+      ]
+    },
+    "ground_truth_status": {
+      "enum": [
+        "FIXTURE_ONLY",
+        "EXPERT_VERIFIED"
+      ]
+    },
+    "is_synthetic": {
+      "type": "boolean"
+    },
+    "kind": {
+      "const": "RAG"
+    },
+    "input": {
+      "$ref": "https://schemas.studydeck.invalid/v1/rag/tutor_request.schema.json"
+    },
+    "expected_output": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "ANSWERED",
+            "INSUFFICIENT_EVIDENCE"
+          ]
+        },
+        "relevant_chunk_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^chunk[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "required_facts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "unsupported_claims": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "status",
+        "relevant_chunk_ids",
+        "required_facts",
+        "unsupported_claims"
+      ],
+      "additionalProperties": false
+    },
+    "reviewer_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "case_id",
+    "dataset_split",
+    "fixture_group_id",
+    "source_group_id",
+    "curriculum_version",
+    "expected_relevant_ids",
+    "expected_constraints",
+    "expected_tool_calls",
+    "evidence",
+    "evaluation_metrics",
+    "acceptance_criteria",
+    "reviewer_status",
+    "ground_truth_status",
+    "is_synthetic",
+    "kind",
+    "input",
+    "expected_output"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "ground_truth_status": {
+            "const": "EXPERT_VERIFIED"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reviewer_id",
+          "reviewed_at"
+        ],
+        "properties": {
+          "reviewer_status": {
+            "const": "APPROVED"
+          }
+        }
+      }
+    }
+  ]
+}

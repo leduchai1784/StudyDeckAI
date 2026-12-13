@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/lesson_content.schema.json",
+  "title": "Lesson Content",
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+    },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+      },
+      "minItems": 1
+    },
+    "lesson_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "readiness": {
+      "enum": [
+        "OUTLINE_ONLY",
+        "CONTENT_DRAFT",
+        "CONTENT_VALIDATED",
+        "CONTENT_APPROVED",
+        "PUBLISHED"
+      ]
+    },
+    "summary_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary_vi": {
+      "type": "string",
+      "minLength": 1
+    },
+    "content_blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "block_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "kind": {
+            "enum": [
+              "TEXT",
+              "EXAMPLE",
+              "TIP",
+              "ASSET"
+            ]
+          },
+          "language": {
+            "enum": [
+              "en",
+              "vi",
+              "mul",
+              "en-GB",
+              "en-US"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "asset_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          }
+        },
+        "required": [
+          "block_id",
+          "kind",
+          "language",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "objective_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "activity_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "assessment_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^assess[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/common/asset.schema.json"
+      },
+      "minItems": 0
+    }
+  },
+  "required": [
+    "metadata",
+    "source_references",
+    "lesson_id",
+    "readiness",
+    "summary_en",
+    "summary_vi",
+    "content_blocks",
+    "objective_ids",
+    "activity_ids"
+  ],
+  "additionalProperties": false
+}

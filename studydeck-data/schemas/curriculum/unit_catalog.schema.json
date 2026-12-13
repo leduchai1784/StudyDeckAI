@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/unit_catalog.schema.json",
+  "title": "Unit Catalog",
+  "type": "array",
+  "items": {
+    "$ref": "https://schemas.studydeck.invalid/v1/curriculum/unit.schema.json"
+  },
+  "minItems": 1
+}

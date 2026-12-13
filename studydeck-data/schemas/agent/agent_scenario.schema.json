@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/agent/agent_scenario.schema.json",
+  "title": "Agent Scenario",
+  "type": "object",
+  "properties": {
+    "scenario_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "input": {
+      "$ref": "https://schemas.studydeck.invalid/v1/recommendation/user_features.schema.json"
+    },
+    "expected_tool_calls": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/agent/agent_tool_call.schema.json"
+      },
+      "minItems": 1
+    },
+    "expected_outcome": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rule_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "review_status": {
+      "enum": [
+        "DRAFT",
+        "VALIDATED",
+        "NEEDS_REVIEW",
+        "APPROVED",
+        "REJECTED",
+        "ARCHIVED"
+      ]
+    },
+    "synthetic": {
+      "const": true
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    }
+  },
+  "required": [
+    "scenario_id",
+    "input",
+    "expected_tool_calls",
+    "expected_outcome",
+    "rule_ids",
+    "review_status",
+    "synthetic",
+    "version"
+  ],
+  "additionalProperties": false
+}

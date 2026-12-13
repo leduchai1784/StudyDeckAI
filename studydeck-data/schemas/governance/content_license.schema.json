@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/governance/content_license.schema.json",
+  "title": "Content License",
+  "type": "object",
+  "properties": {
+    "license_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "enum": [
+        "ALLOWED",
+        "REFERENCE_ONLY",
+        "UNVERIFIED",
+        "RESTRICTED",
+        "REJECTED"
+      ]
+    },
+    "allowed_surfaces": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "CATALOG",
+          "APPLICATION",
+          "RECOMMENDATION",
+          "RAG",
+          "EMBEDDING",
+          "AGENT",
+          "EVALUATION",
+          "PRIVATE_STAGING",
+          "PUBLIC_REPOSITORY"
+        ]
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "redistribution": {
+      "type": "boolean"
+    },
+    "adaptation": {
+      "type": "boolean"
+    },
+    "attribution_required": {
+      "type": "boolean"
+    },
+    "evidence_url": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "valid_from": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date"
+    },
+    "license_url": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "share_alike": {
+      "type": "boolean"
+    },
+    "commercial": {
+      "type": "boolean"
+    },
+    "revoked_at": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "license_id",
+    "name",
+    "decision",
+    "allowed_surfaces",
+    "redistribution",
+    "adaptation",
+    "attribution_required",
+    "evidence_url",
+    "valid_from"
+  ],
+  "additionalProperties": false
+}

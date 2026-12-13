@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/governance/content_source.schema.json",
+  "title": "Content Source",
+  "type": "object",
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rights_holder": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_url": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "evidence_url": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "license_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "status": {
+      "enum": [
+        "APPROVED_SOURCE",
+        "REFERENCE_ONLY",
+        "LICENSE_UNVERIFIED",
+        "RESTRICTED",
+        "REJECTED"
+      ]
+    },
+    "checked_at": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "permitted_surfaces": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "CATALOG",
+          "APPLICATION",
+          "RECOMMENDATION",
+          "RAG",
+          "EMBEDDING",
+          "AGENT",
+          "EVALUATION",
+          "PRIVATE_STAGING",
+          "PUBLIC_REPOSITORY"
+        ]
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "source_id",
+    "name",
+    "rights_holder",
+    "source_url",
+    "evidence_url",
+    "revision",
+    "license_ids",
+    "status",
+    "checked_at",
+    "permitted_surfaces"
+  ],
+  "additionalProperties": false
+}

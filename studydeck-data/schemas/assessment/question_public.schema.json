@@ -1,0 +1,745 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/assessment/question_public.schema.json",
+  "title": "Question Public",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "question_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "learning_objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "knowledge_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "maximum_score": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100
+        },
+        "purpose": {
+          "enum": [
+            "PRACTICE",
+            "PLACEMENT",
+            "MASTERY",
+            "REVIEW"
+          ]
+        },
+        "question_type": {
+          "const": "MULTIPLE_CHOICE"
+        },
+        "question_payload": {
+          "$ref": "https://schemas.studydeck.invalid/v1/assessment/payload_multiple_choice.schema.json"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "question_text",
+        "difficulty",
+        "learning_objective_ids",
+        "knowledge_tags",
+        "maximum_score",
+        "purpose",
+        "question_type",
+        "question_payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "question_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "learning_objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "knowledge_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "maximum_score": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100
+        },
+        "purpose": {
+          "enum": [
+            "PRACTICE",
+            "PLACEMENT",
+            "MASTERY",
+            "REVIEW"
+          ]
+        },
+        "question_type": {
+          "const": "TRUE_FALSE"
+        },
+        "question_payload": {
+          "$ref": "https://schemas.studydeck.invalid/v1/assessment/payload_true_false.schema.json"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "question_text",
+        "difficulty",
+        "learning_objective_ids",
+        "knowledge_tags",
+        "maximum_score",
+        "purpose",
+        "question_type",
+        "question_payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "question_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "learning_objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "knowledge_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "maximum_score": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100
+        },
+        "purpose": {
+          "enum": [
+            "PRACTICE",
+            "PLACEMENT",
+            "MASTERY",
+            "REVIEW"
+          ]
+        },
+        "question_type": {
+          "const": "FILL_IN_THE_BLANK"
+        },
+        "question_payload": {
+          "$ref": "https://schemas.studydeck.invalid/v1/assessment/payload_fill_in_the_blank.schema.json"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "question_text",
+        "difficulty",
+        "learning_objective_ids",
+        "knowledge_tags",
+        "maximum_score",
+        "purpose",
+        "question_type",
+        "question_payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "question_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "learning_objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "knowledge_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "maximum_score": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100
+        },
+        "purpose": {
+          "enum": [
+            "PRACTICE",
+            "PLACEMENT",
+            "MASTERY",
+            "REVIEW"
+          ]
+        },
+        "question_type": {
+          "const": "MATCHING"
+        },
+        "question_payload": {
+          "$ref": "https://schemas.studydeck.invalid/v1/assessment/payload_matching.schema.json"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "question_text",
+        "difficulty",
+        "learning_objective_ids",
+        "knowledge_tags",
+        "maximum_score",
+        "purpose",
+        "question_type",
+        "question_payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "question_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "learning_objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "knowledge_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "maximum_score": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100
+        },
+        "purpose": {
+          "enum": [
+            "PRACTICE",
+            "PLACEMENT",
+            "MASTERY",
+            "REVIEW"
+          ]
+        },
+        "question_type": {
+          "const": "SENTENCE_ORDERING"
+        },
+        "question_payload": {
+          "$ref": "https://schemas.studydeck.invalid/v1/assessment/payload_sentence_ordering.schema.json"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "question_text",
+        "difficulty",
+        "learning_objective_ids",
+        "knowledge_tags",
+        "maximum_score",
+        "purpose",
+        "question_type",
+        "question_payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "question_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "learning_objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "knowledge_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "maximum_score": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100
+        },
+        "purpose": {
+          "enum": [
+            "PRACTICE",
+            "PLACEMENT",
+            "MASTERY",
+            "REVIEW"
+          ]
+        },
+        "question_type": {
+          "const": "ERROR_CORRECTION"
+        },
+        "question_payload": {
+          "$ref": "https://schemas.studydeck.invalid/v1/assessment/payload_error_correction.schema.json"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "question_text",
+        "difficulty",
+        "learning_objective_ids",
+        "knowledge_tags",
+        "maximum_score",
+        "purpose",
+        "question_type",
+        "question_payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "question_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "learning_objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "knowledge_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "maximum_score": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100
+        },
+        "purpose": {
+          "enum": [
+            "PRACTICE",
+            "PLACEMENT",
+            "MASTERY",
+            "REVIEW"
+          ]
+        },
+        "question_type": {
+          "const": "WRITING"
+        },
+        "question_payload": {
+          "$ref": "https://schemas.studydeck.invalid/v1/assessment/payload_writing.schema.json"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "question_text",
+        "difficulty",
+        "learning_objective_ids",
+        "knowledge_tags",
+        "maximum_score",
+        "purpose",
+        "question_type",
+        "question_payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "question_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "learning_objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "knowledge_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "maximum_score": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100
+        },
+        "purpose": {
+          "enum": [
+            "PRACTICE",
+            "PLACEMENT",
+            "MASTERY",
+            "REVIEW"
+          ]
+        },
+        "question_type": {
+          "const": "SPEAKING"
+        },
+        "question_payload": {
+          "$ref": "https://schemas.studydeck.invalid/v1/assessment/payload_speaking.schema.json"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "question_text",
+        "difficulty",
+        "learning_objective_ids",
+        "knowledge_tags",
+        "maximum_score",
+        "purpose",
+        "question_type",
+        "question_payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metadata": {
+          "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+        },
+        "source_references": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+          },
+          "minItems": 1
+        },
+        "question_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "question_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "learning_objective_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "knowledge_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "maximum_score": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100
+        },
+        "purpose": {
+          "enum": [
+            "PRACTICE",
+            "PLACEMENT",
+            "MASTERY",
+            "REVIEW"
+          ]
+        },
+        "question_type": {
+          "const": "PRONUNCIATION"
+        },
+        "question_payload": {
+          "$ref": "https://schemas.studydeck.invalid/v1/assessment/payload_pronunciation.schema.json"
+        }
+      },
+      "required": [
+        "metadata",
+        "source_references",
+        "question_id",
+        "question_text",
+        "difficulty",
+        "learning_objective_ids",
+        "knowledge_tags",
+        "maximum_score",
+        "purpose",
+        "question_type",
+        "question_payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

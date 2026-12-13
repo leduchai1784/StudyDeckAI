@@ -1,0 +1,14 @@
+# Đối chiếu IELTS Academic
+
+[Định dạng IELTS Academic](https://ielts.org/take-a-test/test-types/ielts-academic-test) · [Cách chấm IELTS](https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail) · [IELTS và CEFR](https://ielts.org/organisations/ielts-for-organisations/compare-ielts/ielts-and-the-cefr). StudyDeck dùng tên dạng bài và tiêu chí để lập kế hoạch; đề, đoạn văn, transcript và dữ kiện đồ thị sẽ là bản nguyên gốc về sau. Không sao chép đề, bài mẫu, audio hay thang mô tả nguyên văn.
+
+| Kỹ năng | Foundation | Target 5.5 | Target 6.5 |
+|---|---|---|---|
+| Listening | Nắm chỉ dẫn, tên/số, landmarks, sửa lỗi chép | Loại nhiễu khi ý thay đổi, kiểm soát ghi chép và giới hạn từ | Nhận kết luận/caveat, ghép nhiều nguồn thông tin, định hướng lại bản đồ |
+| Reading | Dò thông tin, nhận biết mâu thuẫn và thiếu thông tin | Match mục đích đoạn, phân biệt người viết và người được dẫn | Tìm bằng chứng rải rác, nhận diện phạm vi phát biểu và suy luận quá mức |
+| Writing | Câu so sánh và overview ở Task 1; claim và ví dụ ở Task 2 | Luyện biểu đồ/quy trình; phát triển hai luận điểm hoặc trả lời đúng hai vế | Bản đồ/biểu đồ kết hợp, lập luận có nhượng bộ; tập cặp bài có giới hạn thời gian |
+| Speaking | Part 1 trả lời có lý do; Part 2 kể có trật tự; làm quen Part 3 | Mở rộng ví dụ, kể có tác động, lý giải trade-off | Trả lời Part 3 có điều kiện, đáp truy vấn tiếp, giữ rõ mạch qua cả ba phần |
+
+**Dạng bắt buộc đã có bài gắn tag:** Listening Form/Note/Sentence Completion, Multiple Choice, Matching, Map Labelling (bổ sung Table Completion); Reading True/False/Not Given, Yes/No/Not Given, Matching Headings/Information, Multiple Choice, Summary/Sentence Completion. Với T/F/NG hỏi về thông tin trong bài; Y/N/NG về quan điểm hoặc tuyên bố của tác giả; không suy HIỆN DIỆN khi chỉ thiếu thông tin. Academic Writing Task 1 dùng Task Achievement, Task 2 dùng Task Response; cả hai dùng Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy. Speaking Part 1/2/3 dùng Fluency and Coherence, Lexical Resource, Grammatical Range and Accuracy, Pronunciation. Rubric nội bộ diễn đạt theo dấu hiệu hành vi riêng của StudyDeck, không mô phỏng quy đổi band.
+
+**Exit blueprint Target 6.5:** ngân sách mô phỏng 174 phút gồm Listening 40 phút dự trù cả thao tác theo chế độ, Reading 60, Speaking tối đa 14, Writing 60. Writing phân bổ gợi ý 20/40 phút, mục tiêu độ dài 150/250 từ khi sau này xây đề nguyên bản theo định dạng Academic. Chấm Task 2 trọng số tương đối gấp đôi Task 1 khi tính điểm mô phỏng riêng phần Writing; các ngưỡng mastery của bài luyện là quy tắc nội bộ khác. Kiểm tra ngôn ngữ tùy chọn 10 phút nằm ngoài 174 phút. Trong app, chia phiên khi người học không đủ thời gian; mô phỏng chỉ đầy đủ nếu sau này có đủ học liệu gốc và chế độ đúng. Band 5.5 hoặc 6.5 là mục tiêu, không phải outcome đã xác minh.

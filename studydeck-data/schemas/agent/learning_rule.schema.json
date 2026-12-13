@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/agent/learning_rule.schema.json",
+  "title": "Learning Rule",
+  "type": "object",
+  "properties": {
+    "rule_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "kind": {
+      "enum": [
+        "ELIGIBILITY",
+        "DAILY_BUDGET",
+        "REVIEW",
+        "PLACEMENT",
+        "MASTERY"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "required_review_status": {
+      "enum": [
+        "DRAFT",
+        "VALIDATED",
+        "NEEDS_REVIEW",
+        "APPROVED",
+        "REJECTED",
+        "ARCHIVED"
+      ]
+    },
+    "verified_prerequisites": {
+      "type": "boolean"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "review_intervals_days": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 365
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "rule_id",
+    "kind",
+    "description",
+    "priority",
+    "required_review_status",
+    "verified_prerequisites",
+    "version"
+  ],
+  "additionalProperties": false
+}

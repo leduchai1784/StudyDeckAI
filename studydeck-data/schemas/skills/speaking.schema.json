@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/skills/speaking.schema.json",
+  "title": "Speaking",
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+    },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+      },
+      "minItems": 1
+    },
+    "speaking_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^speaking[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "lesson_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "learning_objective_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "cefr_level": {
+      "anyOf": [
+        {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "difficulty": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "topic_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "part": {
+      "enum": [
+        "GENERAL",
+        "PART_1",
+        "PART_2",
+        "PART_3"
+      ]
+    },
+    "prompts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "prompt_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "followup_to": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          }
+        },
+        "required": [
+          "prompt_id",
+          "prompt"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "preparation_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+    },
+    "speaking_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3600
+    },
+    "rubric_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^rubric[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "expected_language_functions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "score_scope": {
+      "const": "STUDYDECK_LOCAL"
+    },
+    "cue_points": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "original_sample_responses": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "metadata",
+    "source_references",
+    "speaking_id",
+    "lesson_id",
+    "learning_objective_ids",
+    "cefr_level",
+    "difficulty",
+    "topic_id",
+    "part",
+    "prompts",
+    "preparation_seconds",
+    "speaking_seconds",
+    "rubric_id",
+    "expected_language_functions",
+    "score_scope"
+  ],
+  "additionalProperties": false
+}

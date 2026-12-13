@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/rag/citation.schema.json",
+  "title": "Citation",
+  "type": "object",
+  "properties": {
+    "citation_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "document_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^document[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "chunk_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^chunk[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "section_locator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "source_url": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "license_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "attribution": {
+      "$ref": "https://schemas.studydeck.invalid/v1/governance/attribution.schema.json"
+    },
+    "content_hash": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "citation_id",
+    "document_id",
+    "chunk_id",
+    "section_locator",
+    "source_id",
+    "source_url",
+    "license_id",
+    "attribution",
+    "content_hash"
+  ],
+  "additionalProperties": false
+}

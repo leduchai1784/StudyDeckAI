@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json",
+  "title": "Metadata",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "external_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "content_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "language": {
+      "enum": [
+        "en",
+        "vi",
+        "mul",
+        "en-GB",
+        "en-US"
+      ]
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "license_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "attribution": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/governance/attribution.schema.json"
+      },
+      "minItems": 0
+    },
+    "content_origin": {
+      "enum": [
+        "OPEN_LICENSE",
+        "ORIGINAL_HUMAN",
+        "AI_ASSISTED",
+        "SYNTHETIC_TEST",
+        "REFERENCE_ONLY"
+      ]
+    },
+    "review_status": {
+      "enum": [
+        "DRAFT",
+        "VALIDATED",
+        "NEEDS_REVIEW",
+        "APPROVED",
+        "REJECTED",
+        "ARCHIVED"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "reviewed_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reviewer_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "checksum": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "is_active": {
+      "type": "boolean"
+    },
+    "dataset_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "review_evidence_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    }
+  },
+  "required": [
+    "id",
+    "external_id",
+    "schema_version",
+    "content_version",
+    "language",
+    "source_ids",
+    "license_id",
+    "attribution",
+    "content_origin",
+    "review_status",
+    "created_at",
+    "updated_at",
+    "reviewed_at",
+    "reviewer_id",
+    "checksum",
+    "is_active"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "review_status": {
+            "const": "APPROVED"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "review_evidence_id"
+        ],
+        "properties": {
+          "reviewer_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "reviewed_at": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "content_origin": {
+            "not": {
+              "enum": [
+                "SYNTHETIC_TEST",
+                "REFERENCE_ONLY"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "content_origin": {
+            "const": "OPEN_LICENSE"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "attribution": {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.studydeck.invalid/v1/governance/attribution.schema.json"
+            },
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

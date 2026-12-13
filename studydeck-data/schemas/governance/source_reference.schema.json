@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json",
+  "title": "Source Reference",
+  "type": "object",
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "usage": {
+      "enum": [
+        "ORIGINAL",
+        "ASSET",
+        "ADAPTED",
+        "ALIGNMENT_ONLY",
+        "EVIDENCE_ONLY"
+      ]
+    },
+    "source_item_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "license_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "field_pointer": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(/|$)"
+    },
+    "source_url": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "attribution": {
+      "$ref": "https://schemas.studydeck.invalid/v1/governance/attribution.schema.json"
+    },
+    "content_hash": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "source_id",
+    "usage",
+    "source_item_id",
+    "source_revision",
+    "license_id"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "usage": {
+            "enum": [
+              "ASSET",
+              "ADAPTED"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "source_url",
+          "attribution",
+          "content_hash"
+        ]
+      }
+    }
+  ]
+}

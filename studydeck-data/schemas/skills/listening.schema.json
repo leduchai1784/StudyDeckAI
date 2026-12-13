@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/skills/listening.schema.json",
+  "title": "Listening",
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+    },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+      },
+      "minItems": 1
+    },
+    "listening_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^listening[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "lesson_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "learning_objective_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "cefr_level": {
+      "anyOf": [
+        {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "difficulty": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "topic_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "audio_asset": {
+      "$ref": "https://schemas.studydeck.invalid/v1/common/asset.schema.json"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "speakers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "speaker_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "display_label": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "speaker_id",
+          "display_label"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "transcript_segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "segment_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "speaker_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_ms": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "segment_id",
+          "speaker_id",
+          "start_ms",
+          "end_ms",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "question_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "transcript_visibility": {
+      "enum": [
+        "AFTER_SUBMISSION",
+        "ACCESSIBILITY_MODE"
+      ]
+    },
+    "answer_key_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^question[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "metadata",
+    "source_references",
+    "listening_id",
+    "lesson_id",
+    "learning_objective_ids",
+    "cefr_level",
+    "difficulty",
+    "topic_id",
+    "audio_asset",
+    "duration_ms",
+    "speakers",
+    "transcript_segments",
+    "question_ids",
+    "transcript_visibility"
+  ],
+  "additionalProperties": false
+}

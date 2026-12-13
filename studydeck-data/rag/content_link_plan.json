@@ -1,0 +1,2395 @@
+[
+  {
+    "family": "grammar_explanations",
+    "authoring_source_id": "studydeck_original",
+    "planned_links": [
+      {
+        "lesson_id": "lesson.a1.first-meeting.foundation",
+        "objective_ids": [
+          "obj.a1.first-meeting.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.de01472a97f922",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.3bf764b9edeb25",
+          "tag.grammar.2c7ebe73051082",
+          "tag.grammar.a4cfc3af143d2a",
+          "tag.vocabulary.82a3537ff0dbce",
+          "tag.vocabulary.75857a45899985",
+          "tag.vocabulary.247610f4dedd4a",
+          "tag.vocabulary.264c8c381bf16c",
+          "tag.vocabulary.1057a9604e04b2",
+          "tag.vocabulary.0eaa523b086902",
+          "tag.pronunciation.638f58fd43a421"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a1.meet-up.foundation",
+        "objective_ids": [
+          "obj.a1.meet-up.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d101fd57c15d87",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.c5cdd82f1b1ba6",
+          "tag.grammar.57a915ebb25d94",
+          "tag.grammar.d59db5694b7743",
+          "tag.vocabulary.8ccb033c0e48b2",
+          "tag.vocabulary.5014f9af3a684f",
+          "tag.vocabulary.ad95d5fa651ba8",
+          "tag.vocabulary.c9bc072f4fa818",
+          "tag.vocabulary.1a79668eac4051",
+          "tag.vocabulary.c8e07c1ac268ea",
+          "tag.vocabulary.10c91675b679b0",
+          "tag.pronunciation.155bba676ef7e4"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.weekend-stories.foundation",
+        "objective_ids": [
+          "obj.a2.weekend-stories.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.f790820230ba9a",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.f9da2ac4908e0f",
+          "tag.grammar.20b2a107436c3f",
+          "tag.grammar.a40a1dc2ed81e6",
+          "tag.vocabulary.a96a5b946ce5cd",
+          "tag.vocabulary.9fdaa51991822b",
+          "tag.vocabulary.6efcbfb1f9f195",
+          "tag.vocabulary.e85e0f41f69d77",
+          "tag.vocabulary.34a389d790fc2b",
+          "tag.vocabulary.a7937b64b8caa5",
+          "tag.vocabulary.21af6f1260f927",
+          "tag.pronunciation.4d0920db82a7e0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.local-community.foundation",
+        "objective_ids": [
+          "obj.a2.local-community.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.0d25f83bff8699",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.df13e99ce86d53",
+          "tag.grammar.4acb7ce302ad21",
+          "tag.grammar.6ce040d467254c",
+          "tag.vocabulary.dcbb0f3cafb304",
+          "tag.vocabulary.9b3e2278234d0e",
+          "tag.vocabulary.0ef8e24130d951",
+          "tag.vocabulary.f354ee99e2bc86",
+          "tag.vocabulary.b8a1397fa72ed4",
+          "tag.vocabulary.81824c90f8a527",
+          "tag.vocabulary.ef5988103d7b93",
+          "tag.pronunciation.87744ae0549474"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.settling-in.foundation",
+        "objective_ids": [
+          "obj.b1.settling-in.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.e6f57b4aeb0808",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.3511fb265b4afa",
+          "tag.grammar.54f2694641a674",
+          "tag.vocabulary.d221bc0442edd1",
+          "tag.vocabulary.1a6674898edecd",
+          "tag.vocabulary.c4a11b3a02a790",
+          "tag.vocabulary.c3b9fb78a452ce",
+          "tag.vocabulary.3c5ca5554a2fd4",
+          "tag.vocabulary.2de56e9ffa6268",
+          "tag.pronunciation.3b107e4fef3d37"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.future-options.foundation",
+        "objective_ids": [
+          "obj.b1.future-options.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b244cfbad97a08",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.9f0b596b868099",
+          "tag.grammar.33d81000c98476",
+          "tag.vocabulary.1dbf39600b5761",
+          "tag.vocabulary.40542f7e6b9ec1",
+          "tag.vocabulary.aed7e01a3eb863",
+          "tag.vocabulary.f8dcb7a13bf499",
+          "tag.vocabulary.e97469619c0d7a",
+          "tag.vocabulary.9d49564572189b",
+          "tag.pronunciation.b2fec7a503a39a"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.education-pathways.foundation",
+        "objective_ids": [
+          "obj.b2.education-pathways.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d170e40a499a17",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.503528dc6404eb",
+          "tag.grammar.10f96d55e475f4",
+          "tag.vocabulary.988379cd70ce47",
+          "tag.vocabulary.07d88dd6997be9",
+          "tag.vocabulary.02a63590df8e89",
+          "tag.vocabulary.d44f46ec360e03",
+          "tag.vocabulary.714db89df42bdb",
+          "tag.vocabulary.bcbc4887375715",
+          "tag.pronunciation.a20a6f6553c769"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.synthesis-and-review.foundation",
+        "objective_ids": [
+          "obj.b2.synthesis-and-review.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.8241c2625226ab",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.5d36bc5afc39bf",
+          "tag.grammar.1e864a7f10f735",
+          "tag.vocabulary.a23f3e1e3ab47f",
+          "tag.vocabulary.5c8dc148912ef0",
+          "tag.vocabulary.e48cfe4f6f37ec",
+          "tag.vocabulary.e370499df49ab1",
+          "tag.vocabulary.206b5ec743f4c4",
+          "tag.vocabulary.2b214ddf332601",
+          "tag.pronunciation.3997c8681403f3"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.campus-registration.foundation",
+        "objective_ids": [
+          "obj.if.campus-registration.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.18d6f525911368",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.5540edf4ffeb90",
+          "tag.grammar.fe1471568e1aa2",
+          "tag.vocabulary.655c32fb8455e9",
+          "tag.vocabulary.ac3e2841145596",
+          "tag.vocabulary.e4e42840d5d977",
+          "tag.vocabulary.42c97db3df4b13",
+          "tag.vocabulary.cde47acbecf327",
+          "tag.vocabulary.dfc8aeb39828e3",
+          "tag.pronunciation.907dc2fe24d9a2"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.foundation-checkpoint.foundation",
+        "objective_ids": [
+          "obj.if.foundation-checkpoint.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.3226ff3994d355",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.f5802b8ee154e4",
+          "tag.grammar.e6e6de2a19366b",
+          "tag.vocabulary.5a92f6f089f63f",
+          "tag.vocabulary.61b0caf9f3f5b8",
+          "tag.vocabulary.bd445c462b7eeb",
+          "tag.vocabulary.ee8250fb76e094",
+          "tag.vocabulary.8fcfccf675b1f0",
+          "tag.vocabulary.50d858e0985ecc",
+          "tag.pronunciation.166797e34ca716"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.campus-services.foundation",
+        "objective_ids": [
+          "obj.i55.campus-services.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.415a9dfe51d318",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.43d2da85d5386b",
+          "tag.grammar.9728fd55cfef93",
+          "tag.vocabulary.533cbfe95669c4",
+          "tag.vocabulary.87c597285cce41",
+          "tag.vocabulary.89c683ba0c58f5",
+          "tag.vocabulary.29c9c30e060451",
+          "tag.vocabulary.fd37f875ad2991",
+          "tag.vocabulary.5791798a5d57ca",
+          "tag.pronunciation.97adabe4a25431"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.academic-checkpoint.foundation",
+        "objective_ids": [
+          "obj.i55.academic-checkpoint.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.ab9ad9aa01029a",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.0dc9e148d72922",
+          "tag.grammar.b1748fcfd3d1f6",
+          "tag.vocabulary.c7dbf5744be4fb",
+          "tag.vocabulary.5f435b82e7e9e7",
+          "tag.vocabulary.5a452459503be7",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.2ab022d82080f5",
+          "tag.vocabulary.c271f2bb931810",
+          "tag.pronunciation.2ed7c7b60b1e36"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.education-equity.foundation",
+        "objective_ids": [
+          "obj.i65.education-equity.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b0da64c1c20e09",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.9d7a34dd321c10",
+          "tag.grammar.02ba4388b71dd2",
+          "tag.vocabulary.30703a5c0fcb28",
+          "tag.vocabulary.9c6d86c4393319",
+          "tag.vocabulary.d992dcce546df8",
+          "tag.vocabulary.f552935eea2a6d",
+          "tag.vocabulary.f4a964c19b6fda",
+          "tag.vocabulary.77f4c0b60ee93a",
+          "tag.pronunciation.4af1d3dfd0dfcf"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.target-exit-checkpoint.foundation",
+        "objective_ids": [
+          "obj.i65.target-exit-checkpoint.foundation.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.c5ad616e158850",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.5859fd39976d99",
+          "tag.grammar.a0b960c5aea70f",
+          "tag.vocabulary.38abcdb643cad7",
+          "tag.vocabulary.3127a3cd00c87d",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.c92826ae35d15c",
+          "tag.vocabulary.129df964b701d0",
+          "tag.vocabulary.5879092f86c5e0",
+          "tag.pronunciation.6d4fd2b177f09b"
+        ]
+      }
+    ],
+    "indexed": false,
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "family": "vocabulary_definitions",
+    "authoring_source_id": "studydeck_original",
+    "planned_links": [
+      {
+        "lesson_id": "lesson.a1.first-meeting.foundation",
+        "objective_ids": [
+          "obj.a1.first-meeting.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.de01472a97f922",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.3bf764b9edeb25",
+          "tag.grammar.2c7ebe73051082",
+          "tag.grammar.a4cfc3af143d2a",
+          "tag.vocabulary.82a3537ff0dbce",
+          "tag.vocabulary.75857a45899985",
+          "tag.vocabulary.247610f4dedd4a",
+          "tag.vocabulary.264c8c381bf16c",
+          "tag.vocabulary.1057a9604e04b2",
+          "tag.vocabulary.0eaa523b086902",
+          "tag.pronunciation.638f58fd43a421"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a1.meet-up.foundation",
+        "objective_ids": [
+          "obj.a1.meet-up.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d101fd57c15d87",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.c5cdd82f1b1ba6",
+          "tag.grammar.57a915ebb25d94",
+          "tag.grammar.d59db5694b7743",
+          "tag.vocabulary.8ccb033c0e48b2",
+          "tag.vocabulary.5014f9af3a684f",
+          "tag.vocabulary.ad95d5fa651ba8",
+          "tag.vocabulary.c9bc072f4fa818",
+          "tag.vocabulary.1a79668eac4051",
+          "tag.vocabulary.c8e07c1ac268ea",
+          "tag.vocabulary.10c91675b679b0",
+          "tag.pronunciation.155bba676ef7e4"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.weekend-stories.foundation",
+        "objective_ids": [
+          "obj.a2.weekend-stories.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.f790820230ba9a",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.f9da2ac4908e0f",
+          "tag.grammar.20b2a107436c3f",
+          "tag.grammar.a40a1dc2ed81e6",
+          "tag.vocabulary.a96a5b946ce5cd",
+          "tag.vocabulary.9fdaa51991822b",
+          "tag.vocabulary.6efcbfb1f9f195",
+          "tag.vocabulary.e85e0f41f69d77",
+          "tag.vocabulary.34a389d790fc2b",
+          "tag.vocabulary.a7937b64b8caa5",
+          "tag.vocabulary.21af6f1260f927",
+          "tag.pronunciation.4d0920db82a7e0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.local-community.foundation",
+        "objective_ids": [
+          "obj.a2.local-community.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.0d25f83bff8699",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.df13e99ce86d53",
+          "tag.grammar.4acb7ce302ad21",
+          "tag.grammar.6ce040d467254c",
+          "tag.vocabulary.dcbb0f3cafb304",
+          "tag.vocabulary.9b3e2278234d0e",
+          "tag.vocabulary.0ef8e24130d951",
+          "tag.vocabulary.f354ee99e2bc86",
+          "tag.vocabulary.b8a1397fa72ed4",
+          "tag.vocabulary.81824c90f8a527",
+          "tag.vocabulary.ef5988103d7b93",
+          "tag.pronunciation.87744ae0549474"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.settling-in.foundation",
+        "objective_ids": [
+          "obj.b1.settling-in.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.e6f57b4aeb0808",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.3511fb265b4afa",
+          "tag.grammar.54f2694641a674",
+          "tag.vocabulary.d221bc0442edd1",
+          "tag.vocabulary.1a6674898edecd",
+          "tag.vocabulary.c4a11b3a02a790",
+          "tag.vocabulary.c3b9fb78a452ce",
+          "tag.vocabulary.3c5ca5554a2fd4",
+          "tag.vocabulary.2de56e9ffa6268",
+          "tag.pronunciation.3b107e4fef3d37"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.future-options.foundation",
+        "objective_ids": [
+          "obj.b1.future-options.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b244cfbad97a08",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.9f0b596b868099",
+          "tag.grammar.33d81000c98476",
+          "tag.vocabulary.1dbf39600b5761",
+          "tag.vocabulary.40542f7e6b9ec1",
+          "tag.vocabulary.aed7e01a3eb863",
+          "tag.vocabulary.f8dcb7a13bf499",
+          "tag.vocabulary.e97469619c0d7a",
+          "tag.vocabulary.9d49564572189b",
+          "tag.pronunciation.b2fec7a503a39a"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.education-pathways.foundation",
+        "objective_ids": [
+          "obj.b2.education-pathways.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d170e40a499a17",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.503528dc6404eb",
+          "tag.grammar.10f96d55e475f4",
+          "tag.vocabulary.988379cd70ce47",
+          "tag.vocabulary.07d88dd6997be9",
+          "tag.vocabulary.02a63590df8e89",
+          "tag.vocabulary.d44f46ec360e03",
+          "tag.vocabulary.714db89df42bdb",
+          "tag.vocabulary.bcbc4887375715",
+          "tag.pronunciation.a20a6f6553c769"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.synthesis-and-review.foundation",
+        "objective_ids": [
+          "obj.b2.synthesis-and-review.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.8241c2625226ab",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.5d36bc5afc39bf",
+          "tag.grammar.1e864a7f10f735",
+          "tag.vocabulary.a23f3e1e3ab47f",
+          "tag.vocabulary.5c8dc148912ef0",
+          "tag.vocabulary.e48cfe4f6f37ec",
+          "tag.vocabulary.e370499df49ab1",
+          "tag.vocabulary.206b5ec743f4c4",
+          "tag.vocabulary.2b214ddf332601",
+          "tag.pronunciation.3997c8681403f3"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.campus-registration.foundation",
+        "objective_ids": [
+          "obj.if.campus-registration.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.18d6f525911368",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.5540edf4ffeb90",
+          "tag.grammar.fe1471568e1aa2",
+          "tag.vocabulary.655c32fb8455e9",
+          "tag.vocabulary.ac3e2841145596",
+          "tag.vocabulary.e4e42840d5d977",
+          "tag.vocabulary.42c97db3df4b13",
+          "tag.vocabulary.cde47acbecf327",
+          "tag.vocabulary.dfc8aeb39828e3",
+          "tag.pronunciation.907dc2fe24d9a2"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.foundation-checkpoint.foundation",
+        "objective_ids": [
+          "obj.if.foundation-checkpoint.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.3226ff3994d355",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.f5802b8ee154e4",
+          "tag.grammar.e6e6de2a19366b",
+          "tag.vocabulary.5a92f6f089f63f",
+          "tag.vocabulary.61b0caf9f3f5b8",
+          "tag.vocabulary.bd445c462b7eeb",
+          "tag.vocabulary.ee8250fb76e094",
+          "tag.vocabulary.8fcfccf675b1f0",
+          "tag.vocabulary.50d858e0985ecc",
+          "tag.pronunciation.166797e34ca716"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.campus-services.foundation",
+        "objective_ids": [
+          "obj.i55.campus-services.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.415a9dfe51d318",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.43d2da85d5386b",
+          "tag.grammar.9728fd55cfef93",
+          "tag.vocabulary.533cbfe95669c4",
+          "tag.vocabulary.87c597285cce41",
+          "tag.vocabulary.89c683ba0c58f5",
+          "tag.vocabulary.29c9c30e060451",
+          "tag.vocabulary.fd37f875ad2991",
+          "tag.vocabulary.5791798a5d57ca",
+          "tag.pronunciation.97adabe4a25431"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.academic-checkpoint.foundation",
+        "objective_ids": [
+          "obj.i55.academic-checkpoint.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.ab9ad9aa01029a",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.0dc9e148d72922",
+          "tag.grammar.b1748fcfd3d1f6",
+          "tag.vocabulary.c7dbf5744be4fb",
+          "tag.vocabulary.5f435b82e7e9e7",
+          "tag.vocabulary.5a452459503be7",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.2ab022d82080f5",
+          "tag.vocabulary.c271f2bb931810",
+          "tag.pronunciation.2ed7c7b60b1e36"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.education-equity.foundation",
+        "objective_ids": [
+          "obj.i65.education-equity.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b0da64c1c20e09",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.9d7a34dd321c10",
+          "tag.grammar.02ba4388b71dd2",
+          "tag.vocabulary.30703a5c0fcb28",
+          "tag.vocabulary.9c6d86c4393319",
+          "tag.vocabulary.d992dcce546df8",
+          "tag.vocabulary.f552935eea2a6d",
+          "tag.vocabulary.f4a964c19b6fda",
+          "tag.vocabulary.77f4c0b60ee93a",
+          "tag.pronunciation.4af1d3dfd0dfcf"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.target-exit-checkpoint.foundation",
+        "objective_ids": [
+          "obj.i65.target-exit-checkpoint.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.c5ad616e158850",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.5859fd39976d99",
+          "tag.grammar.a0b960c5aea70f",
+          "tag.vocabulary.38abcdb643cad7",
+          "tag.vocabulary.3127a3cd00c87d",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.c92826ae35d15c",
+          "tag.vocabulary.129df964b701d0",
+          "tag.vocabulary.5879092f86c5e0",
+          "tag.pronunciation.6d4fd2b177f09b"
+        ]
+      }
+    ],
+    "indexed": false,
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "family": "collocations",
+    "authoring_source_id": "studydeck_original",
+    "planned_links": [
+      {
+        "lesson_id": "lesson.a1.first-meeting.foundation",
+        "objective_ids": [
+          "obj.a1.first-meeting.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.de01472a97f922",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.3bf764b9edeb25",
+          "tag.grammar.2c7ebe73051082",
+          "tag.grammar.a4cfc3af143d2a",
+          "tag.vocabulary.82a3537ff0dbce",
+          "tag.vocabulary.75857a45899985",
+          "tag.vocabulary.247610f4dedd4a",
+          "tag.vocabulary.264c8c381bf16c",
+          "tag.vocabulary.1057a9604e04b2",
+          "tag.vocabulary.0eaa523b086902",
+          "tag.pronunciation.638f58fd43a421"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a1.meet-up.foundation",
+        "objective_ids": [
+          "obj.a1.meet-up.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d101fd57c15d87",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.c5cdd82f1b1ba6",
+          "tag.grammar.57a915ebb25d94",
+          "tag.grammar.d59db5694b7743",
+          "tag.vocabulary.8ccb033c0e48b2",
+          "tag.vocabulary.5014f9af3a684f",
+          "tag.vocabulary.ad95d5fa651ba8",
+          "tag.vocabulary.c9bc072f4fa818",
+          "tag.vocabulary.1a79668eac4051",
+          "tag.vocabulary.c8e07c1ac268ea",
+          "tag.vocabulary.10c91675b679b0",
+          "tag.pronunciation.155bba676ef7e4"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.weekend-stories.foundation",
+        "objective_ids": [
+          "obj.a2.weekend-stories.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.f790820230ba9a",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.f9da2ac4908e0f",
+          "tag.grammar.20b2a107436c3f",
+          "tag.grammar.a40a1dc2ed81e6",
+          "tag.vocabulary.a96a5b946ce5cd",
+          "tag.vocabulary.9fdaa51991822b",
+          "tag.vocabulary.6efcbfb1f9f195",
+          "tag.vocabulary.e85e0f41f69d77",
+          "tag.vocabulary.34a389d790fc2b",
+          "tag.vocabulary.a7937b64b8caa5",
+          "tag.vocabulary.21af6f1260f927",
+          "tag.pronunciation.4d0920db82a7e0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.local-community.foundation",
+        "objective_ids": [
+          "obj.a2.local-community.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.0d25f83bff8699",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.df13e99ce86d53",
+          "tag.grammar.4acb7ce302ad21",
+          "tag.grammar.6ce040d467254c",
+          "tag.vocabulary.dcbb0f3cafb304",
+          "tag.vocabulary.9b3e2278234d0e",
+          "tag.vocabulary.0ef8e24130d951",
+          "tag.vocabulary.f354ee99e2bc86",
+          "tag.vocabulary.b8a1397fa72ed4",
+          "tag.vocabulary.81824c90f8a527",
+          "tag.vocabulary.ef5988103d7b93",
+          "tag.pronunciation.87744ae0549474"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.settling-in.foundation",
+        "objective_ids": [
+          "obj.b1.settling-in.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.e6f57b4aeb0808",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.3511fb265b4afa",
+          "tag.grammar.54f2694641a674",
+          "tag.vocabulary.d221bc0442edd1",
+          "tag.vocabulary.1a6674898edecd",
+          "tag.vocabulary.c4a11b3a02a790",
+          "tag.vocabulary.c3b9fb78a452ce",
+          "tag.vocabulary.3c5ca5554a2fd4",
+          "tag.vocabulary.2de56e9ffa6268",
+          "tag.pronunciation.3b107e4fef3d37"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.future-options.foundation",
+        "objective_ids": [
+          "obj.b1.future-options.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b244cfbad97a08",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.9f0b596b868099",
+          "tag.grammar.33d81000c98476",
+          "tag.vocabulary.1dbf39600b5761",
+          "tag.vocabulary.40542f7e6b9ec1",
+          "tag.vocabulary.aed7e01a3eb863",
+          "tag.vocabulary.f8dcb7a13bf499",
+          "tag.vocabulary.e97469619c0d7a",
+          "tag.vocabulary.9d49564572189b",
+          "tag.pronunciation.b2fec7a503a39a"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.education-pathways.foundation",
+        "objective_ids": [
+          "obj.b2.education-pathways.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d170e40a499a17",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.503528dc6404eb",
+          "tag.grammar.10f96d55e475f4",
+          "tag.vocabulary.988379cd70ce47",
+          "tag.vocabulary.07d88dd6997be9",
+          "tag.vocabulary.02a63590df8e89",
+          "tag.vocabulary.d44f46ec360e03",
+          "tag.vocabulary.714db89df42bdb",
+          "tag.vocabulary.bcbc4887375715",
+          "tag.pronunciation.a20a6f6553c769"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.synthesis-and-review.foundation",
+        "objective_ids": [
+          "obj.b2.synthesis-and-review.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.8241c2625226ab",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.5d36bc5afc39bf",
+          "tag.grammar.1e864a7f10f735",
+          "tag.vocabulary.a23f3e1e3ab47f",
+          "tag.vocabulary.5c8dc148912ef0",
+          "tag.vocabulary.e48cfe4f6f37ec",
+          "tag.vocabulary.e370499df49ab1",
+          "tag.vocabulary.206b5ec743f4c4",
+          "tag.vocabulary.2b214ddf332601",
+          "tag.pronunciation.3997c8681403f3"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.campus-registration.foundation",
+        "objective_ids": [
+          "obj.if.campus-registration.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.18d6f525911368",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.5540edf4ffeb90",
+          "tag.grammar.fe1471568e1aa2",
+          "tag.vocabulary.655c32fb8455e9",
+          "tag.vocabulary.ac3e2841145596",
+          "tag.vocabulary.e4e42840d5d977",
+          "tag.vocabulary.42c97db3df4b13",
+          "tag.vocabulary.cde47acbecf327",
+          "tag.vocabulary.dfc8aeb39828e3",
+          "tag.pronunciation.907dc2fe24d9a2"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.foundation-checkpoint.foundation",
+        "objective_ids": [
+          "obj.if.foundation-checkpoint.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.3226ff3994d355",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.f5802b8ee154e4",
+          "tag.grammar.e6e6de2a19366b",
+          "tag.vocabulary.5a92f6f089f63f",
+          "tag.vocabulary.61b0caf9f3f5b8",
+          "tag.vocabulary.bd445c462b7eeb",
+          "tag.vocabulary.ee8250fb76e094",
+          "tag.vocabulary.8fcfccf675b1f0",
+          "tag.vocabulary.50d858e0985ecc",
+          "tag.pronunciation.166797e34ca716"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.campus-services.foundation",
+        "objective_ids": [
+          "obj.i55.campus-services.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.415a9dfe51d318",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.43d2da85d5386b",
+          "tag.grammar.9728fd55cfef93",
+          "tag.vocabulary.533cbfe95669c4",
+          "tag.vocabulary.87c597285cce41",
+          "tag.vocabulary.89c683ba0c58f5",
+          "tag.vocabulary.29c9c30e060451",
+          "tag.vocabulary.fd37f875ad2991",
+          "tag.vocabulary.5791798a5d57ca",
+          "tag.pronunciation.97adabe4a25431"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.academic-checkpoint.foundation",
+        "objective_ids": [
+          "obj.i55.academic-checkpoint.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.ab9ad9aa01029a",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.0dc9e148d72922",
+          "tag.grammar.b1748fcfd3d1f6",
+          "tag.vocabulary.c7dbf5744be4fb",
+          "tag.vocabulary.5f435b82e7e9e7",
+          "tag.vocabulary.5a452459503be7",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.2ab022d82080f5",
+          "tag.vocabulary.c271f2bb931810",
+          "tag.pronunciation.2ed7c7b60b1e36"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.education-equity.foundation",
+        "objective_ids": [
+          "obj.i65.education-equity.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b0da64c1c20e09",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.9d7a34dd321c10",
+          "tag.grammar.02ba4388b71dd2",
+          "tag.vocabulary.30703a5c0fcb28",
+          "tag.vocabulary.9c6d86c4393319",
+          "tag.vocabulary.d992dcce546df8",
+          "tag.vocabulary.f552935eea2a6d",
+          "tag.vocabulary.f4a964c19b6fda",
+          "tag.vocabulary.77f4c0b60ee93a",
+          "tag.pronunciation.4af1d3dfd0dfcf"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.target-exit-checkpoint.foundation",
+        "objective_ids": [
+          "obj.i65.target-exit-checkpoint.foundation.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.c5ad616e158850",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.ce978dc7829d3b",
+          "tag.grammar.5859fd39976d99",
+          "tag.grammar.a0b960c5aea70f",
+          "tag.vocabulary.38abcdb643cad7",
+          "tag.vocabulary.3127a3cd00c87d",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.c92826ae35d15c",
+          "tag.vocabulary.129df964b701d0",
+          "tag.vocabulary.5879092f86c5e0",
+          "tag.pronunciation.6d4fd2b177f09b"
+        ]
+      }
+    ],
+    "indexed": false,
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "family": "common_mistakes",
+    "authoring_source_id": "studydeck_original",
+    "planned_links": [
+      {
+        "lesson_id": "lesson.a1.first-meeting.writing",
+        "objective_ids": [
+          "obj.a1.first-meeting.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.de01472a97f922",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.3bf764b9edeb25",
+          "tag.grammar.2c7ebe73051082",
+          "tag.grammar.a4cfc3af143d2a",
+          "tag.vocabulary.82a3537ff0dbce",
+          "tag.vocabulary.75857a45899985",
+          "tag.vocabulary.247610f4dedd4a",
+          "tag.vocabulary.264c8c381bf16c",
+          "tag.vocabulary.1057a9604e04b2",
+          "tag.vocabulary.0eaa523b086902",
+          "tag.pronunciation.638f58fd43a421"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a1.meet-up.writing",
+        "objective_ids": [
+          "obj.a1.meet-up.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d101fd57c15d87",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.c5cdd82f1b1ba6",
+          "tag.grammar.57a915ebb25d94",
+          "tag.grammar.d59db5694b7743",
+          "tag.vocabulary.8ccb033c0e48b2",
+          "tag.vocabulary.5014f9af3a684f",
+          "tag.vocabulary.ad95d5fa651ba8",
+          "tag.vocabulary.c9bc072f4fa818",
+          "tag.vocabulary.1a79668eac4051",
+          "tag.vocabulary.c8e07c1ac268ea",
+          "tag.vocabulary.10c91675b679b0",
+          "tag.pronunciation.155bba676ef7e4"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.weekend-stories.writing",
+        "objective_ids": [
+          "obj.a2.weekend-stories.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.f790820230ba9a",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.f9da2ac4908e0f",
+          "tag.grammar.20b2a107436c3f",
+          "tag.grammar.a40a1dc2ed81e6",
+          "tag.vocabulary.a96a5b946ce5cd",
+          "tag.vocabulary.9fdaa51991822b",
+          "tag.vocabulary.6efcbfb1f9f195",
+          "tag.vocabulary.e85e0f41f69d77",
+          "tag.vocabulary.34a389d790fc2b",
+          "tag.vocabulary.a7937b64b8caa5",
+          "tag.vocabulary.21af6f1260f927",
+          "tag.pronunciation.4d0920db82a7e0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.local-community.writing",
+        "objective_ids": [
+          "obj.a2.local-community.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.0d25f83bff8699",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.df13e99ce86d53",
+          "tag.grammar.4acb7ce302ad21",
+          "tag.grammar.6ce040d467254c",
+          "tag.vocabulary.dcbb0f3cafb304",
+          "tag.vocabulary.9b3e2278234d0e",
+          "tag.vocabulary.0ef8e24130d951",
+          "tag.vocabulary.f354ee99e2bc86",
+          "tag.vocabulary.b8a1397fa72ed4",
+          "tag.vocabulary.81824c90f8a527",
+          "tag.vocabulary.ef5988103d7b93",
+          "tag.pronunciation.87744ae0549474"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.settling-in.writing",
+        "objective_ids": [
+          "obj.b1.settling-in.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.e6f57b4aeb0808",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.3511fb265b4afa",
+          "tag.grammar.54f2694641a674",
+          "tag.vocabulary.d221bc0442edd1",
+          "tag.vocabulary.1a6674898edecd",
+          "tag.vocabulary.c4a11b3a02a790",
+          "tag.vocabulary.c3b9fb78a452ce",
+          "tag.vocabulary.3c5ca5554a2fd4",
+          "tag.vocabulary.2de56e9ffa6268",
+          "tag.pronunciation.3b107e4fef3d37"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.future-options.writing",
+        "objective_ids": [
+          "obj.b1.future-options.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b244cfbad97a08",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.9f0b596b868099",
+          "tag.grammar.33d81000c98476",
+          "tag.vocabulary.1dbf39600b5761",
+          "tag.vocabulary.40542f7e6b9ec1",
+          "tag.vocabulary.aed7e01a3eb863",
+          "tag.vocabulary.f8dcb7a13bf499",
+          "tag.vocabulary.e97469619c0d7a",
+          "tag.vocabulary.9d49564572189b",
+          "tag.pronunciation.b2fec7a503a39a"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.education-pathways.writing",
+        "objective_ids": [
+          "obj.b2.education-pathways.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d170e40a499a17",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.503528dc6404eb",
+          "tag.grammar.10f96d55e475f4",
+          "tag.vocabulary.988379cd70ce47",
+          "tag.vocabulary.07d88dd6997be9",
+          "tag.vocabulary.02a63590df8e89",
+          "tag.vocabulary.d44f46ec360e03",
+          "tag.vocabulary.714db89df42bdb",
+          "tag.vocabulary.bcbc4887375715",
+          "tag.pronunciation.a20a6f6553c769"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.synthesis-and-review.writing",
+        "objective_ids": [
+          "obj.b2.synthesis-and-review.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.8241c2625226ab",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.5d36bc5afc39bf",
+          "tag.grammar.1e864a7f10f735",
+          "tag.vocabulary.a23f3e1e3ab47f",
+          "tag.vocabulary.5c8dc148912ef0",
+          "tag.vocabulary.e48cfe4f6f37ec",
+          "tag.vocabulary.e370499df49ab1",
+          "tag.vocabulary.206b5ec743f4c4",
+          "tag.vocabulary.2b214ddf332601",
+          "tag.pronunciation.3997c8681403f3"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.campus-registration.writing",
+        "objective_ids": [
+          "obj.if.campus-registration.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.18d6f525911368",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.5540edf4ffeb90",
+          "tag.grammar.fe1471568e1aa2",
+          "tag.vocabulary.655c32fb8455e9",
+          "tag.vocabulary.ac3e2841145596",
+          "tag.vocabulary.e4e42840d5d977",
+          "tag.vocabulary.42c97db3df4b13",
+          "tag.vocabulary.cde47acbecf327",
+          "tag.vocabulary.dfc8aeb39828e3",
+          "tag.pronunciation.907dc2fe24d9a2",
+          "tag.task.577e2985579946"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.foundation-checkpoint.writing",
+        "objective_ids": [
+          "obj.if.foundation-checkpoint.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.3226ff3994d355",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.f5802b8ee154e4",
+          "tag.grammar.e6e6de2a19366b",
+          "tag.vocabulary.5a92f6f089f63f",
+          "tag.vocabulary.61b0caf9f3f5b8",
+          "tag.vocabulary.bd445c462b7eeb",
+          "tag.vocabulary.ee8250fb76e094",
+          "tag.vocabulary.8fcfccf675b1f0",
+          "tag.vocabulary.50d858e0985ecc",
+          "tag.pronunciation.166797e34ca716",
+          "tag.task.577e2985579946",
+          "tag.task.2bd751b9c748d0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.campus-services.writing",
+        "objective_ids": [
+          "obj.i55.campus-services.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.415a9dfe51d318",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.43d2da85d5386b",
+          "tag.grammar.9728fd55cfef93",
+          "tag.vocabulary.533cbfe95669c4",
+          "tag.vocabulary.87c597285cce41",
+          "tag.vocabulary.89c683ba0c58f5",
+          "tag.vocabulary.29c9c30e060451",
+          "tag.vocabulary.fd37f875ad2991",
+          "tag.vocabulary.5791798a5d57ca",
+          "tag.pronunciation.97adabe4a25431",
+          "tag.task.577e2985579946"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.academic-checkpoint.writing",
+        "objective_ids": [
+          "obj.i55.academic-checkpoint.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.ab9ad9aa01029a",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.0dc9e148d72922",
+          "tag.grammar.b1748fcfd3d1f6",
+          "tag.vocabulary.c7dbf5744be4fb",
+          "tag.vocabulary.5f435b82e7e9e7",
+          "tag.vocabulary.5a452459503be7",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.2ab022d82080f5",
+          "tag.vocabulary.c271f2bb931810",
+          "tag.pronunciation.2ed7c7b60b1e36",
+          "tag.task.577e2985579946",
+          "tag.task.2bd751b9c748d0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.education-equity.writing",
+        "objective_ids": [
+          "obj.i65.education-equity.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b0da64c1c20e09",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.9d7a34dd321c10",
+          "tag.grammar.02ba4388b71dd2",
+          "tag.vocabulary.30703a5c0fcb28",
+          "tag.vocabulary.9c6d86c4393319",
+          "tag.vocabulary.d992dcce546df8",
+          "tag.vocabulary.f552935eea2a6d",
+          "tag.vocabulary.f4a964c19b6fda",
+          "tag.vocabulary.77f4c0b60ee93a",
+          "tag.pronunciation.4af1d3dfd0dfcf",
+          "tag.task.2bd751b9c748d0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.target-exit-checkpoint.writing",
+        "objective_ids": [
+          "obj.i65.target-exit-checkpoint.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.c5ad616e158850",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.5859fd39976d99",
+          "tag.grammar.a0b960c5aea70f",
+          "tag.vocabulary.38abcdb643cad7",
+          "tag.vocabulary.3127a3cd00c87d",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.c92826ae35d15c",
+          "tag.vocabulary.129df964b701d0",
+          "tag.vocabulary.5879092f86c5e0",
+          "tag.pronunciation.6d4fd2b177f09b",
+          "tag.task.577e2985579946",
+          "tag.task.2bd751b9c748d0"
+        ]
+      }
+    ],
+    "indexed": false,
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "family": "ielts_strategies",
+    "authoring_source_id": "studydeck_original",
+    "planned_links": [
+      {
+        "lesson_id": "lesson.if.campus-registration.reading",
+        "objective_ids": [
+          "obj.if.campus-registration.reading.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.18d6f525911368",
+          "tag.skill.d70afca6152038",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.grammar.5540edf4ffeb90",
+          "tag.grammar.fe1471568e1aa2",
+          "tag.vocabulary.655c32fb8455e9",
+          "tag.vocabulary.ac3e2841145596",
+          "tag.vocabulary.e4e42840d5d977",
+          "tag.vocabulary.42c97db3df4b13",
+          "tag.vocabulary.cde47acbecf327",
+          "tag.vocabulary.dfc8aeb39828e3",
+          "tag.pronunciation.907dc2fe24d9a2",
+          "tag.task.cf3b1071a6ad77"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.foundation-checkpoint.reading",
+        "objective_ids": [
+          "obj.if.foundation-checkpoint.reading.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.3226ff3994d355",
+          "tag.skill.d70afca6152038",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.grammar.f5802b8ee154e4",
+          "tag.grammar.e6e6de2a19366b",
+          "tag.vocabulary.5a92f6f089f63f",
+          "tag.vocabulary.61b0caf9f3f5b8",
+          "tag.vocabulary.bd445c462b7eeb",
+          "tag.vocabulary.ee8250fb76e094",
+          "tag.vocabulary.8fcfccf675b1f0",
+          "tag.vocabulary.50d858e0985ecc",
+          "tag.pronunciation.166797e34ca716",
+          "tag.task.32cc2a10d40954"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.campus-services.reading",
+        "objective_ids": [
+          "obj.i55.campus-services.reading.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.415a9dfe51d318",
+          "tag.skill.d70afca6152038",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.grammar.43d2da85d5386b",
+          "tag.grammar.9728fd55cfef93",
+          "tag.vocabulary.533cbfe95669c4",
+          "tag.vocabulary.87c597285cce41",
+          "tag.vocabulary.89c683ba0c58f5",
+          "tag.vocabulary.29c9c30e060451",
+          "tag.vocabulary.fd37f875ad2991",
+          "tag.vocabulary.5791798a5d57ca",
+          "tag.pronunciation.97adabe4a25431",
+          "tag.task.883a6faf166222"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.academic-checkpoint.reading",
+        "objective_ids": [
+          "obj.i55.academic-checkpoint.reading.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.ab9ad9aa01029a",
+          "tag.skill.d70afca6152038",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.grammar.0dc9e148d72922",
+          "tag.grammar.b1748fcfd3d1f6",
+          "tag.vocabulary.c7dbf5744be4fb",
+          "tag.vocabulary.5f435b82e7e9e7",
+          "tag.vocabulary.5a452459503be7",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.2ab022d82080f5",
+          "tag.vocabulary.c271f2bb931810",
+          "tag.pronunciation.2ed7c7b60b1e36",
+          "tag.task.32cc2a10d40954",
+          "tag.task.660eeee09835e6"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.education-equity.reading",
+        "objective_ids": [
+          "obj.i65.education-equity.reading.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b0da64c1c20e09",
+          "tag.skill.d70afca6152038",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.grammar.9d7a34dd321c10",
+          "tag.grammar.02ba4388b71dd2",
+          "tag.vocabulary.30703a5c0fcb28",
+          "tag.vocabulary.9c6d86c4393319",
+          "tag.vocabulary.d992dcce546df8",
+          "tag.vocabulary.f552935eea2a6d",
+          "tag.vocabulary.f4a964c19b6fda",
+          "tag.vocabulary.77f4c0b60ee93a",
+          "tag.pronunciation.4af1d3dfd0dfcf",
+          "tag.task.650d4a879aa35c"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.target-exit-checkpoint.reading",
+        "objective_ids": [
+          "obj.i65.target-exit-checkpoint.reading.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.c5ad616e158850",
+          "tag.skill.d70afca6152038",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.grammar.5859fd39976d99",
+          "tag.grammar.a0b960c5aea70f",
+          "tag.vocabulary.38abcdb643cad7",
+          "tag.vocabulary.3127a3cd00c87d",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.c92826ae35d15c",
+          "tag.vocabulary.129df964b701d0",
+          "tag.vocabulary.5879092f86c5e0",
+          "tag.pronunciation.6d4fd2b177f09b",
+          "tag.task.650d4a879aa35c",
+          "tag.task.660eeee09835e6"
+        ]
+      }
+    ],
+    "indexed": false,
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "family": "writing_guidance",
+    "authoring_source_id": "studydeck_original",
+    "planned_links": [
+      {
+        "lesson_id": "lesson.a1.first-meeting.writing",
+        "objective_ids": [
+          "obj.a1.first-meeting.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.de01472a97f922",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.3bf764b9edeb25",
+          "tag.grammar.2c7ebe73051082",
+          "tag.grammar.a4cfc3af143d2a",
+          "tag.vocabulary.82a3537ff0dbce",
+          "tag.vocabulary.75857a45899985",
+          "tag.vocabulary.247610f4dedd4a",
+          "tag.vocabulary.264c8c381bf16c",
+          "tag.vocabulary.1057a9604e04b2",
+          "tag.vocabulary.0eaa523b086902",
+          "tag.pronunciation.638f58fd43a421"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a1.meet-up.writing",
+        "objective_ids": [
+          "obj.a1.meet-up.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d101fd57c15d87",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.c5cdd82f1b1ba6",
+          "tag.grammar.57a915ebb25d94",
+          "tag.grammar.d59db5694b7743",
+          "tag.vocabulary.8ccb033c0e48b2",
+          "tag.vocabulary.5014f9af3a684f",
+          "tag.vocabulary.ad95d5fa651ba8",
+          "tag.vocabulary.c9bc072f4fa818",
+          "tag.vocabulary.1a79668eac4051",
+          "tag.vocabulary.c8e07c1ac268ea",
+          "tag.vocabulary.10c91675b679b0",
+          "tag.pronunciation.155bba676ef7e4"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.weekend-stories.writing",
+        "objective_ids": [
+          "obj.a2.weekend-stories.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.f790820230ba9a",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.f9da2ac4908e0f",
+          "tag.grammar.20b2a107436c3f",
+          "tag.grammar.a40a1dc2ed81e6",
+          "tag.vocabulary.a96a5b946ce5cd",
+          "tag.vocabulary.9fdaa51991822b",
+          "tag.vocabulary.6efcbfb1f9f195",
+          "tag.vocabulary.e85e0f41f69d77",
+          "tag.vocabulary.34a389d790fc2b",
+          "tag.vocabulary.a7937b64b8caa5",
+          "tag.vocabulary.21af6f1260f927",
+          "tag.pronunciation.4d0920db82a7e0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.local-community.writing",
+        "objective_ids": [
+          "obj.a2.local-community.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.0d25f83bff8699",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.df13e99ce86d53",
+          "tag.grammar.4acb7ce302ad21",
+          "tag.grammar.6ce040d467254c",
+          "tag.vocabulary.dcbb0f3cafb304",
+          "tag.vocabulary.9b3e2278234d0e",
+          "tag.vocabulary.0ef8e24130d951",
+          "tag.vocabulary.f354ee99e2bc86",
+          "tag.vocabulary.b8a1397fa72ed4",
+          "tag.vocabulary.81824c90f8a527",
+          "tag.vocabulary.ef5988103d7b93",
+          "tag.pronunciation.87744ae0549474"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.settling-in.writing",
+        "objective_ids": [
+          "obj.b1.settling-in.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.e6f57b4aeb0808",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.3511fb265b4afa",
+          "tag.grammar.54f2694641a674",
+          "tag.vocabulary.d221bc0442edd1",
+          "tag.vocabulary.1a6674898edecd",
+          "tag.vocabulary.c4a11b3a02a790",
+          "tag.vocabulary.c3b9fb78a452ce",
+          "tag.vocabulary.3c5ca5554a2fd4",
+          "tag.vocabulary.2de56e9ffa6268",
+          "tag.pronunciation.3b107e4fef3d37"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.future-options.writing",
+        "objective_ids": [
+          "obj.b1.future-options.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b244cfbad97a08",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.9f0b596b868099",
+          "tag.grammar.33d81000c98476",
+          "tag.vocabulary.1dbf39600b5761",
+          "tag.vocabulary.40542f7e6b9ec1",
+          "tag.vocabulary.aed7e01a3eb863",
+          "tag.vocabulary.f8dcb7a13bf499",
+          "tag.vocabulary.e97469619c0d7a",
+          "tag.vocabulary.9d49564572189b",
+          "tag.pronunciation.b2fec7a503a39a"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.education-pathways.writing",
+        "objective_ids": [
+          "obj.b2.education-pathways.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d170e40a499a17",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.503528dc6404eb",
+          "tag.grammar.10f96d55e475f4",
+          "tag.vocabulary.988379cd70ce47",
+          "tag.vocabulary.07d88dd6997be9",
+          "tag.vocabulary.02a63590df8e89",
+          "tag.vocabulary.d44f46ec360e03",
+          "tag.vocabulary.714db89df42bdb",
+          "tag.vocabulary.bcbc4887375715",
+          "tag.pronunciation.a20a6f6553c769"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.synthesis-and-review.writing",
+        "objective_ids": [
+          "obj.b2.synthesis-and-review.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.8241c2625226ab",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.5d36bc5afc39bf",
+          "tag.grammar.1e864a7f10f735",
+          "tag.vocabulary.a23f3e1e3ab47f",
+          "tag.vocabulary.5c8dc148912ef0",
+          "tag.vocabulary.e48cfe4f6f37ec",
+          "tag.vocabulary.e370499df49ab1",
+          "tag.vocabulary.206b5ec743f4c4",
+          "tag.vocabulary.2b214ddf332601",
+          "tag.pronunciation.3997c8681403f3"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.campus-registration.writing",
+        "objective_ids": [
+          "obj.if.campus-registration.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.18d6f525911368",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.5540edf4ffeb90",
+          "tag.grammar.fe1471568e1aa2",
+          "tag.vocabulary.655c32fb8455e9",
+          "tag.vocabulary.ac3e2841145596",
+          "tag.vocabulary.e4e42840d5d977",
+          "tag.vocabulary.42c97db3df4b13",
+          "tag.vocabulary.cde47acbecf327",
+          "tag.vocabulary.dfc8aeb39828e3",
+          "tag.pronunciation.907dc2fe24d9a2",
+          "tag.task.577e2985579946"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.foundation-checkpoint.writing",
+        "objective_ids": [
+          "obj.if.foundation-checkpoint.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.3226ff3994d355",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.f5802b8ee154e4",
+          "tag.grammar.e6e6de2a19366b",
+          "tag.vocabulary.5a92f6f089f63f",
+          "tag.vocabulary.61b0caf9f3f5b8",
+          "tag.vocabulary.bd445c462b7eeb",
+          "tag.vocabulary.ee8250fb76e094",
+          "tag.vocabulary.8fcfccf675b1f0",
+          "tag.vocabulary.50d858e0985ecc",
+          "tag.pronunciation.166797e34ca716",
+          "tag.task.577e2985579946",
+          "tag.task.2bd751b9c748d0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.campus-services.writing",
+        "objective_ids": [
+          "obj.i55.campus-services.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.415a9dfe51d318",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.43d2da85d5386b",
+          "tag.grammar.9728fd55cfef93",
+          "tag.vocabulary.533cbfe95669c4",
+          "tag.vocabulary.87c597285cce41",
+          "tag.vocabulary.89c683ba0c58f5",
+          "tag.vocabulary.29c9c30e060451",
+          "tag.vocabulary.fd37f875ad2991",
+          "tag.vocabulary.5791798a5d57ca",
+          "tag.pronunciation.97adabe4a25431",
+          "tag.task.577e2985579946"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.academic-checkpoint.writing",
+        "objective_ids": [
+          "obj.i55.academic-checkpoint.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.ab9ad9aa01029a",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.0dc9e148d72922",
+          "tag.grammar.b1748fcfd3d1f6",
+          "tag.vocabulary.c7dbf5744be4fb",
+          "tag.vocabulary.5f435b82e7e9e7",
+          "tag.vocabulary.5a452459503be7",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.2ab022d82080f5",
+          "tag.vocabulary.c271f2bb931810",
+          "tag.pronunciation.2ed7c7b60b1e36",
+          "tag.task.577e2985579946",
+          "tag.task.2bd751b9c748d0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.education-equity.writing",
+        "objective_ids": [
+          "obj.i65.education-equity.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b0da64c1c20e09",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.9d7a34dd321c10",
+          "tag.grammar.02ba4388b71dd2",
+          "tag.vocabulary.30703a5c0fcb28",
+          "tag.vocabulary.9c6d86c4393319",
+          "tag.vocabulary.d992dcce546df8",
+          "tag.vocabulary.f552935eea2a6d",
+          "tag.vocabulary.f4a964c19b6fda",
+          "tag.vocabulary.77f4c0b60ee93a",
+          "tag.pronunciation.4af1d3dfd0dfcf",
+          "tag.task.2bd751b9c748d0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.target-exit-checkpoint.writing",
+        "objective_ids": [
+          "obj.i65.target-exit-checkpoint.writing.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.c5ad616e158850",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.5859fd39976d99",
+          "tag.grammar.a0b960c5aea70f",
+          "tag.vocabulary.38abcdb643cad7",
+          "tag.vocabulary.3127a3cd00c87d",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.c92826ae35d15c",
+          "tag.vocabulary.129df964b701d0",
+          "tag.vocabulary.5879092f86c5e0",
+          "tag.pronunciation.6d4fd2b177f09b",
+          "tag.task.577e2985579946",
+          "tag.task.2bd751b9c748d0"
+        ]
+      }
+    ],
+    "indexed": false,
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "family": "speaking_guidance",
+    "authoring_source_id": "studydeck_original",
+    "planned_links": [
+      {
+        "lesson_id": "lesson.a1.first-meeting.speaking",
+        "objective_ids": [
+          "obj.a1.first-meeting.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.de01472a97f922",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.3bf764b9edeb25",
+          "tag.grammar.2c7ebe73051082",
+          "tag.grammar.a4cfc3af143d2a",
+          "tag.vocabulary.82a3537ff0dbce",
+          "tag.vocabulary.75857a45899985",
+          "tag.vocabulary.247610f4dedd4a",
+          "tag.vocabulary.264c8c381bf16c",
+          "tag.vocabulary.1057a9604e04b2",
+          "tag.vocabulary.0eaa523b086902",
+          "tag.pronunciation.638f58fd43a421"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a1.meet-up.speaking",
+        "objective_ids": [
+          "obj.a1.meet-up.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d101fd57c15d87",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.c5cdd82f1b1ba6",
+          "tag.grammar.57a915ebb25d94",
+          "tag.grammar.d59db5694b7743",
+          "tag.vocabulary.8ccb033c0e48b2",
+          "tag.vocabulary.5014f9af3a684f",
+          "tag.vocabulary.ad95d5fa651ba8",
+          "tag.vocabulary.c9bc072f4fa818",
+          "tag.vocabulary.1a79668eac4051",
+          "tag.vocabulary.c8e07c1ac268ea",
+          "tag.vocabulary.10c91675b679b0",
+          "tag.pronunciation.155bba676ef7e4"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.weekend-stories.speaking",
+        "objective_ids": [
+          "obj.a2.weekend-stories.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.f790820230ba9a",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.f9da2ac4908e0f",
+          "tag.grammar.20b2a107436c3f",
+          "tag.grammar.a40a1dc2ed81e6",
+          "tag.vocabulary.a96a5b946ce5cd",
+          "tag.vocabulary.9fdaa51991822b",
+          "tag.vocabulary.6efcbfb1f9f195",
+          "tag.vocabulary.e85e0f41f69d77",
+          "tag.vocabulary.34a389d790fc2b",
+          "tag.vocabulary.a7937b64b8caa5",
+          "tag.vocabulary.21af6f1260f927",
+          "tag.pronunciation.4d0920db82a7e0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.local-community.speaking",
+        "objective_ids": [
+          "obj.a2.local-community.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.0d25f83bff8699",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.df13e99ce86d53",
+          "tag.grammar.4acb7ce302ad21",
+          "tag.grammar.6ce040d467254c",
+          "tag.vocabulary.dcbb0f3cafb304",
+          "tag.vocabulary.9b3e2278234d0e",
+          "tag.vocabulary.0ef8e24130d951",
+          "tag.vocabulary.f354ee99e2bc86",
+          "tag.vocabulary.b8a1397fa72ed4",
+          "tag.vocabulary.81824c90f8a527",
+          "tag.vocabulary.ef5988103d7b93",
+          "tag.pronunciation.87744ae0549474"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.settling-in.speaking",
+        "objective_ids": [
+          "obj.b1.settling-in.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.e6f57b4aeb0808",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.3511fb265b4afa",
+          "tag.grammar.54f2694641a674",
+          "tag.vocabulary.d221bc0442edd1",
+          "tag.vocabulary.1a6674898edecd",
+          "tag.vocabulary.c4a11b3a02a790",
+          "tag.vocabulary.c3b9fb78a452ce",
+          "tag.vocabulary.3c5ca5554a2fd4",
+          "tag.vocabulary.2de56e9ffa6268",
+          "tag.pronunciation.3b107e4fef3d37"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.future-options.speaking",
+        "objective_ids": [
+          "obj.b1.future-options.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b244cfbad97a08",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.9f0b596b868099",
+          "tag.grammar.33d81000c98476",
+          "tag.vocabulary.1dbf39600b5761",
+          "tag.vocabulary.40542f7e6b9ec1",
+          "tag.vocabulary.aed7e01a3eb863",
+          "tag.vocabulary.f8dcb7a13bf499",
+          "tag.vocabulary.e97469619c0d7a",
+          "tag.vocabulary.9d49564572189b",
+          "tag.pronunciation.b2fec7a503a39a"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.education-pathways.speaking",
+        "objective_ids": [
+          "obj.b2.education-pathways.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d170e40a499a17",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.503528dc6404eb",
+          "tag.grammar.10f96d55e475f4",
+          "tag.vocabulary.988379cd70ce47",
+          "tag.vocabulary.07d88dd6997be9",
+          "tag.vocabulary.02a63590df8e89",
+          "tag.vocabulary.d44f46ec360e03",
+          "tag.vocabulary.714db89df42bdb",
+          "tag.vocabulary.bcbc4887375715",
+          "tag.pronunciation.a20a6f6553c769"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.synthesis-and-review.speaking",
+        "objective_ids": [
+          "obj.b2.synthesis-and-review.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.8241c2625226ab",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.5d36bc5afc39bf",
+          "tag.grammar.1e864a7f10f735",
+          "tag.vocabulary.a23f3e1e3ab47f",
+          "tag.vocabulary.5c8dc148912ef0",
+          "tag.vocabulary.e48cfe4f6f37ec",
+          "tag.vocabulary.e370499df49ab1",
+          "tag.vocabulary.206b5ec743f4c4",
+          "tag.vocabulary.2b214ddf332601",
+          "tag.pronunciation.3997c8681403f3"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.campus-registration.speaking",
+        "objective_ids": [
+          "obj.if.campus-registration.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.18d6f525911368",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.5540edf4ffeb90",
+          "tag.grammar.fe1471568e1aa2",
+          "tag.vocabulary.655c32fb8455e9",
+          "tag.vocabulary.ac3e2841145596",
+          "tag.vocabulary.e4e42840d5d977",
+          "tag.vocabulary.42c97db3df4b13",
+          "tag.vocabulary.cde47acbecf327",
+          "tag.vocabulary.dfc8aeb39828e3",
+          "tag.pronunciation.907dc2fe24d9a2",
+          "tag.task.6556de6092de65"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.foundation-checkpoint.speaking",
+        "objective_ids": [
+          "obj.if.foundation-checkpoint.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.3226ff3994d355",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.f5802b8ee154e4",
+          "tag.grammar.e6e6de2a19366b",
+          "tag.vocabulary.5a92f6f089f63f",
+          "tag.vocabulary.61b0caf9f3f5b8",
+          "tag.vocabulary.bd445c462b7eeb",
+          "tag.vocabulary.ee8250fb76e094",
+          "tag.vocabulary.8fcfccf675b1f0",
+          "tag.vocabulary.50d858e0985ecc",
+          "tag.pronunciation.166797e34ca716",
+          "tag.task.6556de6092de65",
+          "tag.task.2fcb177159d200"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.campus-services.speaking",
+        "objective_ids": [
+          "obj.i55.campus-services.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.415a9dfe51d318",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.43d2da85d5386b",
+          "tag.grammar.9728fd55cfef93",
+          "tag.vocabulary.533cbfe95669c4",
+          "tag.vocabulary.87c597285cce41",
+          "tag.vocabulary.89c683ba0c58f5",
+          "tag.vocabulary.29c9c30e060451",
+          "tag.vocabulary.fd37f875ad2991",
+          "tag.vocabulary.5791798a5d57ca",
+          "tag.pronunciation.97adabe4a25431",
+          "tag.task.6556de6092de65"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.academic-checkpoint.speaking",
+        "objective_ids": [
+          "obj.i55.academic-checkpoint.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.ab9ad9aa01029a",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.0dc9e148d72922",
+          "tag.grammar.b1748fcfd3d1f6",
+          "tag.vocabulary.c7dbf5744be4fb",
+          "tag.vocabulary.5f435b82e7e9e7",
+          "tag.vocabulary.5a452459503be7",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.2ab022d82080f5",
+          "tag.vocabulary.c271f2bb931810",
+          "tag.pronunciation.2ed7c7b60b1e36",
+          "tag.task.6556de6092de65",
+          "tag.task.2fcb177159d200",
+          "tag.task.24e9d789b6175d"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.education-equity.speaking",
+        "objective_ids": [
+          "obj.i65.education-equity.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b0da64c1c20e09",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.9d7a34dd321c10",
+          "tag.grammar.02ba4388b71dd2",
+          "tag.vocabulary.30703a5c0fcb28",
+          "tag.vocabulary.9c6d86c4393319",
+          "tag.vocabulary.d992dcce546df8",
+          "tag.vocabulary.f552935eea2a6d",
+          "tag.vocabulary.f4a964c19b6fda",
+          "tag.vocabulary.77f4c0b60ee93a",
+          "tag.pronunciation.4af1d3dfd0dfcf",
+          "tag.task.24e9d789b6175d"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.target-exit-checkpoint.speaking",
+        "objective_ids": [
+          "obj.i65.target-exit-checkpoint.speaking.1"
+        ],
+        "knowledge_tags": [
+          "tag.topic.c5ad616e158850",
+          "tag.skill.875c34e615c2d9",
+          "tag.skill.ce978dc7829d3b",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.grammar.5859fd39976d99",
+          "tag.grammar.a0b960c5aea70f",
+          "tag.vocabulary.38abcdb643cad7",
+          "tag.vocabulary.3127a3cd00c87d",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.c92826ae35d15c",
+          "tag.vocabulary.129df964b701d0",
+          "tag.vocabulary.5879092f86c5e0",
+          "tag.pronunciation.6d4fd2b177f09b",
+          "tag.task.6556de6092de65",
+          "tag.task.2fcb177159d200",
+          "tag.task.24e9d789b6175d"
+        ]
+      }
+    ],
+    "indexed": false,
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "family": "learning_strategies",
+    "authoring_source_id": "studydeck_original",
+    "planned_links": [
+      {
+        "lesson_id": "lesson.a1.first-meeting.writing",
+        "objective_ids": [
+          "obj.a1.first-meeting.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.de01472a97f922",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.3bf764b9edeb25",
+          "tag.grammar.2c7ebe73051082",
+          "tag.grammar.a4cfc3af143d2a",
+          "tag.vocabulary.82a3537ff0dbce",
+          "tag.vocabulary.75857a45899985",
+          "tag.vocabulary.247610f4dedd4a",
+          "tag.vocabulary.264c8c381bf16c",
+          "tag.vocabulary.1057a9604e04b2",
+          "tag.vocabulary.0eaa523b086902",
+          "tag.pronunciation.638f58fd43a421"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a1.meet-up.writing",
+        "objective_ids": [
+          "obj.a1.meet-up.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d101fd57c15d87",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.c5cdd82f1b1ba6",
+          "tag.grammar.57a915ebb25d94",
+          "tag.grammar.d59db5694b7743",
+          "tag.vocabulary.8ccb033c0e48b2",
+          "tag.vocabulary.5014f9af3a684f",
+          "tag.vocabulary.ad95d5fa651ba8",
+          "tag.vocabulary.c9bc072f4fa818",
+          "tag.vocabulary.1a79668eac4051",
+          "tag.vocabulary.c8e07c1ac268ea",
+          "tag.vocabulary.10c91675b679b0",
+          "tag.pronunciation.155bba676ef7e4"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.weekend-stories.writing",
+        "objective_ids": [
+          "obj.a2.weekend-stories.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.f790820230ba9a",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.f9da2ac4908e0f",
+          "tag.grammar.20b2a107436c3f",
+          "tag.grammar.a40a1dc2ed81e6",
+          "tag.vocabulary.a96a5b946ce5cd",
+          "tag.vocabulary.9fdaa51991822b",
+          "tag.vocabulary.6efcbfb1f9f195",
+          "tag.vocabulary.e85e0f41f69d77",
+          "tag.vocabulary.34a389d790fc2b",
+          "tag.vocabulary.a7937b64b8caa5",
+          "tag.vocabulary.21af6f1260f927",
+          "tag.pronunciation.4d0920db82a7e0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.a2.local-community.writing",
+        "objective_ids": [
+          "obj.a2.local-community.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.0d25f83bff8699",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.df13e99ce86d53",
+          "tag.grammar.4acb7ce302ad21",
+          "tag.grammar.6ce040d467254c",
+          "tag.vocabulary.dcbb0f3cafb304",
+          "tag.vocabulary.9b3e2278234d0e",
+          "tag.vocabulary.0ef8e24130d951",
+          "tag.vocabulary.f354ee99e2bc86",
+          "tag.vocabulary.b8a1397fa72ed4",
+          "tag.vocabulary.81824c90f8a527",
+          "tag.vocabulary.ef5988103d7b93",
+          "tag.pronunciation.87744ae0549474"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.settling-in.writing",
+        "objective_ids": [
+          "obj.b1.settling-in.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.e6f57b4aeb0808",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.3511fb265b4afa",
+          "tag.grammar.54f2694641a674",
+          "tag.vocabulary.d221bc0442edd1",
+          "tag.vocabulary.1a6674898edecd",
+          "tag.vocabulary.c4a11b3a02a790",
+          "tag.vocabulary.c3b9fb78a452ce",
+          "tag.vocabulary.3c5ca5554a2fd4",
+          "tag.vocabulary.2de56e9ffa6268",
+          "tag.pronunciation.3b107e4fef3d37"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b1.future-options.writing",
+        "objective_ids": [
+          "obj.b1.future-options.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b244cfbad97a08",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.9f0b596b868099",
+          "tag.grammar.33d81000c98476",
+          "tag.vocabulary.1dbf39600b5761",
+          "tag.vocabulary.40542f7e6b9ec1",
+          "tag.vocabulary.aed7e01a3eb863",
+          "tag.vocabulary.f8dcb7a13bf499",
+          "tag.vocabulary.e97469619c0d7a",
+          "tag.vocabulary.9d49564572189b",
+          "tag.pronunciation.b2fec7a503a39a"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.education-pathways.writing",
+        "objective_ids": [
+          "obj.b2.education-pathways.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.d170e40a499a17",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.503528dc6404eb",
+          "tag.grammar.10f96d55e475f4",
+          "tag.vocabulary.988379cd70ce47",
+          "tag.vocabulary.07d88dd6997be9",
+          "tag.vocabulary.02a63590df8e89",
+          "tag.vocabulary.d44f46ec360e03",
+          "tag.vocabulary.714db89df42bdb",
+          "tag.vocabulary.bcbc4887375715",
+          "tag.pronunciation.a20a6f6553c769"
+        ]
+      },
+      {
+        "lesson_id": "lesson.b2.synthesis-and-review.writing",
+        "objective_ids": [
+          "obj.b2.synthesis-and-review.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.8241c2625226ab",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.5d36bc5afc39bf",
+          "tag.grammar.1e864a7f10f735",
+          "tag.vocabulary.a23f3e1e3ab47f",
+          "tag.vocabulary.5c8dc148912ef0",
+          "tag.vocabulary.e48cfe4f6f37ec",
+          "tag.vocabulary.e370499df49ab1",
+          "tag.vocabulary.206b5ec743f4c4",
+          "tag.vocabulary.2b214ddf332601",
+          "tag.pronunciation.3997c8681403f3"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.campus-registration.writing",
+        "objective_ids": [
+          "obj.if.campus-registration.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.18d6f525911368",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.5540edf4ffeb90",
+          "tag.grammar.fe1471568e1aa2",
+          "tag.vocabulary.655c32fb8455e9",
+          "tag.vocabulary.ac3e2841145596",
+          "tag.vocabulary.e4e42840d5d977",
+          "tag.vocabulary.42c97db3df4b13",
+          "tag.vocabulary.cde47acbecf327",
+          "tag.vocabulary.dfc8aeb39828e3",
+          "tag.pronunciation.907dc2fe24d9a2",
+          "tag.task.577e2985579946"
+        ]
+      },
+      {
+        "lesson_id": "lesson.if.foundation-checkpoint.writing",
+        "objective_ids": [
+          "obj.if.foundation-checkpoint.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.3226ff3994d355",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.f5802b8ee154e4",
+          "tag.grammar.e6e6de2a19366b",
+          "tag.vocabulary.5a92f6f089f63f",
+          "tag.vocabulary.61b0caf9f3f5b8",
+          "tag.vocabulary.bd445c462b7eeb",
+          "tag.vocabulary.ee8250fb76e094",
+          "tag.vocabulary.8fcfccf675b1f0",
+          "tag.vocabulary.50d858e0985ecc",
+          "tag.pronunciation.166797e34ca716",
+          "tag.task.577e2985579946",
+          "tag.task.2bd751b9c748d0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.campus-services.writing",
+        "objective_ids": [
+          "obj.i55.campus-services.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.415a9dfe51d318",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.43d2da85d5386b",
+          "tag.grammar.9728fd55cfef93",
+          "tag.vocabulary.533cbfe95669c4",
+          "tag.vocabulary.87c597285cce41",
+          "tag.vocabulary.89c683ba0c58f5",
+          "tag.vocabulary.29c9c30e060451",
+          "tag.vocabulary.fd37f875ad2991",
+          "tag.vocabulary.5791798a5d57ca",
+          "tag.pronunciation.97adabe4a25431",
+          "tag.task.577e2985579946"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i55.academic-checkpoint.writing",
+        "objective_ids": [
+          "obj.i55.academic-checkpoint.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.ab9ad9aa01029a",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.0dc9e148d72922",
+          "tag.grammar.b1748fcfd3d1f6",
+          "tag.vocabulary.c7dbf5744be4fb",
+          "tag.vocabulary.5f435b82e7e9e7",
+          "tag.vocabulary.5a452459503be7",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.2ab022d82080f5",
+          "tag.vocabulary.c271f2bb931810",
+          "tag.pronunciation.2ed7c7b60b1e36",
+          "tag.task.577e2985579946",
+          "tag.task.2bd751b9c748d0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.education-equity.writing",
+        "objective_ids": [
+          "obj.i65.education-equity.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.b0da64c1c20e09",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.9d7a34dd321c10",
+          "tag.grammar.02ba4388b71dd2",
+          "tag.vocabulary.30703a5c0fcb28",
+          "tag.vocabulary.9c6d86c4393319",
+          "tag.vocabulary.d992dcce546df8",
+          "tag.vocabulary.f552935eea2a6d",
+          "tag.vocabulary.f4a964c19b6fda",
+          "tag.vocabulary.77f4c0b60ee93a",
+          "tag.pronunciation.4af1d3dfd0dfcf",
+          "tag.task.2bd751b9c748d0"
+        ]
+      },
+      {
+        "lesson_id": "lesson.i65.target-exit-checkpoint.writing",
+        "objective_ids": [
+          "obj.i65.target-exit-checkpoint.writing.2"
+        ],
+        "knowledge_tags": [
+          "tag.topic.c5ad616e158850",
+          "tag.skill.ee871105e875f3",
+          "tag.skill.e05eb8a4a25574",
+          "tag.skill.0c7e0de28a70f3",
+          "tag.skill.c97ace4c8fef2c",
+          "tag.grammar.5859fd39976d99",
+          "tag.grammar.a0b960c5aea70f",
+          "tag.vocabulary.38abcdb643cad7",
+          "tag.vocabulary.3127a3cd00c87d",
+          "tag.vocabulary.b4c4e9d47f49c0",
+          "tag.vocabulary.c92826ae35d15c",
+          "tag.vocabulary.129df964b701d0",
+          "tag.vocabulary.5879092f86c5e0",
+          "tag.pronunciation.6d4fd2b177f09b",
+          "tag.task.577e2985579946",
+          "tag.task.2bd751b9c748d0"
+        ]
+      }
+    ],
+    "indexed": false,
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  }
+]

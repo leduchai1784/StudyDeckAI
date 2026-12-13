@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/learning_objective_catalog.schema.json",
+  "title": "Learning Objective Catalog",
+  "type": "array",
+  "items": {
+    "$ref": "https://schemas.studydeck.invalid/v1/curriculum/learning_objective.schema.json"
+  },
+  "minItems": 1
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/assessment_blueprint_catalog.schema.json",
+  "title": "Assessment Blueprint Catalog",
+  "type": "array",
+  "items": {
+    "$ref": "https://schemas.studydeck.invalid/v1/curriculum/assessment_blueprint.schema.json"
+  },
+  "minItems": 1
+}

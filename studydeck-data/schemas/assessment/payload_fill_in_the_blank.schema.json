@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/assessment/payload_fill_in_the_blank.schema.json",
+  "title": "Payload Fill In The Blank",
+  "type": "object",
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "format": {
+      "enum": [
+        "FORM",
+        "NOTE",
+        "TABLE",
+        "SUMMARY",
+        "SENTENCE",
+        "MAP",
+        "GENERAL"
+      ]
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slot_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "slot_id",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "answer_policy": {
+      "type": "object",
+      "properties": {
+        "case_sensitive": {
+          "type": "boolean"
+        },
+        "accent_sensitive": {
+          "type": "boolean"
+        },
+        "max_words": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "max_numbers": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "trim_outer_space": {
+          "type": "boolean"
+        },
+        "allow_hyphenated_as_one_word": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "case_sensitive",
+        "accent_sensitive",
+        "max_words"
+      ],
+      "additionalProperties": false
+    },
+    "map_asset_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "word_bank": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "option_id",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "prompt",
+    "format",
+    "slots",
+    "answer_policy"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "format": {
+            "const": "MAP"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "map_asset_id"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "format": {
+            "const": "TABLE"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "columns",
+          "rows"
+        ]
+      }
+    }
+  ]
+}

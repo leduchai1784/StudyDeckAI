@@ -1,0 +1,5562 @@
+[
+  {
+    "tag_id": "tag.grammar.019c95bf15712d",
+    "type": "grammar",
+    "canonical_key": "indirect questions",
+    "label": "indirect questions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.020207baac2682",
+    "type": "grammar",
+    "canonical_key": "approximation and proportion",
+    "label": "approximation and proportion",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.027d598dbc546a",
+    "type": "grammar",
+    "canonical_key": "hedging with may and appears to",
+    "label": "hedging with may and appears to",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.02ab040bc93768",
+    "type": "grammar",
+    "canonical_key": "comparative adverbs",
+    "label": "comparative adverbs",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.02ba4388b71dd2",
+    "type": "grammar",
+    "canonical_key": "concession clauses",
+    "label": "concession clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.03e57af1e8e8bd",
+    "type": "grammar",
+    "canonical_key": "inversion with limiting adverbials",
+    "label": "inversion with limiting adverbials",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.05923e941ed882",
+    "type": "grammar",
+    "canonical_key": "do questions",
+    "label": "do questions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.05dced2ea4017c",
+    "type": "grammar",
+    "canonical_key": "linkers for concession and result",
+    "label": "linkers for concession and result",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.0b3bfb0a907705",
+    "type": "grammar",
+    "canonical_key": "subordinating conjunctions",
+    "label": "subordinating conjunctions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.0bafaed921559b",
+    "type": "grammar",
+    "canonical_key": "modal perfects",
+    "label": "modal perfects",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.0dc9e148d72922",
+    "type": "grammar",
+    "canonical_key": "reference pronouns",
+    "label": "reference pronouns",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.0e1e7582219f17",
+    "type": "grammar",
+    "canonical_key": "spatial comparison structures",
+    "label": "spatial comparison structures",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.10b8cf81d38b09",
+    "type": "grammar",
+    "canonical_key": "how much questions",
+    "label": "how much questions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.10f96d55e475f4",
+    "type": "grammar",
+    "canonical_key": "complex comparatives",
+    "label": "complex comparatives",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.1684ea02021632",
+    "type": "grammar",
+    "canonical_key": "be going to",
+    "label": "be going to",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.1a6884ddf27615",
+    "type": "grammar",
+    "canonical_key": "reduced relative clauses",
+    "label": "reduced relative clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.1d37f927f0cf58",
+    "type": "grammar",
+    "canonical_key": "say versus tell",
+    "label": "say versus tell",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.1e864a7f10f735",
+    "type": "grammar",
+    "canonical_key": "complex concessive structures",
+    "label": "complex concessive structures",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.200acd7223b2ed",
+    "type": "grammar",
+    "canonical_key": "from and to",
+    "label": "from and to",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.20b2a107436c3f",
+    "type": "grammar",
+    "canonical_key": "past simple common irregulars",
+    "label": "past simple common irregulars",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.236b71d9cf8329",
+    "type": "grammar",
+    "canonical_key": "sequencing linkers",
+    "label": "sequencing linkers",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.2b6191a57ba1eb",
+    "type": "grammar",
+    "canonical_key": "linkers for cause and result",
+    "label": "linkers for cause and result",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.2c7ebe73051082",
+    "type": "grammar",
+    "canonical_key": "affirmative and negative be",
+    "label": "affirmative and negative be",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.2fe1d303d4682e",
+    "type": "grammar",
+    "canonical_key": "relative clauses with where",
+    "label": "relative clauses with where",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.327b57715a2fb7",
+    "type": "grammar",
+    "canonical_key": "plural demonstratives",
+    "label": "plural demonstratives",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.33d81000c98476",
+    "type": "grammar",
+    "canonical_key": "both versus either versus neither",
+    "label": "both versus either versus neither",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.3511fb265b4afa",
+    "type": "grammar",
+    "canonical_key": "present perfect with for and since",
+    "label": "present perfect with for and since",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.36a2b62dd9b3fe",
+    "type": "grammar",
+    "canonical_key": "how long questions",
+    "label": "how long questions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.374128de0f8103",
+    "type": "grammar",
+    "canonical_key": "approximators and comparative structures",
+    "label": "approximators and comparative structures",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.37e01644a519a9",
+    "type": "grammar",
+    "canonical_key": "could for polite requests",
+    "label": "could for polite requests",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.384a1d025a60d4",
+    "type": "grammar",
+    "canonical_key": "quantifiers much and many",
+    "label": "quantifiers much and many",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.3bf764b9edeb25",
+    "type": "grammar",
+    "canonical_key": "subject pronouns",
+    "label": "subject pronouns",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.407b9523e8c12f",
+    "type": "grammar",
+    "canonical_key": "present perfect",
+    "label": "present perfect",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.421ccd35de3268",
+    "type": "grammar",
+    "canonical_key": "substitution and ellipsis",
+    "label": "substitution and ellipsis",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.42b0fb0372f7e5",
+    "type": "grammar",
+    "canonical_key": "can and can't",
+    "label": "can and can't",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.43d2da85d5386b",
+    "type": "grammar",
+    "canonical_key": "relative clauses",
+    "label": "relative clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.44c61f22db6a0f",
+    "type": "grammar",
+    "canonical_key": "impersonal passives",
+    "label": "impersonal passives",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.468be7734437b9",
+    "type": "grammar",
+    "canonical_key": "past simple for dated events",
+    "label": "past simple for dated events",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.47599d879f3181",
+    "type": "grammar",
+    "canonical_key": "there is and there are",
+    "label": "there is and there are",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.4824a15ce6a97a",
+    "type": "grammar",
+    "canonical_key": "movement prepositions",
+    "label": "movement prepositions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.484a26818a706a",
+    "type": "grammar",
+    "canonical_key": "weather with it",
+    "label": "weather with it",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.4acb7ce302ad21",
+    "type": "grammar",
+    "canonical_key": "first conditional",
+    "label": "first conditional",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.503528dc6404eb",
+    "type": "grammar",
+    "canonical_key": "concessive clauses",
+    "label": "concessive clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.520911c9536ee4",
+    "type": "grammar",
+    "canonical_key": "possessive 's",
+    "label": "possessive 's",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.531f799f0243eb",
+    "type": "grammar",
+    "canonical_key": "can and may for cautious claims",
+    "label": "can and may for cautious claims",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.54f2694641a674",
+    "type": "grammar",
+    "canonical_key": "past simple contrast",
+    "label": "past simple contrast",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.5540edf4ffeb90",
+    "type": "grammar",
+    "canonical_key": "present simple",
+    "label": "present simple",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.572ffacb93543e",
+    "type": "grammar",
+    "canonical_key": "first and after that",
+    "label": "first and after that",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.57a915ebb25d94",
+    "type": "grammar",
+    "canonical_key": "at with times",
+    "label": "at with times",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.5859fd39976d99",
+    "type": "grammar",
+    "canonical_key": "mixed clause control",
+    "label": "mixed clause control",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.5ced2a431d664d",
+    "type": "grammar",
+    "canonical_key": "when clauses for scheduling",
+    "label": "when clauses for scheduling",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.5d36bc5afc39bf",
+    "type": "grammar",
+    "canonical_key": "reference chains",
+    "label": "reference chains",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.5eef03aba5666f",
+    "type": "grammar",
+    "canonical_key": "emphatic do",
+    "label": "emphatic do",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.606cd8c506b485",
+    "type": "grammar",
+    "canonical_key": "nominalisation",
+    "label": "nominalisation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.6091a91c5007c6",
+    "type": "grammar",
+    "canonical_key": "past simple questions",
+    "label": "past simple questions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.62b8162cedbbdc",
+    "type": "grammar",
+    "canonical_key": "present perfect with ever and never",
+    "label": "present perfect with ever and never",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.6306a987dfd985",
+    "type": "grammar",
+    "canonical_key": "past continuous and past simple",
+    "label": "past continuous and past simple",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.68178947c91abe",
+    "type": "grammar",
+    "canonical_key": "third-person -s",
+    "label": "third-person -s",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.6bd37235a43f62",
+    "type": "grammar",
+    "canonical_key": "passive reporting forms",
+    "label": "passive reporting forms",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.6ce040d467254c",
+    "type": "grammar",
+    "canonical_key": "reason and result linkers",
+    "label": "reason and result linkers",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.6d48b55cf65e24",
+    "type": "grammar",
+    "canonical_key": "non-defining relative clauses",
+    "label": "non-defining relative clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.6f5a5ecfb92ab1",
+    "type": "grammar",
+    "canonical_key": "this and these",
+    "label": "this and these",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.6f79acbedb107a",
+    "type": "grammar",
+    "canonical_key": "present simple passive",
+    "label": "present simple passive",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.7058baf7a67023",
+    "type": "grammar",
+    "canonical_key": "sequence clauses",
+    "label": "sequence clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.72ac56c90d4884",
+    "type": "grammar",
+    "canonical_key": "there is or there are",
+    "label": "there is or there are",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.7383711c1b05e7",
+    "type": "grammar",
+    "canonical_key": "than",
+    "label": "than",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.739f1b232d2a1a",
+    "type": "grammar",
+    "canonical_key": "have to and must",
+    "label": "have to and must",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.75018415838d57",
+    "type": "grammar",
+    "canonical_key": "future continuous for timelines",
+    "label": "future continuous for timelines",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.77fef420421230",
+    "type": "grammar",
+    "canonical_key": "have got for symptoms",
+    "label": "have got for symptoms",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.785b467914cc40",
+    "type": "grammar",
+    "canonical_key": "quantifiers with count and noncount nouns",
+    "label": "quantifiers with count and noncount nouns",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.7dd8b76744103c",
+    "type": "grammar",
+    "canonical_key": "polite requests with could and would",
+    "label": "polite requests with could and would",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.857b60a1829d61",
+    "type": "grammar",
+    "canonical_key": "present continuous for arrangements",
+    "label": "present continuous for arrangements",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.85bb18fa8813d8",
+    "type": "grammar",
+    "canonical_key": "because clauses",
+    "label": "because clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.86fdf2f5d0872c",
+    "type": "grammar",
+    "canonical_key": "second and third conditionals",
+    "label": "second and third conditionals",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.88e88542878de5",
+    "type": "grammar",
+    "canonical_key": "reported statements",
+    "label": "reported statements",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.8ac8a4faa9b3c6",
+    "type": "grammar",
+    "canonical_key": "comparison with whereas",
+    "label": "comparison with whereas",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.8c925078557acd",
+    "type": "grammar",
+    "canonical_key": "like plus -ing",
+    "label": "like plus -ing",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.8ebf5ee6aff209",
+    "type": "grammar",
+    "canonical_key": "where questions",
+    "label": "where questions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.93b190f21c0acd",
+    "type": "grammar",
+    "canonical_key": "concession with although",
+    "label": "concession with although",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.93d191bcd580fe",
+    "type": "grammar",
+    "canonical_key": "comparative adjectives",
+    "label": "comparative adjectives",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.941ae6a880c290",
+    "type": "grammar",
+    "canonical_key": "too and enough",
+    "label": "too and enough",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.9728fd55cfef93",
+    "type": "grammar",
+    "canonical_key": "modals of obligation",
+    "label": "modals of obligation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.9824f41a1eb253",
+    "type": "grammar",
+    "canonical_key": "gerunds after common verbs",
+    "label": "gerunds after common verbs",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.9953a384869504",
+    "type": "grammar",
+    "canonical_key": "should and ought to",
+    "label": "should and ought to",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.99812f85b9506a",
+    "type": "grammar",
+    "canonical_key": "should and could",
+    "label": "should and could",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.99bbab6fde02c3",
+    "type": "grammar",
+    "canonical_key": "passive voice in instructions",
+    "label": "passive voice in instructions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.9c786dacd649a0",
+    "type": "grammar",
+    "canonical_key": "parallel structures",
+    "label": "parallel structures",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.9d0988f42f3a3e",
+    "type": "grammar",
+    "canonical_key": "frequency expressions",
+    "label": "frequency expressions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.9d7a34dd321c10",
+    "type": "grammar",
+    "canonical_key": "complex noun phrases",
+    "label": "complex noun phrases",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.9df307f3ac89eb",
+    "type": "grammar",
+    "canonical_key": "passives for changes",
+    "label": "passives for changes",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.9e28955b10891d",
+    "type": "grammar",
+    "canonical_key": "object pronouns",
+    "label": "object pronouns",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.9f0b596b868099",
+    "type": "grammar",
+    "canonical_key": "second conditional",
+    "label": "second conditional",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.9f98be7a0355cb",
+    "type": "grammar",
+    "canonical_key": "superlative adjectives",
+    "label": "superlative adjectives",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.a0520e3d8dcd72",
+    "type": "grammar",
+    "canonical_key": "past and present comparison",
+    "label": "past and present comparison",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.a0b960c5aea70f",
+    "type": "grammar",
+    "canonical_key": "editing for agreement",
+    "label": "editing for agreement",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.a40a1dc2ed81e6",
+    "type": "grammar",
+    "canonical_key": "sequence markers",
+    "label": "sequence markers",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.a4cfc3af143d2a",
+    "type": "grammar",
+    "canonical_key": "be questions",
+    "label": "be questions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.a511aeeeb8a119",
+    "type": "grammar",
+    "canonical_key": "because",
+    "label": "because",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.a6a44e9bad8b61",
+    "type": "grammar",
+    "canonical_key": "time expressions",
+    "label": "time expressions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.abf0e4428dd02d",
+    "type": "grammar",
+    "canonical_key": "prepositions of place",
+    "label": "prepositions of place",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.af9a900683e513",
+    "type": "grammar",
+    "canonical_key": "mixed conditionals",
+    "label": "mixed conditionals",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.b12454063d1c9e",
+    "type": "grammar",
+    "canonical_key": "participle clauses",
+    "label": "participle clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.b1748fcfd3d1f6",
+    "type": "grammar",
+    "canonical_key": "clause punctuation",
+    "label": "clause punctuation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.b2846057711654",
+    "type": "grammar",
+    "canonical_key": "complex conditionals",
+    "label": "complex conditionals",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.b3e986ff50fe90",
+    "type": "grammar",
+    "canonical_key": "place prepositions with landmarks",
+    "label": "place prepositions with landmarks",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.b6bae429e1de4f",
+    "type": "grammar",
+    "canonical_key": "have and has",
+    "label": "have and has",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.bd0d4ae6653052",
+    "type": "grammar",
+    "canonical_key": "modals of deduction",
+    "label": "modals of deduction",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.be9f1b0d6a3c96",
+    "type": "grammar",
+    "canonical_key": "hedged generalisations",
+    "label": "hedged generalisations",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.c17db7b0f4210e",
+    "type": "grammar",
+    "canonical_key": "be going to and will",
+    "label": "be going to and will",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.c30d98d5ebfef3",
+    "type": "grammar",
+    "canonical_key": "past simple for finished time",
+    "label": "past simple for finished time",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.c3b8a64f720b22",
+    "type": "grammar",
+    "canonical_key": "imperatives",
+    "label": "imperatives",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.c46058d1b75c85",
+    "type": "grammar",
+    "canonical_key": "past participles",
+    "label": "past participles",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.c5cdd82f1b1ba6",
+    "type": "grammar",
+    "canonical_key": "on with days",
+    "label": "on with days",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.c67bfc1b2fd8b9",
+    "type": "grammar",
+    "canonical_key": "whereas clauses",
+    "label": "whereas clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.c8ec6088e72f97",
+    "type": "grammar",
+    "canonical_key": "past perfect for earlier events",
+    "label": "past perfect for earlier events",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.c9c023f28a0639",
+    "type": "grammar",
+    "canonical_key": "i'd like",
+    "label": "I'd like",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.ca5e65b245af9c",
+    "type": "grammar",
+    "canonical_key": "some and any",
+    "label": "some and any",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.d143b378dc3bfd",
+    "type": "grammar",
+    "canonical_key": "present continuous",
+    "label": "present continuous",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.d4e3dfadc84a48",
+    "type": "grammar",
+    "canonical_key": "countable and uncountable nouns",
+    "label": "countable and uncountable nouns",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.d59db5694b7743",
+    "type": "grammar",
+    "canonical_key": "let's and can we",
+    "label": "let's and can we",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.d6f2d27f441899",
+    "type": "grammar",
+    "canonical_key": "cleft sentences",
+    "label": "cleft sentences",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.d9d984637e09a9",
+    "type": "grammar",
+    "canonical_key": "past simple review",
+    "label": "past simple review",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.da13ca85ca488d",
+    "type": "grammar",
+    "canonical_key": "reason and result clauses",
+    "label": "reason and result clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.da91411fedfa80",
+    "type": "grammar",
+    "canonical_key": "past simple",
+    "label": "past simple",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.da941e787708cf",
+    "type": "grammar",
+    "canonical_key": "relative clauses with who and that",
+    "label": "relative clauses with who and that",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.ddf25d28bac086",
+    "type": "grammar",
+    "canonical_key": "must and mustn't",
+    "label": "must and mustn't",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.df13e99ce86d53",
+    "type": "grammar",
+    "canonical_key": "will for offers",
+    "label": "will for offers",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.e0d93c7aca99b3",
+    "type": "grammar",
+    "canonical_key": "have to and don't have to",
+    "label": "have to and don't have to",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.e2ec5d59c13cc7",
+    "type": "grammar",
+    "canonical_key": "should and shouldn't",
+    "label": "should and shouldn't",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.e39a425702423b",
+    "type": "grammar",
+    "canonical_key": "now versus every day",
+    "label": "now versus every day",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.e41c43d5fb98d0",
+    "type": "grammar",
+    "canonical_key": "a few and a little",
+    "label": "a few and a little",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.e5cabc35f50450",
+    "type": "grammar",
+    "canonical_key": "reporting verbs",
+    "label": "reporting verbs",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.e6e6de2a19366b",
+    "type": "grammar",
+    "canonical_key": "sentence boundaries",
+    "label": "sentence boundaries",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.e93df72fafbaed",
+    "type": "grammar",
+    "canonical_key": "comparatives",
+    "label": "comparatives",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.ea0a7aa6d13f13",
+    "type": "grammar",
+    "canonical_key": "cause and effect linkers",
+    "label": "cause and effect linkers",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.edf08e8a985ef9",
+    "type": "grammar",
+    "canonical_key": "quantifiers",
+    "label": "quantifiers",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.efbeca685a7bb1",
+    "type": "grammar",
+    "canonical_key": "comparative structures",
+    "label": "comparative structures",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.f1cecb7da7d5ed",
+    "type": "grammar",
+    "canonical_key": "at with clock times",
+    "label": "at with clock times",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.f5802b8ee154e4",
+    "type": "grammar",
+    "canonical_key": "question forms",
+    "label": "question forms",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.f7e375a1c3e62e",
+    "type": "grammar",
+    "canonical_key": "adverbs of frequency",
+    "label": "adverbs of frequency",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.f84e5a72a32a18",
+    "type": "grammar",
+    "canonical_key": "modal perfects for deductions",
+    "label": "modal perfects for deductions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.f89e5dd8f87591",
+    "type": "grammar",
+    "canonical_key": "future perfect",
+    "label": "future perfect",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.f915c4663dc999",
+    "type": "grammar",
+    "canonical_key": "present simple affirmative",
+    "label": "present simple affirmative",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.f9da2ac4908e0f",
+    "type": "grammar",
+    "canonical_key": "past simple regular verbs",
+    "label": "past simple regular verbs",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.fd4c731c6f0159",
+    "type": "grammar",
+    "canonical_key": "present passive",
+    "label": "present passive",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.fdad3d6519dc3b",
+    "type": "grammar",
+    "canonical_key": "comparative clauses",
+    "label": "comparative clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.grammar.fe1471568e1aa2",
+    "type": "grammar",
+    "canonical_key": "possessive adjectives",
+    "label": "possessive adjectives",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.053b594e33bc66",
+    "type": "pronunciation",
+    "canonical_key": "number and decimal intelligibility",
+    "label": "number and decimal intelligibility",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.082514dec270a1",
+    "type": "pronunciation",
+    "canonical_key": "weak forms of should and to",
+    "label": "weak forms of should and to",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.0907967c79f46f",
+    "type": "pronunciation",
+    "canonical_key": "consonant cluster in throat",
+    "label": "consonant cluster in throat",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.1258fcda858e2d",
+    "type": "pronunciation",
+    "canonical_key": "third-person -s in works and goes",
+    "label": "third-person -s in works and goes",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.145e3a76b88863",
+    "type": "pronunciation",
+    "canonical_key": "word stress in revision and distraction",
+    "label": "word stress in revision and distraction",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.155bba676ef7e4",
+    "type": "pronunciation",
+    "canonical_key": "intonation in suggestions",
+    "label": "intonation in suggestions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.166797e34ca716",
+    "type": "pronunciation",
+    "canonical_key": "pause at thought-group boundaries",
+    "label": "pause at thought-group boundaries",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.1b6eb6d87fd829",
+    "type": "pronunciation",
+    "canonical_key": "thought groups in announcements",
+    "label": "thought groups in announcements",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.1b76dc57f49c30",
+    "type": "pronunciation",
+    "canonical_key": "pitch signaling contrast between time periods",
+    "label": "pitch signaling contrast between time periods",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.28290428f478e6",
+    "type": "pronunciation",
+    "canonical_key": "stress in contrasting statistics",
+    "label": "stress in contrasting statistics",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.2cb6cf9bc7dd11",
+    "type": "pronunciation",
+    "canonical_key": "stressed syllables in quiet and convenient",
+    "label": "stressed syllables in quiet and convenient",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.2ed7c7b60b1e36",
+    "type": "pronunciation",
+    "canonical_key": "intelligible rhythm without imitating a target accent",
+    "label": "intelligible rhythm without imitating a target accent",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.2f41bb5690a2cf",
+    "type": "pronunciation",
+    "canonical_key": "stress in booking and departure",
+    "label": "stress in booking and departure",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.2fe63e4fc5cc28",
+    "type": "pronunciation",
+    "canonical_key": "regular past ending contrasts",
+    "label": "regular past ending contrasts",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.392ab3d5933529",
+    "type": "pronunciation",
+    "canonical_key": "signals shifting from causes to recommendations",
+    "label": "signals shifting from causes to recommendations",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.3997c8681403f3",
+    "type": "pronunciation",
+    "canonical_key": "prominence in extended presentations",
+    "label": "prominence in extended presentations",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.3b107e4fef3d37",
+    "type": "pronunciation",
+    "canonical_key": "final clusters in past verbs",
+    "label": "final clusters in past verbs",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.438e8a8f0b472c",
+    "type": "pronunciation",
+    "canonical_key": "thought groups around figures and caveats",
+    "label": "thought groups around figures and caveats",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.47e42bc9efaf82",
+    "type": "pronunciation",
+    "canonical_key": "connected speech in going to",
+    "label": "connected speech in going to",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.4af1d3dfd0dfcf",
+    "type": "pronunciation",
+    "canonical_key": "corrective stress in inequality and inequity",
+    "label": "corrective stress in inequality and inequity",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.4b1d9019303c47",
+    "type": "pronunciation",
+    "canonical_key": "chunking long noun phrases",
+    "label": "chunking long noun phrases",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.4c0de10decd7d0",
+    "type": "pronunciation",
+    "canonical_key": "prominence for price conditions and exceptions",
+    "label": "prominence for price conditions and exceptions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.4d0920db82a7e0",
+    "type": "pronunciation",
+    "canonical_key": "regular -ed endings /t/ /d/ /ɪd/",
+    "label": "regular -ed endings /t/ /d/ /ɪd/",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.5aec1725e2648e",
+    "type": "pronunciation",
+    "canonical_key": "stressing landmark names in connected speech",
+    "label": "stressing landmark names in connected speech",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.638f58fd43a421",
+    "type": "pronunciation",
+    "canonical_key": "final consonants in name and meet",
+    "label": "final consonants in name and meet",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.6bce5680bc92f5",
+    "type": "pronunciation",
+    "canonical_key": "weak have in present perfect questions",
+    "label": "weak have in present perfect questions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.6d4fd2b177f09b",
+    "type": "pronunciation",
+    "canonical_key": "self-correction while retaining natural phrasing",
+    "label": "self-correction while retaining natural phrasing",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.6d5be17ff95f86",
+    "type": "pronunciation",
+    "canonical_key": "word endings in packed and shipped",
+    "label": "word endings in packed and shipped",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.724b0dcb03943b",
+    "type": "pronunciation",
+    "canonical_key": "fall-rise when qualifying disagreement",
+    "label": "fall-rise when qualifying disagreement",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.77262a177e8787",
+    "type": "pronunciation",
+    "canonical_key": "grouping of multiword terms",
+    "label": "grouping of multiword terms",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.79c68dafc5dd38",
+    "type": "pronunciation",
+    "canonical_key": "sentence stress in directions",
+    "label": "sentence stress in directions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.7a828272616c38",
+    "type": "pronunciation",
+    "canonical_key": "final /ŋ/ in -ing forms",
+    "label": "final /ŋ/ in -ing forms",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.7bbdffd071f4dc",
+    "type": "pronunciation",
+    "canonical_key": "intonation for turn-taking",
+    "label": "intonation for turn-taking",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.817370249b994b",
+    "type": "pronunciation",
+    "canonical_key": "contrast final voiced and voiceless consonants",
+    "label": "contrast final voiced and voiceless consonants",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.840e30a07a0688",
+    "type": "pronunciation",
+    "canonical_key": "plural endings /s/ and /z/",
+    "label": "plural endings /s/ and /z/",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.87744ae0549474",
+    "type": "pronunciation",
+    "canonical_key": "pausing between reason and result clauses",
+    "label": "pausing between reason and result clauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.8abd13f649bedc",
+    "type": "pronunciation",
+    "canonical_key": "phrasing concessions versus main claims",
+    "label": "phrasing concessions versus main claims",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.8b92781b87e697",
+    "type": "pronunciation",
+    "canonical_key": "prominence for qualification and uncertainty",
+    "label": "prominence for qualification and uncertainty",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.907dc2fe24d9a2",
+    "type": "pronunciation",
+    "canonical_key": "spell letters and contrast teen and ty numbers",
+    "label": "spell letters and contrast teen and ty numbers",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.95bd95e4ff73a1",
+    "type": "pronunciation",
+    "canonical_key": "voiced and voiceless endings in route and ride",
+    "label": "voiced and voiceless endings in route and ride",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.96c5a24c1cdab8",
+    "type": "pronunciation",
+    "canonical_key": "stress in food and festival terms",
+    "label": "stress in food and festival terms",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.97adabe4a25431",
+    "type": "pronunciation",
+    "canonical_key": "stress in eligible and eligibility",
+    "label": "stress in eligible and eligibility",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.98523280039324",
+    "type": "pronunciation",
+    "canonical_key": "consonant-to-vowel linking",
+    "label": "consonant-to-vowel linking",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.a083b39a6539c1",
+    "type": "pronunciation",
+    "canonical_key": "sentence stress in instructions",
+    "label": "sentence stress in instructions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.a20a6f6553c769",
+    "type": "pronunciation",
+    "canonical_key": "contrastive stress for comparisons",
+    "label": "contrastive stress for comparisons",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.ac446a29a00cc6",
+    "type": "pronunciation",
+    "canonical_key": "intonation in indirect requests",
+    "label": "intonation in indirect requests",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.b116b55cd06662",
+    "type": "pronunciation",
+    "canonical_key": "word stress in two-word landmarks",
+    "label": "word stress in two-word landmarks",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.b27b1e6c322c62",
+    "type": "pronunciation",
+    "canonical_key": "initial /ð/ in this and there",
+    "label": "initial /ð/ in this and there",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.b2fec7a503a39a",
+    "type": "pronunciation",
+    "canonical_key": "contrastive stress in choices",
+    "label": "contrastive stress in choices",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.b947cebdcfd9fe",
+    "type": "pronunciation",
+    "canonical_key": "stress on source and reported claim",
+    "label": "stress on source and reported claim",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.bacee0e7300dd9",
+    "type": "pronunciation",
+    "canonical_key": "regular past endings /t/ /d/ /ɪd/",
+    "label": "regular past endings /t/ /d/ /ɪd/",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.bb5a1e6f1cc3f5",
+    "type": "pronunciation",
+    "canonical_key": "contrast strong can't with weak can",
+    "label": "contrast strong can't with weak can",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.bb616af11e6d6a",
+    "type": "pronunciation",
+    "canonical_key": "polite request intonation",
+    "label": "polite request intonation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.c3ef03b8014674",
+    "type": "pronunciation",
+    "canonical_key": "stress in deadline and assignment",
+    "label": "stress in deadline and assignment",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.c79df2c9add506",
+    "type": "pronunciation",
+    "canonical_key": "content-word stress versus weak function words",
+    "label": "content-word stress versus weak function words",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.ca168994641189",
+    "type": "pronunciation",
+    "canonical_key": "contrast /ɪ/ and /iː/ in fit and feet",
+    "label": "contrast /ɪ/ and /iː/ in fit and feet",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.cb6a8efd3c390f",
+    "type": "pronunciation",
+    "canonical_key": "stress compounds like student flat",
+    "label": "stress compounds like student flat",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.d178f5509d56a0",
+    "type": "pronunciation",
+    "canonical_key": "audible thought-group boundaries within lists",
+    "label": "audible thought-group boundaries within lists",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.d7d3cb2538de2b",
+    "type": "pronunciation",
+    "canonical_key": "prominence for contrast",
+    "label": "prominence for contrast",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.d9720ccdc94ad3",
+    "type": "pronunciation",
+    "canonical_key": "stress in compounds and multiword terms",
+    "label": "stress in compounds and multiword terms",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.dc683a156f23a1",
+    "type": "pronunciation",
+    "canonical_key": "clusters in waste and collection",
+    "label": "clusters in waste and collection",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.ea695fd7344e71",
+    "type": "pronunciation",
+    "canonical_key": "keep final consonants audible in rest and habits",
+    "label": "keep final consonants audible in rest and habits",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.ec078f93887279",
+    "type": "pronunciation",
+    "canonical_key": "polite request phrasing and pauses",
+    "label": "polite request phrasing and pauses",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.eeb41591538695",
+    "type": "pronunciation",
+    "canonical_key": "prominence in cleft sentences",
+    "label": "prominence in cleft sentences",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.efe5c10fbceb94",
+    "type": "pronunciation",
+    "canonical_key": "polite fall-rise in tentative proposals",
+    "label": "polite fall-rise in tentative proposals",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.f44e53d4fa4cc4",
+    "type": "pronunciation",
+    "canonical_key": "chunk contrasts with whereas and while",
+    "label": "chunk contrasts with whereas and while",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.f4cbe2ec87e119",
+    "type": "pronunciation",
+    "canonical_key": "stress on might and likely",
+    "label": "stress on might and likely",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.f60fde2ee93101",
+    "type": "pronunciation",
+    "canonical_key": "weak forms in cause-and-effect phrases",
+    "label": "weak forms in cause-and-effect phrases",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.febda0a048c2fa",
+    "type": "pronunciation",
+    "canonical_key": "thought groups in progress updates",
+    "label": "thought groups in progress updates",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.pronunciation.ffc1ac02cfa1c8",
+    "type": "pronunciation",
+    "canonical_key": "stress in technology and notification",
+    "label": "stress in technology and notification",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.skill.0c7e0de28a70f3",
+    "type": "skill",
+    "canonical_key": "vocabulary",
+    "label": "vocabulary",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.skill.8560878b8782af",
+    "type": "skill",
+    "canonical_key": "listening",
+    "label": "listening",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.skill.875c34e615c2d9",
+    "type": "skill",
+    "canonical_key": "speaking",
+    "label": "speaking",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.skill.c97ace4c8fef2c",
+    "type": "skill",
+    "canonical_key": "review",
+    "label": "review",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.skill.ce978dc7829d3b",
+    "type": "skill",
+    "canonical_key": "pronunciation",
+    "label": "pronunciation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.skill.d70afca6152038",
+    "type": "skill",
+    "canonical_key": "reading",
+    "label": "reading",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.skill.e05eb8a4a25574",
+    "type": "skill",
+    "canonical_key": "grammar",
+    "label": "grammar",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.skill.ee871105e875f3",
+    "type": "skill",
+    "canonical_key": "writing",
+    "label": "writing",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.24e9d789b6175d",
+    "type": "task",
+    "canonical_key": "speaking:speaking part 3",
+    "label": "Speaking Part 3",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.2bd751b9c748d0",
+    "type": "task",
+    "canonical_key": "writing:writing task 2",
+    "label": "Writing Task 2",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.2fcb177159d200",
+    "type": "task",
+    "canonical_key": "speaking:speaking part 2",
+    "label": "Speaking Part 2",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.32cc2a10d40954",
+    "type": "task",
+    "canonical_key": "reading:true/false/not given",
+    "label": "True/False/Not Given",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.3a6c3625c2ce8f",
+    "type": "task",
+    "canonical_key": "listening:multiple choice",
+    "label": "Multiple Choice",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.44b6deb0791980",
+    "type": "task",
+    "canonical_key": "listening:form completion",
+    "label": "Form Completion",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.49db96bcf80e6e",
+    "type": "task",
+    "canonical_key": "listening:sentence completion",
+    "label": "Sentence Completion",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.577e2985579946",
+    "type": "task",
+    "canonical_key": "writing:writing task 1",
+    "label": "Writing Task 1",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.650d4a879aa35c",
+    "type": "task",
+    "canonical_key": "reading:yes/no/not given",
+    "label": "Yes/No/Not Given",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.6556de6092de65",
+    "type": "task",
+    "canonical_key": "speaking:speaking part 1",
+    "label": "Speaking Part 1",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.660eeee09835e6",
+    "type": "task",
+    "canonical_key": "reading:matching headings",
+    "label": "Matching Headings",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.6c4a31302703bd",
+    "type": "task",
+    "canonical_key": "reading:summary completion",
+    "label": "Summary Completion",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.7e610e9c0e6902",
+    "type": "task",
+    "canonical_key": "listening:table completion",
+    "label": "Table Completion",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.883a6faf166222",
+    "type": "task",
+    "canonical_key": "reading:matching information",
+    "label": "Matching Information",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.91d458032a49cd",
+    "type": "task",
+    "canonical_key": "listening:note completion",
+    "label": "Note Completion",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.a914c9d96d39ae",
+    "type": "task",
+    "canonical_key": "listening:map labelling",
+    "label": "Map Labelling",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.cf3b1071a6ad77",
+    "type": "task",
+    "canonical_key": "reading:sentence completion",
+    "label": "Sentence Completion",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.d1637238786095",
+    "type": "task",
+    "canonical_key": "listening:matching",
+    "label": "Matching",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.task.d9a1d70ff467c9",
+    "type": "task",
+    "canonical_key": "reading:multiple choice",
+    "label": "Multiple Choice",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.046b115f22f831",
+    "type": "topic",
+    "canonical_key": "b2.digital-ethics",
+    "label": "Thảo luận đạo đức số",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.069460a0fa2ee8",
+    "type": "topic",
+    "canonical_key": "i65.workplace-transition",
+    "label": "Chuyển dịch nơi làm việc",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.08b6440ec99209",
+    "type": "topic",
+    "canonical_key": "a2.experiences",
+    "label": "Những trải nghiệm đáng nhớ",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.0d25f83bff8699",
+    "type": "topic",
+    "canonical_key": "a2.local-community",
+    "label": "Hoạt động cộng đồng",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.0d2a11d26476f4",
+    "type": "topic",
+    "canonical_key": "i65.digital-privacy",
+    "label": "Quyền riêng tư và đồng thuận số",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.0ee2265b9dc13a",
+    "type": "topic",
+    "canonical_key": "a2.health-and-advice",
+    "label": "Sức khỏe và lời khuyên",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.16b4730a43fb7a",
+    "type": "topic",
+    "canonical_key": "a1.getting-around",
+    "label": "Đi lại trong thành phố",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.17a20e546115c1",
+    "type": "topic",
+    "canonical_key": "b2.urban-mobility",
+    "label": "Đề xuất giải pháp giao thông đô thị",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.18d6f525911368",
+    "type": "topic",
+    "canonical_key": "if.campus-registration",
+    "label": "Đăng ký ở trường",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.230b5af1c005c6",
+    "type": "topic",
+    "canonical_key": "b2.media-literacy",
+    "label": "Đánh giá tuyên bố trên truyền thông",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.3226ff3994d355",
+    "type": "topic",
+    "canonical_key": "if.foundation-checkpoint",
+    "label": "Mốc kiểm tra nền tảng",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.382eddd20b7c43",
+    "type": "topic",
+    "canonical_key": "b1.community-events",
+    "label": "Tổ chức sự kiện cộng đồng",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.3a6bd75e83e748",
+    "type": "topic",
+    "canonical_key": "b2.research-and-data",
+    "label": "Diễn giải nghiên cứu và dữ liệu",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.401acd21d2212d",
+    "type": "topic",
+    "canonical_key": "a2.food-and-festivals",
+    "label": "Ẩm thực và lễ hội",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.415a9dfe51d318",
+    "type": "topic",
+    "canonical_key": "i55.campus-services",
+    "label": "Dịch vụ và quy định học đường",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.4cf78e0c7e9e57",
+    "type": "topic",
+    "canonical_key": "i55.urban-transport",
+    "label": "Lựa chọn giao thông đô thị",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.4d1ff42c7fba5f",
+    "type": "topic",
+    "canonical_key": "b1.travel-problems",
+    "label": "Xử lý khi kế hoạch đi lại thay đổi",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.55bc7952f9ce90",
+    "type": "topic",
+    "canonical_key": "if.health-and-wellbeing",
+    "label": "Sức khỏe và tinh thần",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.593b203f815c62",
+    "type": "topic",
+    "canonical_key": "i65.climate-and-adaptation",
+    "label": "Khí hậu và thích ứng",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.5a59485eacd37e",
+    "type": "topic",
+    "canonical_key": "i65.growth-and-environment",
+    "label": "Tăng trưởng và môi trường",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.600b9f744f5dda",
+    "type": "topic",
+    "canonical_key": "a2.home-and-neighbourhood",
+    "label": "Nhà ở và khu phố",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.61bb57dcd228d6",
+    "type": "topic",
+    "canonical_key": "i65.science-and-evidence",
+    "label": "Khoa học và bằng chứng",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.6337f7b2ef0d03",
+    "type": "topic",
+    "canonical_key": "i55.energy-at-home",
+    "label": "Năng lượng trong gia đình",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.65b76b2f3959a7",
+    "type": "topic",
+    "canonical_key": "if.housing-and-routines",
+    "label": "Chỗ ở và sinh hoạt",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.678d53aed89890",
+    "type": "topic",
+    "canonical_key": "a1.at-the-shop",
+    "label": "Mua sắm",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.67c16bbb6395a1",
+    "type": "topic",
+    "canonical_key": "b1.greener-neighbourhood",
+    "label": "Cải thiện môi trường khu dân cư",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.687ab9fc707801",
+    "type": "topic",
+    "canonical_key": "i65.public-health-data",
+    "label": "Đọc và diễn giải dữ liệu sức khỏe",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.71d979d73c398a",
+    "type": "topic",
+    "canonical_key": "if.campus-directions",
+    "label": "Chỉ đường trong trường",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.762d0785cc00bf",
+    "type": "topic",
+    "canonical_key": "a1.everyday-routines",
+    "label": "Sinh hoạt hằng ngày",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.79ee8055f22240",
+    "type": "topic",
+    "canonical_key": "b2.environmental-tradeoffs",
+    "label": "Cân nhắc đánh đổi về môi trường",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.7c5351cf8af5e5",
+    "type": "topic",
+    "canonical_key": "b2.workplace-negotiation",
+    "label": "Thương lượng trong công việc",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.7c8ea15e51c458",
+    "type": "topic",
+    "canonical_key": "a2.travel-bookings",
+    "label": "Du lịch và đặt chỗ",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.815735f151259c",
+    "type": "topic",
+    "canonical_key": "a1.people-around-me",
+    "label": "Những người quanh tôi",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.8241c2625226ab",
+    "type": "topic",
+    "canonical_key": "b2.synthesis-and-review",
+    "label": "Tổng hợp ý kiến và đánh giá tiến bộ",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.856fb27c205ba7",
+    "type": "topic",
+    "canonical_key": "b1.workplace-tasks",
+    "label": "Xử lý công việc hằng ngày",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.8911e2955d7038",
+    "type": "topic",
+    "canonical_key": "b1.life-stories",
+    "label": "Kể một trải nghiệm cá nhân",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.8a6778e6736a4c",
+    "type": "topic",
+    "canonical_key": "i65.cities-and-land-use",
+    "label": "Thành phố và sử dụng đất",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.90d987f522740f",
+    "type": "topic",
+    "canonical_key": "b2.projects-and-change",
+    "label": "Dẫn dắt một dự án thay đổi",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.953859e9e58a2e",
+    "type": "topic",
+    "canonical_key": "a2.future-arrangements",
+    "label": "Kế hoạch và lịch hẹn sắp tới",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.9956eb778bd196",
+    "type": "topic",
+    "canonical_key": "b1.study-habits",
+    "label": "Xây dựng thói quen học tốt",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.a3516eaefeef0d",
+    "type": "topic",
+    "canonical_key": "a2.work-and-study",
+    "label": "Thói quen học tập và làm việc",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.a5632059c522d8",
+    "type": "topic",
+    "canonical_key": "if.study-habits",
+    "label": "Thói quen học tập",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.a92d5ac25b2c0a",
+    "type": "topic",
+    "canonical_key": "a1.my-free-time",
+    "label": "Sở thích và thời gian rảnh",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.ab9ad9aa01029a",
+    "type": "topic",
+    "canonical_key": "i55.academic-checkpoint",
+    "label": "Mốc kiểm tra kỹ năng học thuật",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.b0da64c1c20e09",
+    "type": "topic",
+    "canonical_key": "i65.education-equity",
+    "label": "Giáo dục và cơ hội",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.b244cfbad97a08",
+    "type": "topic",
+    "canonical_key": "b1.future-options",
+    "label": "Lựa chọn bước đi tiếp theo",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.b79b171e218f9b",
+    "type": "topic",
+    "canonical_key": "b1.healthy-choices",
+    "label": "Lựa chọn thói quen lành mạnh",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.b8f5b8703343cb",
+    "type": "topic",
+    "canonical_key": "a1.weather-today",
+    "label": "Thời tiết và việc đang diễn ra",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.bca0ada4368c41",
+    "type": "topic",
+    "canonical_key": "b2.public-debate",
+    "label": "Tham gia tranh luận công khai",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.c04a5531b016ed",
+    "type": "topic",
+    "canonical_key": "a1.food-and-drink",
+    "label": "Gọi món và đồ uống",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.c058aa0c442c74",
+    "type": "topic",
+    "canonical_key": "if.local-community",
+    "label": "Cộng đồng địa phương",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.c08b5d8040bddd",
+    "type": "topic",
+    "canonical_key": "a1.my-room",
+    "label": "Phòng và đồ dùng của tôi",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.c298f4d3556509",
+    "type": "topic",
+    "canonical_key": "b1.news-and-rumours",
+    "label": "Kiểm tra tin tức thường ngày",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.c519312e0e821e",
+    "type": "topic",
+    "canonical_key": "i55.technology-and-study",
+    "label": "Công nghệ và học tập",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.c5ad616e158850",
+    "type": "topic",
+    "canonical_key": "i65.target-exit-checkpoint",
+    "label": "Mốc đánh giá mục tiêu 6.5",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.c715d3434f884f",
+    "type": "topic",
+    "canonical_key": "b1.shopping-issues",
+    "label": "Giải quyết vấn đề khi mua hàng",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.caa62d8337e8bd",
+    "type": "topic",
+    "canonical_key": "b1.digital-life",
+    "label": "Sử dụng công nghệ có chủ đích",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.d101fd57c15d87",
+    "type": "topic",
+    "canonical_key": "a1.meet-up",
+    "label": "Hẹn gặp đơn giản",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.d170e40a499a17",
+    "type": "topic",
+    "canonical_key": "b2.education-pathways",
+    "label": "So sánh các con đường học tập",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.d246010d099414",
+    "type": "topic",
+    "canonical_key": "i55.food-supply",
+    "label": "Chuỗi cung ứng thực phẩm",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.d3be500c32ce30",
+    "type": "topic",
+    "canonical_key": "i65.cultural-change",
+    "label": "Văn hóa và biến đổi",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.d5c9540e65396c",
+    "type": "topic",
+    "canonical_key": "b2.consumer-decisions",
+    "label": "Ra quyết định tiêu dùng có căn cứ",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.de01472a97f922",
+    "type": "topic",
+    "canonical_key": "a1.first-meeting",
+    "label": "Lần đầu gặp mặt",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.e182d264c9947a",
+    "type": "topic",
+    "canonical_key": "i55.public-health",
+    "label": "Lựa chọn sức khỏe cộng đồng",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.e6f57b4aeb0808",
+    "type": "topic",
+    "canonical_key": "b1.settling-in",
+    "label": "Thích nghi ở nơi ở mới",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.eef26f22d5c7c3",
+    "type": "topic",
+    "canonical_key": "if.transport-and-time",
+    "label": "Đi lại và thời gian",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.f790820230ba9a",
+    "type": "topic",
+    "canonical_key": "a2.weekend-stories",
+    "label": "Kể lại cuối tuần",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.f79ae32639d959",
+    "type": "topic",
+    "canonical_key": "b2.culture-and-identity",
+    "label": "Tìm hiểu văn hóa và bản sắc",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.fb5ac9cfec4685",
+    "type": "topic",
+    "canonical_key": "i55.work-and-training",
+    "label": "Việc làm và đào tạo",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.topic.fba55650342c74",
+    "type": "topic",
+    "canonical_key": "a2.errands-and-returns",
+    "label": "Việc vặt và đổi trả hàng",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.008f0747f4e27c",
+    "type": "vocabulary",
+    "canonical_key": "quiet",
+    "label": "quiet",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.00e13ed7af55b2",
+    "type": "vocabulary",
+    "canonical_key": "work",
+    "label": "work",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.01ea5ddd3be547",
+    "type": "vocabulary",
+    "canonical_key": "shoes",
+    "label": "shoes",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.02a63590df8e89",
+    "type": "vocabulary",
+    "canonical_key": "bursary",
+    "label": "bursary",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.03939fbeaa4a9d",
+    "type": "vocabulary",
+    "canonical_key": "accountability",
+    "label": "accountability",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0536b7778c351d",
+    "type": "vocabulary",
+    "canonical_key": "commercialisation",
+    "label": "commercialisation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.068b7e6c97f228",
+    "type": "vocabulary",
+    "canonical_key": "transit",
+    "label": "transit",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.07d88dd6997be9",
+    "type": "vocabulary",
+    "canonical_key": "academic pathway",
+    "label": "academic pathway",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0834c2d60725ac",
+    "type": "vocabulary",
+    "canonical_key": "supervisor",
+    "label": "supervisor",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.08697778291488",
+    "type": "vocabulary",
+    "canonical_key": "check in",
+    "label": "check in",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0996535ebc317e",
+    "type": "vocabulary",
+    "canonical_key": "community event",
+    "label": "community event",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.09aee23b1fd4f6",
+    "type": "vocabulary",
+    "canonical_key": "habit",
+    "label": "habit",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0af96a8ed622a3",
+    "type": "vocabulary",
+    "canonical_key": "budget",
+    "label": "budget",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0b27c158feb36a",
+    "type": "vocabulary",
+    "canonical_key": "kind",
+    "label": "kind",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0b4bd77cec705c",
+    "type": "vocabulary",
+    "canonical_key": "brother",
+    "label": "brother",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0bb5e9329f190a",
+    "type": "vocabulary",
+    "canonical_key": "waste",
+    "label": "waste",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0c8bf82bfcbf00",
+    "type": "vocabulary",
+    "canonical_key": "redevelopment",
+    "label": "redevelopment",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0e7519a5980a64",
+    "type": "vocabulary",
+    "canonical_key": "denominator",
+    "label": "denominator",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0e9fd1596c4b1d",
+    "type": "vocabulary",
+    "canonical_key": "rent",
+    "label": "rent",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0eaa523b086902",
+    "type": "vocabulary",
+    "canonical_key": "nice to meet you",
+    "label": "nice to meet you",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0ef8e24130d951",
+    "type": "vocabulary",
+    "canonical_key": "clean up",
+    "label": "clean up",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0f4168490e38b8",
+    "type": "vocabulary",
+    "canonical_key": "water",
+    "label": "water",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.0f5dedbf1da749",
+    "type": "vocabulary",
+    "canonical_key": "public amenity",
+    "label": "public amenity",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1057a9604e04b2",
+    "type": "vocabulary",
+    "canonical_key": "teacher",
+    "label": "teacher",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.10c91675b679b0",
+    "type": "vocabulary",
+    "canonical_key": "see you",
+    "label": "see you",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1197a20df1b4c8",
+    "type": "vocabulary",
+    "canonical_key": "weekend",
+    "label": "weekend",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.123fe72225040d",
+    "type": "vocabulary",
+    "canonical_key": "hidden fee",
+    "label": "hidden fee",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1242033f8edfae",
+    "type": "vocabulary",
+    "canonical_key": "defective",
+    "label": "defective",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.12423e0482f3e8",
+    "type": "vocabulary",
+    "canonical_key": "consent",
+    "label": "consent",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1242ab99f6773a",
+    "type": "vocabulary",
+    "canonical_key": "notification",
+    "label": "notification",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.129df964b701d0",
+    "type": "vocabulary",
+    "canonical_key": "fluency",
+    "label": "fluency",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.12df361bf51ea1",
+    "type": "vocabulary",
+    "canonical_key": "job security",
+    "label": "job security",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.13015865066d49",
+    "type": "vocabulary",
+    "canonical_key": "green corridor",
+    "label": "green corridor",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.136f7a3bce9f30",
+    "type": "vocabulary",
+    "canonical_key": "study session",
+    "label": "study session",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.154b286bfed2be",
+    "type": "vocabulary",
+    "canonical_key": "crossroads",
+    "label": "crossroads",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.15fc7418ed949d",
+    "type": "vocabulary",
+    "canonical_key": "subsidy",
+    "label": "subsidy",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.18f0350e28963c",
+    "type": "vocabulary",
+    "canonical_key": "renewable",
+    "label": "renewable",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1959ddcb66cbd7",
+    "type": "vocabulary",
+    "canonical_key": "fortunately",
+    "label": "fortunately",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1980d3927f07fe",
+    "type": "vocabulary",
+    "canonical_key": "sister",
+    "label": "sister",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.19ed40bf62c399",
+    "type": "vocabulary",
+    "canonical_key": "process",
+    "label": "process",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1a6674898edecd",
+    "type": "vocabulary",
+    "canonical_key": "commute",
+    "label": "commute",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1a79668eac4051",
+    "type": "vocabulary",
+    "canonical_key": "friday",
+    "label": "Friday",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1caece2e3bd1aa",
+    "type": "vocabulary",
+    "canonical_key": "compromise",
+    "label": "compromise",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1cd0a91b4f077b",
+    "type": "vocabulary",
+    "canonical_key": "back up",
+    "label": "back up",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1d630127108f1f",
+    "type": "vocabulary",
+    "canonical_key": "refund",
+    "label": "refund",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1dbf39600b5761",
+    "type": "vocabulary",
+    "canonical_key": "qualification",
+    "label": "qualification",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1e262cd7d11081",
+    "type": "vocabulary",
+    "canonical_key": "try",
+    "label": "try",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1e9861de208005",
+    "type": "vocabulary",
+    "canonical_key": "value for money",
+    "label": "value for money",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1f65896b357bf1",
+    "type": "vocabulary",
+    "canonical_key": "tariff",
+    "label": "tariff",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.1f81818d27cc93",
+    "type": "vocabulary",
+    "canonical_key": "adoption",
+    "label": "adoption",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.206b5ec743f4c4",
+    "type": "vocabulary",
+    "canonical_key": "consistent",
+    "label": "consistent",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.209f76418ece7c",
+    "type": "vocabulary",
+    "canonical_key": "rice",
+    "label": "rice",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.21af6f1260f927",
+    "type": "vocabulary",
+    "canonical_key": "then",
+    "label": "then",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.23c7027be0961b",
+    "type": "vocabulary",
+    "canonical_key": "sleep routine",
+    "label": "sleep routine",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.241daf2e753a6a",
+    "type": "vocabulary",
+    "canonical_key": "tall",
+    "label": "tall",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.247610f4dedd4a",
+    "type": "vocabulary",
+    "canonical_key": "live",
+    "label": "live",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.24c458cfb46d9a",
+    "type": "vocabulary",
+    "canonical_key": "serve",
+    "label": "serve",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.25b1ed9615a0b6",
+    "type": "vocabulary",
+    "canonical_key": "headline",
+    "label": "headline",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.264c8c381bf16c",
+    "type": "vocabulary",
+    "canonical_key": "student",
+    "label": "student",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.2731dedfe254c1",
+    "type": "vocabulary",
+    "canonical_key": "durability",
+    "label": "durability",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.27747689baf990",
+    "type": "vocabulary",
+    "canonical_key": "alternative",
+    "label": "alternative",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.27f576cafbb263",
+    "type": "vocabulary",
+    "canonical_key": "transfer",
+    "label": "transfer",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.28fcc4572ac6fd",
+    "type": "vocabulary",
+    "canonical_key": "stereotype",
+    "label": "stereotype",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.2974744982f08b",
+    "type": "vocabulary",
+    "canonical_key": "umbrella",
+    "label": "umbrella",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.29c9c30e060451",
+    "type": "vocabulary",
+    "canonical_key": "registration",
+    "label": "registration",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.2ab022d82080f5",
+    "type": "vocabulary",
+    "canonical_key": "trend",
+    "label": "trend",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.2aed12b734be9c",
+    "type": "vocabulary",
+    "canonical_key": "outlier",
+    "label": "outlier",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.2b214ddf332601",
+    "type": "vocabulary",
+    "canonical_key": "revision",
+    "label": "revision",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.2de56e9ffa6268",
+    "type": "vocabulary",
+    "canonical_key": "settle in",
+    "label": "settle in",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.2e02fd39b865c1",
+    "type": "vocabulary",
+    "canonical_key": "breach",
+    "label": "breach",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.2e09d5210db841",
+    "type": "vocabulary",
+    "canonical_key": "rest",
+    "label": "rest",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.2f0724ffee1368",
+    "type": "vocabulary",
+    "canonical_key": "disposal",
+    "label": "disposal",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.2fe1d615f7fb24",
+    "type": "vocabulary",
+    "canonical_key": "adaptation",
+    "label": "adaptation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.30703a5c0fcb28",
+    "type": "vocabulary",
+    "canonical_key": "equity",
+    "label": "equity",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.307c8542f2d731",
+    "type": "vocabulary",
+    "canonical_key": "decouple",
+    "label": "decouple",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3092a5f0dba05f",
+    "type": "vocabulary",
+    "canonical_key": "priority",
+    "label": "priority",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.30b90b0c8146d2",
+    "type": "vocabulary",
+    "canonical_key": "revival",
+    "label": "revival",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3127a3cd00c87d",
+    "type": "vocabulary",
+    "canonical_key": "overgeneralisation",
+    "label": "overgeneralisation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.317a52834db943",
+    "type": "vocabulary",
+    "canonical_key": "ridership",
+    "label": "ridership",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3316348dbadfb7",
+    "type": "vocabulary",
+    "canonical_key": "read",
+    "label": "read",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3320956b836c53",
+    "type": "vocabulary",
+    "canonical_key": "convenient",
+    "label": "convenient",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3433844a443e80",
+    "type": "vocabulary",
+    "canonical_key": "donation",
+    "label": "donation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.349543c1820175",
+    "type": "vocabulary",
+    "canonical_key": "customer service",
+    "label": "customer service",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.34a389d790fc2b",
+    "type": "vocabulary",
+    "canonical_key": "trip",
+    "label": "trip",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.36b2a10044ffe6",
+    "type": "vocabulary",
+    "canonical_key": "retailer",
+    "label": "retailer",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.381c421da6dc65",
+    "type": "vocabulary",
+    "canonical_key": "plan ahead",
+    "label": "plan ahead",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.381cfb6e1e4284",
+    "type": "vocabulary",
+    "canonical_key": "energy",
+    "label": "energy",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.38abcdb643cad7",
+    "type": "vocabulary",
+    "canonical_key": "task coverage",
+    "label": "task coverage",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3902eb874fcc6c",
+    "type": "vocabulary",
+    "canonical_key": "entrance",
+    "label": "entrance",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.39750d9e68dbce",
+    "type": "vocabulary",
+    "canonical_key": "return policy",
+    "label": "return policy",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.398991009da1d2",
+    "type": "vocabulary",
+    "canonical_key": "menu",
+    "label": "menu",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.39c65f132b0aec",
+    "type": "vocabulary",
+    "canonical_key": "biodiversity",
+    "label": "biodiversity",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3c1f2776b86f20",
+    "type": "vocabulary",
+    "canonical_key": "arrange",
+    "label": "arrange",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3c5ca5554a2fd4",
+    "type": "vocabulary",
+    "canonical_key": "facilities",
+    "label": "facilities",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3d7eb3d3dab17e",
+    "type": "vocabulary",
+    "canonical_key": "chair",
+    "label": "chair",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3dc260b2472062",
+    "type": "vocabulary",
+    "canonical_key": "campaign",
+    "label": "campaign",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3dc548d7cdb8d1",
+    "type": "vocabulary",
+    "canonical_key": "supplies",
+    "label": "supplies",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3e3dad469b92dd",
+    "type": "vocabulary",
+    "canonical_key": "distraction",
+    "label": "distraction",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3ee3e85e1eaf4e",
+    "type": "vocabulary",
+    "canonical_key": "life cycle",
+    "label": "life cycle",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.3f267c2ab422e5",
+    "type": "vocabulary",
+    "canonical_key": "confirm",
+    "label": "confirm",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.40542f7e6b9ec1",
+    "type": "vocabulary",
+    "canonical_key": "prospect",
+    "label": "prospect",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.4095f603052daa",
+    "type": "vocabulary",
+    "canonical_key": "balcony",
+    "label": "balcony",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.4163fe8dc25071",
+    "type": "vocabulary",
+    "canonical_key": "hydration",
+    "label": "hydration",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.418bf3d344c1a8",
+    "type": "vocabulary",
+    "canonical_key": "local council",
+    "label": "local council",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.41cf6794ba4200",
+    "type": "vocabulary",
+    "canonical_key": "source",
+    "label": "source",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.42c97db3df4b13",
+    "type": "vocabulary",
+    "canonical_key": "campus",
+    "label": "campus",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.4469b61507b9c6",
+    "type": "vocabulary",
+    "canonical_key": "relieved",
+    "label": "relieved",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.4553dee862f05c",
+    "type": "vocabulary",
+    "canonical_key": "get up",
+    "label": "get up",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.45666d976bab31",
+    "type": "vocabulary",
+    "canonical_key": "prepare",
+    "label": "prepare",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.45d227c4b297a0",
+    "type": "vocabulary",
+    "canonical_key": "corner",
+    "label": "corner",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.46e08761785160",
+    "type": "vocabulary",
+    "canonical_key": "effective",
+    "label": "effective",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.482a37dd98d937",
+    "type": "vocabulary",
+    "canonical_key": "representative",
+    "label": "representative",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.48f8106bb7de70",
+    "type": "vocabulary",
+    "canonical_key": "participate",
+    "label": "participate",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.49a25f9feefaff",
+    "type": "vocabulary",
+    "canonical_key": "storage",
+    "label": "storage",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.49be417ad74080",
+    "type": "vocabulary",
+    "canonical_key": "desk",
+    "label": "desk",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.4b96bfcefa0c00",
+    "type": "vocabulary",
+    "canonical_key": "flood risk",
+    "label": "flood risk",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.4ba8deed0050e2",
+    "type": "vocabulary",
+    "canonical_key": "footprint",
+    "label": "footprint",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5014f9af3a684f",
+    "type": "vocabulary",
+    "canonical_key": "invite",
+    "label": "invite",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.50d858e0985ecc",
+    "type": "vocabulary",
+    "canonical_key": "example",
+    "label": "example",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.50f7becde477bb",
+    "type": "vocabulary",
+    "canonical_key": "draw",
+    "label": "draw",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5152790e278eb8",
+    "type": "vocabulary",
+    "canonical_key": "calendar",
+    "label": "calendar",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.52a6efefa2bf8b",
+    "type": "vocabulary",
+    "canonical_key": "mitigation",
+    "label": "mitigation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.52b17ce40d15aa",
+    "type": "vocabulary",
+    "canonical_key": "deliverable",
+    "label": "deliverable",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.533cbfe95669c4",
+    "type": "vocabulary",
+    "canonical_key": "eligibility",
+    "label": "eligibility",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.53e5e7c5a88489",
+    "type": "vocabulary",
+    "canonical_key": "experience",
+    "label": "experience",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5641f2ef30eae4",
+    "type": "vocabulary",
+    "canonical_key": "apprenticeship",
+    "label": "apprenticeship",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.577bf0c4f4ee4f",
+    "type": "vocabulary",
+    "canonical_key": "correlation",
+    "label": "correlation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5791798a5d57ca",
+    "type": "vocabulary",
+    "canonical_key": "reschedule",
+    "label": "reschedule",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.58393216032be6",
+    "type": "vocabulary",
+    "canonical_key": "join",
+    "label": "join",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5879092f86c5e0",
+    "type": "vocabulary",
+    "canonical_key": "accuracy",
+    "label": "accuracy",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.59bda3f8ee9812",
+    "type": "vocabulary",
+    "canonical_key": "feedback",
+    "label": "feedback",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.59f9076bc5008c",
+    "type": "vocabulary",
+    "canonical_key": "shipment",
+    "label": "shipment",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5a3bcbcef5b4e4",
+    "type": "vocabulary",
+    "canonical_key": "attendance",
+    "label": "attendance",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5a452459503be7",
+    "type": "vocabulary",
+    "canonical_key": "position",
+    "label": "position",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5a92f6f089f63f",
+    "type": "vocabulary",
+    "canonical_key": "instruction",
+    "label": "instruction",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5b21af4ffb3dce",
+    "type": "vocabulary",
+    "canonical_key": "play chess",
+    "label": "play chess",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5c7860d21e0415",
+    "type": "vocabulary",
+    "canonical_key": "after class",
+    "label": "after class",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5c8dc148912ef0",
+    "type": "vocabulary",
+    "canonical_key": "implication",
+    "label": "implication",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5e884898da2804",
+    "type": "vocabulary",
+    "canonical_key": "password",
+    "label": "password",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5f161c9149882e",
+    "type": "vocabulary",
+    "canonical_key": "scope",
+    "label": "scope",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.5f435b82e7e9e7",
+    "type": "vocabulary",
+    "canonical_key": "criterion",
+    "label": "criterion",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6035d278aab615",
+    "type": "vocabulary",
+    "canonical_key": "sore throat",
+    "label": "sore throat",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.60c033df878fce",
+    "type": "vocabulary",
+    "canonical_key": "furnished",
+    "label": "furnished",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6168d576bc095d",
+    "type": "vocabulary",
+    "canonical_key": "bus stop",
+    "label": "bus stop",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.61b0caf9f3f5b8",
+    "type": "vocabulary",
+    "canonical_key": "word limit",
+    "label": "word limit",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.62321016755393",
+    "type": "vocabulary",
+    "canonical_key": "bill",
+    "label": "bill",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.63212655f2e25a",
+    "type": "vocabulary",
+    "canonical_key": "ever",
+    "label": "ever",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6497e4b3d7bed1",
+    "type": "vocabulary",
+    "canonical_key": "never",
+    "label": "never",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.655c32fb8455e9",
+    "type": "vocabulary",
+    "canonical_key": "surname",
+    "label": "surname",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.663666ccaaa445",
+    "type": "vocabulary",
+    "canonical_key": "traditional",
+    "label": "traditional",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.67a7743cdaba48",
+    "type": "vocabulary",
+    "canonical_key": "heritage",
+    "label": "heritage",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.683b531f41ec88",
+    "type": "vocabulary",
+    "canonical_key": "price",
+    "label": "price",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.689f6a627384c7",
+    "type": "vocabulary",
+    "canonical_key": "identity",
+    "label": "identity",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6b5a3ded016ab7",
+    "type": "vocabulary",
+    "canonical_key": "since",
+    "label": "since",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6bceb00b23f8bd",
+    "type": "vocabulary",
+    "canonical_key": "go to class",
+    "label": "go to class",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6cbb9339384fc6",
+    "type": "vocabulary",
+    "canonical_key": "corroborate",
+    "label": "corroborate",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6d65ed5c750019",
+    "type": "vocabulary",
+    "canonical_key": "automation",
+    "label": "automation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6de03f9e822149",
+    "type": "vocabulary",
+    "canonical_key": "watch films",
+    "label": "watch films",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6e16db102267e6",
+    "type": "vocabulary",
+    "canonical_key": "delay",
+    "label": "delay",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6ef49cacb4c39f",
+    "type": "vocabulary",
+    "canonical_key": "carry",
+    "label": "carry",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6efcbfb1f9f195",
+    "type": "vocabulary",
+    "canonical_key": "met",
+    "label": "met",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6f32860910ca0f",
+    "type": "vocabulary",
+    "canonical_key": "receipt",
+    "label": "receipt",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.6f347b04efac92",
+    "type": "vocabulary",
+    "canonical_key": "apartment",
+    "label": "apartment",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.70ea29c01c055a",
+    "type": "vocabulary",
+    "canonical_key": "preparedness",
+    "label": "preparedness",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.714db89df42bdb",
+    "type": "vocabulary",
+    "canonical_key": "accessibility",
+    "label": "accessibility",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.71ed8bd8993d76",
+    "type": "vocabulary",
+    "canonical_key": "nearby",
+    "label": "nearby",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.721b64eabf08a1",
+    "type": "vocabulary",
+    "canonical_key": "have breakfast",
+    "label": "have breakfast",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.74425421116546",
+    "type": "vocabulary",
+    "canonical_key": "perspective",
+    "label": "perspective",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.75490bd7b93e6f",
+    "type": "vocabulary",
+    "canonical_key": "submit",
+    "label": "submit",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.756299a8595389",
+    "type": "vocabulary",
+    "canonical_key": "emissions",
+    "label": "emissions",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.75857a45899985",
+    "type": "vocabulary",
+    "canonical_key": "from",
+    "label": "from",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.76a46512186eee",
+    "type": "vocabulary",
+    "canonical_key": "congestion",
+    "label": "congestion",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.77f4c0b60ee93a",
+    "type": "vocabulary",
+    "canonical_key": "intervention",
+    "label": "intervention",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.7a89dfe8e6b26f",
+    "type": "vocabulary",
+    "canonical_key": "uptake",
+    "label": "uptake",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.7b9e10dfed0288",
+    "type": "vocabulary",
+    "canonical_key": "rainy",
+    "label": "rainy",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.7d438273341c28",
+    "type": "vocabulary",
+    "canonical_key": "recycling bin",
+    "label": "recycling bin",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.7f5d1618e7d28c",
+    "type": "vocabulary",
+    "canonical_key": "hot",
+    "label": "hot",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.7f6c7360bf24fc",
+    "type": "vocabulary",
+    "canonical_key": "workload",
+    "label": "workload",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.7f7f85b1e7d5ff",
+    "type": "vocabulary",
+    "canonical_key": "milestone",
+    "label": "milestone",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.807d0815a13aae",
+    "type": "vocabulary",
+    "canonical_key": "framing",
+    "label": "framing",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.80812d7992dd49",
+    "type": "vocabulary",
+    "canonical_key": "cancellation",
+    "label": "cancellation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.811f2a14b9850c",
+    "type": "vocabulary",
+    "canonical_key": "survey",
+    "label": "survey",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.814c7d36ebb59e",
+    "type": "vocabulary",
+    "canonical_key": "stick to",
+    "label": "stick to",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.81824c90f8a527",
+    "type": "vocabulary",
+    "canonical_key": "collect",
+    "label": "collect",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.8187135faead31",
+    "type": "vocabulary",
+    "canonical_key": "disclosure",
+    "label": "disclosure",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.81db8ebbbbc69c",
+    "type": "vocabulary",
+    "canonical_key": "small",
+    "label": "small",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.82a3537ff0dbce",
+    "type": "vocabulary",
+    "canonical_key": "name",
+    "label": "name",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.838f8d9acc45bd",
+    "type": "vocabulary",
+    "canonical_key": "noodles",
+    "label": "noodles",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.844a6074dcc0f8",
+    "type": "vocabulary",
+    "canonical_key": "credibility",
+    "label": "credibility",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.845e91831319e8",
+    "type": "vocabulary",
+    "canonical_key": "report",
+    "label": "report",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.859f4775eac966",
+    "type": "vocabulary",
+    "canonical_key": "go home",
+    "label": "go home",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.866ab33b8463db",
+    "type": "vocabulary",
+    "canonical_key": "cough",
+    "label": "cough",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.87434e26e856f7",
+    "type": "vocabulary",
+    "canonical_key": "return ticket",
+    "label": "return ticket",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.87c597285cce41",
+    "type": "vocabulary",
+    "canonical_key": "facility",
+    "label": "facility",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.88a1881f0025cf",
+    "type": "vocabulary",
+    "canonical_key": "father",
+    "label": "father",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.89c683ba0c58f5",
+    "type": "vocabulary",
+    "canonical_key": "accessible",
+    "label": "accessible",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.89f224ab3af979",
+    "type": "vocabulary",
+    "canonical_key": "anonymise",
+    "label": "anonymise",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.8a84e406c08ac9",
+    "type": "vocabulary",
+    "canonical_key": "route",
+    "label": "route",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.8aa3c4ce3ccdfe",
+    "type": "vocabulary",
+    "canonical_key": "findings",
+    "label": "findings",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.8b0b3bffa9f686",
+    "type": "vocabulary",
+    "canonical_key": "footpath",
+    "label": "footpath",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.8ba8496a2525ae",
+    "type": "vocabulary",
+    "canonical_key": "baseline",
+    "label": "baseline",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.8ccb033c0e48b2",
+    "type": "vocabulary",
+    "canonical_key": "meet",
+    "label": "meet",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.8e1a55900ede70",
+    "type": "vocabulary",
+    "canonical_key": "disparity",
+    "label": "disparity",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.8e220124401da6",
+    "type": "vocabulary",
+    "canonical_key": "retention",
+    "label": "retention",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.8efdf55724c977",
+    "type": "vocabulary",
+    "canonical_key": "employer",
+    "label": "employer",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.8fcfccf675b1f0",
+    "type": "vocabulary",
+    "canonical_key": "reason",
+    "label": "reason",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.8ffaaf97add883",
+    "type": "vocabulary",
+    "canonical_key": "festival",
+    "label": "festival",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.91663419710f5f",
+    "type": "vocabulary",
+    "canonical_key": "insulation",
+    "label": "insulation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.91ab4d276f2433",
+    "type": "vocabulary",
+    "canonical_key": "flexibility",
+    "label": "flexibility",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.92719fe0cf8cd5",
+    "type": "vocabulary",
+    "canonical_key": "book",
+    "label": "book",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.92a3530abf02e2",
+    "type": "vocabulary",
+    "canonical_key": "peak hour",
+    "label": "peak hour",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.931534c0c145d0",
+    "type": "vocabulary",
+    "canonical_key": "boundary",
+    "label": "boundary",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.93255449bc2d46",
+    "type": "vocabulary",
+    "canonical_key": "prevention",
+    "label": "prevention",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.95492313e9b151",
+    "type": "vocabulary",
+    "canonical_key": "screen time",
+    "label": "screen time",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.97488fbab32821",
+    "type": "vocabulary",
+    "canonical_key": "charge",
+    "label": "charge",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.975a22bcd8a784",
+    "type": "vocabulary",
+    "canonical_key": "misinformation",
+    "label": "misinformation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.97da58dde30b9e",
+    "type": "vocabulary",
+    "canonical_key": "counterargument",
+    "label": "counterargument",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.988379cd70ce47",
+    "type": "vocabulary",
+    "canonical_key": "vocational route",
+    "label": "vocational route",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.989c480c77112c",
+    "type": "vocabulary",
+    "canonical_key": "memorable",
+    "label": "memorable",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.98f6401f50af78",
+    "type": "vocabulary",
+    "canonical_key": "risk factor",
+    "label": "risk factor",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.9b3e2278234d0e",
+    "type": "vocabulary",
+    "canonical_key": "donate",
+    "label": "donate",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.9b7d5bf993394c",
+    "type": "vocabulary",
+    "canonical_key": "turning point",
+    "label": "turning point",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.9ba5d957f28373",
+    "type": "vocabulary",
+    "canonical_key": "warranty",
+    "label": "warranty",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.9c457a4c48c5fe",
+    "type": "vocabulary",
+    "canonical_key": "celebrate",
+    "label": "celebrate",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.9c6d86c4393319",
+    "type": "vocabulary",
+    "canonical_key": "tuition",
+    "label": "tuition",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.9d49564572189b",
+    "type": "vocabulary",
+    "canonical_key": "trade-off",
+    "label": "trade-off",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.9d9a67a66df1a0",
+    "type": "vocabulary",
+    "canonical_key": "teamwork",
+    "label": "teamwork",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.9ec1600e60d2ab",
+    "type": "vocabulary",
+    "canonical_key": "faulty",
+    "label": "faulty",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.9fdaa51991822b",
+    "type": "vocabulary",
+    "canonical_key": "stayed",
+    "label": "stayed",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.9fec08e4574bcb",
+    "type": "vocabulary",
+    "canonical_key": "infrastructure",
+    "label": "infrastructure",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a0561fd649cdb6",
+    "type": "vocabulary",
+    "canonical_key": "access",
+    "label": "access",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a1a14ff4aab4f1",
+    "type": "vocabulary",
+    "canonical_key": "repair",
+    "label": "repair",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a1da92aa147056",
+    "type": "vocabulary",
+    "canonical_key": "pedestrian zone",
+    "label": "pedestrian zone",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a23f3e1e3ab47f",
+    "type": "vocabulary",
+    "canonical_key": "synthesis",
+    "label": "synthesis",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a4cc6bc01a927e",
+    "type": "vocabulary",
+    "canonical_key": "privacy",
+    "label": "privacy",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a4fa034cc780db",
+    "type": "vocabulary",
+    "canonical_key": "rollout",
+    "label": "rollout",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a506dcc39d5e6d",
+    "type": "vocabulary",
+    "canonical_key": "incidence",
+    "label": "incidence",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a52514252adf86",
+    "type": "vocabulary",
+    "canonical_key": "shirt",
+    "label": "shirt",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a5ad895656074b",
+    "type": "vocabulary",
+    "canonical_key": "juice",
+    "label": "juice",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a6278590a4ba1f",
+    "type": "vocabulary",
+    "canonical_key": "abroad",
+    "label": "abroad",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a652518c696b40",
+    "type": "vocabulary",
+    "canonical_key": "bills",
+    "label": "bills",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a70712f49d7d1d",
+    "type": "vocabulary",
+    "canonical_key": "departure",
+    "label": "departure",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a7937b64b8caa5",
+    "type": "vocabulary",
+    "canonical_key": "first",
+    "label": "first",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a82ce870f999b0",
+    "type": "vocabulary",
+    "canonical_key": "medicine",
+    "label": "medicine",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a8fa7fd6089341",
+    "type": "vocabulary",
+    "canonical_key": "subscription",
+    "label": "subscription",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a91c4e09d4854e",
+    "type": "vocabulary",
+    "canonical_key": "a glass of",
+    "label": "a glass of",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.a96a5b946ce5cd",
+    "type": "vocabulary",
+    "canonical_key": "visited",
+    "label": "visited",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ab27b729d9cc4c",
+    "type": "vocabulary",
+    "canonical_key": "exchange",
+    "label": "exchange",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ab5aa97074c454",
+    "type": "vocabulary",
+    "canonical_key": "notes",
+    "label": "notes",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ac3e2841145596",
+    "type": "vocabulary",
+    "canonical_key": "postcode",
+    "label": "postcode",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.acf7b2891c73a9",
+    "type": "vocabulary",
+    "canonical_key": "feasibility",
+    "label": "feasibility",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ad1aae784e5269",
+    "type": "vocabulary",
+    "canonical_key": "transferable skill",
+    "label": "transferable skill",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ad7e62fd33d2d1",
+    "type": "vocabulary",
+    "canonical_key": "shared flat",
+    "label": "shared flat",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ad8b1bdb65e371",
+    "type": "vocabulary",
+    "canonical_key": "remote work",
+    "label": "remote work",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ad8c6f6e417a6d",
+    "type": "vocabulary",
+    "canonical_key": "consumption",
+    "label": "consumption",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ad95d5fa651ba8",
+    "type": "vocabulary",
+    "canonical_key": "free",
+    "label": "free",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ada750e3f8464e",
+    "type": "vocabulary",
+    "canonical_key": "practice",
+    "label": "practice",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.aed7e01a3eb863",
+    "type": "vocabulary",
+    "canonical_key": "internship",
+    "label": "internship",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b032a8abd93a9c",
+    "type": "vocabulary",
+    "canonical_key": "next to",
+    "label": "next to",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b093720ae25363",
+    "type": "vocabulary",
+    "canonical_key": "symptom",
+    "label": "symptom",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b11a85b296a90a",
+    "type": "vocabulary",
+    "canonical_key": "inventory",
+    "label": "inventory",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b11df439363c27",
+    "type": "vocabulary",
+    "canonical_key": "waste collection",
+    "label": "waste collection",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b1b886ce5f5750",
+    "type": "vocabulary",
+    "canonical_key": "behind",
+    "label": "behind",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b22f9130326319",
+    "type": "vocabulary",
+    "canonical_key": "local resident",
+    "label": "local resident",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b23b068c814263",
+    "type": "vocabulary",
+    "canonical_key": "replicate",
+    "label": "replicate",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b303411ec51baa",
+    "type": "vocabulary",
+    "canonical_key": "data retention",
+    "label": "data retention",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b3b8ab66b02ea5",
+    "type": "vocabulary",
+    "canonical_key": "efficiency",
+    "label": "efficiency",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b40356e6d1c694",
+    "type": "vocabulary",
+    "canonical_key": "exposure",
+    "label": "exposure",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b4c4e9d47f49c0",
+    "type": "vocabulary",
+    "canonical_key": "cohesion",
+    "label": "cohesion",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b5c6b0758264c7",
+    "type": "vocabulary",
+    "canonical_key": "turn left",
+    "label": "turn left",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b6457f991e96b9",
+    "type": "vocabulary",
+    "canonical_key": "resource use",
+    "label": "resource use",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b718f1354f7247",
+    "type": "vocabulary",
+    "canonical_key": "library",
+    "label": "library",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b771b19589eb64",
+    "type": "vocabulary",
+    "canonical_key": "pick up",
+    "label": "pick up",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b8a1397fa72ed4",
+    "type": "vocabulary",
+    "canonical_key": "sign up",
+    "label": "sign up",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.b8cbc700577c96",
+    "type": "vocabulary",
+    "canonical_key": "resilience",
+    "label": "resilience",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.bbcd628c07a0e3",
+    "type": "vocabulary",
+    "canonical_key": "household",
+    "label": "household",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.bc92209636792d",
+    "type": "vocabulary",
+    "canonical_key": "reskilling",
+    "label": "reskilling",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.bcbc4887375715",
+    "type": "vocabulary",
+    "canonical_key": "transferable skills",
+    "label": "transferable skills",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.bcc60fc727ad79",
+    "type": "vocabulary",
+    "canonical_key": "try on",
+    "label": "try on",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.bcf7690127d5b0",
+    "type": "vocabulary",
+    "canonical_key": "unexpected",
+    "label": "unexpected",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.bd1b16004d22b1",
+    "type": "vocabulary",
+    "canonical_key": "productivity",
+    "label": "productivity",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.bd445c462b7eeb",
+    "type": "vocabulary",
+    "canonical_key": "overview",
+    "label": "overview",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.bdc4f42527047f",
+    "type": "vocabulary",
+    "canonical_key": "concentration",
+    "label": "concentration",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.bdd1c764555f0b",
+    "type": "vocabulary",
+    "canonical_key": "rezoning",
+    "label": "rezoning",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.beca6858f591be",
+    "type": "vocabulary",
+    "canonical_key": "career path",
+    "label": "career path",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c018019b6a8b01",
+    "type": "vocabulary",
+    "canonical_key": "bag",
+    "label": "bag",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c081dd376ba93a",
+    "type": "vocabulary",
+    "canonical_key": "assumption",
+    "label": "assumption",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c0d24788cd8b53",
+    "type": "vocabulary",
+    "canonical_key": "surveillance",
+    "label": "surveillance",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c2333a7e3a6079",
+    "type": "vocabulary",
+    "canonical_key": "sunny",
+    "label": "sunny",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c2451614a1c829",
+    "type": "vocabulary",
+    "canonical_key": "prevalence",
+    "label": "prevalence",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c271f2bb931810",
+    "type": "vocabulary",
+    "canonical_key": "comparison",
+    "label": "comparison",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c3a3091b9d3226",
+    "type": "vocabulary",
+    "canonical_key": "coverage",
+    "label": "coverage",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c3b9fb78a452ce",
+    "type": "vocabulary",
+    "canonical_key": "deposit",
+    "label": "deposit",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c3fa44a62fc27e",
+    "type": "vocabulary",
+    "canonical_key": "sample size",
+    "label": "sample size",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c47fbc5d87a129",
+    "type": "vocabulary",
+    "canonical_key": "wear",
+    "label": "wear",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c4a11b3a02a790",
+    "type": "vocabulary",
+    "canonical_key": "landlord",
+    "label": "landlord",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c5052532c22061",
+    "type": "vocabulary",
+    "canonical_key": "bed",
+    "label": "bed",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c7dbf5744be4fb",
+    "type": "vocabulary",
+    "canonical_key": "paraphrase",
+    "label": "paraphrase",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c8e07c1ac268ea",
+    "type": "vocabulary",
+    "canonical_key": "afternoon",
+    "label": "afternoon",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c92826ae35d15c",
+    "type": "vocabulary",
+    "canonical_key": "lexical precision",
+    "label": "lexical precision",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c983c585ac3c40",
+    "type": "vocabulary",
+    "canonical_key": "consensus",
+    "label": "consensus",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.c9bc072f4fa818",
+    "type": "vocabulary",
+    "canonical_key": "busy",
+    "label": "busy",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ccdcbe846f3da4",
+    "type": "vocabulary",
+    "canonical_key": "size",
+    "label": "size",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.cde0fb0dec1400",
+    "type": "vocabulary",
+    "canonical_key": "settings",
+    "label": "settings",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.cde47acbecf327",
+    "type": "vocabulary",
+    "canonical_key": "student id",
+    "label": "student ID",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.cde48537ca2c28",
+    "type": "vocabulary",
+    "canonical_key": "friend",
+    "label": "friend",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ce7a7c10b0dfd9",
+    "type": "vocabulary",
+    "canonical_key": "assignment",
+    "label": "assignment",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ceb1e2514a1f1b",
+    "type": "vocabulary",
+    "canonical_key": "usually",
+    "label": "usually",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.cf0622ef2a661c",
+    "type": "vocabulary",
+    "canonical_key": "mother",
+    "label": "mother",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.cfa9ac1e084975",
+    "type": "vocabulary",
+    "canonical_key": "headache",
+    "label": "headache",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d087ee8196afa2",
+    "type": "vocabulary",
+    "canonical_key": "harvest",
+    "label": "harvest",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d221bc0442edd1",
+    "type": "vocabulary",
+    "canonical_key": "neighbourhood",
+    "label": "neighbourhood",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d235e74ab6dd90",
+    "type": "vocabulary",
+    "canonical_key": "go straight",
+    "label": "go straight",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d294fcce0cc885",
+    "type": "vocabulary",
+    "canonical_key": "platform",
+    "label": "platform",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d35c416a85b807",
+    "type": "vocabulary",
+    "canonical_key": "large",
+    "label": "large",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d44f46ec360e03",
+    "type": "vocabulary",
+    "canonical_key": "work placement",
+    "label": "work placement",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d457d71a9f4665",
+    "type": "vocabulary",
+    "canonical_key": "limitations",
+    "label": "limitations",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d493f8869139ba",
+    "type": "vocabulary",
+    "canonical_key": "swim",
+    "label": "swim",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d4cadcf4fc4e7d",
+    "type": "vocabulary",
+    "canonical_key": "feel better",
+    "label": "feel better",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d767748a603799",
+    "type": "vocabulary",
+    "canonical_key": "under",
+    "label": "under",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d8178aae87b9a4",
+    "type": "vocabulary",
+    "canonical_key": "ingredient",
+    "label": "ingredient",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d859a706a3c5a6",
+    "type": "vocabulary",
+    "canonical_key": "contingency",
+    "label": "contingency",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d916ba52b3f83d",
+    "type": "vocabulary",
+    "canonical_key": "crossing",
+    "label": "crossing",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d992dcce546df8",
+    "type": "vocabulary",
+    "canonical_key": "access gap",
+    "label": "access gap",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.d9f62c2ad0ad79",
+    "type": "vocabulary",
+    "canonical_key": "opposite",
+    "label": "opposite",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.da24c3162ab86b",
+    "type": "vocabulary",
+    "canonical_key": "bottleneck",
+    "label": "bottleneck",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.da31012c40330e",
+    "type": "vocabulary",
+    "canonical_key": "implementation",
+    "label": "implementation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.da47c2f450a4f9",
+    "type": "vocabulary",
+    "canonical_key": "swap",
+    "label": "swap",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.da6fd029c5499b",
+    "type": "vocabulary",
+    "canonical_key": "resource demand",
+    "label": "resource demand",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.dcbb0f3cafb304",
+    "type": "vocabulary",
+    "canonical_key": "volunteer",
+    "label": "volunteer",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.dcd2d24e4ae90e",
+    "type": "vocabulary",
+    "canonical_key": "displacement",
+    "label": "displacement",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.dd1b3c312cf7d8",
+    "type": "vocabulary",
+    "canonical_key": "claim",
+    "label": "claim",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ddd9818abacfde",
+    "type": "vocabulary",
+    "canonical_key": "available",
+    "label": "available",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.dfc8aeb39828e3",
+    "type": "vocabulary",
+    "canonical_key": "deadline",
+    "label": "deadline",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e0da2baa664d4f",
+    "type": "vocabulary",
+    "canonical_key": "turnout",
+    "label": "turnout",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e1d8e552330911",
+    "type": "vocabulary",
+    "canonical_key": "recipe",
+    "label": "recipe",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e272deecde720f",
+    "type": "vocabulary",
+    "canonical_key": "cold",
+    "label": "cold",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e29b2deedaba34",
+    "type": "vocabulary",
+    "canonical_key": "selective evidence",
+    "label": "selective evidence",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e370499df49ab1",
+    "type": "vocabulary",
+    "canonical_key": "prioritise",
+    "label": "prioritise",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e3b93359365856",
+    "type": "vocabulary",
+    "canonical_key": "crowded",
+    "label": "crowded",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e48cfe4f6f37ec",
+    "type": "vocabulary",
+    "canonical_key": "qualify",
+    "label": "qualify",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e4d693d24e646c",
+    "type": "vocabulary",
+    "canonical_key": "market",
+    "label": "market",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e4dcb24f654139",
+    "type": "vocabulary",
+    "canonical_key": "belonging",
+    "label": "belonging",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e4e42840d5d977",
+    "type": "vocabulary",
+    "canonical_key": "enrol",
+    "label": "enrol",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e622da235a5697",
+    "type": "vocabulary",
+    "canonical_key": "venue",
+    "label": "venue",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e85e0f41f69d77",
+    "type": "vocabulary",
+    "canonical_key": "took photos",
+    "label": "took photos",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e954fbfdc4e2ee",
+    "type": "vocabulary",
+    "canonical_key": "stakeholder",
+    "label": "stakeholder",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.e97469619c0d7a",
+    "type": "vocabulary",
+    "canonical_key": "benefit",
+    "label": "benefit",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ea95765f4997e5",
+    "type": "vocabulary",
+    "canonical_key": "confound",
+    "label": "confound",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.eaa8b6e89fcb02",
+    "type": "vocabulary",
+    "canonical_key": "fare",
+    "label": "fare",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ec654fac9599f6",
+    "type": "vocabulary",
+    "canonical_key": "valid",
+    "label": "valid",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ecd3fad7a4d35d",
+    "type": "vocabulary",
+    "canonical_key": "shift",
+    "label": "shift",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.edcf27a66a5453",
+    "type": "vocabulary",
+    "canonical_key": "dish",
+    "label": "dish",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ee8250fb76e094",
+    "type": "vocabulary",
+    "canonical_key": "evidence",
+    "label": "evidence",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.eecfc09384962e",
+    "type": "vocabulary",
+    "canonical_key": "balanced diet",
+    "label": "balanced diet",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ef5988103d7b93",
+    "type": "vocabulary",
+    "canonical_key": "recycle",
+    "label": "recycle",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ef7944dfd3bee5",
+    "type": "vocabulary",
+    "canonical_key": "cut down on",
+    "label": "cut down on",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.efb9bcce186ddf",
+    "type": "vocabulary",
+    "canonical_key": "cycling lane",
+    "label": "cycling lane",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.efe899c74558f2",
+    "type": "vocabulary",
+    "canonical_key": "counter",
+    "label": "counter",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f09390ae1c6aed",
+    "type": "vocabulary",
+    "canonical_key": "timetable",
+    "label": "timetable",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f0dc3075f012ec",
+    "type": "vocabulary",
+    "canonical_key": "barrier",
+    "label": "barrier",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f12e1aedc45deb",
+    "type": "vocabulary",
+    "canonical_key": "embarrassed",
+    "label": "embarrassed",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f26350dafe3f19",
+    "type": "vocabulary",
+    "canonical_key": "dependency",
+    "label": "dependency",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f354ee99e2bc86",
+    "type": "vocabulary",
+    "canonical_key": "community",
+    "label": "community",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f45b59736bd986",
+    "type": "vocabulary",
+    "canonical_key": "transparency",
+    "label": "transparency",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f4a964c19b6fda",
+    "type": "vocabulary",
+    "canonical_key": "attainment",
+    "label": "attainment",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f52318186adc9c",
+    "type": "vocabulary",
+    "canonical_key": "misleading",
+    "label": "misleading",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f54d2de0a404d4",
+    "type": "vocabulary",
+    "canonical_key": "safeguard",
+    "label": "safeguard",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f55101cb5e7453",
+    "type": "vocabulary",
+    "canonical_key": "exercise",
+    "label": "exercise",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f552935eea2a6d",
+    "type": "vocabulary",
+    "canonical_key": "scholarship",
+    "label": "scholarship",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f808060cd47a79",
+    "type": "vocabulary",
+    "canonical_key": "intergenerational",
+    "label": "intergenerational",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f86e4b17a89f8d",
+    "type": "vocabulary",
+    "canonical_key": "limitation",
+    "label": "limitation",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f8dcb7a13bf499",
+    "type": "vocabulary",
+    "canonical_key": "requirement",
+    "label": "requirement",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.f965e5fbf98dd5",
+    "type": "vocabulary",
+    "canonical_key": "escalate",
+    "label": "escalate",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.fa4824e8374648",
+    "type": "vocabulary",
+    "canonical_key": "bias",
+    "label": "bias",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.fbf93685e3f605",
+    "type": "vocabulary",
+    "canonical_key": "at seven",
+    "label": "at seven",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.fbfdf186038f83",
+    "type": "vocabulary",
+    "canonical_key": "junction",
+    "label": "junction",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.fcc352ded86113",
+    "type": "vocabulary",
+    "canonical_key": "reusable",
+    "label": "reusable",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.fd37f875ad2991",
+    "type": "vocabulary",
+    "canonical_key": "appointment",
+    "label": "appointment",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.fde55b36ec36cb",
+    "type": "vocabulary",
+    "canonical_key": "routine",
+    "label": "routine",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "tag_id": "tag.vocabulary.ff4a41f6aa62a1",
+    "type": "vocabulary",
+    "canonical_key": "litter",
+    "label": "litter",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  }
+]

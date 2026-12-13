@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/lesson_outline.schema.json",
+  "title": "Lesson Outline",
+  "type": "object",
+  "properties": {
+    "activities": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/curriculum/baseline_activity.schema.json"
+      },
+      "minItems": 1
+    },
+    "activity_types": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 4
+    },
+    "assessment_blueprint_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^assess[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "assessment_criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "answer_normalization": {
+            "type": "string",
+            "minLength": 1
+          },
+          "apply_per_task": {
+            "type": "boolean"
+          },
+          "criterion_floor": {
+            "type": "integer"
+          },
+          "feedback": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maximum": {
+            "type": "integer"
+          },
+          "min_correct": {
+            "type": "integer"
+          },
+          "minimum": {
+            "type": "integer"
+          },
+          "sample_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "audio_status": {
+      "const": "NOT_PRODUCED"
+    },
+    "cefr_level": {
+      "anyOf": [
+        {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "content_release_allowed": {
+      "const": false
+    },
+    "course_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^course[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "difficulty": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "estimated_minutes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "grammar_targets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 2
+    },
+    "ielts_target": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9,
+          "multipleOf": 0.5
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "knowledge_tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "learning_objective_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "lesson_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "level_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^level[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "local_readiness_stage": {
+      "anyOf": [
+        {
+          "enum": [
+            "if",
+            "i55",
+            "i65"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mastery_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "material_state": {
+      "const": "BLUEPRINT_ONLY"
+    },
+    "prerequisite_lesson_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "primary_skill": {
+      "enum": [
+        "listening",
+        "reading",
+        "writing",
+        "speaking",
+        "vocabulary",
+        "grammar",
+        "pronunciation",
+        "review",
+        "assessment"
+      ]
+    },
+    "pronunciation_target": {
+      "type": "string",
+      "minLength": 1
+    },
+    "related_lesson_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "review_status": {
+      "const": "DRAFT"
+    },
+    "secondary_skills": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "listening",
+          "reading",
+          "writing",
+          "speaking",
+          "vocabulary",
+          "grammar",
+          "pronunciation",
+          "review",
+          "assessment"
+        ]
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "enum": [
+              "studydeck_original",
+              "cefr_coe",
+              "ielts_official"
+            ]
+          },
+          "usage": {
+            "enum": [
+              "original_blueprint",
+              "alignment_only_no_copied_content"
+            ]
+          }
+        },
+        "required": [
+          "source_id",
+          "usage"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "task_formats": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "task_spec_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title_vi": {
+      "type": "string",
+      "minLength": 1
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "unit_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^unit[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "version": {
+      "const": "1.0.0"
+    },
+    "vocabulary_targets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 6
+    }
+  },
+  "required": [
+    "activities",
+    "activity_types",
+    "assessment_blueprint_id",
+    "assessment_criteria",
+    "audio_status",
+    "cefr_level",
+    "content_release_allowed",
+    "course_id",
+    "description",
+    "difficulty",
+    "estimated_minutes",
+    "grammar_targets",
+    "ielts_target",
+    "knowledge_tags",
+    "learning_objective_ids",
+    "lesson_id",
+    "level_id",
+    "local_readiness_stage",
+    "mastery_threshold",
+    "material_state",
+    "prerequisite_lesson_ids",
+    "primary_skill",
+    "pronunciation_target",
+    "related_lesson_ids",
+    "review_status",
+    "secondary_skills",
+    "sequence",
+    "source_references",
+    "task_formats",
+    "task_spec_en",
+    "title_en",
+    "title_vi",
+    "topic",
+    "unit_id",
+    "version",
+    "vocabulary_targets"
+  ],
+  "additionalProperties": false
+}

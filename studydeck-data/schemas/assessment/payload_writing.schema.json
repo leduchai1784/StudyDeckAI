@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/assessment/payload_writing.schema.json",
+  "title": "Payload Writing",
+  "type": "object",
+  "properties": {
+    "writing_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "rubric_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^rubric[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "editor_mode": {
+      "enum": [
+        "DRAFT",
+        "TIMED"
+      ]
+    }
+  },
+  "required": [
+    "writing_id",
+    "rubric_id"
+  ],
+  "additionalProperties": false
+}

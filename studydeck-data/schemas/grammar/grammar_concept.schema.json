@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/grammar/grammar_concept.schema.json",
+  "title": "Grammar Concept",
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "$ref": "https://schemas.studydeck.invalid/v1/common/metadata.schema.json"
+    },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+      },
+      "minItems": 1
+    },
+    "grammar_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^grammar[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "title_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title_vi": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cefr_level": {
+      "enum": [
+        "A1",
+        "A2",
+        "B1",
+        "B2",
+        "C1",
+        "C2"
+      ]
+    },
+    "difficulty": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "explanation_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "explanation_vi": {
+      "type": "string",
+      "minLength": 1
+    },
+    "grammar_rules": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "sentence_patterns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "usage_conditions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "positive_examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sentence_en": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason_vi": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sentence_vi": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_references": {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "sentence_en",
+          "reason_vi"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "negative_examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sentence_en": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason_vi": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sentence_vi": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_references": {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.studydeck.invalid/v1/governance/source_reference.schema.json"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "sentence_en",
+          "reason_vi"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "common_mistakes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "wrong": {
+            "type": "string",
+            "minLength": 1
+          },
+          "correction": {
+            "type": "string",
+            "minLength": 1
+          },
+          "explanation_vi": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "wrong",
+          "correction",
+          "explanation_vi"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "prerequisite_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^grammar[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "related_lesson_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "learning_objective_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "knowledge_tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^tag[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "exercises": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^act[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "metadata",
+    "source_references",
+    "grammar_id",
+    "title_en",
+    "title_vi",
+    "cefr_level",
+    "difficulty",
+    "explanation_en",
+    "explanation_vi",
+    "grammar_rules",
+    "sentence_patterns",
+    "usage_conditions",
+    "exceptions",
+    "positive_examples",
+    "negative_examples",
+    "common_mistakes",
+    "prerequisite_ids",
+    "related_lesson_ids",
+    "learning_objective_ids",
+    "knowledge_tags",
+    "exercises"
+  ],
+  "additionalProperties": false
+}

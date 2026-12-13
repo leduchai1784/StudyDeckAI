@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/assessment/payload_pronunciation.schema.json",
+  "title": "Payload Pronunciation",
+  "type": "object",
+  "properties": {
+    "transcript": {
+      "type": "string",
+      "minLength": 1
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "reference_asset_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "response_mode": {
+      "enum": [
+        "RECORDING",
+        "LIVE",
+        "SELF_CHECK"
+      ]
+    }
+  },
+  "required": [
+    "transcript",
+    "targets",
+    "reference_asset_id",
+    "response_mode"
+  ],
+  "additionalProperties": false
+}

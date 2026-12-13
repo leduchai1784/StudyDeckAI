@@ -1,0 +1,345 @@
+[
+  {
+    "level_id": "level.a1",
+    "course_id": "course.ge",
+    "sequence": 1,
+    "title_en": "A1",
+    "title_vi": "Giao tiếp cơ bản",
+    "cefr_level": "A1",
+    "ielts_target": null,
+    "readiness_label": "a1",
+    "unit_ids": [
+      "unit.a1.first-meeting",
+      "unit.a1.people-around-me",
+      "unit.a1.everyday-routines",
+      "unit.a1.food-and-drink",
+      "unit.a1.my-room",
+      "unit.a1.getting-around",
+      "unit.a1.at-the-shop",
+      "unit.a1.my-free-time",
+      "unit.a1.weather-today",
+      "unit.a1.meet-up"
+    ],
+    "learning_goals": [
+      "Hỏi đáp thông tin, nghe và đọc chỉ dẫn ngắn; viết tin nhắn có thông tin thiết yếu."
+    ],
+    "estimated_minutes": 798,
+    "entry_requirements": {
+      "placement_or_prior_exit": true,
+      "hard_previous_level_required": false,
+      "missing_skill_route": "Offer GE bridge; do not infer a CEFR↔band conversion."
+    },
+    "completion_criteria": {
+      "exit_assessment_id": "assess.level.a1.exit",
+      "min_per_skill_observations": 2,
+      "min_mastery_local": 0.75,
+      "studydeck_only": true
+    },
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "level_id": "level.a2",
+    "course_id": "course.ge",
+    "sequence": 2,
+    "title_en": "A2",
+    "title_vi": "Giao tiếp thường ngày",
+    "cefr_level": "A2",
+    "ielts_target": null,
+    "readiness_label": "a2",
+    "unit_ids": [
+      "unit.a2.weekend-stories",
+      "unit.a2.travel-bookings",
+      "unit.a2.health-and-advice",
+      "unit.a2.home-and-neighbourhood",
+      "unit.a2.errands-and-returns",
+      "unit.a2.work-and-study",
+      "unit.a2.food-and-festivals",
+      "unit.a2.experiences",
+      "unit.a2.future-arrangements",
+      "unit.a2.local-community"
+    ],
+    "learning_goals": [
+      "Kể sự kiện đã xảy ra, mô tả lựa chọn và xử lý lịch hẹn, dịch vụ quen thuộc."
+    ],
+    "estimated_minutes": 848,
+    "entry_requirements": {
+      "placement_or_prior_exit": true,
+      "hard_previous_level_required": false,
+      "missing_skill_route": "Offer GE bridge; do not infer a CEFR↔band conversion."
+    },
+    "completion_criteria": {
+      "exit_assessment_id": "assess.level.a2.exit",
+      "min_per_skill_observations": 2,
+      "min_mastery_local": 0.75,
+      "studydeck_only": true
+    },
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "level_id": "level.b1",
+    "course_id": "course.ge",
+    "sequence": 3,
+    "title_en": "B1",
+    "title_vi": "Giao tiếp độc lập bước đầu",
+    "cefr_level": "B1",
+    "ielts_target": null,
+    "readiness_label": "b1",
+    "unit_ids": [
+      "unit.b1.settling-in",
+      "unit.b1.study-habits",
+      "unit.b1.travel-problems",
+      "unit.b1.healthy-choices",
+      "unit.b1.workplace-tasks",
+      "unit.b1.life-stories",
+      "unit.b1.shopping-issues",
+      "unit.b1.digital-life",
+      "unit.b1.community-events",
+      "unit.b1.news-and-rumours",
+      "unit.b1.greener-neighbourhood",
+      "unit.b1.future-options"
+    ],
+    "learning_goals": [
+      "Tóm tắt nội dung quen thuộc, giải thích nguyên nhân, kể chuyện và giải quyết vấn đề."
+    ],
+    "estimated_minutes": 1128,
+    "entry_requirements": {
+      "placement_or_prior_exit": true,
+      "hard_previous_level_required": false,
+      "missing_skill_route": "Offer GE bridge; do not infer a CEFR↔band conversion."
+    },
+    "completion_criteria": {
+      "exit_assessment_id": "assess.level.b1.exit",
+      "min_per_skill_observations": 2,
+      "min_mastery_local": 0.75,
+      "studydeck_only": true
+    },
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "level_id": "level.b2",
+    "course_id": "course.ge",
+    "sequence": 4,
+    "title_en": "B2",
+    "title_vi": "Giao tiếp độc lập nâng cao",
+    "cefr_level": "B2",
+    "ielts_target": null,
+    "readiness_label": "b2",
+    "unit_ids": [
+      "unit.b2.education-pathways",
+      "unit.b2.workplace-negotiation",
+      "unit.b2.media-literacy",
+      "unit.b2.urban-mobility",
+      "unit.b2.environmental-tradeoffs",
+      "unit.b2.digital-ethics",
+      "unit.b2.culture-and-identity",
+      "unit.b2.research-and-data",
+      "unit.b2.consumer-decisions",
+      "unit.b2.public-debate",
+      "unit.b2.projects-and-change",
+      "unit.b2.synthesis-and-review"
+    ],
+    "learning_goals": [
+      "Tổng hợp bằng chứng, đánh giá quan điểm, thương lượng và trình bày lập luận có điều kiện."
+    ],
+    "estimated_minutes": 1212,
+    "entry_requirements": {
+      "placement_or_prior_exit": true,
+      "hard_previous_level_required": false,
+      "missing_skill_route": "Offer GE bridge; do not infer a CEFR↔band conversion."
+    },
+    "completion_criteria": {
+      "exit_assessment_id": "assess.level.b2.exit",
+      "min_per_skill_observations": 2,
+      "min_mastery_local": 0.75,
+      "studydeck_only": true
+    },
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "cefr_coe",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "level_id": "level.if",
+    "course_id": "course.ia",
+    "sequence": 1,
+    "title_en": "IELTS Foundation",
+    "title_vi": "Nền tảng IELTS Academic",
+    "cefr_level": null,
+    "ielts_target": null,
+    "readiness_label": "if",
+    "unit_ids": [
+      "unit.if.campus-registration",
+      "unit.if.housing-and-routines",
+      "unit.if.campus-directions",
+      "unit.if.study-habits",
+      "unit.if.transport-and-time",
+      "unit.if.health-and-wellbeing",
+      "unit.if.local-community",
+      "unit.if.foundation-checkpoint"
+    ],
+    "learning_goals": [
+      "Đọc chỉ dẫn, tìm bằng chứng, nhận diện lỗi, phát triển câu trả lời ngắn và đoạn văn."
+    ],
+    "estimated_minutes": 703,
+    "entry_requirements": {
+      "placement_or_prior_exit": true,
+      "hard_previous_level_required": false,
+      "missing_skill_route": "Offer GE bridge; do not infer a CEFR↔band conversion."
+    },
+    "completion_criteria": {
+      "exit_assessment_id": "assess.level.if.exit",
+      "min_per_skill_observations": 2,
+      "min_mastery_local": 0.75,
+      "studydeck_only": true
+    },
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "level_id": "level.i55",
+    "course_id": "course.ia",
+    "sequence": 2,
+    "title_en": "IELTS Target 5.5",
+    "title_vi": "IELTS Academic · mục tiêu 5.5",
+    "cefr_level": null,
+    "ielts_target": 5.5,
+    "readiness_label": "i55",
+    "unit_ids": [
+      "unit.i55.campus-services",
+      "unit.i55.urban-transport",
+      "unit.i55.technology-and-study",
+      "unit.i55.food-supply",
+      "unit.i55.public-health",
+      "unit.i55.work-and-training",
+      "unit.i55.energy-at-home",
+      "unit.i55.academic-checkpoint"
+    ],
+    "learning_goals": [
+      "Chọn chiến lược theo dạng bài; viết phần overview và lập luận, nói có mở rộng."
+    ],
+    "estimated_minutes": 855,
+    "entry_requirements": {
+      "placement_or_prior_exit": true,
+      "hard_previous_level_required": false,
+      "missing_skill_route": "Offer GE bridge; do not infer a CEFR↔band conversion."
+    },
+    "completion_criteria": {
+      "exit_assessment_id": "assess.level.i55.exit",
+      "min_per_skill_observations": 2,
+      "min_mastery_local": 0.75,
+      "studydeck_only": true
+    },
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "level_id": "level.i65",
+    "course_id": "course.ia",
+    "sequence": 3,
+    "title_en": "IELTS Target 6.5",
+    "title_vi": "IELTS Academic · mục tiêu 6.5",
+    "cefr_level": null,
+    "ielts_target": 6.5,
+    "readiness_label": "i65",
+    "unit_ids": [
+      "unit.i65.education-equity",
+      "unit.i65.growth-and-environment",
+      "unit.i65.cities-and-land-use",
+      "unit.i65.science-and-evidence",
+      "unit.i65.digital-privacy",
+      "unit.i65.public-health-data",
+      "unit.i65.cultural-change",
+      "unit.i65.workplace-transition",
+      "unit.i65.climate-and-adaptation",
+      "unit.i65.target-exit-checkpoint"
+    ],
+    "learning_goals": [
+      "Xử lý nhiễu và bằng chứng phân tán, làm bài có kiểm soát thời gian và tự sửa theo rubric."
+    ],
+    "estimated_minutes": 1224,
+    "entry_requirements": {
+      "placement_or_prior_exit": true,
+      "hard_previous_level_required": false,
+      "missing_skill_route": "Offer GE bridge; do not infer a CEFR↔band conversion."
+    },
+    "completion_criteria": {
+      "exit_assessment_id": "assess.level.i65.exit",
+      "min_per_skill_observations": 2,
+      "min_mastery_local": 0.75,
+      "studydeck_only": true
+    },
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "original_blueprint"
+      },
+      {
+        "source_id": "ielts_official",
+        "usage": "alignment_only_no_copied_content"
+      }
+    ],
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  }
+]

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/graph_edge.schema.json",
+  "title": "Graph Edge",
+  "type": "object",
+  "properties": {
+    "from_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "to_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "relation": {
+      "enum": [
+        "REQUIRES",
+        "BUILDS_ON",
+        "RELATED_TO",
+        "REVIEW_OF",
+        "REMEDIATES",
+        "ASSESSES"
+      ]
+    },
+    "is_hard": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "from_id",
+    "to_id",
+    "relation",
+    "is_hard"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "relation": {
+            "const": "REQUIRES"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "is_hard": {
+            "const": true
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "is_hard": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}

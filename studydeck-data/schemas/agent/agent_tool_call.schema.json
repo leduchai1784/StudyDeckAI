@@ -1,0 +1,415 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/agent/agent_tool_call.schema.json",
+  "title": "Agent Tool Call",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "get_user_profile"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(user[.]synthetic[.][a-z0-9-]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+            }
+          },
+          "required": [
+            "user_id"
+          ],
+          "additionalProperties": false
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "arguments",
+        "schema_version"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "get_learning_progress"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(user[.]synthetic[.][a-z0-9-]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+            },
+            "as_of": {
+              "type": "string",
+              "minLength": 1,
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "user_id",
+            "as_of"
+          ],
+          "additionalProperties": false
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "arguments",
+        "schema_version"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "get_skill_mastery"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(user[.]synthetic[.][a-z0-9-]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "listening",
+                  "reading",
+                  "writing",
+                  "speaking",
+                  "vocabulary",
+                  "grammar",
+                  "pronunciation",
+                  "review",
+                  "assessment"
+                ]
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "user_id",
+            "skills"
+          ],
+          "additionalProperties": false
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "arguments",
+        "schema_version"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "get_due_reviews"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "user_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(user[.]synthetic[.][a-z0-9-]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+            },
+            "as_of": {
+              "type": "string",
+              "minLength": 1,
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "user_id",
+            "as_of"
+          ],
+          "additionalProperties": false
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "arguments",
+        "schema_version"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "search_lessons"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1
+            },
+            "curriculum_version": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "listening",
+                  "reading",
+                  "writing",
+                  "speaking",
+                  "vocabulary",
+                  "grammar",
+                  "pronunciation",
+                  "review",
+                  "assessment"
+                ]
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "query",
+            "curriculum_version",
+            "limit"
+          ],
+          "additionalProperties": false
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "arguments",
+        "schema_version"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "recommend_lessons"
+        },
+        "arguments": {
+          "$ref": "https://schemas.studydeck.invalid/v1/recommendation/recommendation_request.schema.json"
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "arguments",
+        "schema_version"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "retrieve_knowledge"
+        },
+        "arguments": {
+          "$ref": "https://schemas.studydeck.invalid/v1/rag/tutor_request.schema.json"
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "arguments",
+        "schema_version"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "create_study_plan"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "$ref": "https://schemas.studydeck.invalid/v1/agent/study_plan.schema.json"
+            },
+            "idempotency_key": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+            }
+          },
+          "required": [
+            "plan",
+            "idempotency_key"
+          ],
+          "additionalProperties": false
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "arguments",
+        "schema_version"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "update_study_plan"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "plan_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^plan[.][a-z0-9][a-z0-9._:-]{0,127}$"
+            },
+            "expected_version": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+            },
+            "replacement": {
+              "$ref": "https://schemas.studydeck.invalid/v1/agent/study_plan.schema.json"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "plan_id",
+            "expected_version",
+            "replacement",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "arguments",
+        "schema_version"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

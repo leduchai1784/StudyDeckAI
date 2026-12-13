@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/curriculum/unit.schema.json",
+  "title": "Unit",
+  "type": "object",
+  "properties": {
+    "assessment_strategy": {
+      "type": "object",
+      "properties": {
+        "blueprint_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "review_lesson_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "blueprint_id",
+        "method",
+        "review_lesson_id"
+      ],
+      "additionalProperties": false
+    },
+    "course_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^course[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "estimated_minutes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "grammar_plan": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 2
+    },
+    "learning_objectives": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "lesson_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "level_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^level[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "prerequisite_units": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^unit[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "related_skills": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "listening",
+          "reading",
+          "writing",
+          "speaking",
+          "vocabulary",
+          "grammar",
+          "pronunciation",
+          "review",
+          "assessment"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "review_status": {
+      "const": "DRAFT"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_id": {
+            "enum": [
+              "studydeck_original",
+              "cefr_coe",
+              "ielts_official"
+            ]
+          },
+          "usage": {
+            "enum": [
+              "original_blueprint",
+              "alignment_only_no_copied_content"
+            ]
+          }
+        },
+        "required": [
+          "source_id",
+          "usage"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "suggested_previous_units": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^unit[.][a-z0-9][a-z0-9._:-]{0,127}$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title_vi": {
+      "type": "string",
+      "minLength": 1
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "unit_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^unit[.][a-z0-9][a-z0-9._:-]{0,127}$"
+    },
+    "version": {
+      "const": "1.0.0"
+    },
+    "vocabulary_plan": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 6
+    }
+  },
+  "required": [
+    "assessment_strategy",
+    "course_id",
+    "estimated_minutes",
+    "grammar_plan",
+    "learning_objectives",
+    "lesson_ids",
+    "level_id",
+    "prerequisite_units",
+    "related_skills",
+    "review_status",
+    "sequence",
+    "source_references",
+    "suggested_previous_units",
+    "title",
+    "title_vi",
+    "topic",
+    "unit_id",
+    "version",
+    "vocabulary_plan"
+  ],
+  "additionalProperties": false
+}

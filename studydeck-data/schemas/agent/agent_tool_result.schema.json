@@ -1,0 +1,491 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.studydeck.invalid/v1/agent/agent_tool_result.schema.json",
+  "title": "Agent Tool Result",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "get_user_profile"
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "$ref": "https://schemas.studydeck.invalid/v1/recommendation/user_features.schema.json"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "get_learning_progress"
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "completed_lesson_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "observations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "objective_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+                  },
+                  "state": {
+                    "enum": [
+                      "UNKNOWN",
+                      "PRACTICING",
+                      "PASS",
+                      "FAIL"
+                    ]
+                  },
+                  "score": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "observations": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "observed_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "objective_id",
+                  "state",
+                  "score",
+                  "observations",
+                  "observed_at"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0
+            },
+            "curriculum_version": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+            }
+          },
+          "required": [
+            "completed_lesson_ids",
+            "observations",
+            "curriculum_version"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "get_skill_mastery"
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "skill": {
+                    "enum": [
+                      "listening",
+                      "reading",
+                      "writing",
+                      "speaking",
+                      "vocabulary",
+                      "grammar",
+                      "pronunciation",
+                      "review",
+                      "assessment"
+                    ]
+                  },
+                  "score": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "state": {
+                    "enum": [
+                      "UNKNOWN",
+                      "PRACTICING",
+                      "PASS",
+                      "FAIL"
+                    ]
+                  },
+                  "evidence_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "skill",
+                  "score",
+                  "state"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "skills"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "get_due_reviews"
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "due_reviews": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "objective_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^obj[.][a-z0-9][a-z0-9._:-]{0,127}$"
+                  },
+                  "due_at": {
+                    "type": "string",
+                    "minLength": 1,
+                    "format": "date-time"
+                  },
+                  "estimated_minutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 240
+                  },
+                  "lesson_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^lesson[.][a-z0-9][a-z0-9._:-]{0,127}$"
+                  }
+                },
+                "required": [
+                  "objective_id",
+                  "due_at",
+                  "estimated_minutes"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "due_reviews"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "search_lessons"
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "lessons": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.studydeck.invalid/v1/recommendation/lesson_features.schema.json"
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "lessons"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "recommend_lessons"
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "$ref": "https://schemas.studydeck.invalid/v1/recommendation/recommendation_result.schema.json"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "retrieve_knowledge"
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "$ref": "https://schemas.studydeck.invalid/v1/rag/tutor_response.schema.json"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "create_study_plan"
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "$ref": "https://schemas.studydeck.invalid/v1/agent/study_plan.schema.json"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "const": "update_study_plan"
+        },
+        "ok": {
+          "const": true
+        },
+        "result": {
+          "$ref": "https://schemas.studydeck.invalid/v1/agent/study_plan.schema.json"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "ok",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "call_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9._:-]{0,127}$"
+        },
+        "tool_name": {
+          "enum": [
+            "get_user_profile",
+            "get_learning_progress",
+            "get_skill_mastery",
+            "get_due_reviews",
+            "search_lessons",
+            "recommend_lessons",
+            "retrieve_knowledge",
+            "create_study_plan",
+            "update_study_plan"
+          ]
+        },
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "enum": [
+                "INVALID_ARGUMENT",
+                "INELIGIBLE",
+                "NOT_FOUND",
+                "STALE_VERSION",
+                "UNAVAILABLE",
+                "UNAUTHORIZED"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "call_id",
+        "tool_name",
+        "ok",
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

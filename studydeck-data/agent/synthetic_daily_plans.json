@@ -1,0 +1,156 @@
+[
+  {
+    "plan_id": "plan.synthetic.15m",
+    "available_minutes": 15,
+    "synthetic": true,
+    "level_id": "level.a1",
+    "lesson_steps": [
+      {
+        "lesson_id": "lesson.a1.first-meeting.foundation",
+        "activity_ids": [
+          "act.a1.first-meeting.foundation.retrieval-flashcards",
+          "act.a1.first-meeting.foundation.controlled-grammar-practice",
+          "act.a1.first-meeting.foundation.guided-pronunciation",
+          "act.a1.first-meeting.foundation.exit-check"
+        ],
+        "minutes": 12,
+        "mode": "full_with_evidence_check",
+        "must_pass_prerequisite_before_start": true
+      }
+    ],
+    "reserve_minutes": 3,
+    "fallback": "If any in-day prerequisite is not met or teacher/audio is unavailable: substitute eligible parallel review; keep downstream for later. Reserve is for review/error notes, not automatic credit.",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "plan_id": "plan.synthetic.30m",
+    "available_minutes": 30,
+    "synthetic": true,
+    "level_id": "level.a2",
+    "lesson_steps": [
+      {
+        "lesson_id": "lesson.a2.weekend-stories.foundation",
+        "activity_ids": [
+          "act.a2.weekend-stories.foundation.retrieval-flashcards",
+          "act.a2.weekend-stories.foundation.controlled-grammar-practice",
+          "act.a2.weekend-stories.foundation.guided-pronunciation",
+          "act.a2.weekend-stories.foundation.exit-check"
+        ],
+        "minutes": 13,
+        "mode": "full_with_evidence_check",
+        "must_pass_prerequisite_before_start": true
+      },
+      {
+        "lesson_id": "lesson.a2.weekend-stories.listening",
+        "activity_ids": [
+          "act.a2.weekend-stories.listening.listening-orientation",
+          "act.a2.weekend-stories.listening.listening-evidence-practice",
+          "act.a2.weekend-stories.listening.error-log",
+          "act.a2.weekend-stories.listening.exit-check"
+        ],
+        "minutes": 13,
+        "mode": "full_with_evidence_check",
+        "must_pass_prerequisite_before_start": true
+      }
+    ],
+    "reserve_minutes": 4,
+    "fallback": "If any in-day prerequisite is not met or teacher/audio is unavailable: substitute eligible parallel review; keep downstream for later. Reserve is for review/error notes, not automatic credit.",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "plan_id": "plan.synthetic.45m",
+    "available_minutes": 45,
+    "synthetic": true,
+    "level_id": "level.b1",
+    "lesson_steps": [
+      {
+        "lesson_id": "lesson.b1.settling-in.foundation",
+        "activity_ids": [
+          "act.b1.settling-in.foundation.retrieval-flashcards",
+          "act.b1.settling-in.foundation.controlled-grammar-practice",
+          "act.b1.settling-in.foundation.guided-pronunciation",
+          "act.b1.settling-in.foundation.exit-check"
+        ],
+        "minutes": 15,
+        "mode": "full_with_evidence_check",
+        "must_pass_prerequisite_before_start": true
+      },
+      {
+        "lesson_id": "lesson.b1.settling-in.reading",
+        "activity_ids": [
+          "act.b1.settling-in.reading.reading-orientation",
+          "act.b1.settling-in.reading.reading-evidence-practice",
+          "act.b1.settling-in.reading.error-log",
+          "act.b1.settling-in.reading.exit-check"
+        ],
+        "minutes": 15,
+        "mode": "full_with_evidence_check",
+        "must_pass_prerequisite_before_start": true
+      },
+      {
+        "lesson_id": "lesson.b1.settling-in.writing",
+        "activity_ids": [
+          "act.b1.settling-in.writing.outline",
+          "act.b1.settling-in.writing.guided-writing"
+        ],
+        "minutes": 10,
+        "mode": "activity_slice_no_completion_credit",
+        "must_pass_prerequisite_before_start": true
+      }
+    ],
+    "reserve_minutes": 5,
+    "fallback": "If any in-day prerequisite is not met or teacher/audio is unavailable: substitute eligible parallel review; keep downstream for later. Reserve is for review/error notes, not automatic credit.",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  },
+  {
+    "plan_id": "plan.synthetic.60m",
+    "available_minutes": 60,
+    "synthetic": true,
+    "level_id": "level.i65",
+    "lesson_steps": [
+      {
+        "lesson_id": "lesson.i65.education-equity.foundation",
+        "activity_ids": [
+          "act.i65.education-equity.foundation.retrieval-flashcards",
+          "act.i65.education-equity.foundation.controlled-grammar-practice",
+          "act.i65.education-equity.foundation.guided-pronunciation",
+          "act.i65.education-equity.foundation.exit-check"
+        ],
+        "minutes": 15,
+        "mode": "full_with_evidence_check",
+        "must_pass_prerequisite_before_start": true
+      },
+      {
+        "lesson_id": "lesson.i65.education-equity.listening",
+        "activity_ids": [
+          "act.i65.education-equity.listening.listening-orientation",
+          "act.i65.education-equity.listening.listening-evidence-practice",
+          "act.i65.education-equity.listening.error-log",
+          "act.i65.education-equity.listening.exit-check"
+        ],
+        "minutes": 18,
+        "mode": "full_with_evidence_check",
+        "must_pass_prerequisite_before_start": true
+      },
+      {
+        "lesson_id": "lesson.i65.education-equity.speaking",
+        "activity_ids": [
+          "act.i65.education-equity.speaking.guided-speaking",
+          "act.i65.education-equity.speaking.pronunciation-feedback",
+          "act.i65.education-equity.speaking.second-attempt",
+          "act.i65.education-equity.speaking.rubric-check"
+        ],
+        "minutes": 20,
+        "mode": "full_with_evidence_check",
+        "must_pass_prerequisite_before_start": true
+      }
+    ],
+    "reserve_minutes": 7,
+    "fallback": "If any in-day prerequisite is not met or teacher/audio is unavailable: substitute eligible parallel review; keep downstream for later. Reserve is for review/error notes, not automatic credit.",
+    "review_status": "DRAFT",
+    "version": "1.0.0"
+  }
+]
