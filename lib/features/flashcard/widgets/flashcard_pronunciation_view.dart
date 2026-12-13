@@ -1,9 +1,10 @@
+import '../../ai_tutor/services/ai_error.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:path_provider/path_provider.dart';
+import '../../../core/storage/scoped_temporary_files.dart';
 import '../../../app/theme.dart';
 import '../../../models/edu_word.dart';
 import '../../ai_tutor/services/gemini_ai_tutor_service.dart';
@@ -24,11 +25,14 @@ class FlashcardPronunciationView extends StatefulWidget {
   });
 
   @override
-  State<FlashcardPronunciationView> createState() => _FlashcardPronunciationViewState();
+  State<FlashcardPronunciationView> createState() =>
+      _FlashcardPronunciationViewState();
 }
 
 class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
     with SingleTickerProviderStateMixin {
+  final GeminiAiTutorService _aiService = GeminiAiTutorService();
+  final ScopedTemporaryFiles _privateMedia = ScopedTemporaryFiles();
   final AudioRecorder _audioRecorder = AudioRecorder();
   final AudioPlayer _audioPlayer = AudioPlayer();
 
@@ -145,7 +149,8 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         return;
       }
 
-      final tempDir = await getTemporaryDirectory();
+      final tempDir = await _privateMedia.directory();
+      if (!mounted) return;
       final path =
           '${tempDir.path}/flashcard_pronun_${widget.word.id}_${DateTime.now().millisecondsSinceEpoch}.m4a';
 
@@ -153,6 +158,10 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         const RecordConfig(encoder: AudioEncoder.aacLc),
         path: path,
       );
+      if (!mounted || !_privateMedia.lease.isCurrent) {
+        await _audioRecorder.stop();
+        return;
+      }
 
       _pulseController.repeat(reverse: true);
 
@@ -177,15 +186,12 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         }
       });
     } catch (_) {
-      // Fallback nếu môi trường không có micro (máy ảo lỗi)
-      setState(() {
-        _isRecording = true;
-        _recordSeconds = 0;
-      });
-      _recordTimer?.cancel();
-      _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() => _recordSeconds++);
-      });
+      if (mounted) {
+        setState(() => _isRecording = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AiException.messageFor(
+                const AiException(AiErrorCode.insufficientContext)))));
+      }
     }
   }
 
@@ -203,71 +209,34 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       stressWords: [widget.word.title],
     );
 
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
-    if (isTest) {
-      setState(() {
-        _isRecording = false;
-        _isAnalyzing = false;
-        _evaluationResult = _createSimulatedResult(sentence);
-      });
-      return;
-    }
-
     String? path;
     try {
       path = await _audioRecorder.stop();
     } catch (_) {}
-
     final recordedPath = path ?? _recordedFilePath;
-
     setState(() {
       _isRecording = false;
       _isAnalyzing = true;
       _recordedFilePath = recordedPath;
+      _evaluationResult = null;
     });
-
-    ShadowingEvaluationResult result;
-    if (recordedPath != null && await File(recordedPath).exists()) {
-      try {
-        result = await GeminiAiTutorService().evaluateShadowingAudio(
+    try {
+      if (recordedPath == null) {
+        throw const AiException(AiErrorCode.insufficientContext);
+      }
+      final result = await _aiService.evaluateShadowingAudio(
           audioFilePath: recordedPath,
           sentence: sentence,
-          durationSeconds: _recordSeconds > 0 ? _recordSeconds : 2,
-        );
-      } catch (_) {
-        result = _createSimulatedResult(sentence);
+          durationSeconds: _recordSeconds);
+      if (mounted) setState(() => _evaluationResult = result);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AiException.messageFor(error))));
       }
-    } else {
-      result = _createSimulatedResult(sentence);
+    } finally {
+      if (mounted) setState(() => _isAnalyzing = false);
     }
-
-    if (mounted) {
-      setState(() {
-        _isAnalyzing = false;
-        _evaluationResult = result;
-      });
-    }
-  }
-
-  ShadowingEvaluationResult _createSimulatedResult(ShadowingSentence sentence) {
-    return ShadowingEvaluationResult(
-      accuracyScore: 88.0,
-      fluencyScore: 85.0,
-      completenessScore: 100.0,
-      wordFeedbacks: [
-        ShadowingWordFeedback(
-          word: sentence.englishText,
-          isMatched: true,
-          confidence: 0.9,
-          phonetic: sentence.phonetic,
-          status: ShadowingWordStatus.correct,
-          tip: 'Phát âm chuẩn xác âm tiết chính',
-        ),
-      ],
-      aiFeedback: 'Phát âm rất rõ ràng, ngữ điệu và trọng âm chuẩn xác! 🎉',
-      noSpeechDetected: false,
-      audioDurationSeconds: _recordSeconds > 0 ? _recordSeconds : 2,
-    );
   }
 
   Future<void> _playRecordedAudio() async {
@@ -294,7 +263,8 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
           children: [
             Icon(Icons.mic_off_rounded, color: Color(0xFFEF4444), size: 22),
             SizedBox(width: 8),
-            Text('Cần Quyền Microphone', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text('Cần Quyền Microphone',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
         content: const Text(
@@ -351,7 +321,8 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFFE11D48).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(AppTheme.radiusSm),
@@ -376,7 +347,8 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                 onTap: widget.onSpeak,
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: AppTheme.brandPrimary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(20),
@@ -384,7 +356,8 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.volume_up_rounded, size: 16, color: AppTheme.brandPrimary),
+                      Icon(Icons.volume_up_rounded,
+                          size: 16, color: AppTheme.brandPrimary),
                       SizedBox(width: 4),
                       Text(
                         'Nghe mẫu',
@@ -590,7 +563,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        isGreat ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+                        isGreat
+                            ? Icons.check_circle_rounded
+                            : Icons.info_outline_rounded,
                         size: 16,
                         color: scoreColor,
                       ),
@@ -630,12 +605,16 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
               TextButton.icon(
                 onPressed: _playRecordedAudio,
                 icon: Icon(
-                  _isPlayingUser ? Icons.pause_circle_rounded : Icons.play_circle_rounded,
+                  _isPlayingUser
+                      ? Icons.pause_circle_rounded
+                      : Icons.play_circle_rounded,
                   size: 20,
                   color: AppTheme.brandPrimary,
                 ),
                 label: Text(
-                  _isPlayingUser ? 'Đang phát bản thu...' : 'Nghe lại giọng của bạn',
+                  _isPlayingUser
+                      ? 'Đang phát bản thu...'
+                      : 'Nghe lại giọng của bạn',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -675,7 +654,8 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                     boxShadow: _isRecording
                         ? [
                             BoxShadow(
-                              color: const Color(0xFFE11D48).withValues(alpha: 0.35),
+                              color: const Color(0xFFE11D48)
+                                  .withValues(alpha: 0.35),
                               blurRadius: 18,
                               spreadRadius: 4,
                             ),
@@ -685,7 +665,8 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                   child: Icon(
                     _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
                     size: 36,
-                    color: _isRecording ? Colors.white : const Color(0xFFE11D48),
+                    color:
+                        _isRecording ? Colors.white : const Color(0xFFE11D48),
                   ),
                 ),
               );
@@ -700,12 +681,16 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: _isRecording ? const Color(0xFFE11D48) : AppTheme.brandTextPrimary,
+            color: _isRecording
+                ? const Color(0xFFE11D48)
+                : AppTheme.brandTextPrimary,
           ),
         ),
         const SizedBox(height: 4),
         Text(
-          _isRecording ? 'Đọc rõ ràng theo phiên âm' : 'Hệ thống AI sẽ phân tích và chấm điểm',
+          _isRecording
+              ? 'Đọc rõ ràng theo phiên âm'
+              : 'Hệ thống AI sẽ phân tích và chấm điểm',
           style: const TextStyle(
             fontSize: 12,
             color: AppTheme.brandTextSecondary,

@@ -1,0 +1,72 @@
+python.exe : test_baseline_integrity_and_references 
+(test_contracts.ContractTests.test_baseline_integrity_and_references) ... ok
+At line:2 char:463
++ ... lSeconds)"; & scratch/schema-review-venv/Scripts/python.exe -B -m uni ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_baseline_i...erences) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_fixtures_reported_individually (test_contracts.ContractTests.test_fixtures_reported_individually) ... 
+  test_fixtures_reported_individually (test_contracts.ContractTests.test_fixtures_reported_individually) 
+(case='plan-conditional-prerequisite') ... FAIL
+  test_fixtures_reported_individually (test_contracts.ContractTests.test_fixtures_reported_individually) 
+(case='tool-create_study_plan') ... FAIL
+  test_fixtures_reported_individually (test_contracts.ContractTests.test_fixtures_reported_individually) 
+(case='tool-update_study_plan') ... FAIL
+test_manifest_nominal (test_contracts.ContractTests.test_manifest_nominal) ... ok
+test_manifest_tamper_fails (test_contracts.ContractTests.test_manifest_tamper_fails) ... ERROR
+test_parser_rejects_duplicate_key (test_contracts.ContractTests.test_parser_rejects_duplicate_key) ... ok
+
+======================================================================
+ERROR: test_manifest_tamper_fails (test_contracts.ContractTests.test_manifest_tamper_fails)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\BC_TotNghiep\StudyDeckAI\scratch\worktrees\dataset\studydeck-data\tests\test_contracts.py", line 23, in 
+test_manifest_tamper_fails
+    p.write_text(p.read_text()+'\n')
+                 ^^^^^^^^^^^^^
+  File "C:\Users\lehai\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1059, in read_text
+    return f.read()
+           ^^^^^^^^
+  File "C:\Users\lehai\AppData\Local\Programs\Python\Python311\Lib\encodings\cp1258.py", line 23, in decode
+    return codecs.charmap_decode(input,self.errors,decoding_table)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeDecodeError: 'charmap' codec can't decode byte 0x9d in position 212: character maps to <undefined>
+
+======================================================================
+FAIL: test_fixtures_reported_individually (test_contracts.ContractTests.test_fixtures_reported_individually) 
+(case='plan-conditional-prerequisite')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\BC_TotNghiep\StudyDeckAI\scratch\worktrees\dataset\studydeck-data\tests\test_contracts.py", line 15, in 
+test_fixtures_reported_individually
+    with self.subTest(case=name):self.assertTrue(row['passed'],row)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'passed': False, 'error_codes': ['TIMEZONE']}
+
+======================================================================
+FAIL: test_fixtures_reported_individually (test_contracts.ContractTests.test_fixtures_reported_individually) 
+(case='tool-create_study_plan')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\BC_TotNghiep\StudyDeckAI\scratch\worktrees\dataset\studydeck-data\tests\test_contracts.py", line 15, in 
+test_fixtures_reported_individually
+    with self.subTest(case=name):self.assertTrue(row['passed'],row)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'passed': False, 'error_codes': ['TIMEZONE']}
+
+======================================================================
+FAIL: test_fixtures_reported_individually (test_contracts.ContractTests.test_fixtures_reported_individually) 
+(case='tool-update_study_plan')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\BC_TotNghiep\StudyDeckAI\scratch\worktrees\dataset\studydeck-data\tests\test_contracts.py", line 15, in 
+test_fixtures_reported_individually
+    with self.subTest(case=name):self.assertTrue(row['passed'],row)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'passed': False, 'error_codes': ['TIMEZONE']}
+
+----------------------------------------------------------------------
+Ran 5 tests in 11.511s
+
+FAILED (failures=3, errors=1)

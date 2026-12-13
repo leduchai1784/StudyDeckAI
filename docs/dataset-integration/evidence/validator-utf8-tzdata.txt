@@ -1,0 +1,569 @@
+{
+  "status": "PASS",
+  "schema_count": 68,
+  "baseline_counts": {
+    "courses": 2,
+    "levels": 7,
+    "units": 70,
+    "lessons": 350,
+    "objectives": 630,
+    "knowledge_tags": 695,
+    "activities": 1400,
+    "assessments": 433,
+    "graph_nodes": 1483,
+    "graph_edges": 2993,
+    "hard_prerequisites": 280,
+    "reachable_lessons": 350,
+    "synthetic_profiles": 12,
+    "daily_plans": 4,
+    "rag_families": 8,
+    "dangling_references": 0,
+    "hard_cycles": 0,
+    "duplicate_ids": 0
+  },
+  "manifest_file_count": 135,
+  "fixture_tests": 102,
+  "fixture_pass": 102,
+  "fixture_fail": 0,
+  "failed_cases": [],
+  "cases": {
+    "activity-flashcard": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-multiple_choice": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-true_false": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-fill_in_the_blank": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-matching": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-sentence_ordering": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-error_correction": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-reading_comprehension": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-listening_comprehension": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-writing": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-speaking": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-pronunciation": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-review": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-assessment": {
+      "passed": true,
+      "error_codes": []
+    },
+    "lesson-content-draft": {
+      "passed": true,
+      "error_codes": []
+    },
+    "public-private-answer-split": {
+      "passed": true,
+      "error_codes": []
+    },
+    "true-false-not-given-evidence": {
+      "passed": true,
+      "error_codes": []
+    },
+    "skill-reading": {
+      "passed": true,
+      "error_codes": []
+    },
+    "skill-listening": {
+      "passed": true,
+      "error_codes": []
+    },
+    "skill-writing": {
+      "passed": true,
+      "error_codes": []
+    },
+    "skill-speaking": {
+      "passed": true,
+      "error_codes": []
+    },
+    "vocabulary-provenance-sense": {
+      "passed": true,
+      "error_codes": []
+    },
+    "grammar-to-objectives": {
+      "passed": true,
+      "error_codes": []
+    },
+    "recommendation-cold-start": {
+      "passed": true,
+      "error_codes": []
+    },
+    "synthetic-interaction": {
+      "passed": true,
+      "error_codes": []
+    },
+    "rag-lineage-and-abstention": {
+      "passed": true,
+      "error_codes": []
+    },
+    "plan-conditional-prerequisite": {
+      "passed": true,
+      "error_codes": []
+    },
+    "tool-get_user_profile": {
+      "passed": true,
+      "error_codes": []
+    },
+    "tool-get_learning_progress": {
+      "passed": true,
+      "error_codes": []
+    },
+    "tool-get_skill_mastery": {
+      "passed": true,
+      "error_codes": []
+    },
+    "tool-get_due_reviews": {
+      "passed": true,
+      "error_codes": []
+    },
+    "tool-search_lessons": {
+      "passed": true,
+      "error_codes": []
+    },
+    "tool-recommend_lessons": {
+      "passed": true,
+      "error_codes": []
+    },
+    "tool-retrieve_knowledge": {
+      "passed": true,
+      "error_codes": []
+    },
+    "tool-create_study_plan": {
+      "passed": true,
+      "error_codes": []
+    },
+    "tool-update_study_plan": {
+      "passed": true,
+      "error_codes": []
+    },
+    "typed-tool-result": {
+      "passed": true,
+      "error_codes": []
+    },
+    "eval-case-recommendation": {
+      "passed": true,
+      "error_codes": []
+    },
+    "eval-case-rag": {
+      "passed": true,
+      "error_codes": []
+    },
+    "eval-case-agent": {
+      "passed": true,
+      "error_codes": []
+    },
+    "source-governance": {
+      "passed": true,
+      "error_codes": []
+    },
+    "graph-hard-prerequisite": {
+      "passed": true,
+      "error_codes": []
+    },
+    "activity-wrong-payload-flashcard": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-multiple_choice": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-true_false": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-fill_in_the_blank": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-matching": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-sentence_ordering": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-error_correction": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-reading_comprehension": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-listening_comprehension": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-writing": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-speaking": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-pronunciation": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-review": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "activity-wrong-payload-assessment": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "metadata-checksum-tamper": {
+      "passed": true,
+      "error_codes": [
+        "RECORD_CHECKSUM"
+      ]
+    },
+    "draft-rejected-production": {
+      "passed": true,
+      "error_codes": [
+        "LICENSE_GATE",
+        "READINESS_GATE",
+        "RELEASE_GATE",
+        "REVIEW_EVIDENCE"
+      ]
+    },
+    "invalid-lesson-id": {
+      "passed": true,
+      "error_codes": [
+        "BAD_REFERENCE"
+      ]
+    },
+    "tid-is-blocked": {
+      "passed": true,
+      "error_codes": [
+        "BLOCKED_SOURCE",
+        "SOURCE_SCOPE"
+      ]
+    },
+    "unknown-source-registry": {
+      "passed": true,
+      "error_codes": [
+        "SOURCE_SCOPE",
+        "UNKNOWN_SOURCE"
+      ]
+    },
+    "reference-only-not-license": {
+      "passed": true,
+      "error_codes": [
+        "SOURCE_SCOPE"
+      ]
+    },
+    "language-enum": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "schema-version-mismatch": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "bad-timestamp": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "approval-requires-human-evidence": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "duplicate-lessons": {
+      "passed": true,
+      "error_codes": [
+        "DUPLICATE_ID"
+      ]
+    },
+    "public-answer-key-leak": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "invalid-option-answer": {
+      "passed": true,
+      "error_codes": [
+        "INVALID_ANSWER_ID"
+      ]
+    },
+    "choice-bounds": {
+      "passed": true,
+      "error_codes": [
+        "ANSWER_SELECTION_BOUNDS"
+      ]
+    },
+    "not-given-fabricated-support": {
+      "passed": true,
+      "error_codes": [
+        "NOT_GIVEN_EVIDENCE"
+      ]
+    },
+    "reading-evidence-offsets": {
+      "passed": true,
+      "error_codes": [
+        "EVIDENCE_OFFSETS"
+      ]
+    },
+    "listen-timestamp-overrun": {
+      "passed": true,
+      "error_codes": [
+        "TIMESTAMP_RANGE"
+      ]
+    },
+    "no-audio-production-rejected": {
+      "passed": true,
+      "error_codes": [
+        "LICENSE_GATE",
+        "MISSING_AUDIO",
+        "RELEASE_GATE",
+        "REVIEW_EVIDENCE"
+      ]
+    },
+    "unavailable-audio-cannot-have-url": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "ielts-task1-visual-required": {
+      "passed": true,
+      "error_codes": [
+        "TASK_1_VISUAL_REQUIRED"
+      ]
+    },
+    "speaking-part2-prep": {
+      "passed": true,
+      "error_codes": [
+        "PART_2_CUE"
+      ]
+    },
+    "translation-needs-source": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "lemma-normalization": {
+      "passed": true,
+      "error_codes": [
+        "LEMMA_NORMALIZATION"
+      ]
+    },
+    "recommendation-prerequisite-drift": {
+      "passed": true,
+      "error_codes": [
+        "PREREQUISITE_DRIFT"
+      ]
+    },
+    "repo-real-user-id-ban": {
+      "passed": true,
+      "error_codes": [
+        "REAL_USER_ID"
+      ]
+    },
+    "repo-pii-fields-ban": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "rag-content-hash": {
+      "passed": true,
+      "error_codes": [
+        "CONTENT_HASH"
+      ]
+    },
+    "citation-lineage": {
+      "passed": true,
+      "error_codes": [
+        "CITATION_LINEAGE"
+      ]
+    },
+    "no-fabricated-citation-when-abstaining": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "agent-budget-overflow": {
+      "passed": true,
+      "error_codes": [
+        "PLAN_BUDGET"
+      ]
+    },
+    "agent-prerequisite-bypass": {
+      "passed": true,
+      "error_codes": [
+        "PREREQUISITE_GATE"
+      ]
+    },
+    "tool-payload-get_user_profile": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "tool-payload-get_learning_progress": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "tool-payload-get_skill_mastery": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "tool-payload-get_due_reviews": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "tool-payload-search_lessons": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "tool-payload-recommend_lessons": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "tool-payload-retrieve_knowledge": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "tool-payload-create_study_plan": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "tool-payload-update_study_plan": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "eval-holdout-source-leakage": {
+      "passed": true,
+      "error_codes": [
+        "EVAL_SPLIT_LEAKAGE"
+      ]
+    },
+    "eval-cannot-self-certify-gold": {
+      "passed": true,
+      "error_codes": [
+        "SCHEMA"
+      ]
+    },
+    "graph-contract-cycle": {
+      "passed": true,
+      "error_codes": [
+        "PREREQUISITE_CYCLE"
+      ]
+    },
+    "graph-contract-dangling": {
+      "passed": true,
+      "error_codes": [
+        "BAD_REFERENCE",
+        "PREREQUISITE_ENDPOINT"
+      ]
+    },
+    "graph-contract-objective-coverage": {
+      "passed": true,
+      "error_codes": [
+        "OBJECTIVE_UNASSESSED"
+      ]
+    },
+    "graph-contract-self-reference": {
+      "passed": true,
+      "error_codes": [
+        "PREREQUISITE_CYCLE",
+        "SELF_REFERENCE"
+      ]
+    }
+  }
+}

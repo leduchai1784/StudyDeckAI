@@ -1,0 +1,25 @@
+{
+  "seconds": 0.126,
+  "checks": [
+    {
+      "name": "CourseModel raw dataset rejected",
+      "expected": "adapter required",
+      "pass": true
+    },
+    {
+      "name": "LessonModel raw dataset rejected",
+      "expected": "adapter required",
+      "pass": true
+    },
+    {
+      "name": "QuestionModel cannot consume safe public question",
+      "expected": "adapter required",
+      "pass": true
+    },
+    {
+      "name": "existing course null/time roundtrip",
+      "pass": true
+    }
+  ],
+  "limits": "Rejections establish adapter requirement, not completed adapter or schema serialization support."
+}

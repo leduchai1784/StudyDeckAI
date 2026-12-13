@@ -1,0 +1,35 @@
+{
+  "required_documents": 15,
+  "missing": [],
+  "flutter": {
+    "pass": 178,
+    "fail": 0,
+    "seconds": 52
+  },
+  "backend": {
+    "pass": 61,
+    "fail": 0,
+    "seconds": 23.5
+  },
+  "python_tools": {
+    "pass": 41,
+    "fail": 0,
+    "seconds": 0.852
+  },
+  "analyze": "PASS no issues, 4.5 seconds",
+  "sql": 49,
+  "dataset_fixtures": 102,
+  "dataset_unit_methods": 5,
+  "application_guard_original_probes": 3,
+  "upstream_extra_rag_probes_pending": 3,
+  "agent_proposal_fixtures": 8,
+  "hash_byte_comparisons_pass": 28,
+  "native_serializer_comparisons_mismatch": 5,
+  "staging": "STAGING_SECURITY_NOT_VERIFIED",
+  "decisions": {
+    "offline": "CONDITIONAL GO",
+    "staging": "NO GO",
+    "production": "NO GO"
+  },
+  "dataset_porcelain": ""
+}

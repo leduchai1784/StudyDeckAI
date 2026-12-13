@@ -1,0 +1,58 @@
+{
+  "seconds": 1.201,
+  "identity_prototype": [
+    {
+      "name": "first_import",
+      "pass": true
+    },
+    {
+      "name": "repeat_import_idempotent",
+      "pass": true
+    },
+    {
+      "name": "new_content_version_same_identity",
+      "pass": true
+    },
+    {
+      "name": "preexisting_mapping_reused",
+      "pass": true
+    },
+    {
+      "name": "identity_conflict_rejected",
+      "pass": true
+    },
+    {
+      "name": "invalid_reference_rejected",
+      "pass": true
+    },
+    {
+      "name": "atomic_rollback",
+      "pass": true
+    },
+    {
+      "name": "progress_preserved",
+      "pass": true
+    }
+  ],
+  "schema_negative_probes": [
+    {
+      "name": "rag_inconsistent_review_status",
+      "expected": "REJECT",
+      "errors": [],
+      "pass": false
+    },
+    {
+      "name": "rag_inconsistent_content_version",
+      "expected": "REJECT",
+      "errors": [],
+      "pass": false
+    },
+    {
+      "name": "rag_inconsistent_topic",
+      "expected": "REJECT",
+      "errors": [],
+      "pass": false
+    }
+  ],
+  "limits": "SQLite model is NOT PostgreSQL import/concurrency or user-device progress migration. RAG probes use fixture mode, not a demonstrated production bypass."
+}

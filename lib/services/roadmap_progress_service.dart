@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../core/storage/user_scoped_storage.dart';
 import '../features/grammar/data/grammar_lessons_repository.dart';
 import 'flashcard_progress_service.dart';
 import 'survey_service.dart';
@@ -29,15 +29,18 @@ class RoadmapDailyGoalSummary {
 }
 
 class RoadmapProgressService {
-  static final RoadmapProgressService _instance = RoadmapProgressService._internal();
-  factory RoadmapProgressService() => _instance;
-  RoadmapProgressService._internal();
+  final UserScopedStorage _storage = UserScopedStorage();
+
+  RoadmapProgressService();
 
   final SurveyService _surveyService = SurveyService();
-  final FlashcardProgressService _flashcardProgressService = FlashcardProgressService();
+  final FlashcardProgressService _flashcardProgressService =
+      FlashcardProgressService();
 
-  static const String _completedLessonsPrefix = 'studydeck_completed_lessons_v1_';
-  static const String _allCompletedLessonsKey = 'studydeck_all_completed_lessons_v1';
+  static const String _completedLessonsPrefix =
+      'studydeck_completed_lessons_v1_';
+  static const String _allCompletedLessonsKey =
+      'studydeck_all_completed_lessons_v1';
 
   static String _todayKey() {
     final now = DateTime.now();
@@ -45,19 +48,25 @@ class RoadmapProgressService {
   }
 
   Future<List<String>> getTodayCompletedLessonIds() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getStringList(_todayKey()) ?? [];
+    return _storage.run(() async {
+      final prefs = await _storage.open();
+      return prefs.getStringList(_todayKey()) ?? [];
+    });
   }
 
   Future<int> getTodayCompletedLessonsCount() async {
-    final list = await getTodayCompletedLessonIds();
-    return list.where((id) => id != 'sample_a2_comparatives').length;
+    return _storage.run(() async {
+      final list = await getTodayCompletedLessonIds();
+      return list.where((id) => id != 'sample_a2_comparatives').length;
+    });
   }
 
   Future<Set<String>> getAllCompletedLessonIds() async {
-    final prefs = await SharedPreferences.getInstance();
-    final list = prefs.getStringList(_allCompletedLessonsKey) ?? [];
-    return list.toSet();
+    return _storage.run(() async {
+      final prefs = await _storage.open();
+      final list = prefs.getStringList(_allCompletedLessonsKey) ?? [];
+      return list.toSet();
+    });
   }
 
   Future<void> recordLessonCompleted(
@@ -66,65 +75,74 @@ class RoadmapProgressService {
     String? lessonTitle,
     bool countForDailyGoal = true,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final today = await getTodayCompletedLessonIds();
+    return _storage.run(() async {
+      final prefs = await _storage.open();
+      final today = await getTodayCompletedLessonIds();
 
-    if (countForDailyGoal && !today.contains(lessonId)) {
-      today.add(lessonId);
-      await prefs.setStringList(_todayKey(), today);
-    }
+      if (countForDailyGoal && !today.contains(lessonId)) {
+        today.add(lessonId);
+        await prefs.setStringList(_todayKey(), today);
+      }
 
-    final all = await getAllCompletedLessonIds();
-    if (!all.contains(lessonId)) {
-      all.add(lessonId);
-      await prefs.setStringList(_allCompletedLessonsKey, all.toList());
-    }
+      final all = await getAllCompletedLessonIds();
+      if (!all.contains(lessonId)) {
+        all.add(lessonId);
+        await prefs.setStringList(_allCompletedLessonsKey, all.toList());
+      }
 
-    // Trigger streak & active study date update
-    await _flashcardProgressService.recordTodayStudyActivity();
+      // Trigger streak & active study date update
+      await _flashcardProgressService.recordTodayStudyActivity();
+    });
   }
 
-  Future<RoadmapDailyGoalSummary> getDailyGoalSummary() async {
-    await _surveyService.loadSurveyData();
-    final target = _surveyService.dailyLessonTarget;
-    final completed = await getTodayCompletedLessonsCount();
-    final remaining = max(0, target - completed);
-    final percent = target > 0 ? (completed / target).clamp(0.0, 1.0) : 0.0;
-    final timeLabel = _surveyService.studyTimeLabel;
+  Future<RoadmapDailyGoalSummary> getDailyGoalSummary(
+      {bool includeNextLesson = true}) async {
+    return _storage.run(() async {
+      await _surveyService.loadSurveyData();
+      final target = _surveyService.dailyLessonTarget;
+      final completed = await getTodayCompletedLessonsCount();
+      final remaining = max(0, target - completed);
+      final percent = target > 0 ? (completed / target).clamp(0.0, 1.0) : 0.0;
+      final timeLabel = _surveyService.studyTimeLabel;
 
-    String subtitle;
-    if (completed >= target) {
-      subtitle = '🎉 Tuyệt vời! Bạn đã hoàn thành mục tiêu $target bài học hôm nay!';
-    } else {
-      subtitle = 'Còn $remaining bài học lộ trình nữa để hoàn thành mục tiêu $timeLabel!';
-    }
-
-    // Determine next roadmap lesson
-    final allCompleted = await getAllCompletedLessonIds();
-    final grammarLessons = await GrammarLessonsRepository.instance.getAllLessons();
-
-    String nextId = 'grm_word_forms';
-    String nextTitle = 'Word Forms — Dạng thức từ';
-    String nextRoute = '/grammar/lesson';
-
-    for (final l in grammarLessons) {
-      if (!allCompleted.contains(l.id)) {
-        nextId = l.id;
-        nextTitle = l.title;
-        break;
+      String subtitle;
+      if (completed >= target) {
+        subtitle =
+            '🎉 Tuyệt vời! Bạn đã hoàn thành mục tiêu $target bài học hôm nay!';
+      } else {
+        subtitle =
+            'Còn $remaining bài học lộ trình nữa để hoàn thành mục tiêu $timeLabel!';
       }
-    }
 
-    return RoadmapDailyGoalSummary(
-      targetLessons: target,
-      completedLessons: completed,
-      remainingLessons: remaining,
-      progressPercent: percent,
-      timeGoalLabel: timeLabel,
-      subtitle: subtitle,
-      nextLessonId: nextId,
-      nextLessonTitle: nextTitle,
-      nextLessonRoute: nextRoute,
-    );
+      // Determine next roadmap lesson
+      final allCompleted = await getAllCompletedLessonIds();
+      final grammarLessons = includeNextLesson
+          ? await GrammarLessonsRepository.instance.getAllLessons()
+          : const [];
+
+      String nextId = 'grm_word_forms';
+      String nextTitle = 'Word Forms — Dạng thức từ';
+      String nextRoute = '/grammar/lesson';
+
+      for (final l in grammarLessons) {
+        if (!allCompleted.contains(l.id)) {
+          nextId = l.id;
+          nextTitle = l.title;
+          break;
+        }
+      }
+
+      return RoadmapDailyGoalSummary(
+        targetLessons: target,
+        completedLessons: completed,
+        remainingLessons: remaining,
+        progressPercent: percent,
+        timeGoalLabel: timeLabel,
+        subtitle: subtitle,
+        nextLessonId: nextId,
+        nextLessonTitle: nextTitle,
+        nextLessonRoute: nextRoute,
+      );
+    });
   }
 }

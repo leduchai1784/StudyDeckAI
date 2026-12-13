@@ -1,0 +1,612 @@
+{
+  "source": "Live effective privileges and platform event triggers; read-only metadata",
+  "event_triggers": [
+    {
+      "name": "issue_graphql_placeholder",
+      "enabled": "O",
+      "function": "extensions.set_graphql_placeholder"
+    },
+    {
+      "name": "pgrst_ddl_watch",
+      "enabled": "O",
+      "function": "extensions.pgrst_ddl_watch"
+    },
+    {
+      "name": "pgrst_drop_watch",
+      "enabled": "O",
+      "function": "extensions.pgrst_drop_watch"
+    },
+    {
+      "name": "issue_pg_cron_access",
+      "enabled": "O",
+      "function": "extensions.grant_pg_cron_access"
+    },
+    {
+      "name": "issue_pg_net_access",
+      "enabled": "O",
+      "function": "extensions.grant_pg_net_access"
+    },
+    {
+      "name": "issue_pg_graphql_access",
+      "enabled": "O",
+      "function": "extensions.grant_pg_graphql_access"
+    },
+    {
+      "name": "ensure_rls",
+      "enabled": "O",
+      "function": "rls_auto_enable"
+    }
+  ],
+  "function_returns": [
+    {
+      "name": "rls_auto_enable",
+      "returns": "event_trigger"
+    }
+  ],
+  "users_column_grants": [
+    {
+      "can_insert": true,
+      "can_update": true,
+      "column_name": "id"
+    },
+    {
+      "can_insert": true,
+      "can_update": true,
+      "column_name": "email"
+    },
+    {
+      "can_insert": true,
+      "can_update": true,
+      "column_name": "full_name"
+    },
+    {
+      "can_insert": false,
+      "can_update": false,
+      "column_name": "role"
+    },
+    {
+      "can_insert": true,
+      "can_update": true,
+      "column_name": "level"
+    },
+    {
+      "can_insert": true,
+      "can_update": true,
+      "column_name": "target_level"
+    },
+    {
+      "can_insert": true,
+      "can_update": true,
+      "column_name": "avatar_url"
+    },
+    {
+      "can_insert": true,
+      "can_update": true,
+      "column_name": "created_at"
+    },
+    {
+      "can_insert": true,
+      "can_update": true,
+      "column_name": "updated_at"
+    },
+    {
+      "can_insert": true,
+      "can_update": true,
+      "column_name": "last_login_at"
+    }
+  ],
+  "effective_table_grants": [
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "courses"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "courses"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "lessons"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "lessons"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "vocabulary"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "vocabulary"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "quizzes"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "quizzes"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "questions"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "questions"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "eduwords"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "eduwords"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "listening_tests"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "listening_tests"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "listening_sections"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "listening_sections"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "listening_questions"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "listening_questions"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "dictation_exercises"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "dictation_exercises"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "dictation_sentences"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "dictation_sentences"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "ipa_categories"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "ipa_categories"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "ipa_questions"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "ipa_questions"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "reading_tests"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "reading_tests"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "reading_passages"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "reading_passages"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "reading_questions"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "reading_questions"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "speaking_topics"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "speaking_topics"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "speaking_questions"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "speaking_questions"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "recommendations"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "recommendations"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "writing_submissions"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "writing_submissions"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "quiz_results"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "quiz_results"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "speaking_practice_records"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "speaking_practice_records"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "learning_logs"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": true,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "learning_logs"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "listening_results"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": true,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "listening_results"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "dictation_submissions"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": true,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "dictation_submissions"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "reading_results"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": true,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "reading_results"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "documents"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": true,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "documents"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "users"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "users"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "decks"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": true,
+      "can_insert": true,
+      "can_select": true,
+      "can_update": true,
+      "table_name": "decks"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "flashcards"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": true,
+      "can_insert": true,
+      "can_select": true,
+      "can_update": true,
+      "table_name": "flashcards"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "quiz_answers"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "quiz_answers"
+    },
+    {
+      "role_name": "anon",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": false,
+      "can_update": false,
+      "table_name": "document_chunks"
+    },
+    {
+      "role_name": "authenticated",
+      "can_delete": false,
+      "can_insert": false,
+      "can_select": true,
+      "can_update": false,
+      "table_name": "document_chunks"
+    }
+  ]
+}

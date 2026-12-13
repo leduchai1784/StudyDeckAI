@@ -53,7 +53,7 @@ void main() {
         totalTopicsImported++;
         print('✅ [Topic $topicNumber/44] Đã nạp: $topicTitle (${questionsRaw.length} câu hỏi)');
       } catch (e) {
-        print('❌ Lỗi khi nạp chủ đề $topicId: $e');
+        print('❌ Lỗi khi nạp chủ đề $topicId: ${e.runtimeType}');
         print('💡 Nếu bảng chưa tồn tại, vui lòng chạy supabase_speaking_schema.sql trên Supabase SQL Editor.');
         return;
       }
@@ -79,7 +79,7 @@ void main() {
           await client.from('speaking_questions').upsert(questionsToInsert);
           totalQuestionsImported += questionsToInsert.length;
         } catch (e) {
-          print('❌ Lỗi khi nạp danh sách câu hỏi của topic $topicId: $e');
+          print('❌ Lỗi khi nạp danh sách câu hỏi của topic $topicId: ${e.runtimeType}');
         }
       }
     }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../app/theme.dart';
 
 class MobileScaffold extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -19,53 +18,43 @@ class MobileScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(
-            top: BorderSide(color: AppTheme.brandBorder, width: 1.0),
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+    return PopScope(
+        canPop: navigationShell.currentIndex == 0,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop && navigationShell.currentIndex != 0) {
+            navigationShell.goBranch(0);
+          }
+        },
+        child: Scaffold(
+          body: navigationShell,
+          bottomNavigationBar: NavigationBar(
+            height: 80 + 24 * (scale - 1).clamp(0, 2),
+            selectedIndex: navigationShell.currentIndex,
+            onDestinationSelected: _onItemTapped,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Trang chủ',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.menu_book_outlined),
+                selectedIcon: Icon(Icons.menu_book),
+                label: 'Học tập',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.psychology_outlined, size: 26),
+                selectedIcon: Icon(Icons.psychology, size: 26),
+                label: 'AI',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline),
+                selectedIcon: Icon(Icons.person),
+                label: 'Cá nhân',
+              ),
+            ],
           ),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: navigationShell.currentIndex,
-          onTap: _onItemTapped,
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: AppTheme.brandSurface,
-          elevation: 0,
-          selectedItemColor: AppTheme.brandPrimary,
-          unselectedItemColor: AppTheme.brandTextMuted,
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
-          unselectedLabelStyle: const TextStyle(fontSize: 11),
-          items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'Trang chủ',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.menu_book_outlined),
-            activeIcon: Icon(Icons.menu_book),
-            label: 'Bài học',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.psychology_outlined, size: 26),
-            activeIcon: Icon(Icons.psychology, size: 26),
-            label: 'AI Tutor', // CENTER TAB (Index 2)
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.style_outlined),
-            activeIcon: Icon(Icons.style),
-            label: 'Bộ thẻ',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
-            label: 'Hồ sơ',
-          ),
-        ],
-        ),
-      ),
-    );
+        ));
   }
 }

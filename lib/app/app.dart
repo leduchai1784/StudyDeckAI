@@ -1,10 +1,10 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../core/network/supabase_service.dart';
-import '../services/auth_service.dart';
-import 'theme.dart';
+import 'package:go_router/go_router.dart';
+import '../services/learner_setup.dart';
+
 import 'routes/app_router.dart';
+import 'theme.dart';
+import '../core/storage/user_scope.dart';
 
 class StudyDeckApp extends StatefulWidget {
   const StudyDeckApp({super.key});
@@ -14,43 +14,46 @@ class StudyDeckApp extends StatefulWidget {
 }
 
 class _StudyDeckAppState extends State<StudyDeckApp> {
-  StreamSubscription<AuthState>? _authSub;
+  late GoRouter _router;
+  int _epoch = UserScope.instance.generation;
 
   @override
   void initState() {
     super.initState();
-    _authSub = SupabaseService.instance.auth.onAuthStateChange.listen((data) {
-      if (data.event == AuthChangeEvent.passwordRecovery) {
-        if (AuthService.isVerifyingOtp) {
-          AuthService.isVerifyingOtp = false;
-          return;
-        }
-        AppRouter.router.go('/reset-password');
-        return;
-      }
-      if (data.event == AuthChangeEvent.signedIn &&
-          !AuthService.isRegistering) {
-        AuthService().syncCurrentOAuthUser();
-      }
+    _router = AppRouter.create(LearnerSetup.instance);
+    _epoch = UserScope.instance.generation;
+    UserScope.instance.addListener(_scopeChanged);
+  }
+
+  void _scopeChanged() {
+    if (!mounted || _epoch == UserScope.instance.generation) return;
+    final previous = _router;
+    setState(() {
+      _epoch = UserScope.instance.generation;
+      // Discard the old back stack, route extras and shell branch caches.
+      _router = AppRouter.create(LearnerSetup.instance);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
   }
 
   @override
   void dispose() {
-    _authSub?.cancel();
+    UserScope.instance.removeListener(_scopeChanged);
+    _router.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
+      key: ValueKey(_epoch),
       title: 'StudyDeck AI',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.light,
       scrollBehavior: const _NoStretchScrollBehavior(),
-      routerConfig: AppRouter.router,
+      routerConfig: _router,
       builder: (context, child) {
         return GestureDetector(
           behavior: HitTestBehavior.translucent,

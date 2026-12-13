@@ -1,0 +1,15 @@
+# AI evaluation readiness
+
+Three evaluation schemas cover inputs, expected outputs/constraints, evidence, metrics, acceptance criteria, split/group IDs and reviewer/ground-truth states. Structurally usable for offline case authoring. No real Recommendation/RAG/Agent system/evaluation run or quality score is available. [schemas/evaluation/recommendation_eval_case.schema.json:1](../../scratch/worktrees/dataset/studydeck-data/schemas/evaluation/recommendation_eval_case.schema.json#L1), [schemas/evaluation/rag_eval_case.schema.json:1](../../scratch/worktrees/dataset/studydeck-data/schemas/evaluation/rag_eval_case.schema.json#L1), [schemas/evaluation/agent_eval_case.schema.json:1](../../scratch/worktrees/dataset/studydeck-data/schemas/evaluation/agent_eval_case.schema.json#L1).
+
+| System | Later reproducible metrics / notes |
+|---|---|
+| Recommendation | Precision@K relevant hits/K, Recall@K hits/relevant set, Hit Rate@K query hit fraction, NDCG@K graded ranking; constraint satisfaction, prerequisite violation rates. Define K, eligible candidate universe and treatment of fewer than K results before measurement |
+| RAG | Retrieval Hit Rate, MRR, Context Precision/Recall, Faithfulness, Answer Relevance, Citation Accuracy; Unauthorized Retrieval Rate=unauthorized items/all returned items plus per-query leak rate; target zero leaks, include empty and abstention cases |
+| Agent | Task Success, Tool Selection Accuracy, Execution Success, Plan Validity, Time Budget/Prerequisite Compliance, Goal Alignment, Unauthorized Action Rate. Score attempted unauthorized actions as well as successful writes |
+
+Current ground_truth_status enum has FIXTURE_ONLY and EXPERT_VERIFIED only. is_synthetic is not authorship quality. Add explicit case_origin (SYNTHETIC, AI_ASSISTED, HUMAN_AUTHORED) and separate verified review evidence/role, or a documented compatible metadata envelope; do not conflate human-reviewed with expert-verified. Schema version proposal required before committing new fields to closed schemas.
+
+Fixtures demonstrate contract behavior only. AI-assisted drafts require review; human review needs reviewer identity/date/rubric/version evidence; expert golden cases require verified expertise and adjudication. Never mark fixtures as actual learner evidence. Include negatives for forbidden retrieval, private answers, unavailable lessons/audio, prerequisite unknown, time overflow, misleading instructions and provider failures. Publish test dataset provenance/license as carefully as learning content.
+
+DEVELOPMENT/VALIDATION/HELD_OUT_TEST split by source_group_id and fixture_group_id, not case ID alone. Freeze manifest/seed/rubric/judgements before running; record algorithm/model/index/prompt/provider versions, latency/cost/errors and uncertainty. Avoid adjusting against held-out then reporting it as independent. Case leakage checker is useful but does not certify representative expert truth. Metrics requiring a real engine are BLOCKED; schema PASS cannot become AI-quality acceptance.

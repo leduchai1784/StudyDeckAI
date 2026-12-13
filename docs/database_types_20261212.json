@@ -1,0 +1,1335 @@
+{
+  "source": "Live PostgreSQL formatted types including numeric precision/vector dimensions",
+  "columns": [
+    {
+      "table_name": "courses",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "courses",
+      "column_name": "title",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "courses",
+      "column_name": "topic",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "courses",
+      "column_name": "level",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "courses",
+      "column_name": "description",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "courses",
+      "column_name": "thumbnail_url",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "courses",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "decks",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "decks",
+      "column_name": "user_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "decks",
+      "column_name": "name",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "decks",
+      "column_name": "description",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "decks",
+      "column_name": "is_ai_generated",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "decks",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "dictation_exercises",
+      "column_name": "id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_exercises",
+      "column_name": "title",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_exercises",
+      "column_name": "band_level",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_exercises",
+      "column_name": "source_topic",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_exercises",
+      "column_name": "category",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_exercises",
+      "column_name": "description",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_exercises",
+      "column_name": "duration_minutes",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "dictation_exercises",
+      "column_name": "total_sentences",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "dictation_exercises",
+      "column_name": "difficulty_tier",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_exercises",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "dictation_sentences",
+      "column_name": "id",
+      "formatted_type": "bigint"
+    },
+    {
+      "table_name": "dictation_sentences",
+      "column_name": "exercise_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_sentences",
+      "column_name": "sentence_number",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "dictation_sentences",
+      "column_name": "target_text",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_sentences",
+      "column_name": "hint",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_sentences",
+      "column_name": "translation_vi",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_sentences",
+      "column_name": "audio_url",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_sentences",
+      "column_name": "time_start",
+      "formatted_type": "numeric"
+    },
+    {
+      "table_name": "dictation_sentences",
+      "column_name": "time_end",
+      "formatted_type": "numeric"
+    },
+    {
+      "table_name": "dictation_submissions",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "dictation_submissions",
+      "column_name": "user_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "dictation_submissions",
+      "column_name": "exercise_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "dictation_submissions",
+      "column_name": "accuracy_percentage",
+      "formatted_type": "numeric"
+    },
+    {
+      "table_name": "dictation_submissions",
+      "column_name": "perfect_sentences_count",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "dictation_submissions",
+      "column_name": "total_sentences",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "dictation_submissions",
+      "column_name": "user_answers",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "dictation_submissions",
+      "column_name": "submitted_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "document_chunks",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "document_chunks",
+      "column_name": "document_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "document_chunks",
+      "column_name": "chunk_index",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "document_chunks",
+      "column_name": "chunk_text",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "document_chunks",
+      "column_name": "embedding",
+      "formatted_type": "extensions.vector(1536)"
+    },
+    {
+      "table_name": "document_chunks",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "documents",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "documents",
+      "column_name": "user_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "documents",
+      "column_name": "file_name",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "documents",
+      "column_name": "file_path",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "documents",
+      "column_name": "file_type",
+      "formatted_type": "file_type_enum"
+    },
+    {
+      "table_name": "documents",
+      "column_name": "file_size",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "documents",
+      "column_name": "status",
+      "formatted_type": "doc_status_enum"
+    },
+    {
+      "table_name": "documents",
+      "column_name": "uploaded_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "eduwords",
+      "column_name": "id",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "eduwords",
+      "column_name": "title",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "eduwords",
+      "column_name": "viword",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "eduwords",
+      "column_name": "description",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "eduwords",
+      "column_name": "videscription",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "eduwords",
+      "column_name": "transcription",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "eduwords",
+      "column_name": "example",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "eduwords",
+      "column_name": "part_of_speech",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "eduwords",
+      "column_name": "level",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "eduwords",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "flashcards",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "flashcards",
+      "column_name": "deck_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "flashcards",
+      "column_name": "vocabulary_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "flashcards",
+      "column_name": "custom_word",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "flashcards",
+      "column_name": "custom_meaning",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "flashcards",
+      "column_name": "ease_factor",
+      "formatted_type": "double precision"
+    },
+    {
+      "table_name": "flashcards",
+      "column_name": "interval_days",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "flashcards",
+      "column_name": "next_review_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "flashcards",
+      "column_name": "source",
+      "formatted_type": "flashcard_source"
+    },
+    {
+      "table_name": "flashcards",
+      "column_name": "repetition_count",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "flashcards",
+      "column_name": "last_reviewed_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "ipa_categories",
+      "column_name": "id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_categories",
+      "column_name": "sound_pair_title",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_categories",
+      "column_name": "word_pair_label",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_categories",
+      "column_name": "sound_type",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_categories",
+      "column_name": "description",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_categories",
+      "column_name": "total_questions",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "ipa_questions",
+      "column_name": "id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_questions",
+      "column_name": "category_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_questions",
+      "column_name": "word_a",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_questions",
+      "column_name": "ipa_a",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_questions",
+      "column_name": "meaning_a",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_questions",
+      "column_name": "word_b",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_questions",
+      "column_name": "ipa_b",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_questions",
+      "column_name": "meaning_b",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_questions",
+      "column_name": "target_word",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "ipa_questions",
+      "column_name": "example_sentence",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "learning_logs",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "learning_logs",
+      "column_name": "user_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "learning_logs",
+      "column_name": "activity_type",
+      "formatted_type": "activity_type_enum"
+    },
+    {
+      "table_name": "learning_logs",
+      "column_name": "reference_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "learning_logs",
+      "column_name": "duration_seconds",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "learning_logs",
+      "column_name": "is_correct",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "learning_logs",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "lessons",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "lessons",
+      "column_name": "course_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "lessons",
+      "column_name": "title",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "lessons",
+      "column_name": "order_index",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "lessons",
+      "column_name": "content",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "lessons",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "listening_questions",
+      "column_name": "id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_questions",
+      "column_name": "section_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_questions",
+      "column_name": "question_number",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "listening_questions",
+      "column_name": "question_type",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_questions",
+      "column_name": "question_text",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_questions",
+      "column_name": "options",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "listening_questions",
+      "column_name": "correct_answer",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_questions",
+      "column_name": "alternative_answers",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "listening_questions",
+      "column_name": "explanation",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_questions",
+      "column_name": "audio_timestamp_seconds",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "listening_questions",
+      "column_name": "transcript_evidence",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_results",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "listening_results",
+      "column_name": "user_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "listening_results",
+      "column_name": "test_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_results",
+      "column_name": "band_score",
+      "formatted_type": "numeric"
+    },
+    {
+      "table_name": "listening_results",
+      "column_name": "correct_count",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "listening_results",
+      "column_name": "total_count",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "listening_results",
+      "column_name": "duration_seconds",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "listening_results",
+      "column_name": "user_answers",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "listening_results",
+      "column_name": "completed_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "listening_sections",
+      "column_name": "id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_sections",
+      "column_name": "test_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_sections",
+      "column_name": "part_number",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "listening_sections",
+      "column_name": "section_title",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_sections",
+      "column_name": "section_instruction",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_sections",
+      "column_name": "audio_url",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_sections",
+      "column_name": "full_transcript",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_sections",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "listening_tests",
+      "column_name": "id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_tests",
+      "column_name": "title",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_tests",
+      "column_name": "subtitle",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_tests",
+      "column_name": "book_series",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "listening_tests",
+      "column_name": "band_target",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "listening_tests",
+      "column_name": "duration_minutes",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "listening_tests",
+      "column_name": "total_questions",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "listening_tests",
+      "column_name": "is_published",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "listening_tests",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "questions",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "questions",
+      "column_name": "quiz_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "questions",
+      "column_name": "vocabulary_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "questions",
+      "column_name": "question_type",
+      "formatted_type": "quiz_type_enum"
+    },
+    {
+      "table_name": "questions",
+      "column_name": "content",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "questions",
+      "column_name": "options",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "questions",
+      "column_name": "correct_answer",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "quiz_answers",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "quiz_answers",
+      "column_name": "quiz_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "quiz_answers",
+      "column_name": "quiz_result_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "quiz_answers",
+      "column_name": "question_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "quiz_answers",
+      "column_name": "user_answer",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "quiz_answers",
+      "column_name": "is_correct",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "quiz_results",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "quiz_results",
+      "column_name": "quiz_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "quiz_results",
+      "column_name": "user_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "quiz_results",
+      "column_name": "score",
+      "formatted_type": "double precision"
+    },
+    {
+      "table_name": "quiz_results",
+      "column_name": "total_questions",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "quiz_results",
+      "column_name": "correct_count",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "quiz_results",
+      "column_name": "started_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "quiz_results",
+      "column_name": "completed_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "quizzes",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "quizzes",
+      "column_name": "lesson_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "quizzes",
+      "column_name": "title",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "quizzes",
+      "column_name": "quiz_type",
+      "formatted_type": "quiz_type_enum"
+    },
+    {
+      "table_name": "quizzes",
+      "column_name": "created_by",
+      "formatted_type": "created_by_enum"
+    },
+    {
+      "table_name": "quizzes",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "reading_passages",
+      "column_name": "id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_passages",
+      "column_name": "test_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_passages",
+      "column_name": "part_number",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "reading_passages",
+      "column_name": "title",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_passages",
+      "column_name": "content_html",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_passages",
+      "column_name": "category",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_passages",
+      "column_name": "question_types",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "reading_passages",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "passage_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "question_number",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "question_type",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "question_text",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "group_html",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "group_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "question_html",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "block_config",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "correct_answer",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "explanation",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_questions",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "reading_results",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "reading_results",
+      "column_name": "user_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "reading_results",
+      "column_name": "test_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_results",
+      "column_name": "score",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "reading_results",
+      "column_name": "total_questions",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "reading_results",
+      "column_name": "band_score",
+      "formatted_type": "numeric(3,1)"
+    },
+    {
+      "table_name": "reading_results",
+      "column_name": "time_spent_seconds",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "reading_results",
+      "column_name": "user_answers",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "reading_results",
+      "column_name": "completed_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "reading_tests",
+      "column_name": "id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_tests",
+      "column_name": "book_series",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "reading_tests",
+      "column_name": "test_number",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "reading_tests",
+      "column_name": "title",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_tests",
+      "column_name": "total_questions",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "reading_tests",
+      "column_name": "category",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "reading_tests",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "recommendations",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendations",
+      "column_name": "user_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendations",
+      "column_name": "vocabulary_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "recommendations",
+      "column_name": "recommendation_type",
+      "formatted_type": "rec_type_enum"
+    },
+    {
+      "table_name": "recommendations",
+      "column_name": "predicted_retention",
+      "formatted_type": "double precision"
+    },
+    {
+      "table_name": "recommendations",
+      "column_name": "recommended_content",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "recommendations",
+      "column_name": "is_dismissed",
+      "formatted_type": "boolean"
+    },
+    {
+      "table_name": "recommendations",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "user_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "topic_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "question_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "audio_url",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "user_transcript",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "band_score",
+      "formatted_type": "numeric(3,1)"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "fluency_score",
+      "formatted_type": "numeric(3,1)"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "lexical_score",
+      "formatted_type": "numeric(3,1)"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "grammar_score",
+      "formatted_type": "numeric(3,1)"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "pronunciation_score",
+      "formatted_type": "numeric(3,1)"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "ai_feedback",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_practice_records",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "speaking_questions",
+      "column_name": "id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_questions",
+      "column_name": "topic_id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_questions",
+      "column_name": "question_number",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "speaking_questions",
+      "column_name": "question_text",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_questions",
+      "column_name": "sample_answer",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_questions",
+      "column_name": "vocabulary_hints",
+      "formatted_type": "jsonb"
+    },
+    {
+      "table_name": "speaking_questions",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "speaking_topics",
+      "column_name": "id",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_topics",
+      "column_name": "topic_number",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "speaking_topics",
+      "column_name": "topic_title",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_topics",
+      "column_name": "part_number",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "speaking_topics",
+      "column_name": "category",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_topics",
+      "column_name": "quarter",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "speaking_topics",
+      "column_name": "total_questions",
+      "formatted_type": "integer"
+    },
+    {
+      "table_name": "speaking_topics",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "users",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "users",
+      "column_name": "email",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "users",
+      "column_name": "full_name",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "users",
+      "column_name": "role",
+      "formatted_type": "user_role"
+    },
+    {
+      "table_name": "users",
+      "column_name": "level",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "users",
+      "column_name": "target_level",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "users",
+      "column_name": "avatar_url",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "users",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "users",
+      "column_name": "updated_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "users",
+      "column_name": "last_login_at",
+      "formatted_type": "timestamp with time zone"
+    },
+    {
+      "table_name": "vocabulary",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "vocabulary",
+      "column_name": "lesson_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "vocabulary",
+      "column_name": "type",
+      "formatted_type": "vocab_type"
+    },
+    {
+      "table_name": "vocabulary",
+      "column_name": "term",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "vocabulary",
+      "column_name": "meaning",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "vocabulary",
+      "column_name": "example",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "vocabulary",
+      "column_name": "pronunciation",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "vocabulary",
+      "column_name": "source",
+      "formatted_type": "vocab_source"
+    },
+    {
+      "table_name": "vocabulary",
+      "column_name": "part_of_speech",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "vocabulary",
+      "column_name": "audio_url",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "writing_submissions",
+      "column_name": "id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "writing_submissions",
+      "column_name": "user_id",
+      "formatted_type": "uuid"
+    },
+    {
+      "table_name": "writing_submissions",
+      "column_name": "content",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "writing_submissions",
+      "column_name": "score",
+      "formatted_type": "double precision"
+    },
+    {
+      "table_name": "writing_submissions",
+      "column_name": "feedback",
+      "formatted_type": "text"
+    },
+    {
+      "table_name": "writing_submissions",
+      "column_name": "created_at",
+      "formatted_type": "timestamp with time zone"
+    }
+  ]
+}

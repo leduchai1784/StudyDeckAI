@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app/config/supabase_config.dart';
 import '../utils/logger.dart';
+import '../storage/user_scope.dart';
 
 class SupabaseService {
   static SupabaseService? _instance;
@@ -12,16 +13,20 @@ class SupabaseService {
     return _instance!;
   }
 
-  static Future<void> init() async {
+  static Future<bool> init() async {
     try {
       await Supabase.initialize(
         url: SupabaseConfig.url,
         publishableKey: SupabaseConfig.anonKey,
         debug: false,
       );
-      AppLogger.log('Supabase successfully initialized with URL: ${SupabaseConfig.url}');
+      UserScope.instance.attach(Supabase.instance.client);
+      AppLogger.log(
+          'Supabase successfully initialized with URL: ${SupabaseConfig.url}');
+      return true;
     } catch (e) {
-      AppLogger.log('Failed to initialize Supabase: $e');
+      AppLogger.log('Failed to initialize Supabase: ${e.runtimeType}');
+      return false;
     }
   }
 

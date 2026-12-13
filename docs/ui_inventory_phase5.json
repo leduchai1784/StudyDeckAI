@@ -1,0 +1,1098 @@
+{
+  "scope": "Static source evidence; no live/device acceptance implied",
+  "screens": [
+    {
+      "screen": "AiTutorChatScreen",
+      "source": "lib/features/ai_tutor/screens/ai_tutor_chat_screen.dart",
+      "routes": [
+        "/ai",
+        "/ai-tutor",
+        "/ai-tutor/chat"
+      ],
+      "classification": "RESTYLE",
+      "source_dependencies": [
+        "../services/ai_error.dart",
+        "package:flutter/services.dart",
+        "../../../services/tts_service.dart",
+        "../models/chat_message_model.dart",
+        "../services/gemini_ai_tutor_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 22,
+      "text_styles": 1,
+      "fixed_heights": 22
+    },
+    {
+      "screen": "LearnerSetupScreen",
+      "source": "lib/features/auth/login/screens/learner_setup_screen.dart",
+      "routes": [
+        "/entry",
+        "/setup-loading",
+        "/setup-error",
+        "/setup-conflict"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../../services/auth_service.dart",
+        "../../../../services/learner_setup.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 6
+    },
+    {
+      "screen": "LoginScreen",
+      "source": "lib/features/auth/login/screens/login_screen.dart",
+      "routes": [
+        "/consent",
+        "/login"
+      ],
+      "classification": "RESTYLE",
+      "source_dependencies": [
+        "../../../../services/learner_setup.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 1,
+      "fixed_heights": 6
+    },
+    {
+      "screen": "DocumentListScreen",
+      "source": "lib/features/documents/screens/document_list_screen.dart",
+      "routes": [
+        "/documents"
+      ],
+      "classification": "BLOCKED",
+      "source_dependencies": [],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 0
+    },
+    {
+      "screen": "DocumentQnaScreen",
+      "source": "lib/features/documents/screens/document_qna_screen.dart",
+      "routes": [],
+      "classification": "BLOCKED",
+      "source_dependencies": [],
+      "constructor_callers": [],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 0
+    },
+    {
+      "screen": "UploadDocumentScreen",
+      "source": "lib/features/documents/screens/upload_document_screen.dart",
+      "routes": [],
+      "classification": "BLOCKED",
+      "source_dependencies": [],
+      "constructor_callers": [],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 0
+    },
+    {
+      "screen": "CreateFlashcardScreen",
+      "source": "lib/features/flashcard/screens/create_flashcard_screen.dart",
+      "routes": [
+        "/create-flashcard"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../models/user_custom_deck.dart",
+        "../../../services/flashcard_progress_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 5,
+      "text_styles": 11,
+      "fixed_heights": 13
+    },
+    {
+      "screen": "DeckDetailScreen",
+      "source": "lib/features/flashcard/screens/deck_detail_screen.dart",
+      "routes": [
+        "/deck-detail"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../models/edu_word.dart",
+        "../../../models/user_deck_progress.dart",
+        "../../../services/eduwords_service.dart",
+        "../../../services/flashcard_progress_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 7,
+      "text_styles": 8,
+      "fixed_heights": 11
+    },
+    {
+      "screen": "DeckListScreen",
+      "source": "lib/features/flashcard/screens/deck_list_screen.dart",
+      "routes": [
+        "/flashcards"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../models/edu_word.dart",
+        "../../../models/user_deck_progress.dart",
+        "../../../services/eduwords_service.dart",
+        "../../../services/flashcard_progress_service.dart",
+        "../../../services/tts_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 10,
+      "text_styles": 46,
+      "fixed_heights": 58
+    },
+    {
+      "screen": "DeckQuizScreen",
+      "source": "lib/features/flashcard/screens/deck_quiz_screen.dart",
+      "routes": [
+        "/deck-quiz"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../models/edu_word.dart",
+        "../../../models/user_deck_progress.dart",
+        "../../../services/eduwords_service.dart",
+        "../../../services/flashcard_progress_service.dart",
+        "../../../services/tts_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 4,
+      "text_styles": 18,
+      "fixed_heights": 19
+    },
+    {
+      "screen": "FlashcardReviewScreen",
+      "source": "lib/features/flashcard/screens/flashcard_review_screen.dart",
+      "routes": [
+        "/flashcard-review"
+      ],
+      "classification": "RESTYLE",
+      "source_dependencies": [
+        "../../../models/edu_word.dart",
+        "../../../services/eduwords_service.dart",
+        "../../../services/flashcard_progress_service.dart",
+        "../../../services/tts_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 18,
+      "text_styles": 16,
+      "fixed_heights": 16
+    },
+    {
+      "screen": "PersonalDecksScreen",
+      "source": "lib/features/flashcard/screens/personal_decks_screen.dart",
+      "routes": [
+        "/personal-decks"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../models/edu_word.dart",
+        "../../../models/user_custom_deck.dart",
+        "../../../services/flashcard_progress_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 11,
+      "text_styles": 17,
+      "fixed_heights": 19
+    },
+    {
+      "screen": "ReviewResultScreen",
+      "source": "lib/features/flashcard/screens/review_result_screen.dart",
+      "routes": [],
+      "classification": "KEEP",
+      "source_dependencies": [],
+      "constructor_callers": [],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 0
+    },
+    {
+      "screen": "GrammarLessonDetailScreen",
+      "source": "lib/features/grammar/screens/grammar_lesson_detail_screen.dart",
+      "routes": [
+        "/grammar/lesson"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../services/roadmap_progress_service.dart",
+        "../data/grammar_lessons_data.dart",
+        "../data/grammar_lessons_repository.dart",
+        "../models/grammar_lesson_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 142,
+      "text_styles": 41,
+      "fixed_heights": 39
+    },
+    {
+      "screen": "HomeScreen",
+      "source": "lib/features/home/screens/home_screen.dart",
+      "routes": [
+        "/"
+      ],
+      "classification": "REFACTOR",
+      "source_dependencies": [
+        "../../../core/network/supabase_service.dart",
+        "../../../services/flashcard_progress_service.dart",
+        "../../../services/roadmap_progress_service.dart",
+        "../../../services/user_service.dart",
+        "../../../models/user_deck_progress.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 0
+    },
+    {
+      "screen": "CourseListScreen",
+      "source": "lib/features/learning/screens/course_list_screen.dart",
+      "routes": [
+        "/learning?tab=grammar (embedded)"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../services/roadmap_progress_service.dart",
+        "../../grammar/data/grammar_lessons_repository.dart",
+        "../../grammar/models/grammar_lesson_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/features/learning/screens/learning_roadmap_screen.dart"
+      ],
+      "hardcoded_colors": 94,
+      "text_styles": 24,
+      "fixed_heights": 22
+    },
+    {
+      "screen": "IeltsTopicScreen",
+      "source": "lib/features/learning/screens/ielts_topic_screen.dart",
+      "routes": [
+        "/ielts-topic"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../models/edu_word.dart",
+        "../../../models/user_deck_progress.dart",
+        "../../../services/flashcard_progress_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 4,
+      "fixed_heights": 7
+    },
+    {
+      "screen": "LearningRoadmapScreen",
+      "source": "lib/features/learning/screens/learning_roadmap_screen.dart",
+      "routes": [
+        "/learning"
+      ],
+      "classification": "REFACTOR",
+      "source_dependencies": [
+        "package:flutter/services.dart",
+        "../../../models/edu_word.dart",
+        "../../../models/user_deck_progress.dart",
+        "../../../services/eduwords_service.dart",
+        "../../../services/flashcard_progress_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 4,
+      "fixed_heights": 7
+    },
+    {
+      "screen": "OnboardingScreen",
+      "source": "lib/features/onboarding/screens/onboarding_screen.dart",
+      "routes": [
+        "/reauth",
+        "/onboarding"
+      ],
+      "classification": "RESTYLE",
+      "source_dependencies": [
+        "../../../services/learner_setup.dart",
+        "../../../services/survey_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 0
+    },
+    {
+      "screen": "AiAssessmentScreen",
+      "source": "lib/features/placement_test/screens/ai_assessment_screen.dart",
+      "routes": [],
+      "classification": "BLOCKED",
+      "source_dependencies": [
+        "../../ai_tutor/services/ai_error.dart"
+      ],
+      "constructor_callers": [],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 1
+    },
+    {
+      "screen": "SurveyCurrentLevelScreen",
+      "source": "lib/features/placement_test/screens/survey_current_level_screen.dart",
+      "routes": [
+        "/survey-level"
+      ],
+      "classification": "RESTYLE",
+      "source_dependencies": [
+        "../../../services/survey_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 0
+    },
+    {
+      "screen": "SurveyGoalScreen",
+      "source": "lib/features/placement_test/screens/survey_goal_screen.dart",
+      "routes": [
+        "/survey-goal"
+      ],
+      "classification": "RESTYLE",
+      "source_dependencies": [
+        "../../../services/survey_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 0
+    },
+    {
+      "screen": "SurveyReferralScreen",
+      "source": "lib/features/placement_test/screens/survey_referral_screen.dart",
+      "routes": [
+        "/survey-referral"
+      ],
+      "classification": "RESTYLE",
+      "source_dependencies": [
+        "../../../services/survey_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 0
+    },
+    {
+      "screen": "SurveyStartingPointScreen",
+      "source": "lib/features/placement_test/screens/survey_starting_point_screen.dart",
+      "routes": [
+        "/survey-start"
+      ],
+      "classification": "RESTYLE",
+      "source_dependencies": [],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 0
+    },
+    {
+      "screen": "SurveySummaryScreen",
+      "source": "lib/features/placement_test/screens/survey_summary_screen.dart",
+      "routes": [
+        "/survey-summary"
+      ],
+      "classification": "RESTYLE",
+      "source_dependencies": [
+        "../../../services/learner_setup.dart",
+        "../../../services/survey_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 6
+    },
+    {
+      "screen": "SurveyTimeScreen",
+      "source": "lib/features/placement_test/screens/survey_time_screen.dart",
+      "routes": [
+        "/survey-time"
+      ],
+      "classification": "RESTYLE",
+      "source_dependencies": [
+        "../../../services/survey_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 0
+    },
+    {
+      "screen": "EditProfileScreen",
+      "source": "lib/features/profile/screens/edit_profile_screen.dart",
+      "routes": [
+        "/edit-profile"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../models/user_profile.dart",
+        "../../../services/user_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 9,
+      "text_styles": 26,
+      "fixed_heights": 28
+    },
+    {
+      "screen": "ProfileScreen",
+      "source": "lib/features/profile/screens/profile_screen.dart",
+      "routes": [
+        "/profile"
+      ],
+      "classification": "REFACTOR",
+      "source_dependencies": [
+        "../../../core/network/supabase_service.dart",
+        "../../../models/user_deck_progress.dart",
+        "../../../models/user_profile.dart",
+        "../../../services/user_service.dart",
+        "../../../services/flashcard_progress_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 0,
+      "text_styles": 0,
+      "fixed_heights": 1
+    },
+    {
+      "screen": "SettingsScreen",
+      "source": "lib/features/profile/screens/settings_screen.dart",
+      "routes": [
+        "/settings"
+      ],
+      "classification": "RESTYLE",
+      "source_dependencies": [
+        "../../../services/auth_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 1,
+      "text_styles": 8,
+      "fixed_heights": 7
+    },
+    {
+      "screen": "CambridgeTestsListScreen",
+      "source": "lib/features/skills/listening/screens/cambridge_tests_list_screen.dart",
+      "routes": [],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../models/listening_test_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/features/skills/listening/screens/listening_hub_screen.dart"
+      ],
+      "hardcoded_colors": 30,
+      "text_styles": 11,
+      "fixed_heights": 6
+    },
+    {
+      "screen": "DictationLibraryScreen",
+      "source": "lib/features/skills/listening/screens/dictation_library_screen.dart",
+      "routes": [
+        "/dictation"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../data/listening_mock_data.dart",
+        "../data/dictation_archive_repository.dart",
+        "../models/dictation_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/listening/screens/listening_hub_screen.dart"
+      ],
+      "hardcoded_colors": 74,
+      "text_styles": 22,
+      "fixed_heights": 13
+    },
+    {
+      "screen": "ListeningDictationScreen",
+      "source": "lib/features/skills/listening/screens/listening_dictation_screen.dart",
+      "routes": [
+        "/dictation/practice"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../ai_tutor/services/ai_error.dart",
+        "../models/dictation_model.dart",
+        "../data/listening_mock_data.dart",
+        "../data/dictation_archive_repository.dart",
+        "../../../ai_tutor/services/gemini_ai_tutor_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/listening/screens/dictation_library_screen.dart"
+      ],
+      "hardcoded_colors": 162,
+      "text_styles": 58,
+      "fixed_heights": 48
+    },
+    {
+      "screen": "ListeningHubScreen",
+      "source": "lib/features/skills/listening/screens/listening_hub_screen.dart",
+      "routes": [
+        "/skill/:skillType",
+        "/listening"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../../services/tts_service.dart",
+        "../models/listening_test_model.dart",
+        "../data/listening_mock_data.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 43,
+      "text_styles": 14,
+      "fixed_heights": 12
+    },
+    {
+      "screen": "ListeningIpaScreen",
+      "source": "lib/features/skills/listening/screens/listening_ipa_screen.dart",
+      "routes": [],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../models/dictation_model.dart",
+        "../data/listening_mock_data.dart"
+      ],
+      "constructor_callers": [
+        "lib/features/skills/listening/screens/listening_hub_screen.dart"
+      ],
+      "hardcoded_colors": 87,
+      "text_styles": 26,
+      "fixed_heights": 23
+    },
+    {
+      "screen": "ListeningResultScreen",
+      "source": "lib/features/skills/listening/screens/listening_result_screen.dart",
+      "routes": [],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../models/listening_test_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/features/skills/listening/screens/listening_test_screen.dart"
+      ],
+      "hardcoded_colors": 101,
+      "text_styles": 32,
+      "fixed_heights": 32
+    },
+    {
+      "screen": "ListeningTestScreen",
+      "source": "lib/features/skills/listening/screens/listening_test_screen.dart",
+      "routes": [],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../models/listening_test_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/features/skills/listening/screens/cambridge_tests_list_screen.dart",
+        "lib/features/skills/listening/screens/listening_result_screen.dart"
+      ],
+      "hardcoded_colors": 82,
+      "text_styles": 23,
+      "fixed_heights": 11
+    },
+    {
+      "screen": "CambridgeReadingTestsScreen",
+      "source": "lib/features/skills/reading/screens/cambridge_reading_tests_screen.dart",
+      "routes": [],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../models/reading_test_model.dart",
+        "../models/reading_result_model.dart",
+        "../services/reading_progress_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/features/skills/reading/screens/reading_hub_screen.dart"
+      ],
+      "hardcoded_colors": 34,
+      "text_styles": 13,
+      "fixed_heights": 7
+    },
+    {
+      "screen": "ReadingHubScreen",
+      "source": "lib/features/skills/reading/screens/reading_hub_screen.dart",
+      "routes": [
+        "/skill/:skillType",
+        "/reading"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../data/reading_mock_data.dart",
+        "../data/reading_sample_cluster.dart",
+        "../models/reading_test_model.dart",
+        "../models/reading_result_model.dart",
+        "../services/reading_progress_service.dart",
+        "../../../../models/user_deck_progress.dart",
+        "../../../../services/flashcard_progress_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 56,
+      "text_styles": 26,
+      "fixed_heights": 17
+    },
+    {
+      "screen": "ReadingPracticeScreen",
+      "source": "lib/features/skills/reading/screens/reading_practice_screen.dart",
+      "routes": [
+        "/reading/practice"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../models/reading_test_model.dart",
+        "../models/reading_result_model.dart",
+        "../services/reading_progress_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 16,
+      "text_styles": 13,
+      "fixed_heights": 3
+    },
+    {
+      "screen": "ReadingResultScreen",
+      "source": "lib/features/skills/reading/screens/reading_result_screen.dart",
+      "routes": [
+        "/reading/result"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../ai_tutor/services/ai_error.dart",
+        "../models/reading_test_model.dart",
+        "../models/reading_result_model.dart",
+        "../../../ai_tutor/services/gemini_ai_tutor_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 62,
+      "text_styles": 24,
+      "fixed_heights": 23
+    },
+    {
+      "screen": "SpeakingForecastScreen",
+      "source": "lib/features/skills/speaking/screens/speaking_forecast_screen.dart",
+      "routes": [
+        "/speaking/forecast"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "package:flutter/services.dart",
+        "../models/speaking_model.dart",
+        "../data/speaking_forecast_repository.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 82,
+      "text_styles": 36,
+      "fixed_heights": 25
+    },
+    {
+      "screen": "SpeakingHubScreen",
+      "source": "lib/features/skills/speaking/screens/speaking_hub_screen.dart",
+      "routes": [
+        "/skill/:skillType",
+        "/speaking"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../data/speaking_mock_data.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 21,
+      "text_styles": 6,
+      "fixed_heights": 10
+    },
+    {
+      "screen": "SpeakingPart1CompulsoryScreen",
+      "source": "lib/features/skills/speaking/screens/speaking_part1_compulsory_screen.dart",
+      "routes": [
+        "/speaking/part1-compulsory"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "package:flutter/services.dart",
+        "../models/speaking_model.dart",
+        "../data/speaking_forecast_repository.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/speaking/screens/speaking_hub_screen.dart"
+      ],
+      "hardcoded_colors": 29,
+      "text_styles": 11,
+      "fixed_heights": 8
+    },
+    {
+      "screen": "SpeakingPart1TopicsScreen",
+      "source": "lib/features/skills/speaking/screens/speaking_part1_topics_screen.dart",
+      "routes": [
+        "/speaking/part1-topics"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "package:flutter/services.dart",
+        "../models/speaking_model.dart",
+        "../data/speaking_forecast_repository.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/speaking/screens/speaking_hub_screen.dart"
+      ],
+      "hardcoded_colors": 39,
+      "text_styles": 15,
+      "fixed_heights": 11
+    },
+    {
+      "screen": "SpeakingPart23Screen",
+      "source": "lib/features/skills/speaking/screens/speaking_part2_3_screen.dart",
+      "routes": [
+        "/speaking/part2-3"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "package:flutter/services.dart",
+        "../models/speaking_model.dart",
+        "../data/speaking_forecast_repository.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/speaking/screens/speaking_hub_screen.dart"
+      ],
+      "hardcoded_colors": 53,
+      "text_styles": 21,
+      "fixed_heights": 16
+    },
+    {
+      "screen": "SpeakingPracticeScreen",
+      "source": "lib/features/skills/speaking/screens/speaking_practice_screen.dart",
+      "routes": [
+        "/speaking/practice"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../ai_tutor/services/ai_error.dart",
+        "../../../ai_tutor/services/ai_evaluation_parser.dart",
+        "../models/speaking_model.dart",
+        "../../../ai_tutor/services/gemini_ai_tutor_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/speaking/screens/speaking_forecast_screen.dart",
+        "lib/features/skills/speaking/screens/speaking_hub_screen.dart",
+        "lib/features/skills/speaking/screens/speaking_part1_compulsory_screen.dart",
+        "lib/features/skills/speaking/screens/speaking_part1_topics_screen.dart",
+        "lib/features/skills/speaking/screens/speaking_part2_3_screen.dart",
+        "lib/features/skills/speaking/screens/speaking_roulette_screen.dart"
+      ],
+      "hardcoded_colors": 124,
+      "text_styles": 42,
+      "fixed_heights": 35
+    },
+    {
+      "screen": "SpeakingRouletteScreen",
+      "source": "lib/features/skills/speaking/screens/speaking_roulette_screen.dart",
+      "routes": [
+        "/speaking/roulette"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../../services/tts_service.dart",
+        "../models/speaking_model.dart",
+        "../data/speaking_mock_data.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/speaking/screens/speaking_hub_screen.dart"
+      ],
+      "hardcoded_colors": 60,
+      "text_styles": 24,
+      "fixed_heights": 19
+    },
+    {
+      "screen": "SpeakingShadowingLibraryScreen",
+      "source": "lib/features/skills/speaking/screens/speaking_shadowing_library_screen.dart",
+      "routes": [
+        "/speaking/shadowing"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../data/speaking_shadowing_data.dart",
+        "../models/speaking_shadowing_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/speaking/screens/speaking_hub_screen.dart"
+      ],
+      "hardcoded_colors": 21,
+      "text_styles": 12,
+      "fixed_heights": 9
+    },
+    {
+      "screen": "SpeakingShadowingScreen",
+      "source": "lib/features/skills/speaking/screens/speaking_shadowing_screen.dart",
+      "routes": [
+        "/speaking/shadowing/practice"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../ai_tutor/services/ai_error.dart",
+        "../../../ai_tutor/services/gemini_ai_tutor_service.dart",
+        "../models/speaking_shadowing_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/speaking/screens/speaking_shadowing_library_screen.dart"
+      ],
+      "hardcoded_colors": 104,
+      "text_styles": 36,
+      "fixed_heights": 33
+    },
+    {
+      "screen": "WritingHubScreen",
+      "source": "lib/features/skills/writing/screens/writing_hub_screen.dart",
+      "routes": [
+        "/skill/:skillType",
+        "/writing"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart"
+      ],
+      "hardcoded_colors": 18,
+      "text_styles": 7,
+      "fixed_heights": 9
+    },
+    {
+      "screen": "WritingPracticeScreen",
+      "source": "lib/features/skills/writing/screens/writing_practice_screen.dart",
+      "routes": [
+        "/writing/practice"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../../../ai_tutor/services/ai_error.dart",
+        "../../../ai_tutor/services/ai_evaluation_parser.dart",
+        "../models/writing_model.dart",
+        "../../../ai_tutor/services/gemini_ai_tutor_service.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/writing/screens/writing_tests_list_screen.dart"
+      ],
+      "hardcoded_colors": 118,
+      "text_styles": 45,
+      "fixed_heights": 36
+    },
+    {
+      "screen": "WritingTestsListScreen",
+      "source": "lib/features/skills/writing/screens/writing_tests_list_screen.dart",
+      "routes": [
+        "/writing/tests"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../data/writing_mock_data.dart",
+        "../models/writing_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/writing/screens/writing_hub_screen.dart"
+      ],
+      "hardcoded_colors": 36,
+      "text_styles": 13,
+      "fixed_heights": 10
+    },
+    {
+      "screen": "WritingTranslationHubScreen",
+      "source": "lib/features/skills/writing/screens/writing_translation_hub_screen.dart",
+      "routes": [
+        "/writing/translation"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../data/writing_translation_repository.dart",
+        "../models/writing_translation_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/writing/screens/writing_hub_screen.dart"
+      ],
+      "hardcoded_colors": 37,
+      "text_styles": 9,
+      "fixed_heights": 8
+    },
+    {
+      "screen": "WritingTranslationPracticeScreen",
+      "source": "lib/features/skills/writing/screens/writing_translation_practice_screen.dart",
+      "routes": [
+        "/writing/translation/practice"
+      ],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../data/writing_translation_repository.dart",
+        "../models/writing_translation_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/app/routes/user_routes.dart",
+        "lib/features/skills/writing/screens/writing_translation_topics_screen.dart"
+      ],
+      "hardcoded_colors": 49,
+      "text_styles": 20,
+      "fixed_heights": 15
+    },
+    {
+      "screen": "WritingTranslationScreen",
+      "source": "lib/features/skills/writing/screens/writing_translation_screen.dart",
+      "routes": [],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../data/writing_mock_data.dart",
+        "../models/writing_model.dart"
+      ],
+      "constructor_callers": [],
+      "hardcoded_colors": 24,
+      "text_styles": 12,
+      "fixed_heights": 14
+    },
+    {
+      "screen": "WritingTranslationTopicsScreen",
+      "source": "lib/features/skills/writing/screens/writing_translation_topics_screen.dart",
+      "routes": [],
+      "classification": "KEEP",
+      "source_dependencies": [
+        "../data/writing_translation_repository.dart",
+        "../models/writing_translation_model.dart"
+      ],
+      "constructor_callers": [
+        "lib/features/skills/writing/screens/writing_translation_hub_screen.dart"
+      ],
+      "hardcoded_colors": 21,
+      "text_styles": 10,
+      "fixed_heights": 6
+    }
+  ],
+  "literal_routes": [
+    "/consent",
+    "/reauth",
+    "/onboarding",
+    "/survey-goal",
+    "/survey-level",
+    "/survey-time",
+    "/survey-referral",
+    "/survey-summary",
+    "/survey-start",
+    "/login",
+    "/",
+    "/learning",
+    "/ai",
+    "/profile",
+    "/flashcards",
+    "/ai-tutor",
+    "/settings",
+    "/edit-profile",
+    "/ielts-topic",
+    "/flashcard-review",
+    "/deck-detail",
+    "/deck-quiz",
+    "/create-flashcard",
+    "/personal-decks",
+    "/documents",
+    "/skill/:skillType",
+    "/listening",
+    "/grammar",
+    "/grammar/lesson",
+    "/ai-tutor/chat",
+    "/reading",
+    "/reading/practice",
+    "/reading/result",
+    "/dictation",
+    "/dictation/practice",
+    "/speaking",
+    "/speaking/forecast",
+    "/speaking/part1-compulsory",
+    "/speaking/part1-topics",
+    "/speaking/part2-3",
+    "/speaking/roulette",
+    "/speaking/practice",
+    "/speaking/shadowing",
+    "/speaking/shadowing/practice",
+    "/writing",
+    "/writing/tests",
+    "/writing/practice",
+    "/writing/translation",
+    "/writing/translation/practice"
+  ],
+  "loop_routes": [
+    "/entry",
+    "/setup-loading",
+    "/setup-error",
+    "/setup-conflict",
+    "/change-password",
+    "/forgot-password",
+    "/reset-password"
+  ],
+  "notes": [
+    "Route mapping is lexical; query, dynamic dispatch and local Navigator entries need interpretation.",
+    "No constructor caller means unverified entry, not permission to delete a screen.",
+    "RESTYLE includes two flashcard semantic-color compatibility changes, not a complete screen rewrite."
+  ]
+}

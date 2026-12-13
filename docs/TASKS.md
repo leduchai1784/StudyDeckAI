@@ -1,0 +1,240 @@
+# StudyDeck AI — Backlog có tiêu chí nghiệm thu
+
+## Owner-requested security/data-contract remediation - 2026-12-13
+
+Dataset Phase 3.6 remediation is implemented/local-verified within its reported scope; it does not add/open a main roadmap phase or change owner acceptance. [Report](dataset-integration/PHASE_3_6_REMEDIATION_REPORT.md), [regressions](dataset-integration/REGRESSION_TEST_RESULTS.md), [Dots handover](dataset-integration/HANDOVER_TO_DOTS.md). Pending security/typed-ID migrations were tested locally only, original answer/score exploits denied locally; upstream RAG validator changes await Dots and staging remains unverified. Offline pilot CONDITIONAL GO recommendation, staging/production NO GO. Existing task IDs/statuses retained; no bulk schema, Cloud apply, import, AI engine or dataset edit.
+
+
+## Owner-requested dataset schema review - 2026-12-13
+
+The owner authorized a bounded dataset Phase 3.5 audit/design review. This is not a new phase in the main 0-15 roadmap and does not accept Phase 2 or open later implementation. Review: [report](dataset-integration/PHASE_3_5_REVIEW.md), [tests](dataset-integration/TEST_RESULTS.md), [Dots handover](dataset-integration/HANDOVER_TO_DOTS.md). Dataset commit 0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951 verified; final offline 102 fixtures/5 units pass after Windows environment correction. Critical local answer-key/score findings and staging security remain blockers. Offline authoring CONDITIONAL GO is a recommendation pending owner approval; staging/production NO GO. No source/database/deployment/import or phase acceptance change. Existing CONTENT-01, DB-01/02, AUTH-01, REC-01, RAG-01, AGENT-01, EVAL-01 and QA-01 retain their implementation status; review evidence is attached without duplicate task IDs.
+
+
+Final AUTH-01 narrow-path check: real owner survey saved, Cloud completion count 1, authenticated private screens/Home and app reopen to Home PASS on Pixel 7 Pro. No whole-task/phase DONE or broader JWT/RLS matrix claim. [Evidence](AUTH_LOGIN_REPAIR.md).
+
+DB-01/AUTH-01 narrow repair (2026-12-13): owner approved/apply succeeded for 20261212150900 + 20261212160000 only. Real Google session Retry -> authenticated survey and actual consent persistence verified; missing onboarding API fixed. Catalog migration pending, original data counts preserved. Overall tasks/Phase 3 remain PARTIAL; no general phase advance. [Evidence](AUTH_LOGIN_REPAIR.md).
+
+AUTH-01/DB-01 owner-requested Google runtime check (2026-12-13): owner authenticated on emulator; app returned to profile configuration error, retry unchanged; public zero-row API probe 404/PGRST205. End-to-end Home entry BLOCKED; no Phase 3 implementation/migration authorized by this check. [Evidence](APP_FUNCTIONAL_SMOKE_20261213.md#owner-assisted-real-google-sign-in-follow-up).
+
+QA-01 existing-app rerun (2026-12-13, owner request): 171 Flutter unit/widget PASS, 1 mocked emulator UI PASS, analyze clean; normal app started and guest navigation manually checked on Pixel 7 Pro. Real signed-in Cloud functionality UNVERIFIED; task/phase acceptance unchanged. [Evidence and limits](APP_FUNCTIONAL_SMOKE_20261213.md).
+
+## Current authority — strict Phase 2 (2026-12-13)
+
+Final Phase 2 local checks: 171 Flutter PASS, 25 Python tool PASS, 61 signed-token backend PASS, six real loopback HTTP checks PASS, analyze/SQL/APK build PASS, source/APK/eligible-log scans 0 findings, 288 local Markdown links valid. Owner confirms exposed-key rotation; historical locations remain documented. Actual Supabase user-token acceptance is BLOCKED until authorized local token/boundary decision, and owner acceptance is pending. No Phase 3 Go, Cloud migration/provider call/client AI enable/commit/deploy.
+
+SEC-01 and AI-01 remain existing canonical tasks; SEC-001–004 are their existing Phase 2 acceptance groups, not duplicate tasks. QA-01 regression is cross-cutting. Current inventory and detailed status definitions are in [Phase 2 completion report](PHASE2_COMPLETION_REPORT.md). Phase 3–15 implementation is frozen until Phase 2 acceptance and separate next-phase approval; preserve completed code.
+
+| Existing task(s) | Actual task state / authorization |
+|---|---|
+| SEC-01 (SEC-001 group) | LOCAL_VERIFIED diagnostic security infrastructure + owner-confirmed rotation; overall PARTIAL until actual-identity acceptance boundary and owner review |
+| AI-01 (SEC-002) | Prior scoped DONE preserved; LOCAL_VERIFIED truthful-failure regressions, no new AI business implementation |
+| SEC-003 / SEC-004 acceptance groups | Prior client error/config controls retained; LOCAL_VERIFIED extended server/scanner tests, no blanket production certification |
+| QA-01 | LOCAL_VERIFIED Phase 2 regressions; Phase 15 evaluation scope remains TODO |
+| DB-01 / DB-02 / DB-03 / AUTH-01 | PARTIAL; local implementation/SQL/guards preserved, real schema/session/RLS acceptance BLOCKED and not active |
+| DATA-01 | PARTIAL; scoped stores LOCAL_VERIFIED, wider native/real identity acceptance deferred; no new Phase 4 code |
+| UI-01 | PARTIAL; foundation LOCAL_VERIFIED and scoped emulator presentation DEVICE_VERIFIED; real authentication is not implied |
+| CONTENT-01 / HUB-01 | TODO/BLOCKED; no new approval/import/catalog engine |
+| ENGINE-01 / SRS-01 / PROFILE-01 | TODO/BLOCKED target work; legacy local progress/SRS/profile code already exists and will be reused, not claimed completed engine |
+| REC-01 / PLAN-01 / RAG-01 / AGENT-01 | TODO/BLOCKED; production AI remains disabled |
+| CENTER-01 / EVAL-01 | TODO/BLOCKED integration/evaluation targets; existing UI/regression utilities preserved |
+
+The BLOCKED label on later phases means authorization/dependency gate, not permission to work around it. No additional SEC or phase ID is allocated for this completion effort.
+
+
+## Phase 5.1B — 2026-12-13: cloud staging selected
+
+Final Phase 5.1B LOCAL regression: 171 Flutter and 18 Python PASS, analyze clean, expanded SQL consent/catalog impact PASS, APK build PASS, source/APK scans 0 findings, 274 local Markdown links valid. CLOUD STAGING/OAuth/two-JWT/DEVICE and backup restore remain BLOCKED or UNVERIFIED. No production migration or Flutter config change.
+
+Owner selected separate Supabase cloud staging; production migration remains explicitly prohibited. Production read-only snapshot: 32 tables, 1 Auth account/1 public profile, 18 catalog rows, 0 consent-restricted learning rows, 43 policies, 35 validated FKs/0 orphans, 0 Storage buckets/objects. Backup API lists no restore points; PITR false, actual billing tier and restore capability unverified. No confirmed staging ref yet; older StudyDeck project is not staging. LOCAL tests do not establish CLOUD STAGING/DEVICE acceptance. See [staging report](PHASE5_1_STAGING_REPORT.md) and [production gate](PRODUCTION_MIGRATION_CHECKLIST.md). Phase 5.1/5.1B and SEC-001 remain PARTIAL; AI disabled, Phase 6 unstarted.
+
+
+## Phase 5.1 — 2026-12-13
+
+Final local verification: 171 Flutter tests PASS (+12 over 159), final analyze clean, 18 Python PASS, SQL local PASS, final APK build/install/start PASS (Welcome only), source/APK scans 0 findings, 250 Markdown links valid. Live schema rollout/OAuth/two-JWT/device acceptance remain BLOCKED or UNVERIFIED. 
+
+Phase 5.1 uses existing DB-01/02/03, AUTH-01, DATA-01, UI-01 and QA-01; FIX-001-011 are acceptance groups, not duplicate backlog tasks. Root cause/config/history/dry-run/local SQL audit verified. Remote rollout, two real JWTs, OAuth/device acceptance BLOCKED pending separate approval/setup. Overall PARTIAL. See [Phase 5.1 report](PHASE5_1_REPORT.md).
+
+
+## Runtime review — 2026-12-13
+
+Phase 5 remains PARTIAL. Normal emulator startup exposed a confirmed cloud API blocker: HTTP 404 / PGRST205 for public.learner_onboarding. Authenticated profile loading is blocked; generic connectivity copy obscures the backend configuration failure. Local checks rerun: analyze clean, 159 Flutter tests PASS, debug build/install/launch successful. Live readiness is not established by mocked visual tests. No remote migration or app-code change performed. Findings, limits and remediation acceptance: [Phase 5 review](PHASE5_REVIEW.md).
+
+
+## Phase 5 approval and current task status - 13/12/2026
+
+**UI-01: PARTIAL overall, implemented local/emulator foundation.** UI-001-015 are acceptance groups of this existing task, not new duplicate backlog IDs. [Implementation, checks and group status](PHASE5_REPORT.md), [screen ledger](SCREEN_SPECIFICATIONS.md), [canonical design system](../design-system.md). Final verified results: 159 unit/widget tests PASS (+18 over Phase 4 baseline 141), 1 mock-identity emulator integration PASS (12 final after screenshots reviewed), 14 Python and SQL local regression PASS, analyze clean, normal production-entry debug APK build/secret/fixture-exclusion scans PASS (0 findings, 0 fixture hits), source scan 0 findings, 227 Markdown links valid across 29 files, `git diff --check` clean; physical/native/full legacy review remains unverified.
+
+SEC-001 remains PARTIAL and all listed Phase 2-4 blockers remain open. CONTENT-01 / Phase 6 has not started. Stop and await approval. Earlier Phase 2-4 approval paragraphs remain historical; this update is authoritative for current Phase 5 scope.
+
+
+## Current Phase 4 status - 13/12/2026
+
+Local checks: 141 Flutter tests (+21 over Phase 3), 14 Python tests, analyze clean, SQL/RLS local regression PASS, source scan 0 findings, 112 Markdown links valid. APK final result: see [verification report](PHASE4_REPORT.md).
+
+Owner approved **DATA-01 / Phase 4**. Status **PARTIAL**: source/local isolation implemented; live/device acceptance and remote sync contract remain unverified/blocked. Acceptance groups DATA-001-011 and their individual status are tracked in [DATA_ISOLATION.md](DATA_ISOLATION.md#verification-and-acceptance), with evidence in [PHASE4_REPORT.md](PHASE4_REPORT.md). Keep existing task ID; do not create parallel duplicate backlog entries.
+
+No Phase 5 task started. SEC-001 and DB-01/DB-03/AUTH-01 blockers remain unchanged. Historical Phase 2-3 tables below retain their baseline context; this section is authoritative for Phase 4 approval/status.
+
+
+## Phê duyệt và kết quả Phase 3 — 12/12/2026
+
+Owner cho phép Phase 3 độc lập khi SEC-001 vẫn PARTIAL; không bật AI Gateway. Dùng IDs có sẵn, DB-001–005/AUTH-001–007 là acceptance groups tại [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md), không tạo tasks trùng.
+
+| ID | Trạng thái hiện tại | Evidence / phần còn lại |
+|---|---|---|
+| DB-01 | PARTIAL | Onboarding migration pending + profile integrity additive; typed record/readback/validation/CAS + SQL clean/upgrade PASS; chưa apply staging/live |
+| DB-02 | DONE quy trình local; execution remote UNVERIFIED | [Migration/recovery guide](../supabase/README.md), seed disabled, legacy ngoài supported path; initial applied giữ nguyên; không reset/push remote |
+| DB-03 | PARTIAL | Audit 32 tables/266 columns/99 constraints/70 indexes/43 policies và 35 FK 0 orphan live; approved-only policy/role protection/constraints PASS local A/B/anon; chưa live JWT/storage/concurrency/load tests |
+| AUTH-01 | PARTIAL | Google enabled; session/consent/draft/profile/guard local tests PASS; chưa real Google OAuth/allowlist/staging/device nghiệm thu; POLICY-01 còn open |
+| QA-01 scope Phase 3 | DONE local | 120 Flutter (+18), 14 Python, analyze clean, APK debug PASS; SQL PostgreSQL WASM clean/upgrade/data preservation/RLS PASS; không suy thành real OAuth |
+| DATA-01 | PARTIAL - implemented local, live/device/sync pending | Phase 4 scope, repositories, legacy preservation, router isolation and tests: [DATA_ISOLATION.md](DATA_ISOLATION.md) |
+
+Phase 3 tổng thể **PARTIAL**; dừng chờ phê duyệt Phase 4. SEC-001 rotation/backend/live LLM vẫn BLOCKED, Phase 2 không DONE. Mục Phase 2 dưới đây giữ làm lịch sử baseline 102/14.
+
+## Phê duyệt và kết quả Phase 2 — 12/12/2026
+
+Chủ dự án đã duyệt incremental refactoring và thứ tự trong [ROADMAP.md](ROADMAP.md); chỉ Phase 2 Security Hardening được triển khai. Giữ ID cũ; SEC-001–004 là các nhóm nghiệm thu bên dưới. Báo cáo chi tiết và blocker tại [SECURITY.md](SECURITY.md).
+
+| ID | Trạng thái hiện tại | Bằng chứng / phần còn lại |
+|---|---|---|
+| SEC-001 / SEC-01 | PARTIAL; backend + rotation BLOCKED | Client bỏ provider secret/access; production `AiGateway.disabled`. Chưa có backend LLM phù hợp trong repo; endpoint remote chưa kiểm chứng; cần provider/model/budget, staging và xác minh rotation trước bật AI |
+| SEC-002 / AI-01 | DONE trong phạm vi AI fallback production đã audit | Bỏ điểm/transcript/placement/diagnostic giả; strict parser; không persist lỗi. Không chứng nhận chất lượng chấm AI hoặc profile analytics F05 |
+| SEC-003 | DONE trong phạm vi client local | Typed errors, loading/success/error/empty, timeout/cancel, retry thủ công, chặn gửi trùng; widget test production unavailable giữ input/history/mastery |
+| SEC-004 | DONE trong phạm vi cấu hình local | Public anon key giữ nguyên; env/signing/credential ignore + asset guard; tools không log raw provider errors. Không chứng nhận cloud secrets/rotation |
+| QA gate client | DONE trong phạm vi local | analyze sạch; 102 Flutter tests, 14 Python tests PASS; APK debug PASS; scanner và giới hạn tại SECURITY |
+
+Phase 2: **PARTIAL — còn blocker server/rotation**, không đánh dấu toàn phase DONE. Phase 3 trở đi chờ phê duyệt; DATA-01 chưa thực hiện. Số phase chi tiết bên dưới theo roadmap mới.
+
+Ngày: 12/12/2026. Nguồn yêu cầu: `../AGENTS.md`, `../PROJECT_CONTEXT.md`. Roadmap: [ROADMAP.md](ROADMAP.md). Evidence/risk IDs F01–F18: [GAP_ANALYSIS.md](GAP_ANALYSIS.md).
+
+Trạng thái: DONE = kiểm chứng trong phạm vi ghi rõ; PROPOSED = chưa thực hiện; BLOCKED = chờ quyết định/quyền/đầu vào. Không đánh dấu xong chỉ vì có model hoặc màn hình.
+
+## 1. Audit/documentation hiện tại
+
+| ID | Trạng thái | Công việc và kết quả |
+|---|---|---|
+| AUD-01 | DONE | Đọc toàn bộ AGENTS + PROJECT_CONTEXT gốc; ghi lệch path docs và working-tree scope |
+| AUD-02 | DONE | Kiểm kê stack/routes/state/services/platform/tests; không đổi source |
+| AUD-03 | DONE | Supabase metadata/migrations/RLS/public content counts/vector/storage qua MCP read-only; không lấy rows cá nhân |
+| AUD-04 | DONE | Parse JSON/raw inventory; tách local/runtime/server/review status; giữ provenance chưa xác minh là chưa xác minh |
+| AUD-05 | DONE | Đối chiếu toàn 18 mục Context; 18 findings, reuse map và roadmap dependency |
+| AUD-06 | DONE | flutter analyze PASS; 73 Flutter test PASS; 4 Python test PASS; SDK version command chưa thu output; không chạy device/DB tests trong audit |
+| DOC-01 | DONE | Tạo CURRENT_STATE/GAP_ANALYSIS/ROADMAP/TASKS; chưa thay tài liệu yêu cầu gốc |
+| APPROVAL-01 | DONE for direction and Phases 2-5 | Phase 5 conditionally approved; Phase 6 and later unapproved |
+
+## 2. Backlog theo thứ tự ưu tiên
+
+SEC-01/AI-01 dùng trạng thái Phase 2; DB-01/02/03/AUTH-01 dùng bảng Phase 3 hiện hành. Các task khác là PROPOSED/BLOCKED theo phụ thuộc, chưa triển khai. Paths là nơi tái sử dụng, không phải lệnh phải sửa mọi file.
+
+### SEC-01 — Đưa credential và AI boundary ra server
+- Phase: 2; P0; F01. Paths: `lib/features/ai_tutor/services/gemini_ai_tutor_service.dart`, `lib/app/config`, server endpoint sau khi được duyệt.
+- Phụ thuộc: APPROVAL-01, D06; rotation do owner chấp thuận, không tự đổi khóa.
+- Acceptance: client phát hành không chứa provider secret/fallback; server xác thực và kiểm quyền; quota/timeout/payload bounds; không log key/PII; client loading/error/cancel vẫn hoạt động. Không đánh đồng publishable Supabase key với service-role/LLM secret.
+- Verify: kiểm tra bundle/source chỉ báo tên vị trí, không in secret; unauthorized/over-limit/provider failure tests; owner xác minh rotation và provider call trên staging.
+
+### AI-01 — Chấm điểm và transcription lỗi phải trung thực
+- Phase: 2; P1; F04. Paths: `writing_practice_screen.dart`, `speaking_practice_screen.dart`, `gemini_ai_tutor_service.dart`, reading/listening result consumers.
+- Acceptance: network/parse/ASR failure → unavailable + retry; không band 6.5/accuracy 70%/sample transcript thay bài người học; giữ nội dung/recording và không cập nhật mastery từ failure. Real estimated feedback được gắn nhãn, không claim official examiner.
+- Verify: mock offline, malformed JSON, empty ASR, provider denial; UI không có score/transcript dựng sẵn; thử lại không mất bài.
+
+### DB-02 — Quy trình migration/seed an toàn
+- Phase: 3; P1; F06. Paths: root SQL legacy, `supabase/README.md`, migrations/seed.
+- Acceptance: quy trình được hỗ trợ không chạy legacy GRANT ALL/DISABLE RLS; schema/ID collision report, dry-run, backup/rollback và provenance cho dữ liệu seed; giữ file lịch sử hoặc quarantine rõ, không xóa dữ liệu.
+- Verify: staging schema/grants snapshot, script safety checks và documented exact commands theo CLI version. Production vẫn cần approval riêng.
+
+### DB-01 — Nghiệm thu migration onboarding trên staging
+- Phase: 3; P1; F02. Paths: `20261212150900_learner_onboarding.sql`, `supabase/tests/learner_onboarding.sql`, LearnerSetup.
+- Acceptance: diff với 32 bảng live không tạo bảng trùng; consent/RPC auth.uid identity, grant/RLS, retries/CAS và legacy backfill đúng; không complete trước save; giữ audit timestamps/version.
+- Verify: apply **staging** có phê duyệt, SQL assertions, migration rerun/history strategy, new/returning users; báo riêng production chưa áp dụng. Không chạy script SQL lên live để làm test.
+
+### DB-03 — Hợp đồng dữ liệu và authorization cho learning/content
+- Phase: 3; P1; F07/F08/F11. Paths: initial schema + existing results/logs/documents/recommendations models.
+- Acceptance: reuse entities/PK/FK hiện có; xác định fields/version/index/transaction cần thêm bằng ADR ngắn; own-user SELECT/INSERT/UPDATE và server-written scores đúng; private storage path/ACL nếu upload; approved catalog filtering.
+- Verify: positive/negative RLS với ít nhất 2 tài khoản và anon trên staging; unique/idempotency tests; không dựa mỗi client flag, không dùng user_metadata làm role authorization.
+
+### AUTH-01 — Google/consent/draft/navigation end-to-end
+- Phase: 3; P1; F02/F17/F18. Paths: AppRouter, AuthService, LearnerSetup, SurveyService, LoginScreen, survey screens.
+- Phụ thuộc: DB-01, POLICY-01; nghiệm thu đầy đủ cách ly tài khoản ở DATA-01 (Phase 4); giữ UX mới nhất trong CURRENT_STATE §1.
+- Acceptance: new/returning/signed-in/incomplete/expired/cancel/offline/restart/late callback/close sheet/switch-account pass; server profile phân biệt missing vs network error; draft tồn tại đến confirmed sync; no overwrite/duplicate/redirect loop; Back sau Home không về auth.
+- Verify: tách nhóm regression hợp lý từ test auth hiện hữu; Google Cloud/Supabase redirect allowlist và device test có account staging; ghi actual/pass/fail thay vì giả lập là OAuth thật.
+
+### DATA-01 — Tách local data/caches theo tài khoản
+- Phase: 4; P1; F03. Paths: FlashcardProgressService, RoadmapProgressService, ReadingProgressService, WritingTranslationRepository, Gemini history, Home/Profile loaders.
+- Acceptance: A logout → B login không thấy dữ liệu A; async write của A không ghi scope B; khôi phục A đúng dữ liệu; guest/legacy records giữ lại và migration có quyết định ownership rõ. Không clear toàn bộ preferences khi logout.
+- Verify: account switch trong lúc request đang chạy, relaunch, corrupt keys, upgrade cài đặt có dữ liệu cũ; test snapshot keys và visible history.
+
+### UI-01 — Shared UI, semantic theme và IA
+- Phase: 5; P2; F14/F15. Paths: AppTheme, MobileScaffold, shared/widgets/responsive, routes; design-system/THEME_STANDARDS.
+- Phụ thuộc: D04 và quyết định dark mode; không chờ redesign toàn bộ để làm content/engine.
+- Acceptance: giữ logo/#4F46E5; 4-tab IA nếu được duyệt; Flashcards không mất; error/empty/loading/retry thống nhất; small-screen/font scale/focus/touch≥44/safe area/keyboard; dark mode không chỉ alias light nếu hứa hỗ trợ.
+- Verify: widget/navigation tests cho từng slice, manual mobile/accessibility/contrast; route aliases giữ hoạt động.
+
+### CONTENT-01 — Cụm học liệu được phép và được duyệt
+- Phase: 6; P1; F07. Paths: assets/data, tool/content_sources, import/export scripts, content repositories/models.
+- Acceptance: chọn corpus nhỏ có source/license/permission/reviewer/version/status; phân biệt AI-assisted VI với nguồn gốc; stable IDs, dedup, schema validation, approved-only runtime/index; repeat import giữ manual edits; audio và đáp án đúng theo review.
+- Verify: inventory by type/level/skill/review; missing-field/duplicate/collision checks; giảng viên ký review; không coi ngưỡng field completeness là linguistic approval.
+
+### HUB-01 — Nối catalog vào route sản phẩm chung
+- Phase: 7; P2; F14. Paths: CourseListScreen, LearningRoadmapScreen, IeltsTopicScreen, skill hubs, repositories.
+- Acceptance: IELTS/CEFR/topic/type/skill search/filter từ catalog được duyệt; cùng content ID mở cùng lesson; tiếp tục/bookmark và unavailable state; không giữ hai business implementation cho hai shortcut.
+- Verify: test bắt đầu từ production AppRouter, không chỉ router riêng; empty/offline/filter/return-to-tab cases.
+
+### ENGINE-01 — Learning events/attempts/mistakes
+- Phase: 8; P1; F08. Paths: LearningService, RoadmapProgressService, reading results, quiz/grammar submit, existing SQL tables.
+- Phụ thuộc: DB-03, CONTENT-01; bắt đầu một cụm Reading/Grammar.
+- Acceptance: lưu session/attempt/content/version/duration/outcome và error details đủ nghĩa; authenticated owner; submit retries không nhân bản; local offline state/sync policy rõ; không tự đánh đồng lesson-view với completed lesson.
+- Verify: correct/wrong/empty/retry/duplicate/partial failure/relaunch/cross-account; dashboard/history đọc lại từ cùng hợp đồng.
+
+### SRS-01 — Chuẩn hóa thuật toán lịch ôn
+- Phase: 8; P1; F09. Paths: FlashcardProgressService, CardLearningStat/FlashcardModel và test/unit/sm2_algorithm_test.dart.
+- Acceptance: D07 chốt 1/3/7 baseline hay SM-2/FSRS thật; tên UI phản ánh thuật toán; event version/next_review semantics/timezone và duplicate rule nhất quán; không reset lịch sử khi nâng cấp.
+- Verify: test gọi implementation thật thay true==true, các chuỗi sai/đúng lặp và hạn ôn; migration local/server có dữ liệu cũ.
+
+### PROFILE-01 — Profile/mastery/analytics có bằng chứng
+- Phase: 9; P1; F05. Paths: ProfileScreen, UserService, progress/engine services.
+- Acceptance: no-data là 0/chưa đủ dữ liệu; metric có formula/version; không quy % thành IELTS band; mục tiêu khác assessed level; edit goals/plan có xác nhận và không reset SRS/logs; history/mistake/bookmarks theo owner.
+- Verify: tài khoản trắng, dữ liệu ít/đủ, timezone, account switch và goal update.
+
+### REC-01 — Recommendation baseline và ranking
+- Phase: 10; P1; F10. Paths: RecommendationService/model/table, approved content/profile/events.
+- Acceptance: eligible IDs/score/reason/duration/version, cold start, prerequisites/diversity và fallback rõ là rule-based; không bịa bài/metric; learned method chỉ khi đủ data/labels.
+- Verify: versioned relevance labels, Precision@K/Recall@K/NDCG@K/coverage với split và baseline; cases không có eligible content.
+
+### PLAN-01 — Daily plan theo thời gian và tiến độ
+- Phase: 11; P2; F13. Paths: HomeScreen/RoadmapProgressService + REC/engine contracts.
+- Acceptance: persisted task IDs, time budget, due review/weak skill priority, explanation, completion/idempotency; next lesson tồn tại và chưa hoàn thành; hết bài có empty state thay default lesson vô hạn.
+- Verify: 5/10/15/30-minute plans, no-content/all-completed, same-day retry/relaunch, no duplicate/task duration overflow, đổi mục tiêu rõ ràng.
+
+### RAG-01 — Ingestion, retrieval và grounded Tutor
+- Phase: 12; P1; F11. Paths: DocumentService/documents/chunks, Gemini contract sau SEC-01, document/tutor UI.
+- Acceptance: approved/authorized corpus, chunk positions/source links/model+doc version; retrieval thực; no-evidence trả lời trung thực; citations đúng; process fail/retry và stale index rõ; private docs không lẫn owner.
+- Verify: Recall/MRR/HitRate retrieval, answer/citation accuracy/faithfulness theo rubric; prompt injection và cross-user negative cases; log latency/cost không chứa secret.
+
+### AGENT-01 — Typed bounded tools và xác nhận thay đổi
+- Phase: 13; P1; F12. Paths: services profile/history/rec/plan/RAG hiện hữu; agent module chỉ tạo sau design được duyệt.
+- Acceptance: typed schemas, authorization/ownership, giới hạn calls/timeouts/retries, validated real IDs và durations; proposal trước mutation quan trọng; run/tool logs an toàn; không unrestricted SQL.
+- Verify: “hôm nay 15 phút” đọc profile→tìm bài→đề xuất→confirm→save thật; reject/cancel/invalid tool/forged IDs/cross-account/duplicate execution.
+
+### CENTER-01 — AI Center dùng chung các engine
+- Phase: 14; P2; F14. Paths: AI Tutor screen, approved 4-tab routes, rec/plan/agent results.
+- Acceptance: Tutor history/sources, plan proposal, recommendation reasons và insights từ dữ liệu thật; unavailable khi engine chưa có; không nhân bản LLM integration.
+- Verify: deep links/tab state/context handoff và no-data/error cases.
+
+### QA-01 / EVAL-01 — Regression và bộ đánh giá luận văn
+- Phase: xuyên suốt, tổng hợp 15; P1; F18. Paths: test/, integration_test/, supabase/tests/, tool/test_*.py; evaluation artifacts mới sau duyệt.
+- Acceptance: baseline test yếu được sửa, tests phân biệt mock/live; CI target đã chốt; ít nhất 50 ca representative tổng ban đầu, versioned expected/actual/rubric/sampling/split; model/algorithm version, latency/cost, failures và limitations.
+- Verify: pipeline tái chạy được; không dùng test fixtures thành production; không dùng cùng dữ liệu gán nhãn để tự công bố chất lượng độc lập; manual OAuth/device/RLS matrix có kết quả rõ.
+
+### POLICY-01 — Chính sách/tuổi/vận hành
+- Phase: gate 3 / readiness; P2; F17; BLOCKED quyết định D08.
+- Acceptance: owner phê duyệt văn bản/version/link hoặc nội dung chính thức; giữ tuổi 16 cho tới khi chủ sản phẩm xác minh guardian consent/legal needs; retention/deletion request, notification/support contract thực hoặc unavailable rõ.
+- Verify: link mở được, checkbox không precheck, version bump yêu cầu đúng account; không cấp cam kết hỗ trợ hoặc bảo mật chưa có.
+
+### PLATFORM-01 — Cấu hình phát hành và nền tảng
+- Phase: sau 15 (readiness); P2; F16; phụ thuộc D03.
+- Acceptance: Android release env/signing/redirect/permission; nếu chọn web thì file/audio/record adapters thật; nếu chọn iOS cần complete scaffold/config và build trên macOS; backup/runbook/rollback/security review; không commit credential.
+- Verify: build và smoke run theo target đã duyệt; live staging OAuth/recording/upload; production deploy chỉ sau approval riêng.
+
+## 3. Hạng mục chưa được phép bắt đầu
+
+Phase 2 và Phase 3 đã triển khai phần local và giữ PARTIAL theo bảng đầu tài liệu. Không tự bắt đầu Phase 4 hoặc các phase sau, import/translation có phí, production migration, credential rotation, deploy hoặc thay framework/database. Dừng chờ phê duyệt Phase 4; định hướng roadmap không cấp quyền triển khai mọi phase.

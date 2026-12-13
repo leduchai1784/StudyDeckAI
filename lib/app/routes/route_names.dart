@@ -6,18 +6,17 @@ class RouteNames {
   static const String surveyStart = '/survey-start';
   static const String aiAssessment = '/ai-assessment';
   static const String login = '/login';
-  static const String register = '/register';
 
-  // 5 Main Tabs
+  // Four main tabs; flashcards/chat remain supported destinations.
   static const String home = '/';
   static const String learning = '/learning';
+  static const String ai = '/ai';
   static const String flashcards = '/flashcards';
   static const String aiTutor = '/ai-tutor';
   static const String profile = '/profile';
 
   // User Profile Extensions
   static const String editProfile = '/edit-profile';
-  static const String changePassword = '/change-password';
 
   // Details
   static const String flashcardReview = '/flashcard-review';

@@ -2,3 +2,6 @@ project_id = "studydeckai"
 
 [db.seed]
 enabled = false
+
+[auth]
+additional_redirect_urls = ["studydeckai://login-callback"]

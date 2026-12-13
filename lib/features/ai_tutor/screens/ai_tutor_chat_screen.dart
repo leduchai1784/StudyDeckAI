@@ -1,3 +1,5 @@
+import '../widgets/ai_center_overview.dart';
+import '../services/ai_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -11,11 +13,13 @@ import '../../../shared/widgets/app_back_button.dart';
 class AiTutorChatScreen extends StatefulWidget {
   final String? initialPrompt;
   final String? initialMode;
+  final bool centerOverview;
 
   const AiTutorChatScreen({
     super.key,
     this.initialPrompt,
     this.initialMode,
+    this.centerOverview = false,
   });
 
   @override
@@ -42,7 +46,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '🎧',
       'badge': 'Distractor',
       'label': '🎧 Mẹo bẫy Distractors trong Listening',
-      'prompt': 'Chỉ giúp tôi các bẫy distractors phổ biến nhất trong IELTS Listening Part 1 & Part 2 kèm ví dụ và mẹo nhận diện để không bị lừa.',
+      'prompt':
+          'Chỉ giúp tôi các bẫy distractors phổ biến nhất trong IELTS Listening Part 1 & Part 2 kèm ví dụ và mẹo nhận diện để không bị lừa.',
     },
     {
       'skill': 'listening',
@@ -50,7 +55,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '🎧',
       'badge': 'Phương pháp',
       'label': '🎧 Kỹ thuật Nghe Chép Chính Tả (Dictation)',
-      'prompt': 'Hướng dẫn tôi phương pháp luyện Nghe - Chép chính tả (Dictation) từng bước để tăng band điểm Listening từ 5.5 lên 7.0+.',
+      'prompt':
+          'Hướng dẫn tôi phương pháp luyện Nghe - Chép chính tả (Dictation) từng bước để tăng band điểm Listening từ 5.5 lên 7.0+.',
     },
     {
       'skill': 'listening',
@@ -58,7 +64,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '🎧',
       'badge': 'Part 4 Strategy',
       'label': '🎧 Bắt kịp từ nối Signposting Language',
-      'prompt': 'Chia sẻ danh sách các từ nối chỉ hướng (Signposting Language) trong IELTS Listening Part 4 giúp người thi không bị lạc khi người nói giảng bài nhanh.',
+      'prompt':
+          'Chia sẻ danh sách các từ nối chỉ hướng (Signposting Language) trong IELTS Listening Part 4 giúp người thi không bị lạc khi người nói giảng bài nhanh.',
     },
 
     // 🗣️ SPEAKING
@@ -68,7 +75,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '🗣️',
       'badge': 'Part 1 Mock',
       'label': '🗣️ Luyện Speaking Part 1: Hometown',
-      'prompt': 'Hãy đóng vai giám khảo IELTS và hỏi tôi 1 câu hỏi Speaking Part 1 về chủ đề "Hometown". Hãy đợi tôi trả lời và nhận xét nâng band giúp tôi nhé!',
+      'prompt':
+          'Hãy đóng vai giám khảo IELTS và hỏi tôi 1 câu hỏi Speaking Part 1 về chủ đề "Hometown". Hãy đợi tôi trả lời và nhận xét nâng band giúp tôi nhé!',
     },
     {
       'skill': 'speaking',
@@ -76,7 +84,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '🗣️',
       'badge': 'Công thức',
       'label': '🗣️ Công thức A.R.E.A kéo dài câu trả lời',
-      'prompt': 'Hướng dẫn tôi cách áp dụng công thức A.R.E.A (Action - Reason - Example - Alternative) để trả lời Speaking tự nhiên, mạch lạc mà không bị ngập ngừng.',
+      'prompt':
+          'Hướng dẫn tôi cách áp dụng công thức A.R.E.A (Action - Reason - Example - Alternative) để trả lời Speaking tự nhiên, mạch lạc mà không bị ngập ngừng.',
     },
     {
       'skill': 'speaking',
@@ -84,7 +93,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '🗣️',
       'badge': 'Part 2 Cue Card',
       'label': '🗣️ Dàn ý Speaking Part 2: Describe a Person',
-      'prompt': 'Gợi ý dàn ý 1 phút chuẩn bị và cụm từ Band 7.5+ cho đề Speaking Part 2: "Describe a person who inspired you to study hard".',
+      'prompt':
+          'Gợi ý dàn ý 1 phút chuẩn bị và cụm từ Band 7.5+ cho đề Speaking Part 2: "Describe a person who inspired you to study hard".',
     },
 
     // 📖 READING
@@ -94,7 +104,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '📖',
       'badge': 'T/F/NG',
       'label': '📖 Phân biệt True / False / Not Given',
-      'prompt': 'Giải thích chi tiết sự khác biệt giữa False và Not Given trong IELTS Reading, kèm ví dụ cụ thể và bẫy người ra đề hay gài nhất.',
+      'prompt':
+          'Giải thích chi tiết sự khác biệt giữa False và Not Given trong IELTS Reading, kèm ví dụ cụ thể và bẫy người ra đề hay gài nhất.',
     },
     {
       'skill': 'reading',
@@ -102,7 +113,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '📖',
       'badge': 'Chiến thuật',
       'label': '📖 Kỹ năng Skimming & Scanning 20 phút',
-      'prompt': 'Hướng dẫn cách thực hành kỹ thuật Skimming (đọc lướt ý chính) và Scanning (quét từ khóa) để giải quyết bài đọc Reading trong 20 phút.',
+      'prompt':
+          'Hướng dẫn cách thực hành kỹ thuật Skimming (đọc lướt ý chính) và Scanning (quét từ khóa) để giải quyết bài đọc Reading trong 20 phút.',
     },
     {
       'skill': 'reading',
@@ -110,7 +122,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '📖',
       'badge': 'Headings',
       'label': '📖 Mẹo làm dạng Matching Headings',
-      'prompt': 'Chia sẻ chiến thuật làm dạng bài Nối Tiêu Đề (Matching Headings) nhanh và chính xác nhất, cách nhận diện câu chủ đề đoạn văn.',
+      'prompt':
+          'Chia sẻ chiến thuật làm dạng bài Nối Tiêu Đề (Matching Headings) nhanh và chính xác nhất, cách nhận diện câu chủ đề đoạn văn.',
     },
 
     // ✍️ WRITING
@@ -120,7 +133,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '✍️',
       'badge': 'Nâng Band 7.5+',
       'label': '✍️ Sửa và nâng cấp câu Writing Task 2',
-      'prompt': 'Sửa lỗi và nâng cấp câu sau lên Band 7.5+ giúp tôi: "Nowadays more and more people use cars, which makes the air in big cities very polluted and people get sick."',
+      'prompt':
+          'Sửa lỗi và nâng cấp câu sau lên Band 7.5+ giúp tôi: "Nowadays more and more people use cars, which makes the air in big cities very polluted and people get sick."',
     },
     {
       'skill': 'writing',
@@ -128,7 +142,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '✍️',
       'badge': 'Task 1 Graph',
       'label': '✍️ Cấu trúc miêu tả xu hướng Task 1 (Line Graph)',
-      'prompt': 'Cho tôi 5 cấu trúc câu đa dạng miêu tả xu hướng tăng mạnh, giảm dần và dao động cho bài IELTS Writing Task 1 Line Graph chuẩn Band 8.0.',
+      'prompt':
+          'Cho tôi 5 cấu trúc câu đa dạng miêu tả xu hướng tăng mạnh, giảm dần và dao động cho bài IELTS Writing Task 1 Line Graph chuẩn Band 8.0.',
     },
     {
       'skill': 'writing',
@@ -136,13 +151,15 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       'icon': '✍️',
       'badge': 'Task 2 Ideas',
       'label': '✍️ Dàn bài Task 2: Artificial Intelligence',
-      'prompt': 'Lập dàn bài luận Task 2 về đề tài: "Will AI replace teachers in classrooms?". Cung cấp luận điểm cho cả 2 phía và từ vựng học thuật ghi điểm cao.',
+      'prompt':
+          'Lập dàn bài luận Task 2 về đề tài: "Will AI replace teachers in classrooms?". Cung cấp luận điểm cho cả 2 phía và từ vựng học thuật ghi điểm cao.',
     },
   ];
 
   @override
   void initState() {
     super.initState();
+    if (widget.centerOverview) return;
     _selectedMode = widget.initialMode ?? 'all';
     _ttsService.init();
     _ttsService.isSpeakingNotifier.addListener(_onTtsStateChanged);
@@ -156,7 +173,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       _scrollToBottom();
 
       // Nếu có initialPrompt được truyền vào từ màn trước
-      if (widget.initialPrompt != null && widget.initialPrompt!.trim().isNotEmpty) {
+      if (widget.initialPrompt != null &&
+          widget.initialPrompt!.trim().isNotEmpty) {
         final prompt = widget.initialPrompt!.trim();
         _sendMessage(prompt, mode: widget.initialMode ?? _selectedMode);
       }
@@ -165,6 +183,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   @override
   void dispose() {
+    _aiService.cancelCurrentRequest();
     _ttsService.isSpeakingNotifier.removeListener(_onTtsStateChanged);
     _ttsService.stop();
     _textController.dispose();
@@ -209,8 +228,13 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         userText: messageText,
         modeTag: mode ?? _selectedMode,
       );
-    } catch (_) {
-      // Error handled inside service
+    } catch (error) {
+      if (mounted) {
+        if (_textController.text.isEmpty) _textController.text = messageText;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AiException.messageFor(error))),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -267,22 +291,27 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         title: Row(
           children: [
-            const Icon(Icons.delete_outline_rounded, color: AppTheme.brandPrimary, size: 22),
+            const Icon(Icons.delete_outline_rounded,
+                color: AppTheme.brandPrimary, size: 22),
             const SizedBox(width: 8),
             Text(
               'Làm Mới Đoạn Chat?',
-              style: GoogleFonts.beVietnamPro(fontSize: 16, fontWeight: FontWeight.bold),
+              style: GoogleFonts.beVietnamPro(
+                  fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ],
         ),
         content: Text(
           'Toàn bộ lịch sử trò chuyện với AI Tutor sẽ được xoá để bắt đầu phiên học mới.',
-          style: GoogleFonts.beVietnamPro(fontSize: 13, color: AppTheme.brandTextSecondary, height: 1.4),
+          style: GoogleFonts.beVietnamPro(
+              fontSize: 13, color: AppTheme.brandTextSecondary, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Huỷ', style: GoogleFonts.beVietnamPro(color: AppTheme.brandTextSecondary)),
+            child: Text('Huỷ',
+                style: GoogleFonts.beVietnamPro(
+                    color: AppTheme.brandTextSecondary)),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -298,9 +327,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.brandPrimary,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
             ),
-            child: Text('Xoá Lịch Sử', style: GoogleFonts.beVietnamPro(fontWeight: FontWeight.w600)),
+            child: Text('Xoá Lịch Sử',
+                style: GoogleFonts.beVietnamPro(fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -309,6 +340,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.centerOverview) return const AiCenterOverview();
     final messages = _aiService.messages;
 
     return Scaffold(
@@ -338,9 +370,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               decoration: BoxDecoration(
                 color: AppTheme.chipIndigoBg,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.brandPrimary.withValues(alpha: 0.15)),
+                border: Border.all(
+                    color: AppTheme.brandPrimary.withValues(alpha: 0.15)),
               ),
-              child: const Icon(Icons.auto_awesome_rounded, color: AppTheme.brandPrimary, size: 20),
+              child: const Icon(Icons.auto_awesome_rounded,
+                  color: AppTheme.brandPrimary, size: 20),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -364,13 +398,13 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                         width: 7,
                         height: 7,
                         decoration: const BoxDecoration(
-                          color: Color(0xFF10B981),
+                          color: AppTheme.brandTextMuted,
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        'Trợ lý 4 kỹ năng IELTS • Sẵn sàng 24/7',
+                        'AI hiện chưa khả dụng',
                         style: GoogleFonts.beVietnamPro(
                           fontSize: 11,
                           color: AppTheme.brandTextSecondary,
@@ -386,7 +420,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         actions: [
           IconButton(
             tooltip: 'Làm mới cuộc trò chuyện',
-            icon: const Icon(Icons.refresh_rounded, color: AppTheme.brandTextSecondary, size: 22),
+            icon: const Icon(Icons.refresh_rounded,
+                color: AppTheme.brandTextSecondary, size: 22),
             onPressed: messages.isEmpty ? null : _confirmClearHistory,
           ),
           const SizedBox(width: 4),
@@ -401,7 +436,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   ? _buildEmptyState()
                   : ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 16),
                       itemCount: messages.length + (_isLoading ? 1 : 0),
                       itemBuilder: (context, index) {
                         if (index == messages.length && _isLoading) {
@@ -430,7 +466,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           // Tiêu Đề Gợi Ý 4 Kỹ Năng
           Row(
             children: [
-              const Icon(Icons.explore_rounded, color: AppTheme.brandPrimary, size: 18),
+              const Icon(Icons.explore_rounded,
+                  color: AppTheme.brandPrimary, size: 18),
               const SizedBox(width: 6),
               Text(
                 'Gợi ý câu hỏi theo 4 Kỹ Năng IELTS:',
@@ -488,7 +525,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     required Color badgeTextColor,
     required String skill,
   }) {
-    final skillPrompts = _allSkillPrompts.where((p) => p['skill'] == skill).toList();
+    final skillPrompts =
+        _allSkillPrompts.where((p) => p['skill'] == skill).toList();
 
     return Container(
       decoration: BoxDecoration(
@@ -528,7 +566,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                 child: Row(
                   children: [
-                    const Icon(Icons.arrow_right_rounded, color: AppTheme.brandPrimary, size: 20),
+                    const Icon(Icons.arrow_right_rounded,
+                        color: AppTheme.brandPrimary, size: 20),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
@@ -540,7 +579,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                         ),
                       ),
                     ),
-                    const Icon(Icons.send_rounded, color: AppTheme.brandPrimary, size: 14),
+                    const Icon(Icons.send_rounded,
+                        color: AppTheme.brandPrimary, size: 14),
                   ],
                 ),
               ),
@@ -558,7 +598,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment:
+            isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isUser) ...[
@@ -570,7 +611,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 color: AppTheme.chipIndigoBg,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.auto_awesome_rounded, color: AppTheme.brandPrimary, size: 16),
+              child: const Icon(Icons.auto_awesome_rounded,
+                  color: AppTheme.brandPrimary, size: 16),
             ),
           ],
           Flexible(
@@ -605,7 +647,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   // Actions for AI message (TTS, Copy)
                   if (!isUser) ...[
                     const SizedBox(height: 10),
-                    const Divider(height: 1, thickness: 0.5, color: AppTheme.brandBorder),
+                    const Divider(
+                        height: 1, thickness: 0.5, color: AppTheme.brandBorder),
                     const SizedBox(height: 6),
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -616,18 +659,25 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                           borderRadius: BorderRadius.circular(6),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: isSpeaking ? const Color(0xFFFEE2E2) : AppTheme.chipIndigoBg,
+                              color: isSpeaking
+                                  ? const Color(0xFFFEE2E2)
+                                  : AppTheme.chipIndigoBg,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  isSpeaking ? Icons.stop_circle_rounded : Icons.volume_up_rounded,
+                                  isSpeaking
+                                      ? Icons.stop_circle_rounded
+                                      : Icons.volume_up_rounded,
                                   size: 15,
-                                  color: isSpeaking ? const Color(0xFFDC2626) : AppTheme.brandPrimary,
+                                  color: isSpeaking
+                                      ? const Color(0xFFDC2626)
+                                      : AppTheme.brandPrimary,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -635,7 +685,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                                   style: GoogleFonts.beVietnamPro(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
-                                    color: isSpeaking ? const Color(0xFFDC2626) : AppTheme.brandPrimary,
+                                    color: isSpeaking
+                                        ? const Color(0xFFDC2626)
+                                        : AppTheme.brandPrimary,
                                   ),
                                 ),
                               ],
@@ -646,10 +698,12 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                         // Nút sao chép
                         InkWell(
                           onTap: () {
-                            Clipboard.setData(ClipboardData(text: message.text));
+                            Clipboard.setData(
+                                ClipboardData(text: message.text));
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Đã sao chép câu trả lời vào bộ nhớ tạm'),
+                                content: Text(
+                                    'Đã sao chép câu trả lời vào bộ nhớ tạm'),
                                 duration: Duration(seconds: 1),
                                 behavior: SnackBarBehavior.floating,
                               ),
@@ -657,7 +711,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                           },
                           borderRadius: BorderRadius.circular(6),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF3F4F6),
                               borderRadius: BorderRadius.circular(6),
@@ -665,7 +720,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.copy_rounded, size: 13, color: AppTheme.brandTextSecondary),
+                                const Icon(Icons.copy_rounded,
+                                    size: 13,
+                                    color: AppTheme.brandTextSecondary),
                                 const SizedBox(width: 4),
                                 Text(
                                   'Sao chép',
@@ -708,7 +765,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               color: AppTheme.chipIndigoBg,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.auto_awesome_rounded, color: AppTheme.brandPrimary, size: 16),
+            child: const Icon(Icons.auto_awesome_rounded,
+                color: AppTheme.brandPrimary, size: 16),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -725,7 +783,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   height: 14,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -742,7 +801,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   onTap: _stopGeneration,
                   borderRadius: BorderRadius.circular(6),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEE2E2),
                       borderRadius: BorderRadius.circular(6),
@@ -750,7 +810,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.stop_rounded, size: 14, color: Color(0xFFDC2626)),
+                        const Icon(Icons.stop_rounded,
+                            size: 14, color: Color(0xFFDC2626)),
                         const SizedBox(width: 3),
                         Text(
                           'Dừng',
@@ -809,24 +870,29 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 filled: true,
                 fillColor: const Color(0xFFF9FAFB),
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppTheme.brandBorder, width: 1.0),
+                  borderSide:
+                      const BorderSide(color: AppTheme.brandBorder, width: 1.0),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppTheme.brandBorder, width: 1.0),
+                  borderSide:
+                      const BorderSide(color: AppTheme.brandBorder, width: 1.0),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppTheme.brandPrimary, width: 1.5),
+                  borderSide: const BorderSide(
+                      color: AppTheme.brandPrimary, width: 1.5),
                 ),
               ),
             ),
           ),
           const SizedBox(width: 8),
           InkWell(
+            key: const ValueKey('ai-chat-submit'),
             onTap: _isLoading
                 ? _stopGeneration
                 : () {
@@ -841,7 +907,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: _isLoading ? const Color(0xFFDC2626) : AppTheme.brandPrimary,
+                color: _isLoading
+                    ? const Color(0xFFDC2626)
+                    : AppTheme.brandPrimary,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Center(
@@ -894,7 +962,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       }
 
       // Xử lý tiêu đề Markdown (### hoặc ##)
-      if (line.startsWith('### ') || line.startsWith('## ') || line.startsWith('# ')) {
+      if (line.startsWith('### ') ||
+          line.startsWith('## ') ||
+          line.startsWith('# ')) {
         final headingText = line.replaceAll(RegExp(r'^#+\s*'), '');
         widgets.add(
           Padding(
@@ -913,7 +983,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       }
 
       // Xử lý gạch đầu dòng (- hoặc *)
-      final isBullet = line.trimLeft().startsWith('- ') || line.trimLeft().startsWith('* ');
+      final isBullet =
+          line.trimLeft().startsWith('- ') || line.trimLeft().startsWith('* ');
       final content = isBullet ? line.trimLeft().substring(2) : line;
 
       final spans = _parseMarkdownSpans(content, isUser: isUser);
@@ -932,7 +1003,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     color: AppTheme.brandPrimary,
                   ),
                 ),
-                Expanded(child: RichText(text: TextSpan(children: spans, style: defaultStyle))),
+                Expanded(
+                    child: RichText(
+                        text: TextSpan(children: spans, style: defaultStyle))),
               ],
             ),
           ),
@@ -941,7 +1014,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         widgets.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 3),
-            child: RichText(text: TextSpan(children: spans, style: defaultStyle)),
+            child:
+                RichText(text: TextSpan(children: spans, style: defaultStyle)),
           ),
         );
       }
@@ -964,26 +1038,33 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       }
 
       final matchedText = match.group(0)!;
-      if (matchedText.startsWith('**') && matchedText.endsWith('**') && matchedText.length >= 4) {
+      if (matchedText.startsWith('**') &&
+          matchedText.endsWith('**') &&
+          matchedText.length >= 4) {
         spans.add(
           TextSpan(
             text: matchedText.substring(2, matchedText.length - 2),
             style: GoogleFonts.beVietnamPro(fontWeight: FontWeight.bold),
           ),
         );
-      } else if (matchedText.startsWith('*') && matchedText.endsWith('*') && matchedText.length >= 2) {
+      } else if (matchedText.startsWith('*') &&
+          matchedText.endsWith('*') &&
+          matchedText.length >= 2) {
         spans.add(
           TextSpan(
             text: matchedText.substring(1, matchedText.length - 1),
             style: GoogleFonts.beVietnamPro(fontStyle: FontStyle.italic),
           ),
         );
-      } else if (matchedText.startsWith('`') && matchedText.endsWith('`') && matchedText.length >= 2) {
+      } else if (matchedText.startsWith('`') &&
+          matchedText.endsWith('`') &&
+          matchedText.length >= 2) {
         spans.add(
           TextSpan(
             text: matchedText.substring(1, matchedText.length - 1),
             style: TextStyle(
-              backgroundColor: isUser ? Colors.black26 : const Color(0xFFF3F4F6),
+              backgroundColor:
+                  isUser ? Colors.black26 : const Color(0xFFF3F4F6),
               fontFamily: 'monospace',
               fontSize: 12,
             ),

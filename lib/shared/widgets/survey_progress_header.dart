@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/theme.dart';
+import '../../core/storage/user_scope.dart';
+import 'confirm_sign_out.dart';
 import 'studydeck_logo_header.dart';
 import 'app_back_button.dart';
 
@@ -18,8 +20,6 @@ class SurveyProgressHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double percent = (currentStep / totalSteps * 100).roundToDouble();
-
     return Column(
       children: [
         // Top Row: Back button + Centered StudyDeck AI Badge
@@ -37,17 +37,30 @@ class SurveyProgressHeader extends StatelessWidget {
             ),
             const Expanded(
               child: Center(
-                child: StudyDeckHeaderBadge(),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: StudyDeckHeaderBadge(),
+                ),
               ),
             ),
-            const SizedBox(width: 48), // Balance spacing for back icon
+            if (UserScope.instance.owner != null)
+              IconButton(
+                tooltip: 'Đăng xuất',
+                icon: const Icon(Icons.logout),
+                onPressed: () => confirmSignOut(context),
+              )
+            else
+              const SizedBox(width: 48),
           ],
         ),
         const SizedBox(height: 8),
 
         // Step Label & Percentage Row
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -65,7 +78,7 @@ class SurveyProgressHeader extends StatelessWidget {
               ),
             ),
             Text(
-              '${percent.toInt()}% hoàn thành',
+              'Câu hỏi $currentStep trên $totalSteps',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -85,7 +98,8 @@ class SurveyProgressHeader extends StatelessWidget {
                 height: 6,
                 margin: EdgeInsets.only(right: index < totalSteps - 1 ? 6 : 0),
                 decoration: BoxDecoration(
-                  color: isFilled ? AppTheme.brandPrimary : AppTheme.chipIndigoBg,
+                  color:
+                      isFilled ? AppTheme.brandPrimary : AppTheme.chipIndigoBg,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

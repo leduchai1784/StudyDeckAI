@@ -396,7 +396,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       case 'C2':
         return const Color(0xFFEC4899);
       default:
-        return AppTheme.primaryContainer;
+        return AppTheme.primary;
     }
   }
 
@@ -687,7 +687,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                         context.pop(true);
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryContainer,
+                        backgroundColor: AppTheme.primary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),

@@ -1,3 +1,4 @@
+import '../widgets/learning_overview.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -12,9 +13,11 @@ import '../../../services/flashcard_progress_service.dart';
 import 'course_list_screen.dart';
 
 class LearningRoadmapScreen extends StatefulWidget {
-  const LearningRoadmapScreen({super.key, this.initialTab});
+  const LearningRoadmapScreen(
+      {super.key, this.initialTab, this.showOverview = false});
 
   final String? initialTab;
+  final bool showOverview;
 
   @override
   State<LearningRoadmapScreen> createState() => _LearningRoadmapScreenState();
@@ -23,10 +26,9 @@ class LearningRoadmapScreen extends StatefulWidget {
 class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
   late int _selectedTab;
   late bool _grammarVisited;
-  late final Future<Map<String, List<EduWord>>> _wordsByLevel;
-  late final Future<List<dynamic>> _ieltsTopics;
+  Future<Map<String, List<EduWord>>>? _wordsByLevel;
+  Future<List<dynamic>>? _ieltsTopics;
   bool _openingLevel = false;
-
 
   int _tabIndex(String? tab) => switch (tab) {
         'cefr' => 1,
@@ -39,14 +41,20 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
     super.initState();
     _selectedTab = _tabIndex(widget.initialTab);
     _grammarVisited = _selectedTab == 2;
-    _wordsByLevel = EduwordsService().fetchWordsByLevel();
-    _ieltsTopics = rootBundle.loadString('assets/data/ielts_open_topics.json')
+    if (!widget.showOverview) _loadCatalog();
+  }
+
+  void _loadCatalog() {
+    _wordsByLevel ??= EduwordsService().fetchWordsByLevel();
+    _ieltsTopics ??= rootBundle
+        .loadString('assets/data/ielts_open_topics.json')
         .then((data) => jsonDecode(data) as List<dynamic>);
   }
 
   @override
   void didUpdateWidget(covariant LearningRoadmapScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!widget.showOverview) _loadCatalog();
     if (oldWidget.initialTab != widget.initialTab) {
       _selectedTab = _tabIndex(widget.initialTab);
       if (_selectedTab == 2) _grammarVisited = true;
@@ -55,6 +63,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.showOverview) return const LearningOverview();
     return Scaffold(
       backgroundColor: AppTheme.brandBackground,
       appBar: AppBar(title: const Text('Lộ trình của bạn')),
@@ -69,7 +78,10 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
                   segments: const [
                     ButtonSegment(value: 0, label: Text('IELTS')),
                     ButtonSegment(value: 1, label: Text('CEFR')),
-                    ButtonSegment(value: 2, label: Text('Ngữ pháp', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    ButtonSegment(
+                        value: 2,
+                        label: Text('Ngữ pháp',
+                            maxLines: 1, overflow: TextOverflow.ellipsis)),
                   ],
                   selected: {_selectedTab},
                   showSelectedIcon: false,
@@ -88,7 +100,8 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
                     selectedForegroundColor: AppTheme.brandPrimary,
                     foregroundColor: AppTheme.brandTextSecondary,
                     side: const BorderSide(color: AppTheme.brandBorder),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8)),
                   ),
                 ),
               ),
@@ -102,7 +115,8 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
                   if (_grammarVisited)
                     TickerMode(
                       enabled: _selectedTab == 2,
-                      child: CourseListScreen(showAppBar: false, active: _selectedTab == 2),
+                      child: CourseListScreen(
+                          showAppBar: false, active: _selectedTab == 2),
                     )
                   else
                     const SizedBox.shrink(),
@@ -129,7 +143,8 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _buildIntro('Từ vựng IELTS', '${topics.length} chủ đề', Icons.school_outlined, AppTheme.tintIndigoBg),
+            _buildIntro('Từ vựng IELTS', '${topics.length} chủ đề',
+                Icons.school_outlined, AppTheme.tintIndigoBg),
             const SizedBox(height: 16),
             for (final raw in topics) ...[
               Builder(builder: (context) {
@@ -167,7 +182,8 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _buildIntro('CEFR', 'Từ vựng theo trình độ A1–C2', Icons.auto_stories_outlined, AppTheme.tintPurpleBg),
+            _buildIntro('CEFR', 'Từ vựng theo trình độ A1–C2',
+                Icons.auto_stories_outlined, AppTheme.tintPurpleBg),
             const SizedBox(height: 16),
             for (final level in levels) ...[
               _buildItem(
@@ -212,19 +228,27 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
     }
   }
 
-  Widget _buildIntro(String title, String subtitle, IconData icon, Color color) {
+  Widget _buildIntro(
+      String title, String subtitle, IconData icon, Color color) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+      decoration:
+          BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary)),
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.brandTextPrimary)),
                 const SizedBox(height: 4),
-                Text(subtitle, style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary)),
+                Text(subtitle,
+                    style: const TextStyle(
+                        fontSize: 13, color: AppTheme.brandTextSecondary)),
               ],
             ),
           ),
@@ -235,10 +259,18 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
     );
   }
 
-  Widget _buildItem({required String title, required String subtitle, required IconData icon, required Color color, required Color iconColor, required VoidCallback onTap}) {
+  Widget _buildItem(
+      {required String title,
+      required String subtitle,
+      required IconData icon,
+      required Color color,
+      required Color iconColor,
+      required VoidCallback onTap}) {
     return Material(
       color: AppTheme.brandSurface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AppTheme.brandBorder)),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: AppTheme.brandBorder)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
@@ -249,7 +281,8 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
               Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(
+                    color: color, borderRadius: BorderRadius.circular(8)),
                 child: Icon(icon, color: iconColor),
               ),
               const SizedBox(width: 12),
@@ -257,13 +290,20 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary)),
+                    Text(title,
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.brandTextPrimary)),
                     const SizedBox(height: 4),
-                    Text(subtitle, style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary)),
+                    Text(subtitle,
+                        style: const TextStyle(
+                            fontSize: 12, color: AppTheme.brandTextSecondary)),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppTheme.brandTextMuted),
+              const Icon(Icons.chevron_right_rounded,
+                  color: AppTheme.brandTextMuted),
             ],
           ),
         ),

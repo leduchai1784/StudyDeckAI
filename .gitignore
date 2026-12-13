@@ -50,3 +50,29 @@ app.*.map.json
 # AI Agent (Keep local, do not push to git)
 .agents/
 AGENTS.md
+
+# Secrets stay outside source and application bundles.
+# Python backend runtime/test caches are not source or acceptance evidence.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+**/key.properties
+**/*service-account*.json
+**/*service_account*.json
+**/*firebase-adminsdk*.json
+**/*credentials*.json
+!**/*credentials*.example.json

@@ -21,6 +21,9 @@ class WritingTranslationPracticeScreen extends StatefulWidget {
 
 class _WritingTranslationPracticeScreenState
     extends State<WritingTranslationPracticeScreen> {
+  final WritingTranslationRepository _repository =
+      WritingTranslationRepository.instance;
+  bool _saving = false;
   late int _currentIndex;
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
@@ -40,7 +43,9 @@ class _WritingTranslationPracticeScreenState
     super.initState();
     _currentIndex = widget.initialSentenceIndex.clamp(
       0,
-      widget.exercise.sentences.isEmpty ? 0 : widget.exercise.sentences.length - 1,
+      widget.exercise.sentences.isEmpty
+          ? 0
+          : widget.exercise.sentences.length - 1,
     );
     _loadProgress();
   }
@@ -53,7 +58,7 @@ class _WritingTranslationPracticeScreenState
   }
 
   Future<void> _loadProgress() async {
-    final completed = await WritingTranslationRepository.instance
+    final completed = await _repository
         .getCompletedSentenceIndices(widget.exercise.exerciseId);
     if (mounted) {
       setState(() {
@@ -110,7 +115,9 @@ class _WritingTranslationPracticeScreenState
     return masked + punct;
   }
 
-  void _handleSubmit() {
+  Future<void> _handleSubmit() async {
+    if (_saving) return;
+    final sentenceIndex = _currentIndex;
     final input = _inputController.text.trim();
     if (input.isEmpty) return;
 
@@ -126,9 +133,21 @@ class _WritingTranslationPracticeScreenState
     });
 
     if (correct) {
-      _completedSentenceIndices.add(_currentIndex);
-      WritingTranslationRepository.instance
-          .markSentenceCompleted(widget.exercise.exerciseId, _currentIndex);
+      _saving = true;
+      try {
+        await _repository.markSentenceCompleted(
+            widget.exercise.exerciseId, sentenceIndex);
+        if (mounted) {
+          setState(() => _completedSentenceIndices.add(sentenceIndex));
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Chưa lưu được tiến độ. Vui lòng thử lại.')));
+        }
+      } finally {
+        _saving = false;
+      }
     }
   }
 
@@ -192,9 +211,11 @@ class _WritingTranslationPracticeScreenState
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: List.generate(widget.exercise.sentences.length, (idx) {
+                    children:
+                        List.generate(widget.exercise.sentences.length, (idx) {
                       final isCurrent = idx == _currentIndex;
-                      final isCompleted = _completedSentenceIndices.contains(idx);
+                      final isCompleted =
+                          _completedSentenceIndices.contains(idx);
 
                       Color bg = const Color(0xFFF1F5F9);
                       Color textCol = const Color(0xFF475569);
@@ -207,7 +228,8 @@ class _WritingTranslationPracticeScreenState
                       if (isCurrent) {
                         bg = AppTheme.brandPrimary;
                         textCol = Colors.white;
-                        border = Border.all(color: AppTheme.brandPrimary, width: 2);
+                        border =
+                            Border.all(color: AppTheme.brandPrimary, width: 2);
                       }
 
                       return InkWell(
@@ -291,7 +313,8 @@ class _WritingTranslationPracticeScreenState
         actions: [
           TextButton.icon(
             onPressed: _showSentencePickerBottomSheet,
-            icon: const Icon(Icons.grid_view_rounded, size: 16, color: AppTheme.brandPrimary),
+            icon: const Icon(Icons.grid_view_rounded,
+                size: 16, color: AppTheme.brandPrimary),
             label: Text(
               '${_currentIndex + 1}/$total',
               style: const TextStyle(
@@ -308,7 +331,8 @@ class _WritingTranslationPracticeScreenState
           child: LinearProgressIndicator(
             value: progress,
             backgroundColor: const Color(0xFFE2E8F0),
-            valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
+            valueColor:
+                const AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
             minHeight: 3,
           ),
         ),
@@ -343,7 +367,8 @@ class _WritingTranslationPracticeScreenState
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFEEF2FF),
                                 borderRadius: BorderRadius.circular(6),
@@ -360,10 +385,12 @@ class _WritingTranslationPracticeScreenState
                               ),
                             ),
                             const Spacer(),
-                            if (_completedSentenceIndices.contains(_currentIndex))
+                            if (_completedSentenceIndices
+                                .contains(_currentIndex))
                               const Row(
                                 children: [
-                                  Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 16),
+                                  Icon(Icons.check_circle_rounded,
+                                      color: Color(0xFF16A34A), size: 16),
                                   SizedBox(width: 4),
                                   Text(
                                     'Đã hoàn thành',
@@ -409,7 +436,8 @@ class _WritingTranslationPracticeScreenState
                           children: [
                             const Row(
                               children: [
-                                Icon(Icons.touch_app_outlined, size: 15, color: Color(0xFF475569)),
+                                Icon(Icons.touch_app_outlined,
+                                    size: 15, color: Color(0xFF475569)),
                                 SizedBox(width: 6),
                                 Text(
                                   'Chạm vào từ để xem gợi ý:',
@@ -425,7 +453,8 @@ class _WritingTranslationPracticeScreenState
                               onTap: _toggleRevealAll,
                               borderRadius: BorderRadius.circular(6),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
                                 child: Text(
                                   revealAll ? 'Ẩn gợi ý' : 'Hiện tất cả',
                                   style: const TextStyle(
@@ -445,26 +474,36 @@ class _WritingTranslationPracticeScreenState
                           children: List.generate(_answerWords.length, (wIdx) {
                             final word = _answerWords[wIdx];
                             final isRevealed = _isWordRevealed(wIdx);
-                            final displayText = isRevealed ? word : _maskWord(word);
+                            final displayText =
+                                isRevealed ? word : _maskWord(word);
 
                             return InkWell(
                               onTap: () => _toggleWordReveal(wIdx),
                               borderRadius: BorderRadius.circular(6),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 5),
                                 decoration: BoxDecoration(
-                                  color: isRevealed ? const Color(0xFFFEF3C7) : Colors.white,
+                                  color: isRevealed
+                                      ? const Color(0xFFFEF3C7)
+                                      : Colors.white,
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
-                                    color: isRevealed ? const Color(0xFFF59E0B) : const Color(0xFFCBD5E1),
+                                    color: isRevealed
+                                        ? const Color(0xFFF59E0B)
+                                        : const Color(0xFFCBD5E1),
                                   ),
                                 ),
                                 child: Text(
                                   displayText,
                                   style: TextStyle(
                                     fontSize: 13,
-                                    fontWeight: isRevealed ? FontWeight.bold : FontWeight.w500,
-                                    color: isRevealed ? const Color(0xFF92400E) : const Color(0xFF334155),
+                                    fontWeight: isRevealed
+                                        ? FontWeight.bold
+                                        : FontWeight.w500,
+                                    color: isRevealed
+                                        ? const Color(0xFF92400E)
+                                        : const Color(0xFF334155),
                                     fontFamily: isRevealed ? null : 'monospace',
                                   ),
                                 ),
@@ -498,14 +537,16 @@ class _WritingTranslationPracticeScreenState
                             hintText: widget.exercise.step == 5
                                 ? 'Nhập đoạn văn tiếng Anh dịch của bạn tại đây...'
                                 : 'Nhập câu tiếng Anh dịch của bạn tại đây...',
-                            hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                            hintStyle: const TextStyle(
+                                fontSize: 13, color: Color(0xFF94A3B8)),
                             contentPadding: const EdgeInsets.all(12),
                             border: InputBorder.none,
                           ),
                         ),
                         const Divider(height: 1, color: Color(0xFFE2E8F0)),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 6),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -516,21 +557,30 @@ class _WritingTranslationPracticeScreenState
                                     _isSubmitted = false;
                                   });
                                 },
-                                icon: const Icon(Icons.clear_all_rounded, size: 16, color: Color(0xFF94A3B8)),
+                                icon: const Icon(Icons.clear_all_rounded,
+                                    size: 16, color: Color(0xFF94A3B8)),
                                 label: const Text(
                                   'XOÁ HẾT',
-                                  style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                                  style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: Color(0xFF64748B),
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                               ElevatedButton.icon(
                                 onPressed: _handleSubmit,
                                 icon: const Icon(Icons.send_rounded, size: 14),
-                                label: const Text('NỘP (ENTER)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                label: const Text('NỘP (ENTER)',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold)),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppTheme.brandPrimary,
                                   foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 8),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8)),
                                 ),
                               ),
                             ],
@@ -547,10 +597,14 @@ class _WritingTranslationPracticeScreenState
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: _isCorrect ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB),
+                        color: _isCorrect
+                            ? const Color(0xFFF0FDF4)
+                            : const Color(0xFFFFFBEB),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: _isCorrect ? const Color(0xFF86EFAC) : const Color(0xFFFDE68A),
+                          color: _isCorrect
+                              ? const Color(0xFF86EFAC)
+                              : const Color(0xFFFDE68A),
                         ),
                       ),
                       child: Column(
@@ -559,8 +613,12 @@ class _WritingTranslationPracticeScreenState
                           Row(
                             children: [
                               Icon(
-                                _isCorrect ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                                color: _isCorrect ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                                _isCorrect
+                                    ? Icons.check_circle_rounded
+                                    : Icons.info_outline_rounded,
+                                color: _isCorrect
+                                    ? const Color(0xFF16A34A)
+                                    : const Color(0xFFD97706),
                                 size: 18,
                               ),
                               const SizedBox(width: 8),
@@ -572,7 +630,9 @@ class _WritingTranslationPracticeScreenState
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
-                                    color: _isCorrect ? const Color(0xFF15803D) : const Color(0xFF92400E),
+                                    color: _isCorrect
+                                        ? const Color(0xFF15803D)
+                                        : const Color(0xFF92400E),
                                   ),
                                 ),
                               ),
@@ -601,12 +661,16 @@ class _WritingTranslationPracticeScreenState
                             const SizedBox(height: 10),
                             const Text(
                               'BÀI BẠN GÕ:',
-                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+                              style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF64748B)),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               _lastSubmittedText,
-                              style: const TextStyle(fontSize: 13, color: Color(0xFFDC2626)),
+                              style: const TextStyle(
+                                  fontSize: 13, color: Color(0xFFDC2626)),
                             ),
                           ],
                         ],
@@ -630,15 +694,22 @@ class _WritingTranslationPracticeScreenState
                 Expanded(
                   flex: 4,
                   child: OutlinedButton.icon(
-                    onPressed: _currentIndex > 0 ? () => _goToSentence(_currentIndex - 1) : null,
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 13),
+                    onPressed: _currentIndex > 0
+                        ? () => _goToSentence(_currentIndex - 1)
+                        : null,
+                    icon:
+                        const Icon(Icons.arrow_back_ios_new_rounded, size: 13),
                     label: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(widget.exercise.step == 5 ? 'Đoạn trước' : 'Câu trước'),
+                      child: Text(widget.exercise.step == 5
+                          ? 'Đoạn trước'
+                          : 'Câu trước'),
                     ),
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
                 ),
@@ -647,13 +718,15 @@ class _WritingTranslationPracticeScreenState
                   flex: 3,
                   child: TextButton.icon(
                     onPressed: _showSentencePickerBottomSheet,
-                    icon: const Icon(Icons.format_list_numbered_rounded, size: 16),
+                    icon: const Icon(Icons.format_list_numbered_rounded,
+                        size: 16),
                     label: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text('${_currentIndex + 1}/$total'),
                     ),
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 10),
                     ),
                   ),
                 ),
@@ -661,17 +734,22 @@ class _WritingTranslationPracticeScreenState
                 Expanded(
                   flex: 4,
                   child: ElevatedButton.icon(
-                    onPressed: _currentIndex < total - 1 ? () => _goToSentence(_currentIndex + 1) : null,
+                    onPressed: _currentIndex < total - 1
+                        ? () => _goToSentence(_currentIndex + 1)
+                        : null,
                     icon: const Icon(Icons.arrow_forward_ios_rounded, size: 13),
                     label: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(widget.exercise.step == 5 ? 'Đoạn sau' : 'Câu sau'),
+                      child: Text(
+                          widget.exercise.step == 5 ? 'Đoạn sau' : 'Câu sau'),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.brandPrimary,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
                 ),

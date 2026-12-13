@@ -1,3 +1,4 @@
+import '../core/storage/user_scope.dart';
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import '../models/edu_word.dart';
@@ -5,6 +6,7 @@ import '../features/skills/reading/data/reading_sample_cluster.dart';
 import 'flashcard_progress_service.dart';
 
 class EduwordsService {
+  final UserLease _lease = UserScope.instance.capture();
   final FlashcardProgressService _progressService = FlashcardProgressService();
 
   List<EduWord>? _cachedLocalWords;
@@ -15,12 +17,15 @@ class EduwordsService {
       return _cachedLocalWords!;
     }
     try {
-      final jsonString = await rootBundle.loadString('assets/data/eduwords.json');
+      final jsonString =
+          await rootBundle.loadString('assets/data/eduwords.json');
       final dynamic decoded = jsonDecode(jsonString);
       final List<dynamic> list = decoded is Map && decoded['data'] is List
           ? decoded['data'] as List<dynamic>
           : (decoded is List ? decoded : []);
-      _cachedLocalWords = list.map((item) => EduWord.fromJson(item as Map<String, dynamic>)).toList();
+      _cachedLocalWords = list
+          .map((item) => EduWord.fromJson(item as Map<String, dynamic>))
+          .toList();
       return _cachedLocalWords!;
     } catch (_) {
       return _getFallbackWords();
@@ -34,6 +39,7 @@ class EduwordsService {
 
   // Group fetched words by Level (PERSONAL, A1, A2, B1, B2, C1, C2)
   Future<Map<String, List<EduWord>>> fetchWordsByLevel() async {
+    _lease.validate();
     final words = await fetchWords();
     final customWords = await _progressService.getCustomWords();
     final favoriteIds = await _progressService.getFavoriteWordIds();
@@ -42,31 +48,39 @@ class EduwordsService {
     final List<EduWord> personalList = [...customWords];
     final sampleWords = ReadingSampleCluster.words;
     for (final word in sampleWords) {
-      if (favoriteIds.contains(word.id) && !personalList.any((item) => item.id == word.id)) {
+      if (favoriteIds.contains(word.id) &&
+          !personalList.any((item) => item.id == word.id)) {
         personalList.add(word);
       }
     }
     for (final w in words) {
-      if (favoriteIds.contains(w.id) && !personalList.any((e) => e.id == w.id)) {
+      if (favoriteIds.contains(w.id) &&
+          !personalList.any((e) => e.id == w.id)) {
         personalList.add(w);
       }
     }
     final ieltsWords = <EduWord>[];
-    for (final path in ['assets/data/ielts_topics.json', 'assets/data/ielts_open_topics.json']) {
+    for (final path in [
+      'assets/data/ielts_topics.json',
+      'assets/data/ielts_open_topics.json'
+    ]) {
       try {
-      final topics = jsonDecode(await rootBundle.loadString(path)) as List<dynamic>;
-      for (final topic in topics) {
-        for (final item in (topic as Map<String, dynamic>)['words'] as List<dynamic>) {
-          final word = EduWord.fromJson(item as Map<String, dynamic>);
-          ieltsWords.add(word);
-          if (favoriteIds.contains(word.id) && !personalList.any((item) => item.id == word.id)) {
-            personalList.add(word);
+        final topics =
+            jsonDecode(await rootBundle.loadString(path)) as List<dynamic>;
+        for (final topic in topics) {
+          for (final item
+              in (topic as Map<String, dynamic>)['words'] as List<dynamic>) {
+            final word = EduWord.fromJson(item as Map<String, dynamic>);
+            ieltsWords.add(word);
+            if (favoriteIds.contains(word.id) &&
+                !personalList.any((item) => item.id == word.id)) {
+              personalList.add(word);
+            }
           }
         }
+      } catch (_) {
+        // Các bộ thẻ khác vẫn có thể học khi dữ liệu IELTS không tải được.
       }
-    } catch (_) {
-      // Các bộ thẻ khác vẫn có thể học khi dữ liệu IELTS không tải được.
-    }
     }
 
     final Map<String, List<EduWord>> grouped = {
@@ -98,6 +112,7 @@ class EduwordsService {
       }
     });
 
+    _lease.validate();
     return grouped;
   }
 
@@ -198,7 +213,8 @@ class EduwordsService {
           id: 302,
           title: 'Evaluate',
           viword: 'Đánh giá, định giá',
-          description: 'to form an opinion of the value or quality of something',
+          description:
+              'to form an opinion of the value or quality of something',
           videscription: 'đánh giá giá trị hoặc chất lượng của điều gì',
           transcription: '/ɪˈvæljueɪt/',
           example: 'Teachers evaluate student progress periodically.',
@@ -208,8 +224,10 @@ class EduwordsService {
           id: 303,
           title: 'Maintain',
           viword: 'Duy trì, bảo trì',
-          description: 'to make something continue at the same level or standard',
-          videscription: 'giữ cho điều gì tiếp tục ở cùng mức độ hoặc chuẩn mực',
+          description:
+              'to make something continue at the same level or standard',
+          videscription:
+              'giữ cho điều gì tiếp tục ở cùng mức độ hoặc chuẩn mực',
           transcription: '/meɪnˈteɪn/',
           example: 'It is important to maintain good study habits.',
           level: 'B1',
@@ -230,7 +248,8 @@ class EduwordsService {
           id: 402,
           title: 'Perspective',
           viword: 'Góc nhìn, viễn cảnh',
-          description: 'a particular attitude toward or way of regarding something',
+          description:
+              'a particular attitude toward or way of regarding something',
           videscription: 'thái độ hoặc cách nhìn nhận một vấn đề',
           transcription: '/pəˈspektɪv/',
           example: 'Reading widely gives you a broad perspective.',

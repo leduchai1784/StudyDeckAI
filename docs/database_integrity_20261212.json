@@ -1,0 +1,145 @@
+{
+  "source": "Live read-only FK orphan count checks; no user rows",
+  "foreign_keys": [
+    {
+      "constraint_name": "users_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "dictation_submissions_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "listening_results_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "writing_submissions_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "recommendations_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "learning_logs_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "documents_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "quiz_results_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "decks_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "lessons_course_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "quizzes_lesson_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "vocabulary_lesson_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "recommendations_vocabulary_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "questions_vocabulary_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "flashcards_vocabulary_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "flashcards_deck_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "questions_quiz_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "quiz_results_quiz_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "quiz_answers_question_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "quiz_answers_quiz_result_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "document_chunks_document_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "listening_results_test_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "listening_sections_test_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "listening_questions_section_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "dictation_sentences_exercise_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "dictation_submissions_exercise_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "ipa_questions_category_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "reading_passages_test_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "reading_questions_passage_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "reading_results_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "reading_results_test_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "speaking_questions_topic_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "speaking_practice_records_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "speaking_practice_records_topic_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "speaking_practice_records_topic_id_question_id_fkey",
+      "orphan_count": 0
+    }
+  ]
+}

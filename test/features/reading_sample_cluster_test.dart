@@ -1,3 +1,4 @@
+import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -15,11 +16,16 @@ import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 
 void main() {
-  testWidgets('draft grammar keeps completion without counting towards the daily goal', (tester) async {
+  setUp(() => UserScope.instance.selectForTesting('owner-a'));
+  testWidgets(
+      'draft grammar keeps completion without counting towards the daily goal',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     final service = RoadmapProgressService();
-    await service.recordLessonCompleted('sample_a2_comparatives', countForDailyGoal: false);
-    expect(await service.getAllCompletedLessonIds(), contains('sample_a2_comparatives'));
+    await service.recordLessonCompleted('sample_a2_comparatives',
+        countForDailyGoal: false);
+    expect(await service.getAllCompletedLessonIds(),
+        contains('sample_a2_comparatives'));
     expect(await service.getTodayCompletedLessonsCount(), 0);
     await service.recordLessonCompleted('ordinary_lesson');
     expect(await service.getTodayCompletedLessonsCount(), 1);
@@ -27,13 +33,17 @@ void main() {
 
   testWidgets('sample vocabulary resumes from saved position', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await FlashcardProgressService().recordDeckCardStudied('SAMPLE_LIBRARY', 4, 2, true);
+    await FlashcardProgressService()
+        .recordDeckCardStudied('SAMPLE_LIBRARY', 4, 2, true);
     final router = GoRouter(initialLocation: '/hub', routes: [
-      GoRoute(path: '/hub', builder: (context, state) => const ReadingHubScreen()),
-      GoRoute(path: '/flashcard-review', builder: (context, state) {
-        final extra = state.extra! as Map<String, dynamic>;
-        return Scaffold(body: Text('start ${extra['startIndex']}'));
-      }),
+      GoRoute(
+          path: '/hub', builder: (context, state) => const ReadingHubScreen()),
+      GoRoute(
+          path: '/flashcard-review',
+          builder: (context, state) {
+            final extra = state.extra! as Map<String, dynamic>;
+            return Scaffold(body: Text('start ${extra['startIndex']}'));
+          }),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -44,29 +54,43 @@ void main() {
     expect(find.text('start 2'), findsOneWidget);
   });
 
-  testWidgets('sample cards appear in favorites and due review', (tester) async {
+  testWidgets('sample cards appear in favorites and due review',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     final progress = FlashcardProgressService();
     final word = ReadingSampleCluster.words.first;
     await progress.toggleFavoriteWordId(word.id);
     await progress.recordDeckCardStudied('SAMPLE_LIBRARY', 4, 0, false);
-    await progress.updateCardAnswerGlobal(word.id, false, targetDeckId: 'SAMPLE_LIBRARY');
-    final grouped = await tester.runAsync(() => EduwordsService().fetchWordsByLevel());
+    await progress.updateCardAnswerGlobal(word.id, false,
+        targetDeckId: 'SAMPLE_LIBRARY');
+    final grouped =
+        await tester.runAsync(() => EduwordsService().fetchWordsByLevel());
     expect(grouped!['PERSONAL']!.any((item) => item.id == word.id), isTrue);
-    final summary = await progress.getGlobalDueFlashcardsSummary(groupedWords: grouped);
+    final summary =
+        await progress.getGlobalDueFlashcardsSummary(groupedWords: grouped);
     expect(summary.dueWords.any((item) => item.id == word.id), isTrue);
   });
 
-  testWidgets('reading hub opens each part of the sample cluster', (tester) async {
+  testWidgets('reading hub opens each part of the sample cluster',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     final router = GoRouter(initialLocation: '/hub', routes: [
-      GoRoute(path: '/hub', builder: (context, state) => const ReadingHubScreen()),
-      GoRoute(path: '/reading/practice', builder: (context, state) {
-        final extra = state.extra! as Map<String, dynamic>;
-        return Scaffold(body: Text((extra['test'] as ReadingTest).id));
-      }),
-      GoRoute(path: '/flashcard-review', builder: (context, state) => const Scaffold(body: Text('sample cards'))),
-      GoRoute(path: '/grammar/lesson', builder: (context, state) => const Scaffold(body: Text('sample grammar'))),
+      GoRoute(
+          path: '/hub', builder: (context, state) => const ReadingHubScreen()),
+      GoRoute(
+          path: '/reading/practice',
+          builder: (context, state) {
+            final extra = state.extra! as Map<String, dynamic>;
+            return Scaffold(body: Text((extra['test'] as ReadingTest).id));
+          }),
+      GoRoute(
+          path: '/flashcard-review',
+          builder: (context, state) =>
+              const Scaffold(body: Text('sample cards'))),
+      GoRoute(
+          path: '/grammar/lesson',
+          builder: (context, state) =>
+              const Scaffold(body: Text('sample grammar'))),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -87,19 +111,32 @@ void main() {
   });
 
   testWidgets('sample grammar is available with explanations', (tester) async {
-    final lesson = await tester.runAsync(() => GrammarLessonsRepository.instance.getLessonById(ReadingSampleCluster.grammarId));
+    final lesson = await tester.runAsync(() => GrammarLessonsRepository.instance
+        .getLessonById(ReadingSampleCluster.grammarId));
     expect(lesson?.subtopics.single.questions.length, 3);
-    expect(lesson?.subtopics.single.questions.every((q) => q.explanation.isNotEmpty), isTrue);
+    expect(
+        lesson?.subtopics.single.questions
+            .every((q) => q.explanation.isNotEmpty),
+        isTrue);
   });
 
-  testWidgets('sample reading submits and stores answers without IELTS band display', (tester) async {
+  testWidgets(
+      'sample reading submits and stores answers without IELTS band display',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     final router = GoRouter(initialLocation: '/practice', routes: [
-      GoRoute(path: '/practice', builder: (context, state) => const ReadingPracticeScreen(test: ReadingSampleCluster.assessment)),
-      GoRoute(path: '/reading/result', builder: (context, state) {
-        final extra = state.extra! as Map<String, dynamic>;
-        return ReadingResultScreen(test: ReadingSampleCluster.assessment, result: extra['result'] as ReadingTestResult);
-      }),
+      GoRoute(
+          path: '/practice',
+          builder: (context, state) => const ReadingPracticeScreen(
+              test: ReadingSampleCluster.assessment)),
+      GoRoute(
+          path: '/reading/result',
+          builder: (context, state) {
+            final extra = state.extra! as Map<String, dynamic>;
+            return ReadingResultScreen(
+                test: ReadingSampleCluster.assessment,
+                result: extra['result'] as ReadingTestResult);
+          }),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -110,9 +147,11 @@ void main() {
     await tester.tap(find.text('Vẫn nộp bài'));
     await tester.pumpAndSettle();
     expect(find.text('Band '), findsNothing);
-    final saved = await ReadingProgressService().getLatestResult(ReadingSampleCluster.assessment.id);
+    final saved = await ReadingProgressService()
+        .getLatestResult(ReadingSampleCluster.assessment.id);
     expect(saved?.totalQuestions, 3);
     expect(saved?.bandScore, 0);
-    expect(ReadingSampleCluster.practice.id, isNot(ReadingSampleCluster.assessment.id));
+    expect(ReadingSampleCluster.practice.id,
+        isNot(ReadingSampleCluster.assessment.id));
   });
 }

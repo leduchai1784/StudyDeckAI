@@ -1,0 +1,256 @@
+{
+  "environment": "LOCAL PGlite PostgreSQL WASM; synthetic auth; NOT staging/PostgREST",
+  "seconds": 3.7277663,
+  "migrations": [
+    "20261212044447_studydeck_initial_schema.sql",
+    "20261212150900_learner_onboarding.sql",
+    "20261212160000_learner_profile_integrity.sql",
+    "20261212161000_approved_catalog_access.sql",
+    "20261213120638_assessment_security_remediation.sql",
+    "20261213120639_typed_content_identity.sql"
+  ],
+  "pass": 49,
+  "fail": 0,
+  "checks": [
+    {
+      "name": "legacy_history_preserved",
+      "pass": true
+    },
+    {
+      "name": "anon_key_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "authenticated_key_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "anon_private_key_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "authenticated_private_key_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "reading_explanation_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "listening_transcript_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "raw_star_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "composite_json_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "public_dto_allowlist",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "scorer_private_read",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "cross_user_quiz_denied",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "direct_score_insert_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "direct_score_update_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "direct_result_delete_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "legacy_unverified",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "anon_rpc_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "no_opt_in_no_scoring",
+      "pass": true,
+      "sqlstate": "55000"
+    },
+    {
+      "name": "begin_idempotent",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "begin_key_conflict",
+      "pass": true,
+      "sqlstate": "23505"
+    },
+    {
+      "name": "B_cannot_submit_A",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "client_score_field_rejected",
+      "pass": true,
+      "sqlstate": "22023"
+    },
+    {
+      "name": "client_owner_field_rejected",
+      "pass": true,
+      "sqlstate": "22023"
+    },
+    {
+      "name": "oversized_answer_rejected",
+      "pass": true,
+      "sqlstate": "22023"
+    },
+    {
+      "name": "server_calculated_real_score",
+      "pass": true
+    },
+    {
+      "name": "aggregate_result_has_no_private_fields",
+      "pass": true
+    },
+    {
+      "name": "identical_submit_idempotent",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "changed_replay_denied",
+      "pass": true,
+      "sqlstate": "23505"
+    },
+    {
+      "name": "B_cannot_read_A_result",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "expired_submit_denied",
+      "pass": true,
+      "sqlstate": "55000"
+    },
+    {
+      "name": "one_result_for_repeated_submission",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "authenticated_role_without_identity_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "wrong_answer_scores_zero",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "revoked_release_denied",
+      "pass": true,
+      "sqlstate": "55000"
+    },
+    {
+      "name": "invalid_answer_shape_denied",
+      "pass": true,
+      "sqlstate": "22023"
+    },
+    {
+      "name": "failed_submission_no_result",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "no_current_consent_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "nested_key_payload_quarantined",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "identity_first",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "identity_repeat",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "identity_new_revision",
+      "pass": true,
+      "sqlstate": null
+    },
+    {
+      "name": "identity_version_hash_conflict",
+      "pass": true,
+      "sqlstate": "23505"
+    },
+    {
+      "name": "identity_target_conflict",
+      "pass": true,
+      "sqlstate": "23505"
+    },
+    {
+      "name": "identity_downgrade_denied",
+      "pass": true,
+      "sqlstate": "23505"
+    },
+    {
+      "name": "identity_bad_fk_denied",
+      "pass": true,
+      "sqlstate": "23503"
+    },
+    {
+      "name": "identity_duplicate_target_denied",
+      "pass": true,
+      "sqlstate": "23505"
+    },
+    {
+      "name": "identity_client_access_denied",
+      "pass": true,
+      "sqlstate": "42501"
+    },
+    {
+      "name": "identity_atomic_rollback",
+      "pass": true
+    },
+    {
+      "name": "identity_does_not_touch_progress",
+      "pass": true
+    }
+  ]
+}

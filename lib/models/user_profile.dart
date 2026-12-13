@@ -2,7 +2,7 @@ import '../shared/utils/avatar_helper.dart';
 import '../shared/utils/date_formatter.dart';
 
 class UserProfileModel {
-  final int? id;
+  final String? id;
   final String? firstname;
   final String? lastname;
   final String? name;
@@ -71,22 +71,38 @@ class UserProfileModel {
 
     final first = json['firstname'] as String? ?? json['first_name'] as String?;
     final last = json['lastname'] as String? ?? json['last_name'] as String?;
-    final rawName = json['name'] as String? ?? json['fullname'] as String? ?? json['full_name'] as String?;
+    final rawName = json['name'] as String? ??
+        json['fullname'] as String? ??
+        json['full_name'] as String?;
 
     return UserProfileModel(
-      id: (json['id'] as num?)?.toInt(),
+      id: json['id']?.toString(),
       firstname: first,
       lastname: last,
-      name: rawName ?? (first != null || last != null ? '$first $last'.trim() : null),
+      name: rawName ??
+          (first != null || last != null ? '$first $last'.trim() : null),
       email: json['email'] as String?,
-      phone: json['phone'] as String? ?? json['phonenumber'] as String? ?? json['mobile'] as String?,
+      phone: json['phone'] as String? ??
+          json['phonenumber'] as String? ??
+          json['mobile'] as String?,
       gender: parseGender(json['gender']),
-      dob: json['dob'] as String? ?? json['formatedDob'] as String? ?? json['date_of_birth'] as String? ?? json['birthday'] as String?,
-      pob: json['pob'] as String? ?? json['place_of_birth'] as String? ?? json['birthplace'] as String?,
+      dob: json['dob'] as String? ??
+          json['formatedDob'] as String? ??
+          json['date_of_birth'] as String? ??
+          json['birthday'] as String?,
+      pob: json['pob'] as String? ??
+          json['place_of_birth'] as String? ??
+          json['birthplace'] as String?,
       province: parseProvince(json['province'] ?? json['city']),
-      website: json['website'] as String? ?? json['url'] as String? ?? json['link'] as String?,
-      intro: json['intro'] as String? ?? json['bio'] as String? ?? json['description'] as String?,
-      avatar: json['avatar'] as String? ?? json['avatar_url'] as String? ?? json['photo'] as String?,
+      website: json['website'] as String? ??
+          json['url'] as String? ??
+          json['link'] as String?,
+      intro: json['intro'] as String? ??
+          json['bio'] as String? ??
+          json['description'] as String?,
+      avatar: json['avatar'] as String? ??
+          json['avatar_url'] as String? ??
+          json['photo'] as String?,
     );
   }
 

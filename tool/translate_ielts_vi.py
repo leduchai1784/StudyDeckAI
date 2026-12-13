@@ -1,9 +1,8 @@
 """Translate pending IELTS entries using the project's configured Gemini service."""
-import base64
 import json
 import os
-from pathlib import Path
 import re
+from pathlib import Path
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,12 +18,15 @@ def missing(word, field):
 
 
 def main():
-    service = (ROOT / 'lib/features/ai_tutor/services/gemini_ai_tutor_service.dart').read_text(encoding='utf8')
-    encoded = re.search(r"base64.decode\('([^']+)'\)", service)
-    key = os.environ.get('GEMINI_API_KEY') or (base64.b64decode(encoded.group(1)).decode() if encoded else '')
+    key = os.environ.get('GEMINI_API_KEY', '')
     if not key:
         raise RuntimeError('Configure GEMINI_API_KEY before translating')
-    models = re.findall(r"'(gemini-[^']+)'", service)[:4]
+    model = os.environ.get('GEMINI_MODEL', '').strip()
+    if not model:
+        raise RuntimeError('Configure GEMINI_MODEL before translating')
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', model):
+        raise RuntimeError('Invalid GEMINI_MODEL identifier')
+    models = [model]
     topics = json.loads(PATH.read_text(encoding='utf8'))
     for topic_id in [t['id'] for t in topics]:
         topics = json.loads(PATH.read_text(encoding='utf8'))
@@ -60,7 +62,7 @@ def main():
                 translated = mapped
                 break
             except Exception as error:
-                print(topic['id'], model, type(error).__name__, flush=True)
+                print('Translation request failed:', type(error).__name__, flush=True)
         if translated is None:
             raise RuntimeError('Translation unavailable; original content retained')
         for word in pending:

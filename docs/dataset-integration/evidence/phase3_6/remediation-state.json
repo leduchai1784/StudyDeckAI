@@ -1,0 +1,15 @@
+{
+  "application_commit": "42a49eee9dd1ef161309becd42a515420d25dbc1",
+  "dataset_commit": "0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951",
+  "dataset_porcelain": "",
+  "migrations": [
+    {
+      "file": "20261213120638_assessment_security_remediation.sql",
+      "sha256": "362bed28a143406e93f848fdc41141379ce502765d007b7698e98f434eecb283"
+    },
+    {
+      "file": "20261213120639_typed_content_identity.sql",
+      "sha256": "3c10a681828662488dee777a1fa69cf0b6ccd8257f01cee2aee99bba30d8d46b"
+    }
+  ]
+}

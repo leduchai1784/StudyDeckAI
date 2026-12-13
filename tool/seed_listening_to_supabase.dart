@@ -58,7 +58,7 @@ void main() {
       await client.from('dictation_exercises').upsert(exerciseMap);
       exerciseCount++;
     } catch (e) {
-      print('  ⚠️ Lỗi khi lưu bài ${exerciseId}: $e');
+      print('  ⚠️ Lỗi khi lưu bài ${exerciseId}: ${e.runtimeType}');
       continue;
     }
 
@@ -95,7 +95,7 @@ void main() {
           await client.from('dictation_sentences').insert(chunk);
           totalSentencesImported += chunk.length;
         } catch (e) {
-          print('  ⚠️ Lỗi insert sentences cho bài $exerciseId: $e');
+          print('  ⚠️ Lỗi insert sentences cho bài $exerciseId: ${e.runtimeType}');
         }
       }
     }
@@ -142,7 +142,7 @@ void main() {
       await client.from('listening_tests').upsert(testMap);
       testCount++;
     } catch (e) {
-      print('  ⚠️ Lỗi lưu đề thi ${test.id}: $e');
+      print('  ⚠️ Lỗi lưu đề thi ${test.id}: ${e.runtimeType}');
       continue;
     }
 
@@ -162,7 +162,7 @@ void main() {
         await client.from('listening_sections').upsert(sectionMap);
         sectionCount++;
       } catch (e) {
-        print('  ⚠️ Lỗi lưu section $sectionId: $e');
+        print('  ⚠️ Lỗi lưu section $sectionId: ${e.runtimeType}');
       }
 
       // Xử lý câu hỏi trong Section
@@ -189,7 +189,7 @@ void main() {
           await client.from('listening_questions').upsert(questionsToInsert);
           questionCount += questionsToInsert.length;
         } catch (e) {
-          print('  ⚠️ Lỗi lưu questions cho section $sectionId: $e');
+          print('  ⚠️ Lỗi lưu questions cho section $sectionId: ${e.runtimeType}');
         }
       }
     }
@@ -224,7 +224,7 @@ void main() {
       await client.from('ipa_categories').upsert(catMap);
       ipaCategoryCount++;
     } catch (e) {
-      print('  ⚠️ Lỗi lưu IPA category ${cat.id}: $e');
+      print('  ⚠️ Lỗi lưu IPA category ${cat.id}: ${e.runtimeType}');
       continue;
     }
 
@@ -249,7 +249,7 @@ void main() {
         await client.from('ipa_questions').upsert(ipaQuestionsToInsert);
         ipaQuestionCount += ipaQuestionsToInsert.length;
       } catch (e) {
-        print('  ⚠️ Lỗi lưu IPA questions cho ${cat.id}: $e');
+        print('  ⚠️ Lỗi lưu IPA questions cho ${cat.id}: ${e.runtimeType}');
       }
     }
   }

@@ -617,8 +617,9 @@ void main() {
   });
 
   group('Flashcard Pronunciation View Tests', () {
-    testWidgets('Renders word, IPA, and handles mic interactions', (tester) async {
+    testWidgets('Renders word and IPA; missing recording cannot submit fake mastery', (tester) async {
       bool answered = false;
+      int answerCalls = 0;
       bool spoken = false;
 
       await tester.pumpWidget(
@@ -628,6 +629,7 @@ void main() {
               word: sampleWord,
               onAnswer: (val) {
                 answered = val;
+                answerCalls++;
               },
               onSpeak: () {
                 spoken = true;
@@ -652,11 +654,11 @@ void main() {
       await tester.tap(find.byIcon(Icons.stop_rounded));
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Xác nhận hiển thị nút Tiếp tục và gọi onAnswer
-      expect(find.text('Tiếp tục'), findsOneWidget);
-      await tester.tap(find.text('Tiếp tục'));
-      await tester.pump();
-      expect(answered, isTrue);
+      // Không có bản thu thật: không tạo điểm mô phỏng hoặc ghi mastery.
+      expect(find.text('Tiếp tục'), findsNothing);
+      expect(find.textContaining('Chưa đủ thông tin'), findsOneWidget);
+      expect(answered, isFalse);
+      expect(answerCalls, 0);
     });
   });
 

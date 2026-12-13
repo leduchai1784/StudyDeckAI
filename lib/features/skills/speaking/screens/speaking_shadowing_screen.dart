@@ -1,10 +1,11 @@
+import '../../../ai_tutor/services/ai_error.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:record/record.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:path_provider/path_provider.dart';
+import '../../../../core/storage/scoped_temporary_files.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -25,7 +26,9 @@ class SpeakingShadowingScreen extends StatefulWidget {
 }
 
 class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
+  final GeminiAiTutorService _aiService = GeminiAiTutorService();
   final FlutterTts _flutterTts = FlutterTts();
+  final ScopedTemporaryFiles _privateMedia = ScopedTemporaryFiles();
   final AudioRecorder _audioRecorder = AudioRecorder();
   final AudioPlayer _audioPlayer = AudioPlayer();
 
@@ -39,7 +42,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   Timer? _recordTimeoutTimer;
   Timer? _safetyTimer;
   double _speechRate = 0.44; // 1.0x normal, 0.35 is 0.75x slow
-  String _selectedAccent = 'en-US'; // Default to en-US for 100% Android compatibility
+  String _selectedAccent =
+      'en-US'; // Default to en-US for 100% Android compatibility
 
   String? _recordedFilePath;
   ShadowingEvaluationResult? _evaluationResult;
@@ -219,7 +223,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Để sau', style: TextStyle(color: Color(0xFF64748B))),
+            child: const Text('Để sau',
+                style: TextStyle(color: Color(0xFF64748B))),
           ),
           ElevatedButton(
             onPressed: () {
@@ -252,7 +257,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         return;
       }
 
-      final tempDir = await getTemporaryDirectory();
+      final tempDir = await _privateMedia.directory();
+      if (!mounted) return;
       final path =
           '${tempDir.path}/shadowing_${DateTime.now().millisecondsSinceEpoch}.m4a';
 
@@ -260,6 +266,10 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         const RecordConfig(encoder: AudioEncoder.aacLc),
         path: path,
       );
+      if (!mounted || !_privateMedia.lease.isCurrent) {
+        await _audioRecorder.stop();
+        return;
+      }
 
       setState(() {
         _isRecording = true;
@@ -373,17 +383,21 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     }
 
     // Gọi Gemini Multimodal Audio Evaluation phân tích âm thanh thật
-    final result = await GeminiAiTutorService().evaluateShadowingAudio(
-      audioFilePath: path,
-      sentence: _currentSentence,
-      durationSeconds: (elapsedMs / 1000).round(),
-    );
-
-    if (mounted) {
-      setState(() {
-        _isAnalyzing = false;
-        _evaluationResult = result;
-      });
+    try {
+      final result = await _aiService.evaluateShadowingAudio(
+        audioFilePath: path,
+        sentence: _currentSentence,
+        durationSeconds: (elapsedMs / 1000).round(),
+      );
+      if (mounted) setState(() => _evaluationResult = result);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _evaluationResult = null);
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AiException.messageFor(error))));
+      }
+    } finally {
+      if (mounted) setState(() => _isAnalyzing = false);
     }
   }
 
@@ -585,12 +599,14 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                       // Accent tag: Tap to toggle between US and UK
                       GestureDetector(
                         onTap: () async {
-                          final next = _selectedAccent == 'en-US' ? 'en-GB' : 'en-US';
+                          final next =
+                              _selectedAccent == 'en-US' ? 'en-GB' : 'en-US';
                           setState(() => _selectedAccent = next);
                           try {
                             await _flutterTts.setLanguage(next);
                             final prefs = await SharedPreferences.getInstance();
-                            await prefs.setString('studydeck_listening_accent', next);
+                            await prefs.setString(
+                                'studydeck_listening_accent', next);
                           } catch (_) {}
                           _playNativeAudio();
                         },
@@ -667,7 +683,9 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            _speechRate == 0.44 ? 'Tốc độ: 1.0x' : 'Tốc độ: 0.75x (Chậm)',
+                            _speechRate == 0.44
+                                ? 'Tốc độ: 1.0x'
+                                : 'Tốc độ: 0.75x (Chậm)',
                             style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -735,9 +753,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
 
                   // Nút Bấm Phát Lại Giọng Bản Xứ (Click để nghe hoặc bấm lại để dừng)
                   OutlinedButton.icon(
-                    onPressed: _isPlayingNative
-                        ? _stopNativeAudio
-                        : _playNativeAudio,
+                    onPressed:
+                        _isPlayingNative ? _stopNativeAudio : _playNativeAudio,
                     icon: Icon(
                       _isPlayingNative
                           ? Icons.stop_rounded
@@ -746,9 +763,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                       color: AppTheme.brandPrimary,
                     ),
                     label: Text(
-                      _isPlayingNative
-                          ? 'Dừng phát'
-                          : 'Nghe lại câu mẫu',
+                      _isPlayingNative ? 'Dừng phát' : 'Nghe lại câu mẫu',
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,
@@ -836,9 +851,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                         ],
                       ),
                       child: Icon(
-                        _isRecording
-                            ? Icons.stop_rounded
-                            : Icons.mic_rounded,
+                        _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
                         color: Colors.white,
                         size: 34,
                       ),
@@ -1177,13 +1190,17 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                         runSpacing: 6,
                         children: _evaluationResult!.wordFeedbacks.map((fb) {
                           final isSelected = _selectedWordFeedback == fb;
-                          final isCorrect = fb.status == ShadowingWordStatus.correct || fb.isMatched;
+                          final isCorrect =
+                              fb.status == ShadowingWordStatus.correct ||
+                                  fb.isMatched;
 
                           Color bgColor = const Color(0xFFDCFCE7);
                           Color borderColor = const Color(0xFF86EFAC);
                           Color textColor = const Color(0xFF15803D);
 
-                          if (fb.status == ShadowingWordStatus.mispronounced || (!isCorrect && fb.status != ShadowingWordStatus.missing)) {
+                          if (fb.status == ShadowingWordStatus.mispronounced ||
+                              (!isCorrect &&
+                                  fb.status != ShadowingWordStatus.missing)) {
                             bgColor = const Color(0xFFFEE2E2);
                             borderColor = const Color(0xFFFCA5A5);
                             textColor = const Color(0xFFDC2626);
@@ -1214,7 +1231,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                 boxShadow: isSelected
                                     ? [
                                         BoxShadow(
-                                          color: AppTheme.brandPrimary.withValues(alpha: 0.25),
+                                          color: AppTheme.brandPrimary
+                                              .withValues(alpha: 0.25),
                                           blurRadius: 4,
                                         ),
                                       ]
@@ -1258,7 +1276,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                   ),
                                   const SizedBox(width: 8),
                                   if (_selectedWordFeedback!.phonetic != null &&
-                                      _selectedWordFeedback!.phonetic!.isNotEmpty)
+                                      _selectedWordFeedback!
+                                          .phonetic!.isNotEmpty)
                                     Text(
                                       _selectedWordFeedback!.phonetic!,
                                       style: AppTheme.ipaStyle(
@@ -1271,22 +1290,27 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: (_selectedWordFeedback!.isMatched ||
-                                              _selectedWordFeedback!.status == ShadowingWordStatus.correct)
+                                      color: (_selectedWordFeedback!
+                                                  .isMatched ||
+                                              _selectedWordFeedback!.status ==
+                                                  ShadowingWordStatus.correct)
                                           ? const Color(0xFFDCFCE7)
                                           : const Color(0xFFFEE2E2),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
                                       (_selectedWordFeedback!.isMatched ||
-                                              _selectedWordFeedback!.status == ShadowingWordStatus.correct)
+                                              _selectedWordFeedback!.status ==
+                                                  ShadowingWordStatus.correct)
                                           ? 'Phát âm chuẩn'
                                           : 'Cần sửa âm',
                                       style: TextStyle(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.bold,
-                                        color: (_selectedWordFeedback!.isMatched ||
-                                                _selectedWordFeedback!.status == ShadowingWordStatus.correct)
+                                        color: (_selectedWordFeedback!
+                                                    .isMatched ||
+                                                _selectedWordFeedback!.status ==
+                                                    ShadowingWordStatus.correct)
                                             ? const Color(0xFF15803D)
                                             : const Color(0xFFDC2626),
                                       ),
@@ -1379,8 +1403,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                               style: OutlinedButton.styleFrom(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 9),
-                                side: const BorderSide(
-                                    color: Color(0xFFCBD5E1)),
+                                side:
+                                    const BorderSide(color: Color(0xFFCBD5E1)),
                                 shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8)),
                               ),

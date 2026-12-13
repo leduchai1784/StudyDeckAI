@@ -1,3 +1,4 @@
+import '../core/storage/user_scope.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/supabase_tables.dart';
 import '../core/network/supabase_service.dart';
@@ -5,6 +6,15 @@ import '../models/course.dart';
 import '../models/lesson.dart';
 
 class LearningService {
+  final UserLease _lease = UserScope.instance.capture();
+  String _owner([String? requested]) {
+    _lease.validate(writing: true);
+    if (requested != null && requested != _lease.owner) {
+      throw const UserScopeException();
+    }
+    return _lease.owner!;
+  }
+
   final SupabaseClient _client = SupabaseService.instance.client;
 
   // Fetch all courses
@@ -14,7 +24,9 @@ class LearningService {
         .select()
         .order('created_at', ascending: true);
 
-    return (response as List).map((json) => CourseModel.fromJson(json)).toList();
+    return (response as List)
+        .map((json) => CourseModel.fromJson(json))
+        .toList();
   }
 
   // Fetch lessons by course ID
@@ -25,7 +37,9 @@ class LearningService {
         .eq('course_id', courseId)
         .order('order_index', ascending: true);
 
-    return (response as List).map((json) => LessonModel.fromJson(json)).toList();
+    return (response as List)
+        .map((json) => LessonModel.fromJson(json))
+        .toList();
   }
 
   // Record learning activity log
@@ -36,13 +50,15 @@ class LearningService {
     int? durationSeconds,
     bool? isCorrect,
   }) async {
+    final owner = _owner(userId);
     await _client.from(SupabaseTables.learningLogs).insert({
-      'user_id': userId,
+      'user_id': owner,
       'activity_type': activityType,
       'reference_id': referenceId,
       'duration_seconds': durationSeconds,
       'is_correct': isCorrect,
       'created_at': DateTime.now().toIso8601String(),
     });
+    _lease.validate();
   }
 }

@@ -1,5 +1,89 @@
 # StudyDeck AI — Thiết kế Cơ sở dữ liệu
 
+## Hiện trạng đã xác minh Phase 3 — 12/12/2026
+
+**PARTIAL** cho triển khai live: audit chỉ đọc, chưa apply pending migrations. Đây là tài liệu schema chuẩn được cập nhật thay cho tạo thêm docs/DATABASE_SCHEMA trùng lặp. Phần SRS cũ bên dưới là kiến trúc mục tiêu/lịch sử, không phải database live.
+
+Nguồn đầy đủ theo từng cột/default/nullability/type/PK/FK/unique/check/index/policy:
+[Catalog JSON](docs/database_catalog_20261212.json), [formatted types](docs/database_types_20261212.json), [effective grants](docs/database_grants_20261212.json), [FK orphan checks](docs/database_integrity_20261212.json).
+Không có user rows hoặc secret trong snapshots.
+
+Live: **32 bảng, 266 cột, 99 constraints, 70 indexes, 43 policies, 35 FK đều validated và 0 orphan**. Tất cả 32 bảng bật RLS, không force RLS; role API không sở hữu bảng. Không có view/materialized view hoặc application row trigger trong public. Có platform event trigger/function rls_auto_enable (event_trigger, definer, search_path=pg_catalog), không phải RPC nghiệp vụ; không sửa hàm platform.
+
+information_schema.table_privileges dưới tài khoản MCP không liệt kê grants; không suy null là không có quyền. Đã kiểm effective privileges trực tiếp và users column grants: authenticated không INSERT/UPDATE role; users có grants theo cột nên table-level can_update=false không đồng nghĩa không sửa được tên. 0 Storage buckets và 0 application storage policies; upload/private-file access chưa nghiệm thu, không mở bucket public.
+
+### Đối chiếu từng bảng live
+
+A = public catalog (live chưa có review_status, local migration mới bổ sung approved gate); C = user-owned/private. E = server-only writes áp lên quiz_results/quiz_answers, document_chunks, writing_submissions, speaking_practice_records, recommendations; chủ tài khoản chỉ đọc, riêng recommendations có UPDATE is_dismissed. D = quản trị ghi catalog/role qua quyền server, không có bảng admin riêng. Không có nhóm B (catalog chỉ authenticated) tách biệt hiện tại. Mọi table/column đều có schema bằng chứng trong JSON; các bảng không dùng không bị xóa.
+
+| Table | Columns | PK | Access | Model/service/runtime evidence |
+|---|---:|---|---|---|
+| courses | 7 | (id) | A: catalog public hiện tại | CourseModel/LearningService; catalog runtime hiện dùng grammar assets |
+| decks | 6 | (id) | C: own/private; một số write server-only | DeckModel/FlashcardService; UI personal decks hiện local |
+| dictation_exercises | 10 | (id) | A: catalog public hiện tại | DictationArchiveRepository local; chưa loader server |
+| dictation_sentences | 9 | (id) | A: catalog public hiện tại | DictationSentence local; chưa loader server |
+| dictation_submissions | 8 | (id) | C: own/private; một số write server-only | Progress local; chưa writer server |
+| document_chunks | 6 | (id) | C: own/private; một số write server-only | DocumentChunkModel; chưa ingestion/retrieval |
+| documents | 8 | (id) | C: own/private; một số write server-only | DocumentModel/DocumentService; UI upload/QnA placeholder |
+| eduwords | 10 | (id) | A: catalog public hiện tại | EduWord hỗ trợ JSON/flat; EduwordsService dùng assets, không đọc server |
+| flashcards | 11 | (id) | C: own/private; một số write server-only | FlashcardModel/FlashcardService; SRS runtime local |
+| ipa_categories | 6 | (id) | A: catalog public hiện tại | IpaMockData local; chưa loader server |
+| ipa_questions | 10 | (id) | A: catalog public hiện tại | IpaMockData local; chưa loader server |
+| learning_logs | 7 | (id) | C: own/private; một số write server-only | LearningLogModel/LearningService.logActivity; không có caller runtime |
+| lessons | 6 | (id) | A: catalog public hiện tại | LessonModel/LearningService; grammar runtime local |
+| listening_questions | 11 | (id) | A: catalog public hiện tại | Feature ListeningQuestion/Dart data; chưa loader server |
+| listening_results | 9 | (id) | C: own/private; một số write server-only | Feature results local; chưa writer server |
+| listening_sections | 8 | (id) | A: catalog public hiện tại | Feature ListeningSection/Dart data; chưa loader server |
+| listening_tests | 9 | (id) | A: catalog public hiện tại | Feature ListeningTest/Dart data; chưa loader server |
+| questions | 7 | (id) | A: catalog public hiện tại | QuestionModel; bài tập runtime local |
+| quiz_answers | 6 | (id) | C: own/private; một số write server-only | QuizAnswerModel legacy thiếu quiz_id; chưa có writer active |
+| quiz_results | 8 | (id) | C: own/private; một số write server-only | QuizResultModel; chưa nối submit server |
+| quizzes | 6 | (id) | A: catalog public hiện tại | QuizModel; QuizService placeholder |
+| reading_passages | 8 | (id) | A: catalog public hiện tại | ReadingPassageModel legacy khác cột; feature passage dùng local |
+| reading_questions | 12 | (id) | A: catalog public hiện tại | ReadingQuestion local; chưa loader server |
+| reading_results | 9 | (id) | C: own/private; một số write server-only | ReadingProgressService local; chưa writer server |
+| reading_tests | 7 | (id) | A: catalog public hiện tại | ReadingTest local; ReadingService placeholder |
+| recommendations | 8 | (id) | C: own/private; một số write server-only | RecommendationModel; RecommendationService placeholder |
+| speaking_practice_records | 13 | (id) | C: own/private; một số write server-only | SpeakingService placeholder; chưa writer server |
+| speaking_questions | 7 | (id) | A: catalog public hiện tại | SpeakingQuestion/local; chưa loader server |
+| speaking_topics | 8 | (id) | A: catalog public hiện tại | SpeakingForecastRepository JSON/local; chưa loader server |
+| users | 10 | (id) | C: own/private; một số write server-only | UserModel/UserProfileModel; AuthService, UserService; auth/profile active |
+| vocabulary | 10 | (id) | A: catalog public hiện tại | VocabularyModel/VocabularyService; chưa có runtime caller xác minh |
+| writing_submissions | 6 | (id) | C: own/private; một số write server-only | WritingSubmissionModel; WritingService placeholder |
+
+Các path model là lib/models; model/repository kỹ năng ở lib/features/skills. Có service/model không chứng minh route đang query server. Backend Python là tool quản trị dịch/kiểm kê, không phải API learner profile; không tạo backend hoặc bảng trùng.
+
+Các root SQL như supabase_reading_schema.sql, supabase_speaking_schema.sql và supabase_seed_eduwords.sql còn chứa DDL trùng/lệch schema; supabase_seed_data.sql cấp quyền rộng và tắt RLS. Không merge/chạy các file đó để tạo lại bảng. Chỉ migrations versioned trong supabase/migrations là đường schema được hỗ trợ; file lịch sử giữ nguyên.
+
+### Schema sau migrations local (chưa phải live)
+
+- Migration onboarding pending 20261212150900 thêm **learner_onboarding** (PK/FK user_id → users.id), không thêm learner_profiles/onboarding_profiles khác.
+- Migration mới 20261212160000 thêm onboarding_version, learning_goal và self_assessed_level generated từ responses; nullable target_ielts_band/target_cefr_level/preferred_skills/weak_skills/preferred_topics/placement_result. Null nghĩa chưa có dữ liệu; không tự sinh mục tiêu/điểm.
+- CHECK study_minutes chỉ 5/10/15/30; mục tiêu CEFR A1–C2; target IELTS 1–9 theo bước 0.5; skills whitelist. Completed row phải có draft ID, đủ bốn câu trả lời bounded và study time nhất quán.
+- users.level/target_level legacy được giữ; self_assessed_level không phải placement/mastery. Chưa có engine đánh giá để ghi placement_result hoặc weak_skills; nullable/server-only.
+- Complete RPC khóa row, kiểm auth.uid/consent/input/CAS; cùng draft ID chỉ idempotent nếu payload giống. sync_learner_profile lấy ID/email/metadata trình bày từ auth.users và giữ role/level/target hiện có.
+- Migration 20261212161000 thêm review_status vào 18 catalog tables; existing rows pending, không tự approve. Restrictive policies chỉ cho approved, có parent/ancestor visibility. Đây là thay đổi truy cập cần review trước rollout, không có data delete.
+- PK user_id phục vụ mọi auth/onboarding lookup; không cần index mới trùng PK. 70 indexes nền có một số prefix có thể trùng (ví dụ quiz_id cạnh unique composite); không drop hay tạo indexes hàng loạt khi chưa có query evidence/load benchmark.
+
+Xem [migration/recovery guide](supabase/README.md) và [auth flow](docs/AUTHENTICATION_FLOW.md). PostgreSQL WASM đã chạy clean và upgrade; bảo toàn dữ liệu fixture ở 32 bảng và test anon/A/B, constraints, idempotency, transactional failure. Không có migration remote nào được chạy trong phiên.
+
+### Mismatch và quyết định còn mở
+
+| Mismatch | Kết luận / xử lý |
+|---|---|
+| App gọi learner_onboarding/RPC nhưng live mới có initial | Source/local đã hoàn thiện; chưa rollout nên live auth onboarding vẫn BLOCKED dependency |
+| UserProfileModel.id từng là int vs users UUID | Đã đổi String và trả user ID trong UserService data; owner luôn từ session |
+| Profile upsert best-effort với audit timestamps | Đã chuyển sync RPC; local migration bỏ quyền client sửa audit timestamps/ID; failure báo chưa đồng bộ |
+| QuizAnswerModel thiếu quiz_id bắt buộc và user_answer nullable khác model | Legacy model chưa có runtime writer; không tạo bảng trùng hoặc nối quiz engine trong Phase 3. Cần cập nhật contract trước server integration |
+| ReadingPassageModel lesson_id/text/level khác reading_passages test_id/part_number/content_html | Model legacy không phải contract đang dùng; feature reading runtime local. Giữ và ghi nợ khi nối catalog |
+| listening_exercises/subscriptions/user_levels/badges/leaderboard_entries constants không có bảng live | Placeholder; không tạo bảng chỉ để khớp constants khi chưa có feature/query |
+| Eduwords integer + CEFR CHECK vs IELTS asset IDs 40-bit và level IELTS | Không import. Mapping/schema review thuộc CONTENT-01; không ép dữ liệu vào int4 |
+| DeckModel.card_count và local UserDeckProgressModel/custom deck fields | Projection/local contract, không phải cột hiện hữu; không migrate toàn bộ local history ở đây |
+| review_status không có trên live và approved gate chưa áp dụng | PARTIAL: SQL local đạt, live/governance và assets pending còn F07 |
+| User Profile firstname/lastname/DOB/intro không có cột users tương ứng | Trình bày từ auth metadata + local avatar, không tạo profile table thứ hai. Không dùng metadata làm role |
+
+## Bản trích SRS trước audit (mục tiêu/lịch sử)
+
 > Trích từ tài liệu SRS_StudyDeck_AI.docx, mục 4 (Database Design)
 > CSDL: PostgreSQL, mở rộng bằng **pgvector** để lưu vector embedding phục vụ RAG.
 

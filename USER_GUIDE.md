@@ -1,25 +1,16 @@
 # 📘 TÀI LIỆU HƯỚNG DẪN SỬ DỤNG HỆ THỐNG STUDYDECK AI
 
+> Cập nhật bảo mật 12/12/2026: AI Tutor, OCR, transcription và chấm điểm AI hiện chưa khả dụng trong bản production cho tới khi backend an toàn được nghiệm thu. Các mô tả AI bên dưới là tài liệu lịch sử/mục tiêu, không xác nhận chức năng đang hoạt động. Xem [hiện trạng](docs/CURRENT_STATE.md) và [báo cáo Phase 2](docs/SECURITY.md).
+
 **Phiên bản:** 2.0.0 (Cập nhật tháng 10/2026)  
 **Đề tài:** StudyDeck AI – Nền tảng học tiếng Anh cá nhân hóa ứng dụng AI Recommendation, RAG và AI Learning Agent  
 **Sinh viên thực hiện:** Lê Đức Hải | **MSSV:** 2224801030325 | **Lớp:** D22KTPM01  
 **Cán bộ hướng dẫn:** ThS. Trần Hữu Duật  
-**Quy mô đặc tả:** Toàn bộ **57 màn hình giao diện** hiện hành của dự án.  
+**Quy mô đặc tả:** Các màn hình và luồng sử dụng hiện hành của dự án.
 
 ---
 
-### Cấu hình email OTP trong Supabase
-
-Trong Supabase Dashboard, mở **Authentication → Email Templates → Reset password**. Thay nội dung chứa `{{ .ConfirmationURL }}` bằng mã OTP, ví dụ:
-
-```html
-<h2>Đặt lại mật khẩu StudyDeck AI</h2>
-<p>Nhập mã sau trong ứng dụng để đặt lại mật khẩu:</p>
-<p><strong>{{ .Token }}</strong></p>
-<p>Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.</p>
-```
-
-Lưu mẫu, sau đó yêu cầu mã mới trong ứng dụng. Với xác nhận đăng ký, cấu hình tương tự tại mẫu **Confirm signup**. Đăng nhập Google vẫn cần cấu hình chuyển hướng OAuth cho từng nền tảng.
+Đăng nhập Google cần cấu hình chuyển hướng OAuth cho từng nền tảng.
 
 ## CHƯƠNG 1: KHỞI ĐỘNG, KHẢO SÁT & ĐÁNH GIÁ TRÌNH ĐỘ (ONBOARDING & PLACEMENT TEST)
 
@@ -27,9 +18,9 @@ Lưu mẫu, sau đó yêu cầu mã mới trong ứng dụng. Với xác nhận 
 - **Đường dẫn Route:** `/onboarding`
 - **Mục đích:** Người dùng mới tải và mở ứng dụng lần đầu tiên.
 - **Tính năng & Thành phần trên màn hình:**
-  * Hiển thị slide giới thiệu sinh động về 4 tính năng vượt trội: Gia sư AI Tutor thời gian thực, Luyện thi 4 kỹ năng IELTS chuẩn hóa, Flashcard thông minh SM-2 và Hỏi đáp tài liệu cá nhân RAG.
-  * Kiểm tra phiên đăng nhập đã lưu trong máy: nếu đã đăng nhập trước đó sẽ tự động chuyển vào Trang chủ, nếu là người mới sẽ hiển thị nút "Bắt đầu ngay" để vào chuỗi khảo sát thiết lập lộ trình.
-- **Hướng dẫn thao tác:** Người dùng vuốt ngang để xem các thẻ giới thiệu tính năng, sau đó nhấn nút "Bắt đầu hành trình" để chuyển sang bước khảo sát.
+  * Giới thiệu AI Tutor, Flashcards Thông Minh và Cá Nhân Hóa.
+  * Ứng dụng kiểm tra phiên, consent và trạng thái khảo sát trước khi điều hướng.
+- **Hướng dẫn thao tác:** Nhấn **Bắt đầu ngay** để khảo sát hoặc tiếp tục bản nháp. Người đã có tài khoản có thể chọn **Đăng nhập**.
 
 ### 1.2 Màn hình Khảo sát Mục tiêu học tập (SurveyGoalScreen)
 - **Đường dẫn Route:** `/survey-goal (Bước 1/4)`
@@ -51,7 +42,7 @@ Lưu mẫu, sau đó yêu cầu mã mới trong ứng dụng. Với xác nhận 
 - **Đường dẫn Route:** `/survey-time (Bước 3/4)`
 - **Mục đích:** Cấu hình mục tiêu học tập hàng ngày (Daily Goal).
 - **Tính năng & Thành phần trên màn hình:**
-  * Các gói thời lượng cam kết: 15 phút/ngày (Nhẹ nhàng, duy trì phản xạ), 30 phút/ngày (Tiêu chuẩn, tiến bộ đều đặn), 60 phút/ngày (Tăng tốc, bứt phá cấp tốc).
+  * Các lựa chọn thời lượng gồm 5, 10, 15 và 30 phút mỗi ngày.
   * Dữ liệu này được lưu để hệ thống tính toán nhắc nhở học tập và hiển thị tiến trình trên Trang chủ.
 - **Hướng dẫn thao tác:** Chọn thời lượng phù hợp với quỹ thời gian rảnh mỗi ngày và nhấn "Tiếp tục".
 
@@ -64,12 +55,11 @@ Lưu mẫu, sau đó yêu cầu mã mới trong ứng dụng. Với xác nhận 
 
 ### 1.6 Màn hình Tổng kết Lộ trình học tập (SurveySummaryScreen)
 - **Đường dẫn Route:** `/survey-summary`
-- **Mục đích:** Xác nhận kế hoạch học tập được AI cá nhân hóa.
+- **Mục đích:** Xem lại các câu trả lời và mục tiêu học hằng ngày đề xuất.
 - **Tính năng & Thành phần trên màn hình:**
-  * Hiển thị thẻ tổng hợp thông tin: Mục tiêu đã chọn, Trình độ hiện tại, Thời gian cam kết mỗi ngày.
-  * AI tính toán và hiển thị thời gian dự kiến hoàn thành lộ trình (ví dụ: 90 ngày đạt IELTS 6.5).
-  * Nút điều hướng sang bước lựa chọn nhánh xuất phát.
-- **Hướng dẫn thao tác:** Xem lại bảng tóm tắt lộ trình cá nhân hóa, nhấn "Khám phá lộ trình ngay" để tiếp tục.
+  * Hiển thị mục tiêu, trình độ tự đánh giá, thời gian học và kênh tiếp cận đã chọn.
+  * Đề xuất số bài học hằng ngày từ thời gian học đã chọn.
+- **Hướng dẫn thao tác:** Chỉnh sửa câu trả lời nếu cần, rồi nhấn **Lưu lộ trình và bắt đầu học**.
 
 ### 1.7 Màn hình Chọn điểm khởi đầu (SurveyStartingPointScreen)
 - **Đường dẫn Route:** `/survey-start`
@@ -80,13 +70,8 @@ Lưu mẫu, sau đó yêu cầu mã mới trong ứng dụng. Với xác nhận 
 - **Hướng dẫn thao tác:** Nhấn chọn "Học từ đầu" nếu bạn muốn bắt đầu ngay, hoặc chọn "Làm bài kiểm tra nhanh" để AI đo lường trình độ.
 
 ### 1.8 Màn hình Kiểm tra thích ứng đầu vào (AiAssessmentScreen)
-- **Đường dẫn Route:** `/placement-test`
-- **Mục đích:** Đánh giá năng lực CEFR thông qua thuật toán thích ứng CAT-lite (Rasch/IRT).
-- **Tính năng & Thành phần trên màn hình:**
-  * Ngân hàng câu hỏi đa dạng (Ngữ pháp, Từ vựng, Đọc hiểu) có gắn tham số độ khó.
-  * Thuật toán CAT-lite tự động tăng độ khó nếu người học trả lời đúng và giảm độ khó nếu trả lời sai.
-  * Cơ chế dừng sớm (Early-stopping): Khi chỉ số hội tụ năng lực đạt ngưỡng tin cậy (chỉ sau 15–20 câu, ~3 phút), bài test sẽ dừng và công bố ngay xếp hạng CEFR.
-- **Hướng dẫn thao tác:** Đọc kỹ câu hỏi, chạm chọn 1 trong 4 đáp án. Không thể quay lại sửa câu trước. Sau khi hoàn thành, màn hình sẽ hiển thị chứng chỉ xếp lớp và đưa bạn vào Trang chủ.
+- **Tình trạng:** Màn hình mẫu chưa được nối vào luồng khảo sát hiện tại.
+- **Nội dung hiện có:** Giao diện mô phỏng trạng thái phân tích sau một khoảng chờ. Kết quả khảo sát dùng mức trình độ tự đánh giá.
 
 ---
 
@@ -95,27 +80,19 @@ Lưu mẫu, sau đó yêu cầu mã mới trong ứng dụng. Với xác nhận 
 ### 2.1 Màn hình Đăng nhập (LoginScreen)
 - **Đường dẫn Route:** `/login`
 - **Mục đích:** Đăng nhập vào hệ thống học tập.
-- **Tính năng & Thành phần trên màn hình:**
-  * Hỗ trợ đăng nhập qua Supabase Auth (Email/Mật khẩu và Google OAuth).
-  * Tính năng Quản lý đa tài khoản cục bộ: Lưu danh sách tối đa 3 tài khoản đã đăng nhập trong máy, cho phép chuyển đổi tài khoản 1 chạm không cần gõ lại mật khẩu.
-  * Nút ẩn/hiện mật khẩu, liên kết "Quên mật khẩu" và "Đăng ký tài khoản mới".
-- **Hướng dẫn thao tác:** Nhập email/tên đăng nhập và mật khẩu, nhấn "Đăng nhập". Nếu đã có tài khoản lưu sẵn, chạm vào avatar tài khoản tương ứng để đăng nhập nhanh.
+- Chọn **Tiếp tục với Google** để mở trang xác thực Google.
+- Sau khi xác thực, tài khoản chưa có xác nhận hợp lệ cần đọc chính sách, điều khoản và tích cả hai ô xác nhận trước khi tiếp tục.
 
-### 2.2 Màn hình Đăng ký (RegisterScreen)
-- **Đường dẫn Route:** `/register`
-- **Mục đích:** Tạo tài khoản học viên mới.
-- **Tính năng & Thành phần trên màn hình:**
-  * Form nhập: Họ và tên, Email đăng ký, Mật khẩu và Xác nhận mật khẩu.
-  * Kiểm tra định dạng email và độ mạnh của mật khẩu theo thời gian thực (tối thiểu 6 ký tự).
-  * Tự động khởi tạo phiên học và chuyển hướng vào chuỗi khảo sát Onboarding sau khi tạo tài khoản thành công.
-- **Hướng dẫn thao tác:** Điền đầy đủ các trường thông tin, tích chọn đồng ý điều khoản dịch vụ và nhấn "Tạo tài khoản".
+### 2.2 Tạo tài khoản bằng Google
+
+Google sử dụng cùng một luồng cho tài khoản mới và tài khoản đã có. Sau khi xác nhận chính sách nếu cần, người dùng xác nhận tài khoản nhận bản khảo sát. Nếu tài khoản đã có kết quả, ứng dụng yêu cầu chọn giữ kết quả cũ hoặc cập nhật bằng bản mới. Khi lưu thất bại, ứng dụng giữ bản nháp và cho phép thử lại.
 
 ### 2.3 Màn hình Hồ sơ cá nhân (ProfileScreen)
 - **Đường dẫn Route:** `/profile (Tab 5 trong thanh điều hướng)`
 - **Mục đích:** Trung tâm thông tin học viên và theo dõi thành tích.
 - **Tính năng & Thành phần trên màn hình:**
   * Hiển thị Avatar, Họ tên học viên, Email, Cấp độ học tập (Level), Chuỗi ngày học liên tục (Streak) và Điểm kinh nghiệm tích lũy (XP).
-  * Menu chức năng: Chỉnh sửa hồ sơ, Đổi mật khẩu, Cài đặt ứng dụng, Danh sách bộ thẻ cá nhân, Trợ giúp & Hỗ trợ, Đăng xuất.
+  * Menu chức năng: Chỉnh sửa hồ sơ, Cài đặt ứng dụng, Danh sách bộ thẻ cá nhân, Trợ giúp & Hỗ trợ, Đăng xuất.
 - **Hướng dẫn thao tác:** Truy cập tab "Hồ sơ" tại thanh điều hướng dưới cùng để xem toàn bộ thông tin cá nhân và quản lý tài khoản.
 
 ### 2.4 Màn hình Chỉnh sửa thông tin (EditProfileScreen)
@@ -126,15 +103,7 @@ Lưu mẫu, sau đó yêu cầu mã mới trong ứng dụng. Với xác nhận 
   * Tích hợp Supabase Auth metadata & bảng `users` để đồng bộ trực tiếp thông tin tài khoản.
 - **Hướng dẫn thao tác:** Chỉnh sửa các trường dữ liệu mong muốn, nhấn nút "Lưu thay đổi". Ứng dụng sẽ thông báo cập nhật thành công.
 
-### 2.5 Màn hình Đổi mật khẩu (ChangePasswordScreen)
-- **Đường dẫn Route:** `/change-password`
-- **Mục đích:** Bảo mật tài khoản định kỳ.
-- **Tính năng & Thành phần trên màn hình:**
-  * Form gồm 3 trường: Mật khẩu hiện tại, Mật khẩu mới và Nhập lại mật khẩu mới.
-  * Tích hợp Supabase Auth kiểm tra tính hợp lệ của mật khẩu cũ trước khi cập nhật mật khẩu mới.
-- **Hướng dẫn thao tác:** Nhập mật khẩu cũ và mật khẩu mới hai lần, nhấn "Cập nhật mật khẩu".
-
-### 2.7 Màn hình Cài đặt ứng dụng (SettingsScreen)
+### 2.5 Màn hình Cài đặt ứng dụng (SettingsScreen)
 - **Đường dẫn Route:** `/settings`
 - **Mục đích:** Tùy chỉnh trải nghiệm ứng dụng theo sở thích cá nhân.
 - **Tính năng & Thành phần trên màn hình:**

@@ -1,13 +1,15 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/storage/user_scoped_storage.dart';
 import '../models/writing_translation_model.dart';
 
 class WritingTranslationRepository {
-  static final WritingTranslationRepository instance = WritingTranslationRepository._();
+  final UserScopedStorage _storage = UserScopedStorage();
+  static WritingTranslationRepository get instance =>
+      WritingTranslationRepository._();
   WritingTranslationRepository._();
 
-  final Map<int, List<WritingTranslationExercise>> _cache = {};
+  static final Map<int, List<WritingTranslationExercise>> _cache = {};
 
   Future<List<WritingTranslationExercise>> getExercisesByStep(int step) async {
     if (_cache.containsKey(step)) {
@@ -15,7 +17,8 @@ class WritingTranslationRepository {
     }
 
     try {
-      final jsonString = await rootBundle.loadString('assets/data/writing_translation_buoc$step.json');
+      final jsonString = await rootBundle
+          .loadString('assets/data/writing_translation_buoc$step.json');
       final dynamic raw = jsonDecode(jsonString);
 
       List<WritingTranslationExercise> list = [];
@@ -76,29 +79,37 @@ class WritingTranslationRepository {
   static const String _progressKeyPrefix = 'writing_trans_progress_';
 
   Future<Set<int>> getCompletedSentenceIndices(String exerciseId) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final list = prefs.getStringList('$_progressKeyPrefix$exerciseId') ?? [];
-      return list.map((e) => int.tryParse(e) ?? -1).where((e) => e >= 0).toSet();
-    } catch (_) {
-      return {};
-    }
+    return _storage.run(() async {
+      try {
+        final prefs = await _storage.open();
+        final list =
+            prefs.getStringList('$_progressKeyPrefix$exerciseId') ?? [];
+        return list
+            .map((e) => int.tryParse(e) ?? -1)
+            .where((e) => e >= 0)
+            .toSet();
+      } catch (_) {
+        return {};
+      }
+    });
   }
 
-  Future<void> markSentenceCompleted(String exerciseId, int sentenceIndex) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
+  Future<void> markSentenceCompleted(
+      String exerciseId, int sentenceIndex) async {
+    if (sentenceIndex < 0) throw ArgumentError('Invalid sentence index');
+    return _storage.run(() async {
+      final prefs = await _storage.open();
       final current = await getCompletedSentenceIndices(exerciseId);
       current.add(sentenceIndex);
-      await prefs.setStringList(
-        '$_progressKeyPrefix$exerciseId',
-        current.map((e) => e.toString()).toList(),
-      );
-    } catch (_) {}
+      await prefs.setStringList('$_progressKeyPrefix$exerciseId',
+          current.map((e) => e.toString()).toList());
+    });
   }
 
   Future<int> getCompletedCountForExercise(String exerciseId) async {
-    final set = await getCompletedSentenceIndices(exerciseId);
-    return set.length;
+    return _storage.run(() async {
+      final set = await getCompletedSentenceIndices(exerciseId);
+      return set.length;
+    });
   }
 }

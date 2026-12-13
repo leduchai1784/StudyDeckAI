@@ -9,6 +9,7 @@ class StitchBentoCard extends StatelessWidget {
   final Color iconColor;
   final bool showArrow;
   final VoidCallback? onTap;
+  final String? status;
 
   const StitchBentoCard({
     super.key,
@@ -19,6 +20,7 @@ class StitchBentoCard extends StatelessWidget {
     required this.iconColor,
     this.showArrow = false,
     this.onTap,
+    this.status,
   });
 
   @override
@@ -43,21 +45,17 @@ class StitchBentoCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 3),
                 Text(
                   description,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppTheme.brandTextSecondary,
-                    height: 1.3,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
+                if (status != null) ...[
+                  const SizedBox(height: AppSpace.s8),
+                  Text(status!, style: Theme.of(context).textTheme.labelMedium),
+                ],
               ],
             ),
           ),
@@ -71,24 +69,27 @@ class StitchBentoCard extends StatelessWidget {
       ),
     );
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: onTap != null
-          ? Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: onTap,
-                child: childContent,
-              ),
-            )
-          : childContent,
-    );
+    return Semantics(
+        button: onTap != null,
+        container: true,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: onTap != null
+              ? Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                    onTap: onTap,
+                    child: childContent,
+                  ),
+                )
+              : childContent,
+        ));
   }
 }

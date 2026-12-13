@@ -110,7 +110,7 @@ void main() {
 
         print('  ✓ [$testId] Import thành công ${passagesRaw.length} Passages (${data['totalWithAnswers'] ?? '?'}/$totalQuestions câu có đáp án)');
       } catch (e) {
-        print('  ❌ Lỗi khi import đề $testId: $e');
+        print('  ❌ Lỗi khi import đề $testId: ${e.runtimeType}');
       }
     }
 

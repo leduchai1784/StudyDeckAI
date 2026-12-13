@@ -1,3 +1,9 @@
+# Phase 5 precedence notice - 13/12/2026
+
+Current canonical spec: [design-system.md](design-system.md). Phase 5 approval supersedes the older typography/radius/tab rules below. Primary #4F46E5 and existing logo/Material icon assets are preserved. Four-tab navigation, 14-16dp body typography, 48dp touch targets, 14dp button/20dp card radius and responsive text scaling apply to updated foundation UI. This historical document is retained, not deleted; do not treat its old 8dp-only or five-tab guidance as an additional conflicting requirement.
+
+---
+
 # StudyDeck AI — Bảng Chuẩn Màu & Theme Hệ Thống (THEME_STANDARDS.md)
 
 Tài liệu này là **nguồn tham chiếu quy chuẩn giao diện (Single Source of Truth)** bắt buộc tuân thủ cho toàn bộ ứng dụng StudyDeck AI (Flutter Mobile & Web). Mọi thao tác thêm mới hoặc chỉnh sửa giao diện bắt buộc phải bám sát các thông số dưới đây để đảm bảo tính đồng bộ tuyệt đối, không bị lệch chuẩn.

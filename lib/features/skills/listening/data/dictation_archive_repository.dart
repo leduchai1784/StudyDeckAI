@@ -20,12 +20,14 @@ class DictationArchiveRepository {
 
     _isLoading = true;
     try {
-      final jsonStr = await rootBundle.loadString('assets/data/dictation_archive_lessons.json');
+      final jsonStr = await rootBundle
+          .loadString('assets/data/dictation_archive_lessons.json');
       final List<dynamic> list = jsonDecode(jsonStr) as List<dynamic>;
       final map = <String, DictationExercise>{};
 
       for (final item in list) {
-        final exercise = DictationExercise.fromJson(item as Map<String, dynamic>);
+        final exercise =
+            DictationExercise.fromJson(item as Map<String, dynamic>);
         // Index theo dictKey (VD: dict_conv_399)
         map[exercise.id] = exercise;
 
@@ -45,7 +47,8 @@ class DictationArchiveRepository {
 
       _cache = map;
     } catch (e) {
-      debugPrint('[DictationArchiveRepository] Error loading archive JSON: $e');
+      debugPrint(
+          '[DictationArchiveRepository] Error loading archive JSON: ${e.runtimeType}');
       _cache = {};
     } finally {
       _isLoading = false;
@@ -66,7 +69,8 @@ class DictationArchiveRepository {
     }
 
     // Thử chuẩn hóa id (loại bỏ tiền tố dict_, conv_, gen_, num_, spell_)
-    final cleanId = id.replaceAll(RegExp(r'^(dict_|conv_|gen_|num_|spell_)'), '');
+    final cleanId =
+        id.replaceAll(RegExp(r'^(dict_|conv_|gen_|num_|spell_)'), '');
     if (_cache != null && _cache!.containsKey(cleanId)) {
       return _cache![cleanId]!;
     }
@@ -83,7 +87,8 @@ class DictationArchiveRepository {
   static DictationExercise? getExerciseSync(String id) {
     if (_cache == null) return null;
     if (_cache!.containsKey(id)) return _cache![id];
-    final cleanId = id.replaceAll(RegExp(r'^(dict_|conv_|gen_|num_|spell_)'), '');
+    final cleanId =
+        id.replaceAll(RegExp(r'^(dict_|conv_|gen_|num_|spell_)'), '');
     return _cache![cleanId];
   }
 

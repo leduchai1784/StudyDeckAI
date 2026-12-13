@@ -5,7 +5,17 @@ import 'core/di/service_locator.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SupabaseService.init();
+  if (!await SupabaseService.init()) {
+    runApp(const MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: Text(
+              'Không thể khởi động StudyDeck AI. Vui lòng mở lại ứng dụng.'),
+        ),
+      ),
+    ));
+    return;
+  }
   await setupServiceLocator();
   runApp(const StudyDeckApp());
 }

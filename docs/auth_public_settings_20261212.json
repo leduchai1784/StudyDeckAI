@@ -1,0 +1,8 @@
+{
+  "source": "Read-only public Auth settings; no login or OAuth exchange",
+  "http_status": 200,
+  "google_enabled": true,
+  "disable_signup": false,
+  "oauth_device_tested": false,
+  "redirect_allowlist_verified": false
+}

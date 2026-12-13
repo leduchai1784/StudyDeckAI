@@ -134,7 +134,24 @@ class SpeakingForecastRepository {
 
   /// Phân loại 44 chủ đề Part 1 vào 4 nhóm chuẩn theo yêu cầu:
   static String getCategoryForTopicNumber(int topicNumber) {
-    const dailyLifeNumbers = {3, 5, 6, 10, 13, 14, 20, 21, 22, 23, 34, 40, 41, 42, 43, 44};
+    const dailyLifeNumbers = {
+      3,
+      5,
+      6,
+      10,
+      13,
+      14,
+      20,
+      21,
+      22,
+      23,
+      34,
+      40,
+      41,
+      42,
+      43,
+      44
+    };
     if (dailyLifeNumbers.contains(topicNumber)) return 'daily_life';
 
     const hobbiesNumbers = {2, 4, 8, 15, 24, 27, 28, 32, 33, 36, 38};
@@ -151,13 +168,61 @@ class SpeakingForecastRepository {
 
   /// Phân loại 66 chủ đề Part 2 + 3 vào 4 nhóm chuẩn:
   static String getCategoryForPart2Topic(int topicNumber) {
-    const hobbiesNumbers = {2, 9, 15, 17, 18, 26, 30, 36, 38, 41, 42, 47, 55, 56, 57, 59};
+    const hobbiesNumbers = {
+      2,
+      9,
+      15,
+      17,
+      18,
+      26,
+      30,
+      36,
+      38,
+      41,
+      42,
+      47,
+      55,
+      56,
+      57,
+      59
+    };
     if (hobbiesNumbers.contains(topicNumber)) return 'hobbies_lifestyle';
 
-    const societyNumbers = {4, 6, 13, 16, 33, 35, 37, 39, 43, 45, 51, 60, 63, 64};
+    const societyNumbers = {
+      4,
+      6,
+      13,
+      16,
+      33,
+      35,
+      37,
+      39,
+      43,
+      45,
+      51,
+      60,
+      63,
+      64
+    };
     if (societyNumbers.contains(topicNumber)) return 'society_tech';
 
-    const abstractNumbers = {3, 5, 8, 10, 12, 21, 27, 31, 32, 34, 40, 44, 50, 52, 58};
+    const abstractNumbers = {
+      3,
+      5,
+      8,
+      10,
+      12,
+      21,
+      27,
+      31,
+      32,
+      34,
+      40,
+      44,
+      50,
+      52,
+      58
+    };
     if (abstractNumbers.contains(topicNumber)) return 'abstract_skills';
 
     return 'daily_life';
@@ -179,13 +244,16 @@ class SpeakingForecastRepository {
 
       // 1. NẠP PART 1 BẮT BUỘC (2 CHỦ ĐỀ: Where you live now, Work / Study)
       try {
-        final p1CompulsoryStr = await rootBundle.loadString('assets/data/speaking_forecast_part1_compulsory.json');
-        final List<dynamic> p1CompulsoryList = jsonDecode(p1CompulsoryStr) as List<dynamic>;
+        final p1CompulsoryStr = await rootBundle
+            .loadString('assets/data/speaking_forecast_part1_compulsory.json');
+        final List<dynamic> p1CompulsoryList =
+            jsonDecode(p1CompulsoryStr) as List<dynamic>;
 
         for (final rawItem in p1CompulsoryList) {
           final item = rawItem as Map<String, dynamic>;
           final topicNumber = (item['topicNumber'] as num).toInt();
-          final topicTitle = item['topicTitle'] as String? ?? 'Chủ đề bắt buộc $topicNumber';
+          final topicTitle =
+              item['topicTitle'] as String? ?? 'Chủ đề bắt buộc $topicNumber';
           final topicId = 'speaking_p1_compulsory_$topicNumber';
           final questionsRaw = (item['questions'] as List<dynamic>? ?? []);
 
@@ -228,23 +296,29 @@ class SpeakingForecastRepository {
           );
         }
       } catch (e) {
-        debugPrint('[SpeakingForecastRepository] Lỗi nạp Part 1 Compulsory: $e');
+        debugPrint(
+            '[SpeakingForecastRepository] Lỗi nạp Part 1 Compulsory: ${e.runtimeType}');
       }
 
       // 2. NẠP PART 1 CHỦ ĐỀ (44 CHỦ ĐỀ)
       try {
-        final jsonStr = await rootBundle.loadString('assets/data/speaking_forecast_part1.json');
+        final jsonStr = await rootBundle
+            .loadString('assets/data/speaking_forecast_part1.json');
         final List<dynamic> list = jsonDecode(jsonStr) as List<dynamic>;
 
         for (final rawItem in list) {
           final item = rawItem as Map<String, dynamic>;
           final topicNumber = (item['topicNumber'] as num).toInt();
-          final topicTitle = item['topicTitle'] as String? ?? 'Chủ đề $topicNumber';
+          final topicTitle =
+              item['topicTitle'] as String? ?? 'Chủ đề $topicNumber';
           final topicId = 'speaking_p1_t$topicNumber';
           final questionsRaw = (item['questions'] as List<dynamic>? ?? []);
 
           final categoryTag = getCategoryForTopicNumber(topicNumber);
-          final isHotTrend = topicNumber == 1 || topicNumber == 4 || topicNumber == 26 || topicNumber == 19;
+          final isHotTrend = topicNumber == 1 ||
+              topicNumber == 4 ||
+              topicNumber == 26 ||
+              topicNumber == 19;
           final tagLabel = isHotTrend ? 'HOT TREND · QUÝ 3' : 'DỰ ĐOÁN QUÝ 3';
 
           final titleVi = _topicViMap[topicNumber] ?? topicTitle;
@@ -286,21 +360,26 @@ class SpeakingForecastRepository {
           );
         }
       } catch (e) {
-        debugPrint('[SpeakingForecastRepository] Lỗi nạp Part 1 Topics: $e');
+        debugPrint(
+            '[SpeakingForecastRepository] Lỗi nạp Part 1 Topics: ${e.runtimeType}');
       }
 
       // 3. NẠP PART 2 + 3 (66 CHỦ ĐỀ CUE CARD & FOLLOW-UP)
       try {
-        final p2Str = await rootBundle.loadString('assets/data/speaking_forecast_part2_3.json');
+        final p2Str = await rootBundle
+            .loadString('assets/data/speaking_forecast_part2_3.json');
         final List<dynamic> p2List = jsonDecode(p2Str) as List<dynamic>;
 
         for (final rawItem in p2List) {
           final item = rawItem as Map<String, dynamic>;
           final topicNumber = (item['topicNumber'] as num).toInt();
-          final topicTitle = item['topicTitle'] as String? ?? 'Chủ đề Part 2 $topicNumber';
+          final topicTitle =
+              item['topicTitle'] as String? ?? 'Chủ đề Part 2 $topicNumber';
           final topicId = 'speaking_p23_t$topicNumber';
-          final cuePrompts = (item['cueCardPrompts'] as List<dynamic>? ?? []).cast<String>();
-          final p3Questions = (item['part3Questions'] as List<dynamic>? ?? []).cast<String>();
+          final cuePrompts =
+              (item['cueCardPrompts'] as List<dynamic>? ?? []).cast<String>();
+          final p3Questions =
+              (item['part3Questions'] as List<dynamic>? ?? []).cast<String>();
 
           final categoryTag = getCategoryForPart2Topic(topicNumber);
           final titleVi = _part2ViMap[topicNumber] ?? topicTitle;
@@ -361,7 +440,8 @@ class SpeakingForecastRepository {
           );
         }
       } catch (e) {
-        debugPrint('[SpeakingForecastRepository] Lỗi nạp Part 2+3: $e');
+        debugPrint(
+            '[SpeakingForecastRepository] Lỗi nạp Part 2+3: ${e.runtimeType}');
       }
 
       // Giữ lại các chủ đề Q2 từ Mock Data để người dùng chuyển tab Quý 2 vẫn đầy đủ
@@ -373,7 +453,8 @@ class SpeakingForecastRepository {
 
       _cachedTopics = resultList;
     } catch (e) {
-      debugPrint('[SpeakingForecastRepository] Lỗi nạp forecast: $e');
+      debugPrint(
+          '[SpeakingForecastRepository] Lỗi nạp forecast: ${e.runtimeType}');
       _cachedTopics = SpeakingMockData.forecastTopics;
     } finally {
       _isLoading = false;

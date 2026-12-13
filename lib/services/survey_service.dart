@@ -1,102 +1,310 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
-class SurveyService {
-  static final SurveyService _instance = SurveyService._internal();
-  factory SurveyService() => _instance;
-  SurveyService._internal() {
-    loadSurveyData();
+enum SurveyStep {
+  goal('/survey-goal'),
+  level('/survey-level'),
+  time('/survey-time'),
+  referral('/survey-referral');
+
+  const SurveyStep(this.path);
+  final String path;
+
+  static const resultPath = '/survey-summary';
+}
+
+enum DraftStatus { inProgress, completed, pendingAuthentication, pendingSync }
+
+typedef SurveyAnswer = ({String title, String icon});
+
+class OnboardingDraft {
+  const OnboardingDraft({
+    required this.id,
+    required this.answers,
+    required this.status,
+    required this.createdAt,
+    required this.updatedAt,
+    this.dismissedBy = const {},
+  });
+
+  static const schemaVersion = 1;
+  final String id;
+  final Map<SurveyStep, SurveyAnswer> answers;
+  final DraftStatus status;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final Set<String> dismissedBy;
+
+  bool get complete =>
+      answers.length == SurveyStep.values.length && studyMinutes != null;
+
+  int? get studyMinutes {
+    final match = RegExp(r'^(5|10|15|30) phút/ngày$')
+        .firstMatch(answers[SurveyStep.time]?.title ?? '');
+    return match == null ? null : int.parse(match.group(1)!);
   }
 
-  static const String _goalTitleKey = 'studydeck_survey_goal_title_v1';
-  static const String _goalIconKey = 'studydeck_survey_goal_icon_v1';
-  static const String _levelTitleKey = 'studydeck_survey_level_title_v1';
-  static const String _levelIconKey = 'studydeck_survey_level_icon_v1';
-  static const String _timeTitleKey = 'studydeck_survey_time_title_v1';
-  static const String _timeIconKey = 'studydeck_survey_time_icon_v1';
-  static const String _referralTitleKey = 'studydeck_survey_referral_title_v1';
-  static const String _referralIconKey = 'studydeck_survey_referral_icon_v1';
+  String get resumePath {
+    for (final step in SurveyStep.values) {
+      if (!answers.containsKey(step) ||
+          (step == SurveyStep.time && studyMinutes == null)) {
+        return step.path;
+      }
+    }
+    return SurveyStep.resultPath;
+  }
 
-  String selectedGoalTitle = 'Du lịch & Khám phá';
-  String selectedGoalIcon = '🎯';
+  Map<String, dynamic> get responses => {
+        for (final entry in answers.entries) entry.key.name: entry.value.title,
+      };
 
-  String selectedLevelTitle = 'Mới bắt đầu hoàn toàn';
-  String selectedLevelIcon = '💡';
+  Map<String, dynamic> toJson() => {
+        'schemaVersion': schemaVersion,
+        'draftId': id,
+        'status': status.name,
+        'currentStep': resumePath,
+        'createdAt': createdAt.toIso8601String(),
+        'updatedAt': updatedAt.toIso8601String(),
+        'dismissedBy': dismissedBy.toList(),
+        'answers': {
+          for (final entry in answers.entries)
+            entry.key.name: {
+              'title': entry.value.title,
+              'icon': entry.value.icon,
+            },
+        },
+      };
 
-  String selectedTimeTitle = '15 phút/ngày';
-  String selectedTimeIcon = '⏱️';
+  static OnboardingDraft? parse(Object? value) {
+    if (value is! Map || value['schemaVersion'] != schemaVersion) return null;
+    final id = value['draftId'];
+    final rawAnswers = value['answers'];
+    final createdAt = DateTime.tryParse(value['createdAt']?.toString() ?? '');
+    final updatedAt = DateTime.tryParse(value['updatedAt']?.toString() ?? '');
+    if (id is! String ||
+        id.isEmpty ||
+        id.length > 64 ||
+        rawAnswers is! Map ||
+        createdAt == null ||
+        updatedAt == null) {
+      return null;
+    }
+    final answers = <SurveyStep, SurveyAnswer>{};
+    for (final step in SurveyStep.values) {
+      final raw = rawAnswers[step.name];
+      if (raw is Map &&
+          raw['title'] is String &&
+          (raw['title'] as String).trim().isNotEmpty &&
+          (raw['title'] as String).length <= 160 &&
+          raw['icon'] is String) {
+        answers[step] = (title: raw['title'], icon: raw['icon']);
+      }
+    }
+    final status = DraftStatus.values.firstWhere(
+      (status) => status.name == value['status'],
+      orElse: () => DraftStatus.inProgress,
+    );
+    final draft = OnboardingDraft(
+      id: id,
+      answers: Map.unmodifiable(answers),
+      status: status,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      dismissedBy: value['dismissedBy'] is List
+          ? Set<String>.unmodifiable(
+              (value['dismissedBy'] as List).whereType<String>())
+          : const {},
+    );
+    return draft.complete ? draft : draft.withStatus(DraftStatus.inProgress);
+  }
 
-  String selectedReferralTitle = 'TikTok';
-  String selectedReferralIcon = '📱';
+  OnboardingDraft withStatus(DraftStatus value) => OnboardingDraft(
+        id: id,
+        answers: answers,
+        status: value,
+        createdAt: createdAt,
+        updatedAt: DateTime.now().toUtc(),
+        dismissedBy: dismissedBy,
+      );
+}
 
-  bool _isLoaded = false;
+class SurveyService {
+  factory SurveyService() => _instance;
+  SurveyService.isolated();
+  static final _instance = SurveyService.isolated();
+  static const storageKey = 'studydeck_onboarding_drafts_v1';
+  static const _guest = 'guest';
+
+  Future<void>? _load;
+  Future<void> _writes = Future.value();
+  Map<String, OnboardingDraft> _drafts = {};
+  String _scope = _guest;
+  int? _savedStudyMinutes;
+
+  OnboardingDraft? get draft => _drafts[_scope];
+  OnboardingDraft? get guestDraft => _drafts[_guest];
+  String get resumePath => draft?.resumePath ?? SurveyStep.goal.path;
+  int get studyMinutes => _savedStudyMinutes ?? 15;
+  int get dailyLessonTarget =>
+      studyMinutes < 15 ? 1 : (studyMinutes < 30 ? 2 : 3);
+  String get studyTimeLabel => '$studyMinutes phút';
+
+  void selectAccount(String? userId, {int? savedStudyMinutes}) {
+    _scope = userId ?? _guest;
+    _savedStudyMinutes = savedStudyMinutes;
+  }
 
   Future<void> loadSurveyData() async {
-    if (_isLoaded) return;
+    final loading = _load ??= _restore();
     try {
+      await loading;
+    } catch (_) {
+      if (_load == loading) _load = null;
+      rethrow;
+    }
+  }
+
+  Future<void> _restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.get(storageKey);
+    if (raw != null) {
+      try {
+        final decoded = jsonDecode(raw as String);
+        if (decoded is Map<String, dynamic>) {
+          _drafts = {
+            for (final entry in decoded.entries)
+              if (OnboardingDraft.parse(entry.value) case final restored?)
+                entry.key: restored,
+          };
+        }
+      } on FormatException {
+        // Keep malformed storage intact until the next explicit save.
+      } on TypeError {
+        // Older preferences may contain a different value type.
+      }
+      return;
+    }
+    final answers = <SurveyStep, SurveyAnswer>{};
+    for (final step in SurveyStep.values) {
+      final key = 'studydeck_survey_${step.name}';
+      final title = prefs.get('${key}_title_v1');
+      final icon = prefs.get('${key}_icon_v1');
+      if (title is String && title.isNotEmpty && icon is String) {
+        answers[step] = (title: title, icon: icon);
+      }
+    }
+    if (answers.isNotEmpty) {
+      _drafts[_guest] = _makeDraft(answers);
+    }
+  }
+
+  OnboardingDraft _makeDraft(
+    Map<SurveyStep, SurveyAnswer> answers, [
+    OnboardingDraft? previous,
+  ]) {
+    final now = DateTime.now().toUtc();
+    final result = OnboardingDraft(
+      id: '${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 31)}',
+      answers: Map.unmodifiable(answers),
+      status: DraftStatus.inProgress,
+      createdAt: previous?.createdAt ?? now,
+      updatedAt: now,
+    );
+    return result.complete ? result.withStatus(DraftStatus.completed) : result;
+  }
+
+  Future<void> _update(void Function(Map<String, OnboardingDraft>) change) {
+    final write = _writes.then((_) async {
+      await loadSurveyData();
+      final next = Map<String, OnboardingDraft>.of(_drafts);
+      change(next);
       final prefs = await SharedPreferences.getInstance();
-      selectedGoalTitle = prefs.getString(_goalTitleKey) ?? selectedGoalTitle;
-      selectedGoalIcon = prefs.getString(_goalIconKey) ?? selectedGoalIcon;
-
-      selectedLevelTitle = prefs.getString(_levelTitleKey) ?? selectedLevelTitle;
-      selectedLevelIcon = prefs.getString(_levelIconKey) ?? selectedLevelIcon;
-
-      selectedTimeTitle = prefs.getString(_timeTitleKey) ?? selectedTimeTitle;
-      selectedTimeIcon = prefs.getString(_timeIconKey) ?? selectedTimeIcon;
-
-      selectedReferralTitle = prefs.getString(_referralTitleKey) ?? selectedReferralTitle;
-      selectedReferralIcon = prefs.getString(_referralIconKey) ?? selectedReferralIcon;
-      _isLoaded = true;
-    } catch (_) {}
+      final saved = await prefs.setString(
+          storageKey,
+          jsonEncode({
+            for (final entry in next.entries) entry.key: entry.value.toJson(),
+          }));
+      if (!saved) throw StateError('Onboarding draft save failed');
+      _drafts = next;
+    });
+    _writes = write.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return write;
   }
 
-  Future<void> setGoal(String title, String icon) async {
-    selectedGoalTitle = title;
-    selectedGoalIcon = icon;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_goalTitleKey, title);
-    await prefs.setString(_goalIconKey, icon);
+  Future<void> answer(SurveyStep step, String title, String icon) {
+    if (title.trim().isEmpty || title.length > 160) {
+      return Future.error(ArgumentError('Invalid survey answer'));
+    }
+    final scope = _scope;
+    return _update((next) {
+      final previous = next[scope];
+      next[scope] = _makeDraft({
+        ...?previous?.answers,
+        step: (title: title, icon: icon),
+      }, previous);
+    });
   }
 
-  Future<void> setLevel(String title, String icon) async {
-    selectedLevelTitle = title;
-    selectedLevelIcon = icon;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_levelTitleKey, title);
-    await prefs.setString(_levelIconKey, icon);
-  }
+  Future<void> prepareGoogle({required bool fromSurvey}) => _update((next) {
+        final guest = next[_guest];
+        if (guest?.complete == true) {
+          next[_guest] = guest!.withStatus(fromSurvey
+              ? DraftStatus.pendingAuthentication
+              : DraftStatus.completed);
+        }
+      });
 
-  Future<void> setTime(String title, String icon) async {
-    selectedTimeTitle = title;
-    selectedTimeIcon = icon;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_timeTitleKey, title);
-    await prefs.setString(_timeIconKey, icon);
-  }
+  Future<void> deferGuestDraft(String userId) => _update((next) {
+        final guest = next[_guest];
+        if (guest == null) return;
+        next[_guest] = OnboardingDraft(
+          id: guest.id,
+          answers: guest.answers,
+          status: guest.complete ? DraftStatus.completed : guest.status,
+          createdAt: guest.createdAt,
+          updatedAt: DateTime.now().toUtc(),
+          dismissedBy: {...guest.dismissedBy, userId},
+        );
+      });
 
-  Future<void> setReferral(String title, String icon) async {
-    selectedReferralTitle = title;
-    selectedReferralIcon = icon;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_referralTitleKey, title);
-    await prefs.setString(_referralIconKey, icon);
-  }
+  Future<void> claimGuestDraft(String userId) => _update((next) {
+        final guest = next[_guest];
+        if (guest != null &&
+            (guest.status == DraftStatus.pendingAuthentication ||
+                guest.status == DraftStatus.inProgress)) {
+          final previous = next[userId];
+          if (previous != null && previous.id != guest.id) {
+            next['archive:$userId:${previous.id}'] = previous;
+          }
+          next[userId] = guest.withStatus(guest.complete
+              ? DraftStatus.pendingSync
+              : DraftStatus.inProgress);
+          next.remove(_guest);
+        }
+      });
 
-  /// Tính toán số bài học lộ trình cần hoàn thành mỗi ngày dựa trên thời gian khảo sát:
-  /// - 5 phút/ngày  -> 1 bài
-  /// - 10 phút/ngày -> 1 bài
-  /// - 15 phút/ngày -> 2 bài
-  /// - 30 phút/ngày -> 3 bài
-  int get dailyLessonTarget {
-    final lower = selectedTimeTitle.toLowerCase();
-    if (lower.contains('5')) return 1;
-    if (lower.contains('10')) return 1;
-    if (lower.contains('15')) return 2;
-    if (lower.contains('30')) return 3;
-    return 2; // Default 15p: 2 bài
-  }
+  Future<void> markForSync(String userId) => _update((next) {
+        final current = next[userId];
+        if (current == null || !current.complete) {
+          throw StateError('Incomplete onboarding draft');
+        }
+        next[userId] = current.withStatus(DraftStatus.pendingSync);
+      });
 
-  /// Chuỗi thời gian rút gọn (ví dụ: '15 phút')
-  String get studyTimeLabel {
-    return selectedTimeTitle.replaceAll('/ngày', '').trim();
-  }
+  Future<void> keepForLater(String userId) => _update((next) {
+        final current = next[userId];
+        if (current?.complete == true) {
+          next[userId] = current!.withStatus(DraftStatus.completed);
+        }
+      });
+
+  Future<void> finishSync(String userId, OnboardingDraft saved) =>
+      _update((next) {
+        final current = next[userId];
+        if (current?.id == saved.id && current?.updatedAt == saved.updatedAt) {
+          next.remove(userId);
+        }
+      });
 }

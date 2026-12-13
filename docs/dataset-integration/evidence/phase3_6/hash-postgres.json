@@ -1,0 +1,85 @@
+{
+  "postgres": "PostgreSQL 19.0 (PGlite 0.6.3) on wasm32-unknown-emscripten, compiled by emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.13 (e13ee988ce3d87a738dd8f3661d02223308c412a), 32-bit",
+  "records": [
+    {
+      "name": "record-0",
+      "canonical_byte_hash_pass": true,
+      "native_canonical_match": true,
+      "native": "{\"metadata\":{},\"null\":null,\"text\":\"Tiếng Việt — chào bạn\"}"
+    },
+    {
+      "name": "record-1",
+      "canonical_byte_hash_pass": true,
+      "native_canonical_match": true,
+      "native": "{\"a\":{\"a\":1,\"b\":2},\"metadata\":{},\"z\":[null,true,false]}"
+    },
+    {
+      "name": "record-2",
+      "canonical_byte_hash_pass": true,
+      "native_canonical_match": true,
+      "native": "{\"metadata\":{},\"value\":1}"
+    },
+    {
+      "name": "record-3",
+      "canonical_byte_hash_pass": true,
+      "native_canonical_match": true,
+      "native": "{\"metadata\":{},\"value\":1.0}"
+    },
+    {
+      "name": "record-4",
+      "canonical_byte_hash_pass": true,
+      "native_canonical_match": false,
+      "native": "{\"metadata\":{},\"value\":0.0}"
+    },
+    {
+      "name": "record-5",
+      "canonical_byte_hash_pass": true,
+      "native_canonical_match": true,
+      "native": "{\"metadata\":{},\"value\":0.5}"
+    },
+    {
+      "name": "record-6",
+      "canonical_byte_hash_pass": true,
+      "native_canonical_match": false,
+      "native": "{\"metadata\":{},\"value\":0.0000001}"
+    },
+    {
+      "name": "record-7",
+      "canonical_byte_hash_pass": true,
+      "native_canonical_match": false,
+      "native": "{\"metadata\":{},\"value\":100000000000000000000}"
+    },
+    {
+      "name": "record-8",
+      "canonical_byte_hash_pass": true,
+      "native_canonical_match": true,
+      "native": "{\"metadata\":{},\"text\":\"é\"}"
+    },
+    {
+      "name": "record-9",
+      "canonical_byte_hash_pass": true,
+      "native_canonical_match": true,
+      "native": "{\"metadata\":{},\"text\":\"é\"}"
+    },
+    {
+      "name": "record-10",
+      "canonical_byte_hash_pass": true,
+      "native_canonical_match": true,
+      "native": "{\"metadata\":{},\"text\":\"\\n\\t😀\"}"
+    }
+  ],
+  "files": [
+    {
+      "name": "utf8-crlf",
+      "pass": true
+    },
+    {
+      "name": "utf8-bom",
+      "pass": true
+    },
+    {
+      "name": "binary-asset",
+      "pass": true
+    }
+  ]
+}

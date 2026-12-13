@@ -1,0 +1,21 @@
+{
+  "actual_files": 138,
+  "manifest_paths": 135,
+  "duplicates": 0,
+  "missing": [],
+  "unlisted": [],
+  "checksum_mismatches": [],
+  "excluded_file_hashes": {
+    "DATASET_MANIFEST.json": "b2d609defe007bb3e5abdc6212e2dcbe218d4b623ddaf5801abf8ae3af74b35b",
+    "quality_reports/PHASE_3_VALIDATION_REPORT.json": "bc58d53045b98759bcaa8384f3b8f65252dcad9de6410f1196a7ea414b187665",
+    "quality_reports/PHASE_3_VALIDATION_REPORT.md": "69bd15005bbfbee68bc0a8ace073bfa4ccaead13b89dc0b5877a964892b6cc1e"
+  },
+  "versions": {
+    "dataset_version": "1.0.0",
+    "schema_version": "1.0.0",
+    "curriculum_version": "1.0.0",
+    "source_registry_version": "1.0.0",
+    "previous_dataset_version": "0.2.0"
+  },
+  "git_tree": "1ae492cc16ce705ab35f98ad7a3b69f88b25d41a"
+}

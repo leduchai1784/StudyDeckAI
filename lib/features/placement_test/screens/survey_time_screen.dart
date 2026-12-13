@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../app/theme.dart';
 import '../../../services/survey_service.dart';
-import '../../../shared/widgets/survey_progress_header.dart';
+import '../../../shared/widgets/survey_step_layout.dart';
 
 class SurveyTimeScreen extends StatefulWidget {
   const SurveyTimeScreen({super.key});
@@ -42,169 +41,50 @@ class _SurveyTimeScreenState extends State<SurveyTimeScreen> {
     },
   ];
 
-  void _onContinue() {
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = _surveyService.draft?.answers[SurveyStep.time]?.title;
+    final index = _times.indexWhere((option) => option['title'] == saved);
+    if (index >= 0) _selectedIndex = index;
+  }
+
+  Future<void> _onContinue() async {
+    if (_saving) return;
+    final edit =
+        GoRouterState.of(context).uri.queryParameters['edit'] == 'true';
     final selected = _times[_selectedIndex];
-    _surveyService.setTime(selected['title'] as String, selected['emoji'] as String);
-    context.push('/survey-referral');
+    setState(() => _saving = true);
+    try {
+      await _surveyService.answer(SurveyStep.time, selected['title'] as String,
+          selected['emoji'] as String);
+      if (!mounted) return;
+      if (edit && context.canPop()) {
+        context.pop();
+      } else {
+        await context.push('/survey-referral');
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Chưa thể lưu câu trả lời. Vui lòng thử lại.'),
+      ));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Unified Survey Progress Header (Step 3/4 - 75%)
-                  const SurveyProgressHeader(currentStep: 3),
-                  const SizedBox(height: 24),
-
-                  // Title
-                  const Text(
-                    'Mỗi ngày bạn muốn dành\nbao nhiêu thời gian?',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.brandTextPrimary,
-                      height: 1.25,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-
-                  // 4 Time Options List
-                  Expanded(
-                    child: ListView.separated(
-                      itemCount: _times.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 14),
-                      itemBuilder: (context, index) {
-                        final item = _times[index];
-                        final isSelected = _selectedIndex == index;
-
-                        return Container(
-                          decoration: BoxDecoration(
-                            color: isSelected ? AppTheme.chipIndigoBg : AppTheme.brandSurface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: isSelected ? AppTheme.brandPrimary : AppTheme.brandBorder,
-                              width: isSelected ? 1.5 : 1,
-                            ),
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () {
-                                setState(() {
-                                  _selectedIndex = index;
-                                });
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 44,
-                                      height: 44,
-                                      decoration: BoxDecoration(
-                                        color: isSelected ? AppTheme.brandSurface : AppTheme.chipIndigoBg,
-                                        borderRadius: const BorderRadius.all(Radius.circular(12)),
-                                      ),
-                                      child: Icon(
-                                        item['icon'] as IconData,
-                                        color: AppTheme.brandPrimary,
-                                        size: 24,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            item['title'] as String,
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                              color: AppTheme.brandTextPrimary,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            item['subtitle'] as String,
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              color: AppTheme.brandTextSecondary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    // Radio Circle Indicator
-                                    Container(
-                                      width: 22,
-                                      height: 22,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: isSelected ? AppTheme.brandPrimary : AppTheme.brandBorder,
-                                          width: isSelected ? 6 : 2,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-
-                  // Bottom Action Button
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12.0),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _onContinue,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.brandPrimary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Tiếp tục',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                            ),
-                            SizedBox(width: 8),
-                            Icon(Icons.arrow_forward, size: 20, color: Colors.white),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SurveyStepLayout(
+        step: 3,
+        title: titleForStep(3),
+        description: descriptionForStep(3),
+        options: _times,
+        selectedIndex: _selectedIndex,
+        saving: _saving,
+        onChanged: (index) => setState(() => _selectedIndex = index),
+        onContinue: _onContinue,
+      );
 }

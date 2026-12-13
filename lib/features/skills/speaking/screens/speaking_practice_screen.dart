@@ -1,11 +1,12 @@
+import '../../../ai_tutor/services/ai_error.dart';
+import '../../../ai_tutor/services/ai_evaluation_parser.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:record/record.dart';
-import 'package:path_provider/path_provider.dart';
+import '../../../../core/storage/scoped_temporary_files.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../../app/theme.dart';
 import '../models/speaking_model.dart';
@@ -27,9 +28,11 @@ class SpeakingPracticeScreen extends StatefulWidget {
 }
 
 class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
+  final GeminiAiTutorService _aiService = GeminiAiTutorService();
   late int _currentIndex;
   final FlutterTts _flutterTts = FlutterTts();
   final TextEditingController _inputController = TextEditingController();
+  final ScopedTemporaryFiles _privateMedia = ScopedTemporaryFiles();
   final AudioRecorder _audioRecorder = AudioRecorder();
   final AudioPlayer _audioPlayer = AudioPlayer();
 
@@ -152,7 +155,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('Vui lòng cấp quyền Microphone để ghi âm bài nói!'),
+                content:
+                    Text('Vui lòng cấp quyền Microphone để ghi âm bài nói!'),
                 backgroundColor: Color(0xFFEF4444),
               ),
             );
@@ -162,13 +166,19 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
 
         await _audioPlayer.stop();
 
-        final tempDir = await getTemporaryDirectory();
-        final filePath = '${tempDir.path}/speaking_${DateTime.now().millisecondsSinceEpoch}.m4a';
+        final tempDir = await _privateMedia.directory();
+        if (!mounted) return;
+        final filePath =
+            '${tempDir.path}/speaking_${DateTime.now().millisecondsSinceEpoch}.m4a';
 
         await _audioRecorder.start(
           const RecordConfig(encoder: AudioEncoder.aacLc),
           path: filePath,
         );
+        if (!mounted || !_privateMedia.lease.isCurrent) {
+          await _audioRecorder.stop();
+          return;
+        }
 
         setState(() {
           _isRecording = true;
@@ -189,17 +199,14 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           });
         });
       } catch (_) {
-        setState(() {
-          _isRecording = true;
-          _recordSeconds = 0;
-        });
         _recordTimer?.cancel();
-        _recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-          if (!mounted) return;
-          setState(() {
-            _recordSeconds++;
-          });
-        });
+        if (!mounted) return;
+        setState(() => _isRecording = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không thể bắt đầu ghi âm. Vui lòng thử lại.'),
+          ),
+        );
       }
     }
   }
@@ -207,17 +214,12 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   Future<void> _transcribeAndFillInput(File audioFile) async {
     setState(() => _isTranscribingAudio = true);
     try {
-      final transcribed = await GeminiAiTutorService().transcribeAudio(audioFile);
+      final transcribed = await _aiService.transcribeAudio(audioFile);
+      if (mounted && transcribed != null) _inputController.text = transcribed;
+    } catch (error) {
       if (mounted) {
-        if (transcribed != null && transcribed.trim().isNotEmpty) {
-          _inputController.text = transcribed.trim();
-        } else {
-          _inputController.text = widget.topic.questions[_currentIndex].sampleAnswerBand8;
-        }
-      }
-    } catch (_) {
-      if (mounted && _inputController.text.trim().isEmpty) {
-        _inputController.text = widget.topic.questions[_currentIndex].sampleAnswerBand8;
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AiException.messageFor(error))));
       }
     } finally {
       if (mounted) setState(() => _isTranscribingAudio = false);
@@ -233,7 +235,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       );
 
       if (picked != null && picked.path != null) {
-        final pickedPath = picked.path!;
+        if (!mounted) return;
+        final imported = await _privateMedia.importFile(File(picked.path!));
+        if (!mounted) return;
+        final pickedPath = imported.path;
         final fileName = picked.name;
 
         setState(() {
@@ -253,7 +258,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             SnackBar(
               content: Row(
                 children: [
-                  const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                  const Icon(Icons.check_circle_rounded,
+                      color: Colors.white, size: 20),
                   const SizedBox(width: 8),
                   Expanded(child: Text('Đã tải lên tệp âm thanh: $fileName')),
                 ],
@@ -317,6 +323,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       await _transcribeAndFillInput(File(_userAudioPath!));
     }
 
+    if (!mounted) return;
     final text = _inputController.text.trim();
     if (text.isEmpty) {
       if (mounted) {
@@ -327,7 +334,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 Icon(Icons.mic_off_rounded, color: Colors.white, size: 20),
                 SizedBox(width: 8),
                 Expanded(
-                  child: Text('Vui lòng ghi âm giọng nói hoặc chọn câu trả lời mẫu trước khi nộp!'),
+                  child: Text(
+                      'Vui lòng ghi âm giọng nói hoặc chọn câu trả lời mẫu trước khi nộp!'),
                 ),
               ],
             ),
@@ -350,235 +358,21 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     final currentQ = widget.topic.questions[_currentIndex];
 
     try {
-      final prompt = '''
-Bạn là Giám khảo IELTS Speaking chính thức của Cambridge (Band 9.0). Hãy đánh giá câu trả lời của thí sinh:
-Chủ đề: "${widget.topic.title}" (${widget.topic.quarter})
-Phần thi: ${currentQ.part.label}
-Câu hỏi của Giám khảo: "${currentQ.questionText}"
-Câu trả lời của thí sinh:
-"""
-$text
-"""
-
-YÊU CẦU ĐÁNH GIÁ CHUẨN XÁC THEO 4 TIÊU CHÍ IELTS SPEAKING:
-1. Fluency & Coherence (Độ trôi chảy & Mạch lạc)
-2. Lexical Resource (Vốn từ vựng & Collocations)
-3. Grammatical Range & Accuracy (Ngữ pháp & Độ chuẩn xác)
-4. Pronunciation (Phát âm & Ngữ điệu)
-
-TRẢ VỀ KẾT QUẢ ĐÚNG THEO KHỐI JSON SAU (không kèm giải thích bên ngoài):
-```json
-{
-  "overall_band": 6.5,
-  "fluency_score": 6.5,
-  "fluency_feedback": "Nhận xét độ trôi chảy...",
-  "lexical_score": 7.0,
-  "lexical_feedback": "Nhận xét từ vựng...",
-  "grammar_score": 6.0,
-  "grammar_feedback": "Nhận xét ngữ pháp...",
-  "pronunciation_score": 6.5,
-  "pronunciation_feedback": "Nhận xét phát âm...",
-  "general_feedback": "Đánh giá chi tiết toàn bài và lời khuyên để cải thiện...",
-  "upgraded_answer": "Phiên bản câu trả lời viết lại đạt chuẩn Band 8.0+..."
-}
-```
-Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5).
-''';
-
-      final geminiResponse = await GeminiAiTutorService().evaluatePromptDirect(prompt);
-
-      SpeakingEvaluationResult? parsedResult;
-
-      if (geminiResponse.trim().isNotEmpty) {
-        try {
-          String jsonStr = geminiResponse;
-          final jsonBlockMatch = RegExp(r'```(?:json)?\s*([\s\S]*?)\s*```').firstMatch(geminiResponse);
-          if (jsonBlockMatch != null) {
-            jsonStr = jsonBlockMatch.group(1)!;
-          } else {
-            final start = geminiResponse.indexOf('{');
-            final end = geminiResponse.lastIndexOf('}');
-            if (start != -1 && end != -1 && end > start) {
-              jsonStr = geminiResponse.substring(start, end + 1);
-            }
-          }
-
-          final Map<String, dynamic> data = jsonDecode(jsonStr);
-          final overall = (data['overall_band'] as num?)?.toDouble() ?? 6.5;
-          final fc = (data['fluency_score'] as num?)?.toDouble() ?? overall;
-          final lr = (data['lexical_score'] as num?)?.toDouble() ?? overall;
-          final gra = (data['grammar_score'] as num?)?.toDouble() ?? overall;
-          final pr = (data['pronunciation_score'] as num?)?.toDouble() ?? overall;
-
-          final fcFb = data['fluency_feedback'] as String? ?? 'Phản xạ câu trả lời tự nhiên, có liên từ kết nối.';
-          final lrFb = data['lexical_feedback'] as String? ?? 'Sử dụng từ vựng phù hợp với chủ đề.';
-          final graFb = data['grammar_feedback'] as String? ?? 'Cấu trúc câu đa dạng, chú ý chia thì chính xác.';
-          final prFb = data['pronunciation_feedback'] as String? ?? 'Ngữ điệu tự nhiên, chú ý âm đuôi và nối âm.';
-
-          final generalFb = data['general_feedback'] as String? ?? geminiResponse;
-          final upgraded = data['upgraded_answer'] as String? ?? currentQ.sampleAnswerBand8;
-
-          parsedResult = SpeakingEvaluationResult(
-            overallBand: overall.clamp(1.0, 9.0),
-            criteria: [
-              SpeakingCriterionScore(
-                criterion: 'Fluency & Coherence',
-                criterionVi: 'Độ trôi chảy & Mạch lạc',
-                score: fc.clamp(1.0, 9.0),
-                feedback: fcFb,
-              ),
-              SpeakingCriterionScore(
-                criterion: 'Lexical Resource',
-                criterionVi: 'Vốn từ vựng & Collocation',
-                score: lr.clamp(1.0, 9.0),
-                feedback: lrFb,
-              ),
-              SpeakingCriterionScore(
-                criterion: 'Grammatical Range',
-                criterionVi: 'Ngữ pháp & Độ chuẩn xác',
-                score: gra.clamp(1.0, 9.0),
-                feedback: graFb,
-              ),
-              SpeakingCriterionScore(
-                criterion: 'Pronunciation',
-                criterionVi: 'Phát âm & Ngữ điệu',
-                score: pr.clamp(1.0, 9.0),
-                feedback: prFb,
-              ),
-            ],
-            generalFeedback: generalFb,
-            originalUserText: text,
-            upgradedAnswer: upgraded,
-            suggestedVocab: currentQ.usefulVocab,
-          );
-        } catch (_) {
-          double overall = 6.5;
-          final bandMatch = RegExp(r'overall[_\s]*band[:\s]+(\d+(\.\d+)?)', caseSensitive: false).firstMatch(geminiResponse);
-          if (bandMatch != null) {
-            overall = double.tryParse(bandMatch.group(1)!) ?? 6.5;
-          }
-
-          parsedResult = SpeakingEvaluationResult(
-            overallBand: overall.clamp(1.0, 9.0),
-            criteria: [
-              SpeakingCriterionScore(
-                criterion: 'Fluency & Coherence',
-                criterionVi: 'Độ trôi chảy & Mạch lạc',
-                score: overall,
-                feedback: 'Trả lời lưu loát, ý tưởng phát triển tự nhiên theo khung A.R.E.A.',
-              ),
-              SpeakingCriterionScore(
-                criterion: 'Lexical Resource',
-                criterionVi: 'Vốn từ vựng & Collocation',
-                score: overall >= 7.0 ? overall : 6.5,
-                feedback: 'Sử dụng tốt các collocations chủ đề và từ vựng mở rộng.',
-              ),
-              SpeakingCriterionScore(
-                criterion: 'Grammatical Range',
-                criterionVi: 'Ngữ pháp & Độ chuẩn xác',
-                score: overall >= 6.5 ? overall : 6.0,
-                feedback: 'Cấu trúc câu phong phú, kiểm soát tốt các thì cơ bản.',
-              ),
-              SpeakingCriterionScore(
-                criterion: 'Pronunciation',
-                criterionVi: 'Phát âm & Ngữ điệu',
-                score: overall,
-                feedback: 'Ngữ điệu tự nhiên, trọng âm câu rõ ràng.',
-              ),
-            ],
-            generalFeedback: geminiResponse,
-            originalUserText: text,
-            upgradedAnswer: currentQ.sampleAnswerBand8,
-            suggestedVocab: currentQ.usefulVocab,
-          );
-        }
-      }
-
-      if (parsedResult == null) {
-        final words = text.split(RegExp(r'\s+')).length;
-        double dynamicBand = words < 10 ? 5.0 : words < 25 ? 6.0 : words < 45 ? 6.5 : 7.0;
-        parsedResult = SpeakingEvaluationResult(
-          overallBand: dynamicBand,
-          criteria: [
-            SpeakingCriterionScore(
-              criterion: 'Fluency & Coherence',
-              criterionVi: 'Độ trôi chảy & Mạch lạc',
-              score: dynamicBand,
-              feedback: 'Câu trả lời dài $words từ. Bạn nên mở rộng thêm luận điểm và liên kết câu chặt chẽ hơn.',
-            ),
-            SpeakingCriterionScore(
-              criterion: 'Lexical Resource',
-              criterionVi: 'Vốn từ vựng & Collocation',
-              score: dynamicBand,
-              feedback: 'Vốn từ vựng cơ bản. Cần bổ sung thêm idioms và collocations học thuật.',
-            ),
-            SpeakingCriterionScore(
-              criterion: 'Grammatical Range',
-              criterionVi: 'Ngữ pháp & Độ chuẩn xác',
-              score: dynamicBand >= 6.0 ? dynamicBand - 0.5 : dynamicBand,
-              feedback: 'Đã sử dụng câu đơn giản. Cần lồng ghép thêm mệnh đề quan hệ và câu điều kiện.',
-            ),
-            SpeakingCriterionScore(
-              criterion: 'Pronunciation',
-              criterionVi: 'Phát âm & Ngữ điệu',
-              score: dynamicBand,
-              feedback: 'Cần chú ý ngắt nhịp tự nhiên và phát âm chuẩn các âm đuôi /s/, /ed/.',
-            ),
-          ],
-          generalFeedback: 'Hệ thống đã phân tích câu trả lời của bạn ($words từ). Để đạt điểm cao hơn trong IELTS Speaking, hãy áp dụng khung trả lời A.R.E.A (Answer - Reason - Example - Alternative).',
-          originalUserText: text,
-          upgradedAnswer: currentQ.sampleAnswerBand8,
-          suggestedVocab: currentQ.usefulVocab,
-        );
-      }
-
+      final output = await _aiService.evaluateSpeaking(
+          question: currentQ.questionText,
+          text: text,
+          audioFilePath: _userAudioPath);
+      final result = AiEvaluationParser.speaking(output,
+          text: text, vocabulary: currentQ.usefulVocab);
+      if (mounted) setState(() => _evaluationResult = result);
+    } catch (error) {
       if (mounted) {
-        setState(() {
-          _evaluationResult = parsedResult;
-          _isEvaluating = false;
-        });
+        setState(() => _evaluationResult = null);
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AiException.messageFor(error))));
       }
-    } catch (_) {
-      if (mounted) {
-        final words = text.split(RegExp(r'\s+')).length;
-        double dynamicBand = words < 10 ? 5.0 : words < 25 ? 6.0 : words < 45 ? 6.5 : 7.0;
-        setState(() {
-          _evaluationResult = SpeakingEvaluationResult(
-            overallBand: dynamicBand,
-            criteria: [
-              SpeakingCriterionScore(
-                criterion: 'Fluency & Coherence',
-                criterionVi: 'Độ trôi chảy & Mạch lạc',
-                score: dynamicBand,
-                feedback: 'Trả lời lưu loát, triển khai ý rõ ràng.',
-              ),
-              SpeakingCriterionScore(
-                criterion: 'Lexical Resource',
-                criterionVi: 'Vốn từ vựng',
-                score: dynamicBand,
-                feedback: 'Vốn từ phong phú, đúng trọng tâm chủ đề.',
-              ),
-              SpeakingCriterionScore(
-                criterion: 'Grammatical Range',
-                criterionVi: 'Ngữ pháp',
-                score: dynamicBand >= 6.0 ? dynamicBand - 0.5 : dynamicBand,
-                feedback: 'Cấu trúc câu phức tốt, hạn chế lỗi thì.',
-              ),
-              SpeakingCriterionScore(
-                criterion: 'Pronunciation',
-                criterionVi: 'Phát âm',
-                score: dynamicBand,
-                feedback: 'Ngữ điệu bản xứ và ngắt nhịp tự nhiên.',
-              ),
-            ],
-            generalFeedback: 'Phản xạ câu trả lời rất tốt! Bạn đã sử dụng nhiều cụm từ tự nhiên và mở rộng câu trả lời theo đúng yêu cầu bài thi IELTS.',
-            originalUserText: text,
-            upgradedAnswer: currentQ.sampleAnswerBand8,
-            suggestedVocab: currentQ.usefulVocab,
-          );
-          _isEvaluating = false;
-        });
-      }
+    } finally {
+      if (mounted) setState(() => _isEvaluating = false);
     }
   }
 
@@ -650,7 +444,10 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
               widget.topic.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary),
+              style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.brandTextPrimary),
             ),
             Text(
               'Câu ${_currentIndex + 1}/$totalQ • ${currentQ.part.label}',
@@ -660,7 +457,8 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.lightbulb_outline_rounded, color: Color(0xFFD97706)),
+            icon: const Icon(Icons.lightbulb_outline_rounded,
+                color: Color(0xFFD97706)),
             tooltip: 'Gợi ý ý tưởng',
             onPressed: () => _showHintsModal(currentQ),
           ),
@@ -690,12 +488,16 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                     OutlinedButton.icon(
                       onPressed: _isEvaluating ? null : _prevQuestion,
                       icon: const Icon(Icons.arrow_back_rounded, size: 15),
-                      label: const Text('Câu trước', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      label: const Text('Câu trước',
+                          style: TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w600)),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF475569),
                         side: const BorderSide(color: Color(0xFFCBD5E1)),
-                        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 13, horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -707,21 +509,28 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white),
                             )
-                          : const Icon(Icons.psychology_rounded, size: 20, color: Colors.white),
+                          : const Icon(Icons.psychology_rounded,
+                              size: 20, color: Colors.white),
                       label: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          _isEvaluating ? 'AI đang chấm điểm...' : 'Chấm Điểm AI 🤖',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                          _isEvaluating
+                              ? 'AI đang chấm điểm...'
+                              : 'Chấm Điểm AI 🤖',
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.bold),
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.brandPrimary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 13, horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
                         elevation: 0,
                       ),
                     ),
@@ -730,18 +539,23 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                   OutlinedButton.icon(
                     onPressed: _isEvaluating ? null : _nextQuestion,
                     icon: Icon(
-                      _currentIndex < totalQ - 1 ? Icons.arrow_forward_rounded : Icons.check_circle_outline_rounded,
+                      _currentIndex < totalQ - 1
+                          ? Icons.arrow_forward_rounded
+                          : Icons.check_circle_outline_rounded,
                       size: 15,
                     ),
                     label: Text(
                       _currentIndex < totalQ - 1 ? 'Câu tiếp' : 'Xong',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF475569),
                       side: const BorderSide(color: Color(0xFFCBD5E1)),
-                      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 13, horizontal: 10),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
                 ],
@@ -757,12 +571,16 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                   OutlinedButton.icon(
                     onPressed: _retryCurrentQuestion,
                     icon: const Icon(Icons.refresh_rounded, size: 16),
-                    label: const Text('Luyện lại', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    label: const Text('Luyện lại',
+                        style: TextStyle(
+                            fontSize: 12.5, fontWeight: FontWeight.w600)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF475569),
                       side: const BorderSide(color: Color(0xFFCBD5E1)),
-                      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 13, horizontal: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -773,15 +591,20 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                       label: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          _currentIndex < totalQ - 1 ? 'Chuyển sang câu hỏi tiếp theo' : 'Hoàn thành bài luyện nói',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                          _currentIndex < totalQ - 1
+                              ? 'Chuyển sang câu hỏi tiếp theo'
+                              : 'Hoàn thành bài luyện nói',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 13.5),
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF10B981),
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 13, horizontal: 10),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8)),
                         elevation: 0,
                       ),
                     ),
@@ -826,20 +649,28 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                     borderRadius: BorderRadius.circular(6),
                     child: Container(
                       margin: const EdgeInsets.symmetric(horizontal: 3),
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(
-                        color: isCurrent ? AppTheme.brandPrimary : const Color(0xFFF1F5F9),
+                        color: isCurrent
+                            ? AppTheme.brandPrimary
+                            : const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
-                          color: isCurrent ? AppTheme.brandPrimary : const Color(0xFFE2E8F0),
+                          color: isCurrent
+                              ? AppTheme.brandPrimary
+                              : const Color(0xFFE2E8F0),
                         ),
                       ),
                       child: Text(
                         'Câu ${i + 1}',
                         style: TextStyle(
                           fontSize: 11.5,
-                          fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
-                          color: isCurrent ? Colors.white : const Color(0xFF475569),
+                          fontWeight:
+                              isCurrent ? FontWeight.w700 : FontWeight.w500,
+                          color: isCurrent
+                              ? Colors.white
+                              : const Color(0xFF475569),
                         ),
                       ),
                     ),
@@ -883,7 +714,8 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                 decoration: BoxDecoration(
                   color: const Color(0xFFEEF2FF),
                   borderRadius: BorderRadius.circular(6),
@@ -891,11 +723,15 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.mic_none_rounded, size: 13, color: AppTheme.brandPrimary),
+                    Icon(Icons.mic_none_rounded,
+                        size: 13, color: AppTheme.brandPrimary),
                     SizedBox(width: 4),
                     Text(
                       'IELTS Examiner (UK)',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandPrimary),
                     ),
                   ],
                 ),
@@ -905,20 +741,29 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                 onTap: _playExaminerQuestion,
                 borderRadius: BorderRadius.circular(6),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _isSpeaking ? const Color(0xFFEEF2FF) : const Color(0xFFF1F5F9),
+                    color: _isSpeaking
+                        ? const Color(0xFFEEF2FF)
+                        : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: _isSpeaking ? const Color(0xFFC7D2FE) : const Color(0xFFE2E8F0),
+                      color: _isSpeaking
+                          ? const Color(0xFFC7D2FE)
+                          : const Color(0xFFE2E8F0),
                     ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        _isSpeaking ? Icons.volume_up_rounded : Icons.volume_up_outlined,
-                        color: _isSpeaking ? AppTheme.brandPrimary : const Color(0xFF475569),
+                        _isSpeaking
+                            ? Icons.volume_up_rounded
+                            : Icons.volume_up_outlined,
+                        color: _isSpeaking
+                            ? AppTheme.brandPrimary
+                            : const Color(0xFF475569),
                         size: 15,
                       ),
                       const SizedBox(width: 4),
@@ -927,7 +772,9 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: _isSpeaking ? AppTheme.brandPrimary : const Color(0xFF475569),
+                          color: _isSpeaking
+                              ? AppTheme.brandPrimary
+                              : const Color(0xFF475569),
                         ),
                       ),
                     ],
@@ -957,9 +804,15 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('You should say:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF92400E))),
+                  const Text('You should say:',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF92400E))),
                   const SizedBox(height: 3),
-                  ...q.cueCardPrompts!.map((p) => Text('• $p', style: const TextStyle(fontSize: 11.5, color: Color(0xFF78350F)))),
+                  ...q.cueCardPrompts!.map((p) => Text('• $p',
+                      style: const TextStyle(
+                          fontSize: 11.5, color: Color(0xFF78350F)))),
                 ],
               ),
             ),
@@ -973,14 +826,19 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.lightbulb_outline_rounded, size: 14, color: Color(0xFFD97706)),
+                  Icon(Icons.lightbulb_outline_rounded,
+                      size: 14, color: Color(0xFFD97706)),
                   SizedBox(width: 5),
                   Text(
                     'Xem gợi ý dàn ý A.R.E.A & từ vựng',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFD97706)),
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFD97706)),
                   ),
                   SizedBox(width: 2),
-                  Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFD97706)),
+                  Icon(Icons.chevron_right_rounded,
+                      size: 16, color: Color(0xFFD97706)),
                 ],
               ),
             ),
@@ -1020,11 +878,15 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
               ),
               const Row(
                 children: [
-                  Icon(Icons.lightbulb_rounded, size: 18, color: Color(0xFFD97706)),
+                  Icon(Icons.lightbulb_rounded,
+                      size: 18, color: Color(0xFFD97706)),
                   SizedBox(width: 6),
                   Text(
                     'Gợi ý dàn ý A.R.E.A',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1E293B)),
                   ),
                 ],
               ),
@@ -1034,9 +896,17 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('• ', style: TextStyle(fontSize: 13, color: Color(0xFFD97706), fontWeight: FontWeight.bold)),
+                        const Text('• ',
+                            style: TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFFD97706),
+                                fontWeight: FontWeight.bold)),
                         Expanded(
-                          child: Text(h, style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155), height: 1.35)),
+                          child: Text(h,
+                              style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: Color(0xFF334155),
+                                  height: 1.35)),
                         ),
                       ],
                     ),
@@ -1045,23 +915,32 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                 const SizedBox(height: 12),
                 const Text(
                   'Từ vựng gợi ý:',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1E293B)),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
-                  children: q.usefulVocab.map((v) => Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEEF2FF),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '${v.word}: ${v.meaning}',
-                          style: const TextStyle(fontSize: 11.5, color: AppTheme.brandPrimary, fontWeight: FontWeight.w500),
-                        ),
-                      )).toList(),
+                  children: q.usefulVocab
+                      .map((v) => Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3.5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEEF2FF),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${v.word}: ${v.meaning}',
+                              style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppTheme.brandPrimary,
+                                  fontWeight: FontWeight.w500),
+                            ),
+                          ))
+                      .toList(),
                 ),
               ],
             ],
@@ -1104,11 +983,16 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    color: _isRecording ? const Color(0xFFEF4444) : AppTheme.brandPrimary,
+                    color: _isRecording
+                        ? const Color(0xFFEF4444)
+                        : AppTheme.brandPrimary,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: (_isRecording ? const Color(0xFFEF4444) : AppTheme.brandPrimary).withValues(alpha: 0.3),
+                        color: (_isRecording
+                                ? const Color(0xFFEF4444)
+                                : AppTheme.brandPrimary)
+                            .withValues(alpha: 0.3),
                         blurRadius: _isRecording ? 16 : 8,
                         spreadRadius: _isRecording ? 4 : 1,
                       ),
@@ -1126,7 +1010,8 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
               // Upload File Button
               OutlinedButton.icon(
                 onPressed: _isRecording ? null : _pickAudioFile,
-                icon: const Icon(Icons.file_upload_outlined, size: 18, color: AppTheme.brandPrimary),
+                icon: const Icon(Icons.file_upload_outlined,
+                    size: 18, color: AppTheme.brandPrimary),
                 label: const Text(
                   'Tải file ghi âm (.mp3/.m4a)',
                   style: TextStyle(
@@ -1138,8 +1023,10 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Color(0xFFC7D2FE), width: 1.2),
                   backgroundColor: const Color(0xFFF5F3FF),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8)),
                 ),
               ),
             ],
@@ -1148,11 +1035,15 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
           Text(
             _isRecording
                 ? 'Đang ghi âm... $minutes:$seconds'
-                : (_userAudioPath != null ? 'Đã có bản ghi âm • Có thể bấm nghe lại bên dưới' : 'Chạm micro để ghi âm hoặc tải tệp âm thanh có sẵn'),
+                : (_userAudioPath != null
+                    ? 'Đã có bản ghi âm • Có thể bấm nghe lại bên dưới'
+                    : 'Chạm micro để ghi âm hoặc tải tệp âm thanh có sẵn'),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: _isRecording ? const Color(0xFFDC2626) : const Color(0xFF475569),
+              color: _isRecording
+                  ? const Color(0xFFDC2626)
+                  : const Color(0xFF475569),
             ),
           ),
 
@@ -1175,12 +1066,16 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                   SizedBox(
                     width: 14,
                     height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.brandPrimary),
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: AppTheme.brandPrimary),
                   ),
                   SizedBox(width: 8),
                   Text(
                     'AI đang nhận diện giọng nói sang văn bản...',
-                    style: TextStyle(fontSize: 11.5, color: AppTheme.brandPrimary, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppTheme.brandPrimary,
+                        fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -1228,7 +1123,8 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
           children: [
             const Row(
               children: [
-                Icon(Icons.mic_none_rounded, color: Color(0xFF94A3B8), size: 18),
+                Icon(Icons.mic_none_rounded,
+                    color: Color(0xFF94A3B8), size: 18),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1248,22 +1144,35 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
               runSpacing: 6,
               children: [
                 ActionChip(
-                  avatar: const Icon(Icons.bolt_rounded, size: 14, color: Color(0xFFD97706)),
-                  label: const Text('Thử câu mẫu Band 6.0', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF92400E))),
+                  avatar: const Icon(Icons.bolt_rounded,
+                      size: 14, color: Color(0xFFD97706)),
+                  label: const Text('Thử câu mẫu Band 6.0',
+                      style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF92400E))),
                   backgroundColor: const Color(0xFFFEF3C7),
                   side: const BorderSide(color: Color(0xFFFDE68A)),
                   onPressed: _pasteDemoAnswerBand6,
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.auto_awesome_rounded, size: 14, color: AppTheme.brandPrimary),
-                  label: const Text('Thử câu mẫu Band 8.5', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary)),
+                  avatar: const Icon(Icons.auto_awesome_rounded,
+                      size: 14, color: AppTheme.brandPrimary),
+                  label: const Text('Thử câu mẫu Band 8.5',
+                      style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandPrimary)),
                   backgroundColor: const Color(0xFFEEF2FF),
                   side: const BorderSide(color: Color(0xFFC7D2FE)),
                   onPressed: _pasteDemoAnswerBand85,
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.edit_note_rounded, size: 14, color: Color(0xFF475569)),
-                  label: const Text('Tự gõ câu trả lời', style: TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                  avatar: const Icon(Icons.edit_note_rounded,
+                      size: 14, color: Color(0xFF475569)),
+                  label: const Text('Tự gõ câu trả lời',
+                      style:
+                          TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
                   backgroundColor: Colors.white,
                   side: const BorderSide(color: Color(0xFFCBD5E1)),
                   onPressed: () {
@@ -1288,7 +1197,9 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: _isEditingTranscript ? AppTheme.brandPrimary : const Color(0xFFE2E8F0),
+          color: _isEditingTranscript
+              ? AppTheme.brandPrimary
+              : const Color(0xFFE2E8F0),
           width: _isEditingTranscript ? 1.5 : 1.0,
         ),
       ),
@@ -1298,7 +1209,8 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
         children: [
           Row(
             children: [
-              const Icon(Icons.record_voice_over_rounded, color: AppTheme.brandPrimary, size: 17),
+              const Icon(Icons.record_voice_over_rounded,
+                  color: AppTheme.brandPrimary, size: 17),
               const SizedBox(width: 7),
               const Expanded(
                 child: Text(
@@ -1318,21 +1230,30 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                 },
                 borderRadius: BorderRadius.circular(6),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _isEditingTranscript ? const Color(0xFFECFDF5) : const Color(0xFFEEF2FF),
+                    color: _isEditingTranscript
+                        ? const Color(0xFFECFDF5)
+                        : const Color(0xFFEEF2FF),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: _isEditingTranscript ? const Color(0xFFA7F3D0) : const Color(0xFFC7D2FE),
+                      color: _isEditingTranscript
+                          ? const Color(0xFFA7F3D0)
+                          : const Color(0xFFC7D2FE),
                     ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        _isEditingTranscript ? Icons.check_rounded : Icons.edit_outlined,
+                        _isEditingTranscript
+                            ? Icons.check_rounded
+                            : Icons.edit_outlined,
                         size: 13,
-                        color: _isEditingTranscript ? const Color(0xFF059669) : AppTheme.brandPrimary,
+                        color: _isEditingTranscript
+                            ? const Color(0xFF059669)
+                            : AppTheme.brandPrimary,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -1340,7 +1261,9 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: _isEditingTranscript ? const Color(0xFF059669) : AppTheme.brandPrimary,
+                          color: _isEditingTranscript
+                              ? const Color(0xFF059669)
+                              : AppTheme.brandPrimary,
                         ),
                       ),
                     ],
@@ -1355,9 +1278,11 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
               controller: _inputController,
               maxLines: 4,
               autofocus: true,
-              style: const TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF1E293B)),
+              style: const TextStyle(
+                  fontSize: 13, height: 1.4, color: Color(0xFF1E293B)),
               decoration: const InputDecoration(
-                hintText: 'Sửa lại các từ bị nhận diện nhầm do phát âm hoặc tạp âm...',
+                hintText:
+                    'Sửa lại các từ bị nhận diện nhầm do phát âm hoặc tạp âm...',
                 hintStyle: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
                 contentPadding: EdgeInsets.all(8),
                 border: InputBorder.none,
@@ -1367,19 +1292,23 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
             Text(
               hasText
                   ? _inputController.text.trim()
-                  : (_isTranscribingAudio ? 'Đang nhận diện giọng nói...' : 'Chưa có nội dung nhận diện.'),
+                  : (_isTranscribingAudio
+                      ? 'Đang nhận diện giọng nói...'
+                      : 'Chưa có nội dung nhận diện.'),
               style: TextStyle(
                 fontSize: 13,
                 height: 1.45,
                 fontStyle: FontStyle.italic,
-                color: hasText ? const Color(0xFF1E293B) : const Color(0xFF94A3B8),
+                color:
+                    hasText ? const Color(0xFF1E293B) : const Color(0xFF94A3B8),
               ),
             ),
           if (!_isEditingTranscript && hasText) ...[
             const SizedBox(height: 8),
             const Row(
               children: [
-                Icon(Icons.info_outline_rounded, size: 12, color: Color(0xFF94A3B8)),
+                Icon(Icons.info_outline_rounded,
+                    size: 12, color: Color(0xFF94A3B8)),
                 SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -1417,7 +1346,8 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
         children: [
           Row(
             children: [
-              const Icon(Icons.volume_up_rounded, color: Color(0xFF16A34A), size: 17),
+              const Icon(Icons.volume_up_rounded,
+                  color: Color(0xFF16A34A), size: 17),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -1432,7 +1362,8 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, size: 16, color: Color(0xFFEF4444)),
+                icon: const Icon(Icons.close_rounded,
+                    size: 16, color: Color(0xFFEF4444)),
                 tooltip: 'Xóa bản ghi âm',
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
@@ -1454,7 +1385,9 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    _isPlayingUserAudio ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    _isPlayingUserAudio
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
                     color: Colors.white,
                     size: 18,
                   ),
@@ -1463,18 +1396,27 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
               Expanded(
                 child: SliderTheme(
                   data: SliderTheme.of(context).copyWith(
-                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                    thumbShape:
+                        const RoundSliderThumbShape(enabledThumbRadius: 5),
                     trackHeight: 3,
                     activeTrackColor: const Color(0xFF16A34A),
                     inactiveTrackColor: const Color(0xFFCBD5E1),
                     thumbColor: const Color(0xFF16A34A),
-                    overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                    overlayShape:
+                        const RoundSliderOverlayShape(overlayRadius: 10),
                   ),
                   child: Slider(
                     value: _audioPosition.inMilliseconds
-                        .clamp(0, _audioDuration.inMilliseconds > 0 ? _audioDuration.inMilliseconds : 1)
+                        .clamp(
+                            0,
+                            _audioDuration.inMilliseconds > 0
+                                ? _audioDuration.inMilliseconds
+                                : 1)
                         .toDouble(),
-                    max: (_audioDuration.inMilliseconds > 0 ? _audioDuration.inMilliseconds : 1).toDouble(),
+                    max: (_audioDuration.inMilliseconds > 0
+                            ? _audioDuration.inMilliseconds
+                            : 1)
+                        .toDouble(),
                     onChanged: (val) {
                       _audioPlayer.seek(Duration(milliseconds: val.toInt()));
                     },
@@ -1483,7 +1425,10 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
               ),
               Text(
                 '$posMin:$posSec / $durMin:$durSec',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF475569)),
               ),
             ],
           ),
@@ -1515,26 +1460,34 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFFECFDF5),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF059669)),
+                    const Icon(Icons.verified_rounded,
+                        size: 16, color: Color(0xFF059669)),
                     const SizedBox(width: 4),
                     Text(
                       'Band ${result.overallBand.toStringAsFixed(1)}',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF065F46)),
+                      style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF065F46)),
                     ),
                   ],
                 ),
               ),
               const Spacer(),
               const Text(
-                'Gemini AI Examiner',
-                style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                'Ước tính AI • Tham khảo',
+                style: TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w500),
               ),
             ],
           ),
@@ -1550,7 +1503,8 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
             childAspectRatio: 2.3,
             children: result.criteria.map((c) {
               return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(8),
@@ -1559,14 +1513,18 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: AppTheme.brandPrimary,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         c.score.toStringAsFixed(1),
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1575,7 +1533,10 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                         c.criterionVi,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                        style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF1E293B)),
                       ),
                     ),
                   ],
@@ -1599,18 +1560,23 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.rate_review_outlined, size: 15, color: AppTheme.brandPrimary),
+                    Icon(Icons.rate_review_outlined,
+                        size: 15, color: AppTheme.brandPrimary),
                     SizedBox(width: 6),
                     Text(
                       'Nhận xét chi tiết từ Giám khảo AI:',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandPrimary),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
                   result.generalFeedback,
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF334155), height: 1.45),
+                  style: const TextStyle(
+                      fontSize: 12.5, color: Color(0xFF334155), height: 1.45),
                 ),
               ],
             ),
@@ -1620,10 +1586,12 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
           // Upgraded version expandable accordion
           if (result.upgradedAnswer.isNotEmpty) ...[
             InkWell(
-              onTap: () => setState(() => _showUpgradedAnswer = !_showUpgradedAnswer),
+              onTap: () =>
+                  setState(() => _showUpgradedAnswer = !_showUpgradedAnswer),
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(8),
@@ -1631,15 +1599,21 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.auto_awesome_rounded, size: 14, color: Color(0xFF16A34A)),
+                    const Icon(Icons.auto_awesome_rounded,
+                        size: 14, color: Color(0xFF16A34A)),
                     const SizedBox(width: 6),
                     const Text(
                       'Câu trả lời mẫu nâng cấp Band 8.0+',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF166534)),
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF166534)),
                     ),
                     const Spacer(),
                     Icon(
-                      _showUpgradedAnswer ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                      _showUpgradedAnswer
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
                       size: 18,
                       color: const Color(0xFF166534),
                     ),
@@ -1657,7 +1631,8 @@ Band score từ 1.0 đến 9.0 (bước nhảy 0.5, ví dụ 5.0, 5.5, 6.0, 6.5,
                 ),
                 child: Text(
                   result.upgradedAnswer,
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF15803D), height: 1.4),
+                  style: const TextStyle(
+                      fontSize: 12.5, color: Color(0xFF15803D), height: 1.4),
                 ),
               ),
             ],
