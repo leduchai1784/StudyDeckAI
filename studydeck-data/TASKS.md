@@ -9,3 +9,10 @@
 | P3.3 | 3 | Fixtures và validator | DONE | P3.2 | validators/, tests/, reports | Kiểm thử offline; tra log nhánh |
 | P3.5 | 3.5 | Review hợp đồng và staging | NEEDS_REVIEW | Hải/Codex xem handover | Checklist tích hợp | Không tự động thực hiện |
 | P4 | 4 | Pilot | TODO | P3.5 và phê duyệt | chưa tạo | Không bắt đầu |
+
+## Phase 4 done / follow-ups not authorized
+- [x] Validate pinned orphan baseline, preserve IDs/graph, fix required RAG semantics and test.
+- [x] Keep both Agent tools segregated as proposal, validate 8 cases and document 2 deferred scenarios.
+- [x] Complete controlled offline authoring and handback with manifests.
+- [ ] Codex and curriculum reviewer accept technical/content revisions; review rights and produce actual audio.
+- [ ] Separate owner decision on Phase 4.5. Do not start staging, importer, deployment or Phase 5.

@@ -1,0 +1,14 @@
+# StudyDeck AI Phase 4 → Codex
+
+**Controlled offline pilot handback.** Status: technical validation passed; human review / owner acceptance pending. Staging, production, Phase 4.5 and Phase 5 are **NO GO**. This handback does not authorize new application work.
+
+- Git branch: existing orphan `dataset`. Dataset baseline: [0e5c097](https://github.com/leduchai1784/StudyDeckAI/tree/0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951/studydeck-data).
+- Application branch unchanged at pinned [63fb01d](https://github.com/leduchai1784/StudyDeckAI/tree/63fb01d917ebffe8a2bda7c8a0613ad3c6618cb9); governing Codex handover [95df488](https://github.com/leduchai1784/StudyDeckAI/blob/95df4885f54049ffdbb11f3247a286bcd20cf038/docs/dataset-integration/HANDOVER_TO_DOTS.md). Use the delivered commit containing this document and its Git tree; the manifest intentionally does not self-reference a final commit.
+- Approved offline wire versions: schema/dataset/curriculum/registry 1.0.0. Pilot draft pack revision 0.4.0; validator 1.0.1 and Agent 1.1.0 are proposed.
+- Exact IDs: [curriculum slice](PILOT_CURRICULUM_SELECTION.md) and [machine-readable pilot manifest](../datasets/pilot/PILOT_DATASET_MANIFEST.json), joined to existing baseline lesson IDs. No orphans merged, graph/registry/schema files changed, internal IDs minted, or history overwritten.
+- 10 lesson bodies, 50 senses / 100 bilingual examples, 5 grammar concepts, 94 practice questions, 3 reading passages, 3 listening transcripts (3 absent audio assets), 5 speaking tasks, 5 writing tasks. 10 inactive RAG documents / 50 chunks; 15 Recommendation cases, 15 RAG cases, 8 v1 Agent cases and two deferred 1.1.0 scenarios. Eight proposal fixtures tested separately.
+- Review [validation matrix](../quality_reports/PHASE_4_VALIDATION_REPORT.md), [upstream RAG repro](../quality_reports/RAG_VALIDATOR_REGRESSION_REPORT.md) and [Agent alignment](../quality_reports/AGENT_CONTRACT_ALIGNMENT_REPORT.md). Rerun README commands on detached pinned checkout; never load arbitrary schemas from network. Compare both raw-byte manifests and Python canonical checksums.
+- Treat the practice answer fixtures and facilitator/transcript/review material as **not public client DTO**. The public question projection is exactly five fields. No placement keys are committed. No scoring results are claimed. Draft text, assessment answers, transcripts, progress and private documents must not be loaded into public learner assets or any RAG publication.
+- Unresolved: actual human pedagogical review, permissions for downstream reuse, three real audio files, typed importer and isolated runtime/progress/role acceptance, confirmed Agent read contracts and approved production corpus/workflow. [Readiness gate](PHASE_4_5_READINESS.md).
+
+No follow-on action until Hải reviews Phase 4 and authorizes the specific next scope.

@@ -1,19 +1,38 @@
 # StudyDeck Master Dataset
 
-Bộ **Dataset Schema v1.0.0**, chỉ trên nhánh `dataset`. Phase 1–2 giữ baseline; Phase 3 là data contract/fixtures, không có học liệu phát hành hoặc dữ liệu người thật. **READY_FOR_CODEX_REVIEW**.
+Nhánh orphan `dataset`. **Phase 4: controlled offline pilot; chưa duyệt phát hành.** Hai unit, mười bản nháp có nội dung, tách khỏi 350 đề cương bất biến. Wire schema/dataset/curriculum/source registry vẫn v1.0.0; validator 1.0.1 và Agent 1.1.0 chỉ là đề xuất. Không import Supabase, không merge với nhánh ứng dụng.
+
+[Bàn giao cho Codex](handover/PILOT_HANDOVER_TO_CODEX.md) · [Pilot manifest](datasets/pilot/PILOT_DATASET_MANIFEST.json) · [Kết quả kiểm thử](quality_reports/PHASE_4_VALIDATION_REPORT.md)
+
+## Kiểm tra lại
+Từ thư mục `studydeck-data`, tạo venv **ngoài** thư mục này để tránh sai inventory. Khi chưa có dependencies, cài từ `requirements.txt`; các trình kiểm tra chạy offline. Linux/macOS:
 
 ```bash
-cd studydeck-data
-python3 -m venv /tmp/studydeck-schema-venv
-source /tmp/studydeck-schema-venv/bin/activate
-pip install -r requirements.txt
-PYTHONDONTWRITEBYTECODE=1 python3 validators/validate_dataset.py
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
+python3 -m venv /tmp/studydeck-validator
+source /tmp/studydeck-validator/bin/activate
+python -m pip install -r requirements.txt
+python -B -X utf8 validators/validate_dataset.py
+python -B -X utf8 -m unittest discover -s tests -v
+python -B -X utf8 validators/validate_pilot.py
+python -B -X utf8 agent/proposals/1.1.0/validate_agent_proposals.py agent/proposals/1.1.0/source schemas/agent
 ```
 
-Dùng venv bên ngoài thư mục này khi chạy kiểm manifest để tránh thêm tệp ngoài release. Validator không gọi mạng; chỉ bước cài dependency cần nguồn gói nếu môi trường chưa có.
+Windows PowerShell:
 
-- `research/`: nghiên cứu và giấy phép Phase 1; `curriculum/` và `learning_graph/`: Phase 2 nguyên trạng; `history/`: tài liệu quá trình, không sao chép corpus.
-- `schemas/` và `examples/`: JSON Schema Draft 2020-12 và fixtures synthetic. `validators/`, `tests/` và `quality_reports/`: kiểm tra có thể chạy lại.
-- `handover/`: data contract, dictionary, mapping và checklist cho Codex. `DATASET_MANIFEST.json`: inventory và SHA.
-- Không chạy seed SQL cũ, không copy thư mục raw vào Git, không import Supabase. Chờ Phase 3.5, chưa làm Pilot.
+```powershell
+py -3 -m venv ..\.venv-studydeck
+$p = '..\.venv-studydeck\Scripts\python.exe'
+& $p -m pip install -r requirements.txt
+$env:PYTHONUTF8 = '1'
+& $p -B -X utf8 validators/validate_dataset.py
+& $p -B -X utf8 -m unittest discover -s tests -v
+& $p -B -X utf8 validators/validate_pilot.py
+& $p -B -X utf8 agent/proposals/1.1.0/validate_agent_proposals.py agent/proposals/1.1.0/source schemas/agent
+```
+
+Dependency Windows `tzdata==2026.6` cung cấp IANA database cho `zoneinfo`; UTF-8 cần thiết cho thao tác đọc/ghi test trên tệp tiếng Việt. Không kiểm bằng Windows trong đợt này. Vận hành offline khi dependencies đã có.
+
+- `research/`: 20 nguồn đã kiểm tra; không đưa nội dung crawl từ The IELTS Dictionary vào pilot.
+- `curriculum/`, `learning_graph/`, `schemas/`, `examples/`: baseline, 68 schema và 102 fixture giữ nguyên.
+- `datasets/pilot/`, `recommendation/`, `rag/`, `agent/`, `evaluation/`: nội dung dự thảo và fixture offline. Không nạp cả nhánh làm app assets.
+- `DATASET_MANIFEST.json`: inventory SHA-256 byte toàn cây (trừ manifest và 2 báo cáo lịch sử đã kê khai); pilot manifest bao phủ payload pilot.

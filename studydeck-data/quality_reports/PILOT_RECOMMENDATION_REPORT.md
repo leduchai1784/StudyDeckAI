@@ -1,0 +1,3 @@
+# Offline Recommendation pilot
+
+10 lesson feature records mirror baseline skills, tags, difficulty, minutes, prerequisites and mastery thresholds. 15 development cases cover all 12 original synthetic profiles plus tight budget, hypothetical prerequisite PASS and goal/weak-skill priority. Due-review minutes are reserved first. Wrong-level or completed lessons are excluded. A completion or scheduled prerequisite alone is not proof of mastery; hypothetical PASS cases are explicitly synthetic with null score. No authored draft is learner-serving eligible. No model training, ranking run or measured recommendation quality is claimed.

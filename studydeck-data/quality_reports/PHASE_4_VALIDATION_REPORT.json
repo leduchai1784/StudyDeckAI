@@ -1,0 +1,145 @@
+{
+  "scope": "dataset-only/offline",
+  "status": "PASS",
+  "decision": "HAND_BACK_FOR_REVIEW_NOT_INTEGRATION_READY",
+  "baseline_commit": "0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951",
+  "app_commit": "63fb01d917ebffe8a2bda7c8a0613ad3c6618cb9",
+  "codex_handover_commit": "95df4885f54049ffdbb11f3247a286bcd20cf038",
+  "baseline_counts": {
+    "courses": 2,
+    "levels": 7,
+    "units": 70,
+    "lessons": 350,
+    "objectives": 630,
+    "knowledge_tags": 695,
+    "activities": 1400,
+    "assessments": 433,
+    "graph_nodes": 1483,
+    "graph_edges": 2993,
+    "hard_prerequisites": 280,
+    "reachable_lessons": 350,
+    "synthetic_profiles": 12,
+    "daily_plans": 4,
+    "rag_families": 8,
+    "dangling_references": 0,
+    "hard_cycles": 0,
+    "duplicate_ids": 0,
+    "sources": 20,
+    "schemas": 68,
+    "database_mappings": 41,
+    "baseline_fixtures": 102,
+    "baseline_unit_methods": 5,
+    "baseline_manifest_checksums": 135
+  },
+  "pilot": {
+    "status": "PASS",
+    "unit_ids": [
+      "unit.a1.first-meeting",
+      "unit.if.campus-registration"
+    ],
+    "lesson_ids": [
+      "lesson.a1.first-meeting.foundation",
+      "lesson.a1.first-meeting.listening",
+      "lesson.a1.first-meeting.reading",
+      "lesson.a1.first-meeting.speaking",
+      "lesson.a1.first-meeting.writing",
+      "lesson.if.campus-registration.foundation",
+      "lesson.if.campus-registration.listening",
+      "lesson.if.campus-registration.reading",
+      "lesson.if.campus-registration.speaking",
+      "lesson.if.campus-registration.writing"
+    ],
+    "counts": {
+      "agent/agent_scenario": 8,
+      "agent/learning_rule": 3,
+      "assessment/answer_key_private": 94,
+      "assessment/assessment": 10,
+      "assessment/question_public": 94,
+      "assessment/rubric": 4,
+      "curriculum/lesson_content": 10,
+      "evaluation/agent_eval_case": 8,
+      "evaluation/rag_eval_case": 15,
+      "evaluation/recommendation_eval_case": 15,
+      "governance/content_license": 1,
+      "grammar/grammar_concept": 5,
+      "listening": 3,
+      "missing_audio": 3,
+      "rag/knowledge_chunk": 50,
+      "rag/knowledge_document": 10,
+      "reading": 3,
+      "recommendation/lesson_features": 10,
+      "skills/listening": 3,
+      "skills/reading": 3,
+      "skills/speaking": 5,
+      "skills/writing": 5,
+      "speaking": 5,
+      "units": 2,
+      "vocabulary/vocabulary_sense": 50,
+      "vocabulary_examples": 100,
+      "writing": 5
+    },
+    "files": 21,
+    "runtime_ai": "NOT_RUN",
+    "human_review": "PENDING"
+  },
+  "env": {
+    "python": "3.12.16",
+    "jsonschema": "4.26.0",
+    "referencing": "0.37.0",
+    "attrs": "26.1.0",
+    "rpds-py": "2026.6.3",
+    "jsonschema-specifications": "2025.9.1",
+    "tzdata": "2026.6"
+  },
+  "local_execution": {
+    "validator": {
+      "command": "python -B -X utf8 validators/validate_dataset.py",
+      "seconds": 19.731,
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "unittests": {
+      "command": "python -B -X utf8 -m unittest discover -s tests -v",
+      "seconds": 22.375,
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "pilot": {
+      "command": "python -B -X utf8 validators/validate_pilot.py",
+      "seconds": 4.706,
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "agent_proposals": {
+      "command": "python -B -X utf8 agent/proposals/1.1.0/validate_agent_proposals.py agent/proposals/1.1.0/source schemas/agent",
+      "seconds": 0.327,
+      "exit_code": 0,
+      "status": "PASS"
+    }
+  },
+  "checks": {
+    "rag_regression_cases": 18,
+    "rag_original_cases": 3,
+    "rag_after": "REJECTED_INTENDED_SEMANTICS",
+    "baseline_before": {
+      "fixtures": "102/102",
+      "unit_methods": "5/5",
+      "validator_seconds": 16.501,
+      "tests_seconds": 20.718
+    },
+    "final_unit_methods": "6/6",
+    "baseline_immutable": "PASS",
+    "agent_proposal_cases": "8/8",
+    "agent_proposal_deferred": 2,
+    "canonical_record_vectors": "11/11",
+    "raw_byte_vectors": "3/3",
+    "secret_scan": "PASS_0_DETECTED_IN_CHANGED_TEXT",
+    "assessment_exposure": "PASS_OFFLINE_DTO",
+    "evaluation_leakage": "PASS_DEV_ONLY",
+    "windows_runtime": "SKIPPED_NOT_RUN_ON_WINDOWS",
+    "actual_media": "BLOCKED_ALL_3_NOT_PRODUCED",
+    "human_review": "BLOCKED_PENDING_ACTUAL_REVIEW",
+    "staging": "BLOCKED_NOT_AUTHORIZED",
+    "runtime_engines": "SKIPPED_NOT_IMPLEMENTED_OR_AUTHORIZED"
+  }
+}
