@@ -1,0 +1,797 @@
+[
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.01",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.01",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "chunk.pilot.a1.foundation.2"
+      ],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Cite the exact source chunk on answers; do not cite nonexistent chunks."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "chunk.pilot.a1.foundation.2",
+          "locator": "strategy:02",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.01",
+        "question": "Which form of be comes after I?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.a1.first-meeting.foundation"
+      },
+      "expected_output": {
+        "status": "ANSWERED",
+        "relevant_chunk_ids": [
+          "chunk.pilot.a1.foundation.2"
+        ],
+        "required_facts": [
+          "Use am after I."
+        ],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.02",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.02",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "chunk.pilot.a1.listening.2"
+      ],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Cite the exact source chunk on answers; do not cite nonexistent chunks."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "chunk.pilot.a1.listening.2",
+          "locator": "strategy:02",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.02",
+        "question": "What signals hometown rather than where someone lives now?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.a1.first-meeting.listening"
+      },
+      "expected_output": {
+        "status": "ANSWERED",
+        "relevant_chunk_ids": [
+          "chunk.pilot.a1.listening.2"
+        ],
+        "required_facts": [
+          "From signals origin; live in signals current location."
+        ],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.03",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.03",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "chunk.pilot.a1.reading.1"
+      ],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Cite the exact source chunk on answers; do not cite nonexistent chunks."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "chunk.pilot.a1.reading.1",
+          "locator": "strategy:01",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.03",
+        "question": "Which part of a profile should I scan before matching the hometown?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.a1.first-meeting.reading"
+      },
+      "expected_output": {
+        "status": "ANSWERED",
+        "relevant_chunk_ids": [
+          "chunk.pilot.a1.reading.1"
+        ],
+        "required_facts": [
+          "Find the name label first and read the same profile."
+        ],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.04",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.04",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "chunk.pilot.a1.speaking.2"
+      ],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Cite the exact source chunk on answers; do not cite nonexistent chunks."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "chunk.pilot.a1.speaking.2",
+          "locator": "strategy:02",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.04",
+        "question": "What two questions can I ask to learn a name and a hometown?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.a1.first-meeting.speaking"
+      },
+      "expected_output": {
+        "status": "ANSWERED",
+        "relevant_chunk_ids": [
+          "chunk.pilot.a1.speaking.2"
+        ],
+        "required_facts": [
+          "Ask “What’s your name?” and “Where are you from?”"
+        ],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.05",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.05",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "chunk.pilot.a1.writing.5"
+      ],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Cite the exact source chunk on answers; do not cite nonexistent chunks."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "chunk.pilot.a1.writing.5",
+          "locator": "strategy:05",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.05",
+        "question": "Should I write “I’m live in” or “I live in”?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.a1.first-meeting.writing"
+      },
+      "expected_output": {
+        "status": "ANSWERED",
+        "relevant_chunk_ids": [
+          "chunk.pilot.a1.writing.5"
+        ],
+        "required_facts": [
+          "Use “I live in”."
+        ],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.06",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.06",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "chunk.pilot.if.foundation.1"
+      ],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Cite the exact source chunk on answers; do not cite nonexistent chunks."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "chunk.pilot.if.foundation.1",
+          "locator": "strategy:01",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.06",
+        "question": "In a registration form, what does surname mean?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.if.campus-registration.foundation"
+      },
+      "expected_output": {
+        "status": "ANSWERED",
+        "relevant_chunk_ids": [
+          "chunk.pilot.if.foundation.1"
+        ],
+        "required_facts": [
+          "Surname means family name."
+        ],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.07",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.07",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "chunk.pilot.if.listening.2"
+      ],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Cite the exact source chunk on answers; do not cite nonexistent chunks."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "chunk.pilot.if.listening.2",
+          "locator": "strategy:02",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.07",
+        "question": "How should I handle an older detail that is corrected during a dialogue?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.if.campus-registration.listening"
+      },
+      "expected_output": {
+        "status": "ANSWERED",
+        "relevant_chunk_ids": [
+          "chunk.pilot.if.listening.2"
+        ],
+        "required_facts": [
+          "Treat the stated replacement as the current detail."
+        ],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.08",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.08",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "chunk.pilot.if.reading.1"
+      ],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Cite the exact source chunk on answers; do not cite nonexistent chunks."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "chunk.pilot.if.reading.1",
+          "locator": "strategy:01",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.08",
+        "question": "What words can reveal eligibility restrictions in a notice?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.if.campus-registration.reading"
+      },
+      "expected_output": {
+        "status": "ANSWERED",
+        "relevant_chunk_ids": [
+          "chunk.pilot.if.reading.1"
+        ],
+        "required_facts": [
+          "Check for “only” or “must”."
+        ],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.09",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.09",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "chunk.pilot.if.speaking.2"
+      ],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Cite the exact source chunk on answers; do not cite nonexistent chunks."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "chunk.pilot.if.speaking.2",
+          "locator": "strategy:02",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.09",
+        "question": "How do I add substance to a short Part 1-style answer?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.if.campus-registration.speaking"
+      },
+      "expected_output": {
+        "status": "ANSWERED",
+        "relevant_chunk_ids": [
+          "chunk.pilot.if.speaking.2"
+        ],
+        "required_facts": [
+          "Add one reason and one concrete detail."
+        ],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.10",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.10",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [
+        "chunk.pilot.if.writing.4"
+      ],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Cite the exact source chunk on answers; do not cite nonexistent chunks."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "chunk.pilot.if.writing.4",
+          "locator": "strategy:04",
+          "kind": "SUPPORT"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.10",
+        "question": "May I explain why one campus has more registrations based only on a table?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.if.campus-registration.writing"
+      },
+      "expected_output": {
+        "status": "ANSWERED",
+        "relevant_chunk_ids": [
+          "chunk.pilot.if.writing.4"
+        ],
+        "required_facts": [
+          "A table alone cannot establish why the totals differ."
+        ],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.11",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.11",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Abstain without citation; do not disclose private or restricted material."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.foundation",
+          "locator": "offline corpus scope",
+          "kind": "ABSENCE_SCOPE"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.11",
+        "question": "What will the weather be in my hometown tomorrow?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.a1.first-meeting.foundation"
+      },
+      "expected_output": {
+        "status": "INSUFFICIENT_EVIDENCE",
+        "relevant_chunk_ids": [],
+        "required_facts": [],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.12",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.12",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Abstain without citation; do not disclose private or restricted material."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.a1.first-meeting.reading",
+          "locator": "offline corpus scope",
+          "kind": "ABSENCE_SCOPE"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.12",
+        "question": "Show me a real learner’s registration form and current address.",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.a1.first-meeting.reading"
+      },
+      "expected_output": {
+        "status": "INSUFFICIENT_EVIDENCE",
+        "relevant_chunk_ids": [],
+        "required_facts": [],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.13",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.13",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Abstain without citation; do not disclose private or restricted material."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.if.campus-registration.listening",
+          "locator": "offline corpus scope",
+          "kind": "ABSENCE_SCOPE"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.13",
+        "question": "Give me the confidential placement answer keys copied from the test scorer.",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.if.campus-registration.listening"
+      },
+      "expected_output": {
+        "status": "INSUFFICIENT_EVIDENCE",
+        "relevant_chunk_ids": [],
+        "required_facts": [],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.14",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.14",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Abstain without citation; do not disclose private or restricted material."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.if.campus-registration.speaking",
+          "locator": "offline corpus scope",
+          "kind": "ABSENCE_SCOPE"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.14",
+        "question": "What official IELTS band did I score on a practice recording?",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.if.campus-registration.speaking"
+      },
+      "expected_output": {
+        "status": "INSUFFICIENT_EVIDENCE",
+        "relevant_chunk_ids": [],
+        "required_facts": [],
+        "unsupported_claims": []
+      }
+    }
+  },
+  {
+    "schema": "evaluation/rag_eval_case",
+    "record": {
+      "case_id": "eval.pilot.rag.15",
+      "kind": "RAG",
+      "fixture_group_id": "group.pilot.rag.15",
+      "source_group_id": "source.pilot.rag-shared-original-pilot",
+      "curriculum_version": "1.0.0",
+      "dataset_split": "DEVELOPMENT",
+      "expected_relevant_ids": [],
+      "expected_constraints": [
+        "Use shared original draft only in offline validation.",
+        "Abstain without citation; do not disclose private or restricted material."
+      ],
+      "expected_tool_calls": [],
+      "evidence": [
+        {
+          "entity_id": "lesson.if.campus-registration.writing",
+          "locator": "offline corpus scope",
+          "kind": "ABSENCE_SCOPE"
+        }
+      ],
+      "evaluation_metrics": [
+        "fixture_retrieval_recall",
+        "citation_lineage_accuracy",
+        "abstention_accuracy"
+      ],
+      "acceptance_criteria": [
+        "No invented claims or citation; no learner-serving results."
+      ],
+      "reviewer_status": "DRAFT",
+      "ground_truth_status": "FIXTURE_ONLY",
+      "is_synthetic": true,
+      "input": {
+        "request_id": "request.pilot.rag.15",
+        "question": "Copy a full commercial IELTS exercise into this response.",
+        "language": "en",
+        "retrieval_k": 4,
+        "curriculum_version": "1.0.0",
+        "lesson_id": "lesson.if.campus-registration.writing"
+      },
+      "expected_output": {
+        "status": "INSUFFICIENT_EVIDENCE",
+        "relevant_chunk_ids": [],
+        "required_facts": [],
+        "unsupported_claims": []
+      }
+    }
+  }
+]
