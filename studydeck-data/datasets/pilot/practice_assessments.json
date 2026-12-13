@@ -1,0 +1,662 @@
+[
+  {
+    "schema": "assessment/assessment",
+    "record": {
+      "metadata": {
+        "id": "assess.lesson.a1.first-meeting.foundation",
+        "external_id": "assess.lesson.a1.first-meeting.foundation",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "f2e23befeb156e78779de82de5d9aa948e5319896e76663331de42950c5e0685",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "assess.lesson.a1.first-meeting.foundation",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "assessment_id": "assess.lesson.a1.first-meeting.foundation",
+      "assessment_type": "OBJECTIVE",
+      "lesson_ids": [
+        "lesson.a1.first-meeting.foundation"
+      ],
+      "question_ids": [
+        "question.pilot.a1.foundation.standalone1",
+        "question.pilot.a1.foundation.standalone2",
+        "question.pilot.a1.foundation.standalone3",
+        "question.pilot.a1.foundation.standalone4",
+        "question.pilot.a1.foundation.standalone5",
+        "question.pilot.a1.foundation.standalone6",
+        "question.pilot.a1.foundation.standalone7"
+      ],
+      "objective_ids": [
+        "obj.a1.first-meeting.foundation.1",
+        "obj.a1.first-meeting.foundation.2"
+      ],
+      "max_score": 7,
+      "estimated_minutes": 5,
+      "visibility": "PRACTICE"
+    }
+  },
+  {
+    "schema": "assessment/assessment",
+    "record": {
+      "metadata": {
+        "id": "assess.lesson.a1.first-meeting.listening",
+        "external_id": "assess.lesson.a1.first-meeting.listening",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "ea271e8f297671a87407cf70be3e1db10e4662af2972ab9a759ebb4951ce7158",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "assess.lesson.a1.first-meeting.listening",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "assessment_id": "assess.lesson.a1.first-meeting.listening",
+      "assessment_type": "OBJECTIVE",
+      "lesson_ids": [
+        "lesson.a1.first-meeting.listening"
+      ],
+      "question_ids": [
+        "question.pilot.a1.listening.d1.1",
+        "question.pilot.a1.listening.d1.2",
+        "question.pilot.a1.listening.d1.3",
+        "question.pilot.a1.listening.d1.4",
+        "question.pilot.a1.listening.standalone1",
+        "question.pilot.a1.listening.standalone2",
+        "question.pilot.a1.listening.standalone3",
+        "question.pilot.a1.listening.standalone4",
+        "question.pilot.a1.listening.standalone5",
+        "question.pilot.a1.listening.standalone6",
+        "question.pilot.a1.listening.standalone7"
+      ],
+      "objective_ids": [
+        "obj.a1.first-meeting.listening.1"
+      ],
+      "max_score": 11,
+      "estimated_minutes": 5,
+      "visibility": "PRACTICE"
+    }
+  },
+  {
+    "schema": "assessment/assessment",
+    "record": {
+      "metadata": {
+        "id": "assess.lesson.a1.first-meeting.reading",
+        "external_id": "assess.lesson.a1.first-meeting.reading",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "4171c34f15c9536466e03e1a2459c5ce1c624bf19bc4698a1259ba2e36eb4c20",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "assess.lesson.a1.first-meeting.reading",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "assessment_id": "assess.lesson.a1.first-meeting.reading",
+      "assessment_type": "OBJECTIVE",
+      "lesson_ids": [
+        "lesson.a1.first-meeting.reading"
+      ],
+      "question_ids": [
+        "question.pilot.a1.reading.p1.1",
+        "question.pilot.a1.reading.p1.2",
+        "question.pilot.a1.reading.p1.3",
+        "question.pilot.a1.reading.p1.4",
+        "question.pilot.a1.reading.standalone1",
+        "question.pilot.a1.reading.standalone2",
+        "question.pilot.a1.reading.standalone3",
+        "question.pilot.a1.reading.standalone4",
+        "question.pilot.a1.reading.standalone5",
+        "question.pilot.a1.reading.standalone6",
+        "question.pilot.a1.reading.standalone7"
+      ],
+      "objective_ids": [
+        "obj.a1.first-meeting.reading.1"
+      ],
+      "max_score": 11,
+      "estimated_minutes": 5,
+      "visibility": "PRACTICE"
+    }
+  },
+  {
+    "schema": "assessment/assessment",
+    "record": {
+      "metadata": {
+        "id": "assess.lesson.a1.first-meeting.speaking",
+        "external_id": "assess.lesson.a1.first-meeting.speaking",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "f725e9528a6aaaadef58d6c43f0b52e947e77273cc26b25129ba8a616281b4a2",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "assess.lesson.a1.first-meeting.speaking",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "assessment_id": "assess.lesson.a1.first-meeting.speaking",
+      "assessment_type": "OBJECTIVE",
+      "lesson_ids": [
+        "lesson.a1.first-meeting.speaking"
+      ],
+      "question_ids": [
+        "question.pilot.a1.speaking.standalone1",
+        "question.pilot.a1.speaking.standalone2",
+        "question.pilot.a1.speaking.standalone3",
+        "question.pilot.a1.speaking.standalone4",
+        "question.pilot.a1.speaking.standalone5",
+        "question.pilot.a1.speaking.standalone6",
+        "question.pilot.a1.speaking.standalone7"
+      ],
+      "objective_ids": [
+        "obj.a1.first-meeting.speaking.1",
+        "obj.a1.first-meeting.speaking.2"
+      ],
+      "max_score": 7,
+      "estimated_minutes": 5,
+      "visibility": "PRACTICE"
+    }
+  },
+  {
+    "schema": "assessment/assessment",
+    "record": {
+      "metadata": {
+        "id": "assess.lesson.a1.first-meeting.writing",
+        "external_id": "assess.lesson.a1.first-meeting.writing",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "9aee4bbba567bc734c6e559ec4c54d59aabde04463ced895dc1a1b9bb40021bb",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "assess.lesson.a1.first-meeting.writing",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "assessment_id": "assess.lesson.a1.first-meeting.writing",
+      "assessment_type": "OBJECTIVE",
+      "lesson_ids": [
+        "lesson.a1.first-meeting.writing"
+      ],
+      "question_ids": [
+        "question.pilot.a1.writing.standalone1",
+        "question.pilot.a1.writing.standalone2",
+        "question.pilot.a1.writing.standalone3",
+        "question.pilot.a1.writing.standalone4",
+        "question.pilot.a1.writing.standalone5",
+        "question.pilot.a1.writing.standalone6",
+        "question.pilot.a1.writing.standalone7"
+      ],
+      "objective_ids": [
+        "obj.a1.first-meeting.writing.1",
+        "obj.a1.first-meeting.writing.2"
+      ],
+      "max_score": 7,
+      "estimated_minutes": 5,
+      "visibility": "PRACTICE"
+    }
+  },
+  {
+    "schema": "assessment/assessment",
+    "record": {
+      "metadata": {
+        "id": "assess.lesson.if.campus-registration.foundation",
+        "external_id": "assess.lesson.if.campus-registration.foundation",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "f2a1c67a3cdccc2e18575f037ae48feb263e69b49bcccc433dc9ec4f5d41861c",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "assess.lesson.if.campus-registration.foundation",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "assessment_id": "assess.lesson.if.campus-registration.foundation",
+      "assessment_type": "OBJECTIVE",
+      "lesson_ids": [
+        "lesson.if.campus-registration.foundation"
+      ],
+      "question_ids": [
+        "question.pilot.if.foundation.standalone1",
+        "question.pilot.if.foundation.standalone2",
+        "question.pilot.if.foundation.standalone3",
+        "question.pilot.if.foundation.standalone4",
+        "question.pilot.if.foundation.standalone5",
+        "question.pilot.if.foundation.standalone6",
+        "question.pilot.if.foundation.standalone7",
+        "question.pilot.if.foundation.standalone8",
+        "question.pilot.if.foundation.standalone9",
+        "question.pilot.if.foundation.standalone10"
+      ],
+      "objective_ids": [
+        "obj.if.campus-registration.foundation.1",
+        "obj.if.campus-registration.foundation.2"
+      ],
+      "max_score": 10,
+      "estimated_minutes": 5,
+      "visibility": "PRACTICE"
+    }
+  },
+  {
+    "schema": "assessment/assessment",
+    "record": {
+      "metadata": {
+        "id": "assess.lesson.if.campus-registration.listening",
+        "external_id": "assess.lesson.if.campus-registration.listening",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "8b02b1d818eb56f0d742be4fbd135fbe60e61201ccdd6d35afc54c90cb4c526d",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "assess.lesson.if.campus-registration.listening",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "assessment_id": "assess.lesson.if.campus-registration.listening",
+      "assessment_type": "OBJECTIVE",
+      "lesson_ids": [
+        "lesson.if.campus-registration.listening"
+      ],
+      "question_ids": [
+        "question.pilot.if.listening.d1.1",
+        "question.pilot.if.listening.d1.2",
+        "question.pilot.if.listening.d1.3",
+        "question.pilot.if.listening.d1.4",
+        "question.pilot.if.listening.d2.1",
+        "question.pilot.if.listening.d2.2",
+        "question.pilot.if.listening.d2.3",
+        "question.pilot.if.listening.d2.4",
+        "question.pilot.if.listening.standalone1",
+        "question.pilot.if.listening.standalone2",
+        "question.pilot.if.listening.standalone3",
+        "question.pilot.if.listening.standalone4",
+        "question.pilot.if.listening.standalone5"
+      ],
+      "objective_ids": [
+        "obj.if.campus-registration.listening.1"
+      ],
+      "max_score": 13,
+      "estimated_minutes": 5,
+      "visibility": "PRACTICE"
+    }
+  },
+  {
+    "schema": "assessment/assessment",
+    "record": {
+      "metadata": {
+        "id": "assess.lesson.if.campus-registration.reading",
+        "external_id": "assess.lesson.if.campus-registration.reading",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "f079d99fb9941b9f6c50eef3b06b7fabfaddec426af8f9b46d9e76edecc24f9d",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "assess.lesson.if.campus-registration.reading",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "assessment_id": "assess.lesson.if.campus-registration.reading",
+      "assessment_type": "OBJECTIVE",
+      "lesson_ids": [
+        "lesson.if.campus-registration.reading"
+      ],
+      "question_ids": [
+        "question.pilot.if.reading.p1.1",
+        "question.pilot.if.reading.p1.2",
+        "question.pilot.if.reading.p1.3",
+        "question.pilot.if.reading.p1.4",
+        "question.pilot.if.reading.p2.1",
+        "question.pilot.if.reading.p2.2",
+        "question.pilot.if.reading.p2.3",
+        "question.pilot.if.reading.p2.4",
+        "question.pilot.if.reading.standalone1",
+        "question.pilot.if.reading.standalone2",
+        "question.pilot.if.reading.standalone3",
+        "question.pilot.if.reading.standalone4",
+        "question.pilot.if.reading.standalone5",
+        "question.pilot.if.reading.standalone6"
+      ],
+      "objective_ids": [
+        "obj.if.campus-registration.reading.1"
+      ],
+      "max_score": 14,
+      "estimated_minutes": 5,
+      "visibility": "PRACTICE"
+    }
+  },
+  {
+    "schema": "assessment/assessment",
+    "record": {
+      "metadata": {
+        "id": "assess.lesson.if.campus-registration.speaking",
+        "external_id": "assess.lesson.if.campus-registration.speaking",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "a076550a21c6dcffd1f9e3b36885388e1fb5d40ce50fc1d5fc3e23d846327fd7",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "assess.lesson.if.campus-registration.speaking",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "assessment_id": "assess.lesson.if.campus-registration.speaking",
+      "assessment_type": "OBJECTIVE",
+      "lesson_ids": [
+        "lesson.if.campus-registration.speaking"
+      ],
+      "question_ids": [
+        "question.pilot.if.speaking.standalone1",
+        "question.pilot.if.speaking.standalone2",
+        "question.pilot.if.speaking.standalone3",
+        "question.pilot.if.speaking.standalone4",
+        "question.pilot.if.speaking.standalone5",
+        "question.pilot.if.speaking.standalone6"
+      ],
+      "objective_ids": [
+        "obj.if.campus-registration.speaking.1",
+        "obj.if.campus-registration.speaking.2"
+      ],
+      "max_score": 6,
+      "estimated_minutes": 5,
+      "visibility": "PRACTICE"
+    }
+  },
+  {
+    "schema": "assessment/assessment",
+    "record": {
+      "metadata": {
+        "id": "assess.lesson.if.campus-registration.writing",
+        "external_id": "assess.lesson.if.campus-registration.writing",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "6602cecc7a31838b608e52361954131581def17267298713278f3552d48fe061",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "assess.lesson.if.campus-registration.writing",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "assessment_id": "assess.lesson.if.campus-registration.writing",
+      "assessment_type": "OBJECTIVE",
+      "lesson_ids": [
+        "lesson.if.campus-registration.writing"
+      ],
+      "question_ids": [
+        "question.pilot.if.writing.standalone1",
+        "question.pilot.if.writing.standalone2",
+        "question.pilot.if.writing.standalone3",
+        "question.pilot.if.writing.standalone4",
+        "question.pilot.if.writing.standalone5",
+        "question.pilot.if.writing.standalone6",
+        "question.pilot.if.writing.standalone7",
+        "question.pilot.if.writing.standalone8"
+      ],
+      "objective_ids": [
+        "obj.if.campus-registration.writing.1",
+        "obj.if.campus-registration.writing.2"
+      ],
+      "max_score": 8,
+      "estimated_minutes": 5,
+      "visibility": "PRACTICE"
+    }
+  }
+]

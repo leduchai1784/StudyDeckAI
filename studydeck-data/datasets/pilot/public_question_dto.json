@@ -1,0 +1,2100 @@
+[
+  {
+    "question_id": "question.pilot.a1.foundation.standalone1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Bạn cần hỏi tên. Từ nào điền vào “What's your ___?”?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "teacher"
+      },
+      {
+        "option_id": "option.2",
+        "text": "name"
+      },
+      {
+        "option_id": "option.3",
+        "text": "live"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.foundation.standalone2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Rei quê Huế nhưng đang sống ở Đà Nẵng. Câu nào nói về quê?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "I'm a student."
+      },
+      {
+        "option_id": "option.2",
+        "text": "I'm from Huế."
+      },
+      {
+        "option_id": "option.3",
+        "text": "I live in Đà Nẵng."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.foundation.standalone3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Chọn câu tự nhiên để nói nơi ở.",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "I am live Nha Trang."
+      },
+      {
+        "option_id": "option.2",
+        "text": "I live from Nha Trang."
+      },
+      {
+        "option_id": "option.3",
+        "text": "I live in Nha Trang."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.foundation.standalone4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Điền “Minh and I ___ students.”",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "is"
+      },
+      {
+        "option_id": "option.2",
+        "text": "are"
+      },
+      {
+        "option_id": "option.3",
+        "text": "am"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.foundation.standalone5",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Đổi “She is a teacher” sang câu phủ định.",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "She not a teacher."
+      },
+      {
+        "option_id": "option.2",
+        "text": "She isn't a teacher."
+      },
+      {
+        "option_id": "option.3",
+        "text": "She aren't a teacher."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.foundation.standalone6",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Cặp nào hỏi đúng và trả lời đúng?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Is you new? — Yes, I am."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Are you new? — Yes, I am."
+      },
+      {
+        "option_id": "option.3",
+        "text": "You are new? — Yes, I is."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.foundation.standalone7",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Cuối từ “name” hai môi làm gì?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Khép lại để tạo âm /m/."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Mở rộng để thêm âm /ə/."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Chạm răng trên vào môi dưới để tạo /f/."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.listening.d1.1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Người lên tiếng trước tên gì?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Mai"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Linh"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Ben"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.listening.d1.2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Quê của Linh ở đâu?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Huế"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Đà Nẵng"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Đà Lạt"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.listening.d1.3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Người đáp lại lời chào tên gì?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Ben"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Linh"
+      },
+      {
+        "option_id": "option.3",
+        "text": "An"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.listening.d1.4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Quê của Ben ở đâu?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Đà Nẵng"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Huế"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Đà Lạt"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.listening.standalone1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Bạn nghe “My name is Linh.” Ô nào được điền trước?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Vai trò"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Tên"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Quê"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.listening.standalone2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Bạn nghe “I'm from Huế. I live in Đà Nẵng now.” Cặp quê–nơi ở nào đúng?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Huế — Đà Nẵng"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Đà Nẵng — Huế"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Huế — Huế"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.listening.standalone3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Câu “I'm Ben” đứng ngay sau một lời chào cung cấp gì?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Địa chỉ của người hỏi"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Tên của người đang đáp lời"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Quê của người lên tiếng trước"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.listening.standalone4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Sau “Are you a student here?”, Linh nói “Yes, I am.” Linh là ai ở lớp này?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Một học viên"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Giáo viên"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Chưa xác định có vai trò gì"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.listening.standalone5",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "“No, I'm not. I'm a teacher here.” Ý nào đúng?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Người nói không phải giáo viên."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Người nói là cả học viên lẫn giáo viên."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Người nói không phải học viên; người đó là giáo viên."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.listening.standalone6",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Hai người cùng sống ở đâu theo đoạn giới thiệu?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Đà Nẵng"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Huế"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Đà Lạt"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.listening.standalone7",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Nếu nghe rõ “Đà Lạt” khi giọng thứ hai nói, nên làm gì trước?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Tự động điền vào cột tên."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Xác định cụm đứng trước và điền ở hàng giọng 2."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Điền ở cả hai hàng vì họ cùng lớp."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.reading.p1.1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Thẻ nào khớp cặp tên–quê Huy — Huế?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Card C"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Card A"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Card B"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.reading.p1.2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Thẻ nào khớp cặp tên–quê Lena — Đà Lạt?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Card C"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Card B"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Card A"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.reading.p1.3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Thẻ nào khớp cặp tên–quê Phúc — Cần Thơ?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Card B"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Card C"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Card A"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.reading.p1.4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Ai đang sống ở Huế nhưng không đến từ Huế?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Huy"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Phúc"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Lena"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.reading.standalone1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Từ nào cho biết nơi ở hiện tại trong “I live in Huế now”?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "from"
+      },
+      {
+        "option_id": "option.2",
+        "text": "name"
+      },
+      {
+        "option_id": "option.3",
+        "text": "now"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.reading.standalone2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Card A cho biết Huy có vai trò gì?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Không nêu"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Student"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Teacher"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.reading.standalone3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Card B nêu vai trò của Lena thế nào?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Lena is not a teacher."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Lena is a teacher."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Lena is a student."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.reading.standalone4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Đọc câu “I don't live in Cần Thơ now.” Ai nói câu này?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Phúc"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Lena"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Huy"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.reading.standalone5",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Ở Card C, nơi ở hiện tại là đâu?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Đà Nẵng"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Đà Lạt"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Cần Thơ"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.reading.standalone6",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Nếu hai thẻ cùng nhắc Huế, bằng chứng nào phân biệt đúng quê của Huy?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Trong Card A, Huế đứng ngay sau “I'm from”."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Nhắc Huế ở thẻ nào cũng được."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Huế đứng sau “I live in” trong Card B."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.reading.standalone7",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Câu nào là câu giới thiệu tên chứ không phải vai trò?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "I'm Phúc."
+      },
+      {
+        "option_id": "option.2",
+        "text": "I'm a student."
+      },
+      {
+        "option_id": "option.3",
+        "text": "I'm a teacher."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.speaking.standalone1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Mở đầu một cuộc gặp lần đầu bằng câu nào lịch sự và hợp ngữ cảnh nhất?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Hello! My name is Thảo."
+      },
+      {
+        "option_id": "option.2",
+        "text": "The teacher's name is blue."
+      },
+      {
+        "option_id": "option.3",
+        "text": "I'm live Thảo."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.speaking.standalone2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Câu nào hỏi chính xác tên của đối phương?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "What's your name?"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Where are you from?"
+      },
+      {
+        "option_id": "option.3",
+        "text": "What's my name?"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.speaking.standalone3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Đối phương nói “I'm from Đà Lạt.” Câu nào hỏi tiếp về vai trò mà không lặp lại câu hỏi quê?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "What's your hometown?"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Are you a student here?"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Where are you from?"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.speaking.standalone4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Chọn trật tự phù hợp cho cuộc gặp đầu tiên.",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Kết lời → đi ngay → hỏi hai câu."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Hỏi đồng thời hai câu rồi tự trả lời cả hai."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Chào và giới thiệu → hỏi, nghe phản hồi → kết lời."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.speaking.standalone5",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Cụm nào hợp để kết lời giới thiệu sau khi biết tên bạn mới?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "You meet to nice, Mi."
+      },
+      {
+        "option_id": "option.2",
+        "text": "I meet name, Mi."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Nice to meet you, Mi."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.speaking.standalone6",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Khi luyện âm /t/ cuối “meet”, lựa chọn nào đúng?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Nói “mee-tờ” để làm âm rõ."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Đọc thành “me” và bỏ âm cuối."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Chặn hơi bằng đầu lưỡi rồi dừng, không thêm nguyên âm."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.speaking.standalone7",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Cặp nào là hai câu hỏi khác nhau về thông tin cá nhân?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "What's your name? / Where are you from?"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Where are you from? / What's your hometown?"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Nice to meet you. / I'm a student."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.writing.standalone1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Trường “Hometown” của Thu nên có gì?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "student"
+      },
+      {
+        "option_id": "option.2",
+        "text": "Huế"
+      },
+      {
+        "option_id": "option.3",
+        "text": "Quy Nhơn"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.writing.standalone2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Bản sửa nào giữ đúng tên và sửa “my name Thu.”?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "My name is Thu."
+      },
+      {
+        "option_id": "option.2",
+        "text": "My name are Thu."
+      },
+      {
+        "option_id": "option.3",
+        "text": "My name is Huế."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.writing.standalone3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Câu nào nêu đúng nơi ở hiện tại của Ben?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "I live in Đà Nẵng."
+      },
+      {
+        "option_id": "option.2",
+        "text": "I'm live in Đà Nẵng."
+      },
+      {
+        "option_id": "option.3",
+        "text": "I live from Đà Nẵng."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.writing.standalone4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Câu nào nêu đúng vai trò và dùng mạo từ phù hợp?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "I'm an teacher."
+      },
+      {
+        "option_id": "option.2",
+        "text": "I'm a teacher."
+      },
+      {
+        "option_id": "option.3",
+        "text": "I'm teacher."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.writing.standalone5",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Nhiệm vụ về Thu yêu cầu 3 câu giới thiệu về gì?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Tên, nơi ở và hai sở thích."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Tên, quê và nơi ở."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Tên, vai trò và môn học."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.writing.standalone6",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Chọn câu viết đúng cả dấu câu lẫn cấu trúc.",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "I'm Huế from."
+      },
+      {
+        "option_id": "option.2",
+        "text": "I'm from Huế."
+      },
+      {
+        "option_id": "option.3",
+        "text": "im from huế"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.a1.writing.standalone7",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Thu đổi nơi ở trong thẻ từ Quy Nhơn sang Đà Nẵng. Câu nào cần sửa để nhất quán?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "I'm from Huế."
+      },
+      {
+        "option_id": "option.2",
+        "text": "I live in Quy Nhơn."
+      },
+      {
+        "option_id": "option.3",
+        "text": "My name is Thu."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.foundation.standalone1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Which word means family name?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "deadline"
+      },
+      {
+        "option_id": "option.2",
+        "text": "surname"
+      },
+      {
+        "option_id": "option.3",
+        "text": "postcode"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.foundation.standalone2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Which label asks for a mail code?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "campus"
+      },
+      {
+        "option_id": "option.2",
+        "text": "student ID"
+      },
+      {
+        "option_id": "option.3",
+        "text": "postcode"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.foundation.standalone3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Choose the verb for joining an official campus class.",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "surname"
+      },
+      {
+        "option_id": "option.2",
+        "text": "enrol"
+      },
+      {
+        "option_id": "option.3",
+        "text": "deadline"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.foundation.standalone4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "The registration desk is on ___.",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "campus"
+      },
+      {
+        "option_id": "option.2",
+        "text": "surname"
+      },
+      {
+        "option_id": "option.3",
+        "text": "deadline"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.foundation.standalone5",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Which label normally identifies the learner, not their address?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "student ID"
+      },
+      {
+        "option_id": "option.2",
+        "text": "postcode"
+      },
+      {
+        "option_id": "option.3",
+        "text": "deadline"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.foundation.standalone6",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Which label names the last time you may apply?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "campus"
+      },
+      {
+        "option_id": "option.2",
+        "text": "surname"
+      },
+      {
+        "option_id": "option.3",
+        "text": "deadline"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.foundation.standalone7",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "The desk ___ at four on Thursday.",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "close"
+      },
+      {
+        "option_id": "option.2",
+        "text": "closing"
+      },
+      {
+        "option_id": "option.3",
+        "text": "closes"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.foundation.standalone8",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "I ___ online today.",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "enrolling"
+      },
+      {
+        "option_id": "option.2",
+        "text": "enrol"
+      },
+      {
+        "option_id": "option.3",
+        "text": "enrols"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.foundation.standalone9",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Mina has ___ student ID in her bag.",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "she"
+      },
+      {
+        "option_id": "option.2",
+        "text": "hers"
+      },
+      {
+        "option_id": "option.3",
+        "text": "her"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.foundation.standalone10",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "We check ___ forms before lunch.",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "we"
+      },
+      {
+        "option_id": "option.2",
+        "text": "ours"
+      },
+      {
+        "option_id": "option.3",
+        "text": "our"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.d1.1",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "Surname: ___",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "FORM",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 1,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.d1.2",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "Current postcode: ___",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "FORM",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 2,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.d1.3",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "Desk number: ___",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "FORM",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 1,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.d1.4",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "Final appointment time: ___",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "FORM",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 1,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.d2.1",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "Surname: ___",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "FORM",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 1,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.d2.2",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "Current postcode: ___",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "FORM",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 2,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.d2.3",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "Desk number: ___",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "FORM",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 1,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.d2.4",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "Appointment start: ___",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "FORM",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 1,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.standalone1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "A speaker says “Sorry, that was the old one.” What should you do?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Keep the first value."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Leave the field permanently blank."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Listen for the updated value."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.standalone2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "When the form asks for a surname, which part goes in the field?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "The whole address."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Family name only."
+      },
+      {
+        "option_id": "option.3",
+        "text": "The first name only."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.standalone3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "The clerk says “Desk fourteen, one four.” What number belongs in the field?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "41"
+      },
+      {
+        "option_id": "option.2",
+        "text": "14"
+      },
+      {
+        "option_id": "option.3",
+        "text": "40"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.standalone4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "What is the best second-listen check for a postcode?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Replace it with a campus name."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Check letter and digit order."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Translate each letter into Vietnamese."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.listening.standalone5",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "You only read the transcript. What can you report?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Audio verified and ready."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Transcript strategy practice, not a listening assessment."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Listening mastery confirmed."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.p1.1",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "The North Hall counter opens at ___.",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "SENTENCE",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 2,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.p1.2",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "On Wednesday the North Hall counter closes at ___.",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "SENTENCE",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 2,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.p1.3",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "The counter accepts registrations from ___ only.",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "SENTENCE",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 2,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.p1.4",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "People visiting the counter must bring their ___.",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "SENTENCE",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 2,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.p2.1",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "The Learning Hub desk opens at ___ on Friday.",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "SENTENCE",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 2,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.p2.2",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "The Learning Hub desk closes at ___.",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "SENTENCE",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 2,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.p2.3",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "Only students with an ___ can enrol at this desk.",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "SENTENCE",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 1,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.p2.4",
+    "question_type": "FILL_IN_THE_BLANK",
+    "question_text": "Before visiting, write your ___ on the form.",
+    "question_options": [],
+    "display_metadata": {
+      "input_format": "SENTENCE",
+      "slot_ids": [
+        "blank.1"
+      ],
+      "answer_policy": {
+        "case_sensitive": false,
+        "accent_sensitive": true,
+        "max_words": 2,
+        "max_numbers": 3,
+        "trim_outer_space": true
+      }
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.standalone1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "What is the shortest reliable region to scan for who can register?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "The sentence with only or an eligibility condition."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Every first sentence of the page."
+      },
+      {
+        "option_id": "option.3",
+        "text": "The title alone."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.standalone2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "A notice says “Open from 9 a.m. until noon.” What time is the closing time?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "9 a.m."
+      },
+      {
+        "option_id": "option.2",
+        "text": "It does not say."
+      },
+      {
+        "option_id": "option.3",
+        "text": "noon"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.standalone3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "A text has one time for the desk and another for the portal. What should you verify?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Which service the question names."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Which time contains more digits."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Which time appears first."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.standalone4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Which word most clearly limits eligibility?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "around"
+      },
+      {
+        "option_id": "option.2",
+        "text": "only"
+      },
+      {
+        "option_id": "option.3",
+        "text": "from"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.standalone5",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "“The counter opens at ___.” What kind of phrase fits?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "A surname."
+      },
+      {
+        "option_id": "option.2",
+        "text": "A campus name."
+      },
+      {
+        "option_id": "option.3",
+        "text": "A time."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.reading.standalone6",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "How should you respond if the notice says “Bring a booking email” and the sentence already says “Bring a ___”?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "bring a booking email"
+      },
+      {
+        "option_id": "option.2",
+        "text": "an email from your family"
+      },
+      {
+        "option_id": "option.3",
+        "text": "booking email"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.speaking.standalone1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Which response contains a direct answer, a reason and a detail?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "The library."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Studying is very important for everyone."
+      },
+      {
+        "option_id": "option.3",
+        "text": "I study in the library because it is quiet. I use a desk by the window."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.speaking.standalone2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "What should follow “I prefer to enrol online because …”?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "A reason you can explain."
+      },
+      {
+        "option_id": "option.2",
+        "text": "An unrelated campus slogan."
+      },
+      {
+        "option_id": "option.3",
+        "text": "A repeat of the question."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.speaking.standalone3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Which is a follow-up detail, not another broad opinion?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Education is important everywhere."
+      },
+      {
+        "option_id": "option.2",
+        "text": "I think campuses are good."
+      },
+      {
+        "option_id": "option.3",
+        "text": "I checked my form after class on Tuesday."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.speaking.standalone4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "A listener writes 40 when you meant 14. What is the strongest repair?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Say “fourteen, one four,” and check again."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Speak much faster."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Repeat “the number” without saying it."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.speaking.standalone5",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Which sentence uses the possessive adjective correctly?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "I keep mine student ID in bag."
+      },
+      {
+        "option_id": "option.2",
+        "text": "My keep I student ID."
+      },
+      {
+        "option_id": "option.3",
+        "text": "I keep my student ID in my bag."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.speaking.standalone6",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "A partner heard your spelling but you never answered their question. Which criterion needs another attempt?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Only speed."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Direct response and coherence."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Only pronunciation."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.writing.standalone1",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Elm 120; Vale 90. Which overview is correct?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Both campuses recorded the same number."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Elm recorded more registrations than Vale."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Vale recorded more registrations than Elm."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.writing.standalone2",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Elm 120; Vale 90. What is the difference?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "30 registrations"
+      },
+      {
+        "option_id": "option.2",
+        "text": "210 registrations"
+      },
+      {
+        "option_id": "option.3",
+        "text": "90 percentage points"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.writing.standalone3",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Which statement adds an unsupported cause?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Vale had 90 registrations."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Elm was higher because its forms were easier."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Elm had 120 registrations."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.writing.standalone4",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Why is “Elm registrations increased to 120” not supported by a two-campus table for one year?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "The sentence has too many words."
+      },
+      {
+        "option_id": "option.2",
+        "text": "No earlier Elm figure is shown."
+      },
+      {
+        "option_id": "option.3",
+        "text": "120 is too small to report."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.writing.standalone5",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Which phrase correctly compares two counts?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "between 120 than 90"
+      },
+      {
+        "option_id": "option.2",
+        "text": "120 compared with 90"
+      },
+      {
+        "option_id": "option.3",
+        "text": "120 percent compared with 90 percent"
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.writing.standalone6",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Birch 64; Cedar 47. Which detail is accurate?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Birch exceeded Cedar by 117 registrations."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Birch exceeded Cedar by 17 registrations."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Cedar exceeded Birch by 17 registrations."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.writing.standalone7",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "Which revision repairs both the claim and comparison in “Vale has more students as Elm”?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "Vale had more registrations than Elm."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Elm had more registrations as Vale."
+      },
+      {
+        "option_id": "option.3",
+        "text": "Elm had more registrations than Vale."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  },
+  {
+    "question_id": "question.pilot.if.writing.standalone8",
+    "question_type": "MULTIPLE_CHOICE",
+    "question_text": "After revising your overview, what evidence should you keep?",
+    "question_options": [
+      {
+        "option_id": "option.1",
+        "text": "The original sentence, corrected sentence and why it changed."
+      },
+      {
+        "option_id": "option.2",
+        "text": "Only the new word count."
+      },
+      {
+        "option_id": "option.3",
+        "text": "A predicted IELTS score."
+      }
+    ],
+    "display_metadata": {
+      "min_select": 1,
+      "max_select": 1
+    }
+  }
+]

@@ -1,0 +1,373 @@
+{
+  "listening.pilot.a1.1": {
+    "title": "Two new neighbours in class",
+    "timing_basis": "ESTIMATED_SCRIPT_PACING_NOT_AUDIO_DURATION",
+    "asset_status": "NOT_PRODUCED",
+    "asset_provenance": "No produced asset; source applies to authored transcript only.",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "listening.pilot.a1.1",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ]
+  },
+  "reading.pilot.a1.1": {
+    "vocabulary_targets": [
+      "name",
+      "from",
+      "live",
+      "student",
+      "teacher",
+      "nice to meet you"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "reading.pilot.a1.1",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ]
+  },
+  "speaking.pilot.a1.1": {
+    "followups": [
+      "Are you a student here?",
+      "Where do you live now?",
+      "Say your name again, please."
+    ],
+    "common_mistakes": [
+      "I from Huế → I'm from Huế.",
+      "Where you are from? → Where are you from?",
+      "Nhả thêm âm sau name hoặc meet khiến người nghe khó nhận ra từ."
+    ],
+    "improvement_guidance": [
+      "Chấm tiêu chí nội bộ: đủ lời chào và giới thiệu; có hai câu hỏi hiểu được; dùng be/from/live phù hợp; phát âm dễ hiểu.",
+      "Chấm từng tiêu chí 0–3, mục tiêu tổng ≥9/12 và không tiêu chí nào bằng 0.",
+      "Bạn học nghe bốn lượt có name hoặc meet và đánh dấu ít nhất 3 lượt nghe rõ /m/ hoặc /t/. Đọc lại một lần nếu bạn nghe chưa rõ."
+    ],
+    "rubric_id": "rubric.pilot.a1.speaking",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "speaking.pilot.a1.1",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ],
+    "scope": "LOCAL_PRACTICE"
+  },
+  "speaking.pilot.a1.2": {
+    "followups": [
+      "Where are you from, Mi?",
+      "Are you new here, Ken?",
+      "Can you say your name again?"
+    ],
+    "common_mistakes": [
+      "Is you a teacher? → Are you a teacher?",
+      "My name Ken → My name is Ken.",
+      "I'm from in Đà Lạt → I'm from Đà Lạt."
+    ],
+    "improvement_guidance": [
+      "Lượt hai phải đổi ít nhất một câu hỏi hoặc một thông tin; không đọc thuộc nguyên mẫu.",
+      "Xác nhận người nghe hiểu vai trò mà không nhìn thẻ.",
+      "Ở cuối name khép hai môi; ở cuối meet chặn hơi bằng đầu lưỡi, không thêm âm."
+    ],
+    "rubric_id": "rubric.pilot.a1.speaking",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "speaking.pilot.a1.2",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ],
+    "scope": "LOCAL_PRACTICE"
+  },
+  "writing.pilot.a1.1": {
+    "followups": [
+      "Circle the word that signals hometown.",
+      "Underline the verb in the sentence about the current city.",
+      "Correct the revision sample in at least two places."
+    ],
+    "common_mistakes": [
+      "my name Thu. → My name is Thu.",
+      "I from Huế. → I'm from Huế.",
+      "I'm live in Quy Nhơn. → I live in Quy Nhơn."
+    ],
+    "improvement_guidance": [
+      "Dùng mẫu 0–3 cho bốn tiêu chí: đủ thẻ; đủ ba câu đúng thông tin; cấu trúc câu; chữ hoa và dấu câu. Mục tiêu ≥9/12 và không tiêu chí 0.",
+      "Viết nháp ba câu trước, rồi che mẫu để tự sửa. Ghi nguyên lỗi và bản sửa; yêu cầu 2/3 lỗi mẫu được sửa đúng."
+    ],
+    "rubric_id": "rubric.pilot.a1.writing",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "writing.pilot.a1.1",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ],
+    "scope": "LOCAL_PRACTICE"
+  },
+  "writing.pilot.a1.2": {
+    "followups": [
+      "Check whether the role needs a or an.",
+      "Replace teacher with student and update the relevant field and sentence.",
+      "Explain why Đà Nẵng belongs in Current city, not Hometown."
+    ],
+    "common_mistakes": [
+      "im Ben. → I'm Ben.",
+      "I'm from Đà Nẵng. → I'm from Đà Lạt.",
+      "I'm teacher. → I'm a teacher."
+    ],
+    "improvement_guidance": [
+      "Dùng cùng rubric 0–3 theo bốn tiêu chí; không tự cho điểm một ô bị bỏ trống.",
+      "Che mẫu khi làm; khoanh hai lỗi đã sửa và giải thích ngắn điều gì đã đổi."
+    ],
+    "rubric_id": "rubric.pilot.a1.writing",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "writing.pilot.a1.2",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ],
+    "scope": "LOCAL_PRACTICE"
+  },
+  "listening.pilot.if.1": {
+    "title": "North Annex new-student registration",
+    "timing_basis": "ESTIMATED_SCRIPT_PACING_NOT_AUDIO_DURATION",
+    "asset_status": "NOT_PRODUCED",
+    "asset_provenance": "No produced asset; source applies to authored transcript only.",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "listening.pilot.if.1",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ]
+  },
+  "listening.pilot.if.2": {
+    "title": "West Courtyard workshop registration",
+    "timing_basis": "ESTIMATED_SCRIPT_PACING_NOT_AUDIO_DURATION",
+    "asset_status": "NOT_PRODUCED",
+    "asset_provenance": "No produced asset; source applies to authored transcript only.",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "listening.pilot.if.2",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ]
+  },
+  "reading.pilot.if.1": {
+    "vocabulary_targets": [
+      "surname",
+      "postcode",
+      "enrol",
+      "campus",
+      "student ID",
+      "deadline"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "reading.pilot.if.1",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ]
+  },
+  "reading.pilot.if.2": {
+    "vocabulary_targets": [
+      "surname",
+      "postcode",
+      "enrol",
+      "campus",
+      "student ID",
+      "deadline"
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "reading.pilot.if.2",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ]
+  },
+  "speaking.pilot.if.1": {
+    "followups": [
+      "Do you study there at the same time every week?",
+      "What do you bring when you study there?"
+    ],
+    "common_mistakes": [
+      "Naming a place but offering no reason.",
+      "Giving a long campus tour instead of one personal detail."
+    ],
+    "improvement_guidance": [
+      "Name the place in the first sentence.",
+      "Give one related reason and one example with a time or location.",
+      "Self-check D/R/T: direct answer, reason, detail."
+    ],
+    "rubric_id": "rubric.pilot.if.speaking",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "speaking.pilot.if.1",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ],
+    "scope": "LOCAL_PRACTICE"
+  },
+  "speaking.pilot.if.2": {
+    "followups": [
+      "When might online registration be easier?",
+      "What would you do if a field on the form were unclear?"
+    ],
+    "common_mistakes": [
+      "Listing both methods but never choosing one.",
+      "Saying the name again instead of spelling the letters."
+    ],
+    "improvement_guidance": [
+      "Make your preference clear even if both options have advantages.",
+      "Use an original personal or fictional example; no real identifying details.",
+      "For the separate spelling turn, ask a partner to write what they hear."
+    ],
+    "rubric_id": "rubric.pilot.if.speaking",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "speaking.pilot.if.2",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ],
+    "scope": "LOCAL_PRACTICE"
+  },
+  "speaking.pilot.if.3": {
+    "followups": [
+      "Is there a time when you prefer not to make an appointment?",
+      "What information do you check first?"
+    ],
+    "common_mistakes": [
+      "Answering with a list and not explaining why.",
+      "Making 14 and 40 sound the same to the listener."
+    ],
+    "improvement_guidance": [
+      "Link a reason to one preparation step.",
+      "Use a natural pace; clarify a number by repeating individual digits only if needed.",
+      "Use the local four-criterion rubric and a separate listener check for numbers."
+    ],
+    "rubric_id": "rubric.pilot.if.speaking",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "speaking.pilot.if.3",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ],
+    "scope": "LOCAL_PRACTICE"
+  },
+  "writing.pilot.if.1": {
+    "followups": [
+      "Underline the overview and circle the numbers that support it.",
+      "Revise “Vale recorded 120 students, which was 30 more than Elm.” Explain your changes."
+    ],
+    "common_mistakes": [
+      "Reversing the campus labels.",
+      "Using percentage points for counts.",
+      "Adding a reason that the table does not show."
+    ],
+    "improvement_guidance": [
+      "Check each number against its source row.",
+      "Use a separate overview and one detail sentence.",
+      "Record original phrase, revised phrase and reason."
+    ],
+    "rubric_id": "rubric.pilot.if.writing",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "writing.pilot.if.1",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ],
+    "scope": "ACADEMIC_TASK_1_BRIDGE_OFFLINE_INLINE_DATA"
+  },
+  "writing.pilot.if.2": {
+    "followups": [
+      "Mark which phrase tells the reader the figures share one session.",
+      "Improve “Birch had more as Cedar” and verify the difference."
+    ],
+    "common_mistakes": [
+      "Treating the desks as two time points.",
+      "Using as rather than than after more.",
+      "Adding the two figures to calculate the difference."
+    ],
+    "improvement_guidance": [
+      "Use one consistent term for the counted enrolments.",
+      "Subtract smaller from larger and verify the associated label.",
+      "Show the tracked edit before final submission."
+    ],
+    "rubric_id": "rubric.pilot.if.writing",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "writing.pilot.if.2",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ],
+    "scope": "ACADEMIC_TASK_1_BRIDGE_OFFLINE_INLINE_DATA"
+  },
+  "writing.pilot.if.3": {
+    "followups": [
+      "Rewrite “More learners registered online” with the correct relationship.",
+      "If you include the combined total, what figure does the table support?"
+    ],
+    "common_mistakes": [
+      "Assuming online registrations must be higher.",
+      "Calling equal counts a rising trend.",
+      "Confusing a channel total of 105 with the overall total of 210."
+    ],
+    "improvement_guidance": [
+      "Use the same as or equal numbers rather than more than.",
+      "Include the time scope but do not invent dates.",
+      "Keep an overview distinct from exact supporting counts."
+    ],
+    "rubric_id": "rubric.pilot.if.writing",
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "writing.pilot.if.3",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ],
+    "scope": "ACADEMIC_TASK_1_BRIDGE_OFFLINE_INLINE_DATA"
+  }
+}

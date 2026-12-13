@@ -1,0 +1,200 @@
+{
+  "lesson.a1.first-meeting.foundation": {
+    "lesson_id": "lesson.a1.first-meeting.foundation",
+    "assessment_blueprint_id": "assess.lesson.a1.first-meeting.foundation",
+    "offline_practice_question_ids": [
+      "question.pilot.a1.foundation.standalone1",
+      "question.pilot.a1.foundation.standalone2",
+      "question.pilot.a1.foundation.standalone3",
+      "question.pilot.a1.foundation.standalone4",
+      "question.pilot.a1.foundation.standalone5",
+      "question.pilot.a1.foundation.standalone6",
+      "question.pilot.a1.foundation.standalone7"
+    ],
+    "skill_record_ids": [],
+    "limits": "Practice questions do not establish objective mastery, rubric results, or listening/pronunciation performance without observation."
+  },
+  "lesson.a1.first-meeting.listening": {
+    "lesson_id": "lesson.a1.first-meeting.listening",
+    "assessment_blueprint_id": "assess.lesson.a1.first-meeting.listening",
+    "offline_practice_question_ids": [
+      "question.pilot.a1.listening.d1.1",
+      "question.pilot.a1.listening.d1.2",
+      "question.pilot.a1.listening.d1.3",
+      "question.pilot.a1.listening.d1.4",
+      "question.pilot.a1.listening.standalone1",
+      "question.pilot.a1.listening.standalone2",
+      "question.pilot.a1.listening.standalone3",
+      "question.pilot.a1.listening.standalone4",
+      "question.pilot.a1.listening.standalone5",
+      "question.pilot.a1.listening.standalone6",
+      "question.pilot.a1.listening.standalone7"
+    ],
+    "skill_record_ids": [
+      "listening.pilot.a1.1"
+    ],
+    "limits": "Practice questions do not establish objective mastery, rubric results, or listening/pronunciation performance without observation."
+  },
+  "lesson.a1.first-meeting.reading": {
+    "lesson_id": "lesson.a1.first-meeting.reading",
+    "assessment_blueprint_id": "assess.lesson.a1.first-meeting.reading",
+    "offline_practice_question_ids": [
+      "question.pilot.a1.reading.p1.1",
+      "question.pilot.a1.reading.p1.2",
+      "question.pilot.a1.reading.p1.3",
+      "question.pilot.a1.reading.p1.4",
+      "question.pilot.a1.reading.standalone1",
+      "question.pilot.a1.reading.standalone2",
+      "question.pilot.a1.reading.standalone3",
+      "question.pilot.a1.reading.standalone4",
+      "question.pilot.a1.reading.standalone5",
+      "question.pilot.a1.reading.standalone6",
+      "question.pilot.a1.reading.standalone7"
+    ],
+    "skill_record_ids": [
+      "reading.pilot.a1.1"
+    ],
+    "limits": "Practice questions do not establish objective mastery, rubric results, or listening/pronunciation performance without observation."
+  },
+  "lesson.a1.first-meeting.speaking": {
+    "lesson_id": "lesson.a1.first-meeting.speaking",
+    "assessment_blueprint_id": "assess.lesson.a1.first-meeting.speaking",
+    "offline_practice_question_ids": [
+      "question.pilot.a1.speaking.standalone1",
+      "question.pilot.a1.speaking.standalone2",
+      "question.pilot.a1.speaking.standalone3",
+      "question.pilot.a1.speaking.standalone4",
+      "question.pilot.a1.speaking.standalone5",
+      "question.pilot.a1.speaking.standalone6",
+      "question.pilot.a1.speaking.standalone7"
+    ],
+    "skill_record_ids": [
+      "speaking.pilot.a1.1",
+      "speaking.pilot.a1.2"
+    ],
+    "limits": "Practice questions do not establish objective mastery, rubric results, or listening/pronunciation performance without observation."
+  },
+  "lesson.a1.first-meeting.writing": {
+    "lesson_id": "lesson.a1.first-meeting.writing",
+    "assessment_blueprint_id": "assess.lesson.a1.first-meeting.writing",
+    "offline_practice_question_ids": [
+      "question.pilot.a1.writing.standalone1",
+      "question.pilot.a1.writing.standalone2",
+      "question.pilot.a1.writing.standalone3",
+      "question.pilot.a1.writing.standalone4",
+      "question.pilot.a1.writing.standalone5",
+      "question.pilot.a1.writing.standalone6",
+      "question.pilot.a1.writing.standalone7"
+    ],
+    "skill_record_ids": [
+      "writing.pilot.a1.1",
+      "writing.pilot.a1.2"
+    ],
+    "limits": "Practice questions do not establish objective mastery, rubric results, or listening/pronunciation performance without observation."
+  },
+  "lesson.if.campus-registration.foundation": {
+    "lesson_id": "lesson.if.campus-registration.foundation",
+    "assessment_blueprint_id": "assess.lesson.if.campus-registration.foundation",
+    "offline_practice_question_ids": [
+      "question.pilot.if.foundation.standalone1",
+      "question.pilot.if.foundation.standalone2",
+      "question.pilot.if.foundation.standalone3",
+      "question.pilot.if.foundation.standalone4",
+      "question.pilot.if.foundation.standalone5",
+      "question.pilot.if.foundation.standalone6",
+      "question.pilot.if.foundation.standalone7",
+      "question.pilot.if.foundation.standalone8",
+      "question.pilot.if.foundation.standalone9",
+      "question.pilot.if.foundation.standalone10"
+    ],
+    "skill_record_ids": [],
+    "limits": "Practice questions do not establish objective mastery, rubric results, or listening/pronunciation performance without observation."
+  },
+  "lesson.if.campus-registration.listening": {
+    "lesson_id": "lesson.if.campus-registration.listening",
+    "assessment_blueprint_id": "assess.lesson.if.campus-registration.listening",
+    "offline_practice_question_ids": [
+      "question.pilot.if.listening.d1.1",
+      "question.pilot.if.listening.d1.2",
+      "question.pilot.if.listening.d1.3",
+      "question.pilot.if.listening.d1.4",
+      "question.pilot.if.listening.d2.1",
+      "question.pilot.if.listening.d2.2",
+      "question.pilot.if.listening.d2.3",
+      "question.pilot.if.listening.d2.4",
+      "question.pilot.if.listening.standalone1",
+      "question.pilot.if.listening.standalone2",
+      "question.pilot.if.listening.standalone3",
+      "question.pilot.if.listening.standalone4",
+      "question.pilot.if.listening.standalone5"
+    ],
+    "skill_record_ids": [
+      "listening.pilot.if.1",
+      "listening.pilot.if.2"
+    ],
+    "limits": "Practice questions do not establish objective mastery, rubric results, or listening/pronunciation performance without observation."
+  },
+  "lesson.if.campus-registration.reading": {
+    "lesson_id": "lesson.if.campus-registration.reading",
+    "assessment_blueprint_id": "assess.lesson.if.campus-registration.reading",
+    "offline_practice_question_ids": [
+      "question.pilot.if.reading.p1.1",
+      "question.pilot.if.reading.p1.2",
+      "question.pilot.if.reading.p1.3",
+      "question.pilot.if.reading.p1.4",
+      "question.pilot.if.reading.p2.1",
+      "question.pilot.if.reading.p2.2",
+      "question.pilot.if.reading.p2.3",
+      "question.pilot.if.reading.p2.4",
+      "question.pilot.if.reading.standalone1",
+      "question.pilot.if.reading.standalone2",
+      "question.pilot.if.reading.standalone3",
+      "question.pilot.if.reading.standalone4",
+      "question.pilot.if.reading.standalone5",
+      "question.pilot.if.reading.standalone6"
+    ],
+    "skill_record_ids": [
+      "reading.pilot.if.1",
+      "reading.pilot.if.2"
+    ],
+    "limits": "Practice questions do not establish objective mastery, rubric results, or listening/pronunciation performance without observation."
+  },
+  "lesson.if.campus-registration.speaking": {
+    "lesson_id": "lesson.if.campus-registration.speaking",
+    "assessment_blueprint_id": "assess.lesson.if.campus-registration.speaking",
+    "offline_practice_question_ids": [
+      "question.pilot.if.speaking.standalone1",
+      "question.pilot.if.speaking.standalone2",
+      "question.pilot.if.speaking.standalone3",
+      "question.pilot.if.speaking.standalone4",
+      "question.pilot.if.speaking.standalone5",
+      "question.pilot.if.speaking.standalone6"
+    ],
+    "skill_record_ids": [
+      "speaking.pilot.if.1",
+      "speaking.pilot.if.2",
+      "speaking.pilot.if.3"
+    ],
+    "limits": "Practice questions do not establish objective mastery, rubric results, or listening/pronunciation performance without observation."
+  },
+  "lesson.if.campus-registration.writing": {
+    "lesson_id": "lesson.if.campus-registration.writing",
+    "assessment_blueprint_id": "assess.lesson.if.campus-registration.writing",
+    "offline_practice_question_ids": [
+      "question.pilot.if.writing.standalone1",
+      "question.pilot.if.writing.standalone2",
+      "question.pilot.if.writing.standalone3",
+      "question.pilot.if.writing.standalone4",
+      "question.pilot.if.writing.standalone5",
+      "question.pilot.if.writing.standalone6",
+      "question.pilot.if.writing.standalone7",
+      "question.pilot.if.writing.standalone8"
+    ],
+    "skill_record_ids": [
+      "writing.pilot.if.1",
+      "writing.pilot.if.2",
+      "writing.pilot.if.3"
+    ],
+    "limits": "Practice questions do not establish objective mastery, rubric results, or listening/pronunciation performance without observation."
+  }
+}

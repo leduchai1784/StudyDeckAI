@@ -1,0 +1,2100 @@
+[
+  {
+    "schema": "skills/listening",
+    "record": {
+      "metadata": {
+        "id": "listening.pilot.a1.1",
+        "external_id": "listening.pilot.a1.1",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "1b01b0d70380c286e5da5011b0e26a64839ea24987ae6b6e4c04646000b62062",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "listening.pilot.a1.1",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "listening_id": "listening.pilot.a1.1",
+      "lesson_id": "lesson.a1.first-meeting.listening",
+      "learning_objective_ids": [
+        "obj.a1.first-meeting.listening.1"
+      ],
+      "cefr_level": "A1",
+      "difficulty": 1,
+      "topic_id": "tag.topic.de01472a97f922",
+      "audio_asset": {
+        "asset_id": "asset.pilot.a1.audio1",
+        "asset_type": "AUDIO",
+        "availability": "NOT_PRODUCED",
+        "reason": "No recording exists. Transcript timing and duration_ms are authoring estimates, not actual media. Use facilitator read-through only for offline review."
+      },
+      "duration_ms": 28000,
+      "speakers": [
+        {
+          "speaker_id": "speaker.0",
+          "display_label": "Linh"
+        },
+        {
+          "speaker_id": "speaker.1",
+          "display_label": "Ben"
+        }
+      ],
+      "transcript_segments": [
+        {
+          "segment_id": "listening.pilot.a1.1.seg1",
+          "speaker_id": "speaker.0",
+          "start_ms": 0,
+          "end_ms": 4000,
+          "text": "Hi. My name is Linh. I'm from Huế."
+        },
+        {
+          "segment_id": "listening.pilot.a1.1.seg2",
+          "speaker_id": "speaker.1",
+          "start_ms": 4000,
+          "end_ms": 9500,
+          "text": "Nice to meet you, Linh. I'm Ben. I'm from Đà Lạt."
+        },
+        {
+          "segment_id": "listening.pilot.a1.1.seg3",
+          "speaker_id": "speaker.0",
+          "start_ms": 9500,
+          "end_ms": 15000,
+          "text": "Nice to meet you, Ben. I live in Đà Nẵng now."
+        },
+        {
+          "segment_id": "listening.pilot.a1.1.seg4",
+          "speaker_id": "speaker.1",
+          "start_ms": 15000,
+          "end_ms": 20500,
+          "text": "I live in Đà Nẵng, too. Are you a student here?"
+        },
+        {
+          "segment_id": "listening.pilot.a1.1.seg5",
+          "speaker_id": "speaker.0",
+          "start_ms": 20500,
+          "end_ms": 24500,
+          "text": "Yes, I am. Are you a student, too?"
+        },
+        {
+          "segment_id": "listening.pilot.a1.1.seg6",
+          "speaker_id": "speaker.1",
+          "start_ms": 24500,
+          "end_ms": 28000,
+          "text": "No, I'm not. I'm a teacher here."
+        }
+      ],
+      "question_ids": [
+        "question.pilot.a1.listening.d1.1",
+        "question.pilot.a1.listening.d1.2",
+        "question.pilot.a1.listening.d1.3",
+        "question.pilot.a1.listening.d1.4"
+      ],
+      "transcript_visibility": "AFTER_SUBMISSION"
+    }
+  },
+  {
+    "schema": "skills/reading",
+    "record": {
+      "metadata": {
+        "id": "reading.pilot.a1.1",
+        "external_id": "reading.pilot.a1.1",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "0ca60bc4ebdcb459f336a1ec171d40da28079847aba9a890b4cbd6f4dfb79a15",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "reading.pilot.a1.1",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "reading_id": "reading.pilot.a1.1",
+      "lesson_id": "lesson.a1.first-meeting.reading",
+      "learning_objective_ids": [
+        "obj.a1.first-meeting.reading.1"
+      ],
+      "cefr_level": "A1",
+      "difficulty": 1,
+      "topic_id": "tag.topic.de01472a97f922",
+      "title": "Three cards for an English club",
+      "passage_blocks": [
+        {
+          "block_id": "reading.pilot.a1.1.block1",
+          "text": "Card A — Hello! My name is Huy. I'm from Huế. I live in Đà Nẵng now. I'm a student."
+        },
+        {
+          "block_id": "reading.pilot.a1.1.block2",
+          "text": "Card B — Hi! I'm Lena. I'm from Đà Lạt. I live in Huế now. I'm a teacher."
+        },
+        {
+          "block_id": "reading.pilot.a1.1.block3",
+          "text": "Card C — Hello! I'm Phúc. I'm from Cần Thơ. I'm a student. I don't live in Cần Thơ now. I live in Đà Lạt."
+        }
+      ],
+      "word_count": 63,
+      "question_ids": [
+        "question.pilot.a1.reading.p1.1",
+        "question.pilot.a1.reading.p1.2",
+        "question.pilot.a1.reading.p1.3",
+        "question.pilot.a1.reading.p1.4"
+      ],
+      "answer_evidence": [
+        {
+          "question_id": "question.pilot.a1.reading.p1.1",
+          "block_id": "reading.pilot.a1.1.block1",
+          "start_offset": 16,
+          "end_offset": 45
+        },
+        {
+          "question_id": "question.pilot.a1.reading.p1.2",
+          "block_id": "reading.pilot.a1.1.block2",
+          "start_offset": 13,
+          "end_offset": 39
+        },
+        {
+          "question_id": "question.pilot.a1.reading.p1.3",
+          "block_id": "reading.pilot.a1.1.block3",
+          "start_offset": 16,
+          "end_offset": 43
+        },
+        {
+          "question_id": "question.pilot.a1.reading.p1.4",
+          "block_id": "reading.pilot.a1.1.block2",
+          "start_offset": 23,
+          "end_offset": 58
+        }
+      ],
+      "explanations": [
+        {
+          "question_id": "question.pilot.a1.reading.p1.1",
+          "text": "Cùng một thẻ nêu tên Huy rồi nêu quê sau from."
+        },
+        {
+          "question_id": "question.pilot.a1.reading.p1.2",
+          "text": "Thẻ B nói Đà Lạt là quê; Huế là nơi Lena hiện sống."
+        },
+        {
+          "question_id": "question.pilot.a1.reading.p1.3",
+          "text": "Phủ định ở câu sau chỉ nơi ở hiện tại, không đổi thông tin quê."
+        },
+        {
+          "question_id": "question.pilot.a1.reading.p1.4",
+          "text": "Chỉ Lena có Huế sau live in và một quê khác sau from."
+        }
+      ]
+    }
+  },
+  {
+    "schema": "assessment/rubric",
+    "record": {
+      "metadata": {
+        "id": "rubric.pilot.a1.speaking",
+        "external_id": "rubric.pilot.a1.speaking",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "504a6afc9161f40f47c816ed77acad458eea4e0bfdc306fff3ace348cdfe8f4c",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "rubric.pilot.a1.speaking",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "rubric_id": "rubric.pilot.a1.speaking",
+      "skill": "SPEAKING",
+      "criteria": [
+        {
+          "criterion_id": "criteria.coverage",
+          "label": "Hoàn thành yêu cầu",
+          "observable_evidence": "Người nghe có thể chỉ từng ý hoặc câu hỏi được yêu cầu.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.intelligibility",
+          "label": "Dễ hiểu",
+          "observable_evidence": "Nghe được từ khóa và thông tin mà không phải đoán.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.connection",
+          "label": "Triển khai",
+          "observable_evidence": "Trả lời trực tiếp; nối lý do và chi tiết khi đề yêu cầu.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.accuracy",
+          "label": "Dùng cấu trúc",
+          "observable_evidence": "Dùng từ/cấu trúc mục tiêu và không làm đổi nghĩa.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        }
+      ],
+      "score_scope": "STUDYDECK_LOCAL",
+      "official_band": false
+    }
+  },
+  {
+    "schema": "skills/speaking",
+    "record": {
+      "metadata": {
+        "id": "speaking.pilot.a1.1",
+        "external_id": "speaking.pilot.a1.1",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "69b587f114dc79117d5e9479265156d1be22fa16bde160f17aa35cc196bc17ad",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "speaking.pilot.a1.1",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "speaking_id": "speaking.pilot.a1.1",
+      "lesson_id": "lesson.a1.first-meeting.speaking",
+      "learning_objective_ids": [
+        "obj.a1.first-meeting.speaking.1",
+        "obj.a1.first-meeting.speaking.2"
+      ],
+      "cefr_level": "A1",
+      "difficulty": 1,
+      "topic_id": "tag.topic.de01472a97f922",
+      "rubric_id": "rubric.pilot.a1.speaking",
+      "score_scope": "STUDYDECK_LOCAL",
+      "part": "GENERAL",
+      "prompts": [
+        {
+          "prompt_id": "prompt.base",
+          "prompt": "Vai A là Thảo, học viên đến từ Huế, sống ở Quy Nhơn. Gặp học viên B lần đầu ở lớp tối. Chào, nói tên, quê, nơi ở hoặc vai trò; hỏi tên và quê của B; kết bằng lời lịch sự. Dùng thẻ giả, không cần tiết lộ thông tin cá nhân."
+        },
+        {
+          "prompt_id": "prompt.follow1",
+          "prompt": "Are you a student here?",
+          "followup_to": "prompt.base"
+        },
+        {
+          "prompt_id": "prompt.follow2",
+          "prompt": "Where do you live now?",
+          "followup_to": "prompt.base"
+        },
+        {
+          "prompt_id": "prompt.follow3",
+          "prompt": "Say your name again, please.",
+          "followup_to": "prompt.base"
+        }
+      ],
+      "preparation_seconds": 15,
+      "speaking_seconds": 45,
+      "expected_language_functions": [
+        "introduce yourself",
+        "ask for and give details"
+      ],
+      "original_sample_responses": [
+        "A: Hello! My name is Thảo. I'm from Huế. I live in Quy Nhơn. What's your name?\nB: I'm Leo.\nA: Where are you from?\nB: I'm from Đà Lạt.\nA: Nice to meet you, Leo."
+      ]
+    }
+  },
+  {
+    "schema": "skills/speaking",
+    "record": {
+      "metadata": {
+        "id": "speaking.pilot.a1.2",
+        "external_id": "speaking.pilot.a1.2",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "2601efe6b6b8425ccaa664db70b6b900cbd2a720f559550be8f976ae35e82811",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "speaking.pilot.a1.2",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "speaking_id": "speaking.pilot.a1.2",
+      "lesson_id": "lesson.a1.first-meeting.speaking",
+      "learning_objective_ids": [
+        "obj.a1.first-meeting.speaking.1",
+        "obj.a1.first-meeting.speaking.2"
+      ],
+      "cefr_level": "A1",
+      "difficulty": 1,
+      "topic_id": "tag.topic.de01472a97f922",
+      "rubric_id": "rubric.pilot.a1.speaking",
+      "score_scope": "STUDYDECK_LOCAL",
+      "part": "GENERAL",
+      "prompts": [
+        {
+          "prompt_id": "prompt.base",
+          "prompt": "Bạn đóng vai Ken, người mới ở câu lạc bộ đọc; từ Đà Lạt, sống ở Huế và là học viên. Người hướng dẫn vai Mi. Tự giới thiệu, hỏi tên của Mi và hỏi Mi có phải là giáo viên không. Đổi vai rồi nói lại không nhìn đáp án."
+        },
+        {
+          "prompt_id": "prompt.follow1",
+          "prompt": "Where are you from, Mi?",
+          "followup_to": "prompt.base"
+        },
+        {
+          "prompt_id": "prompt.follow2",
+          "prompt": "Are you new here, Ken?",
+          "followup_to": "prompt.base"
+        },
+        {
+          "prompt_id": "prompt.follow3",
+          "prompt": "Can you say your name again?",
+          "followup_to": "prompt.base"
+        }
+      ],
+      "preparation_seconds": 15,
+      "speaking_seconds": 45,
+      "expected_language_functions": [
+        "introduce yourself",
+        "ask for and give details"
+      ],
+      "original_sample_responses": [
+        "A: Hi! My name is Ken. I'm from Đà Lạt. I'm a student. What's your name?\nB: My name is Mi.\nA: Are you a teacher here?\nB: Yes, I am.\nA: Nice to meet you, Mi."
+      ]
+    }
+  },
+  {
+    "schema": "assessment/rubric",
+    "record": {
+      "metadata": {
+        "id": "rubric.pilot.a1.writing",
+        "external_id": "rubric.pilot.a1.writing",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "897ba4a1e342b7b080d3f582650496642c2fb3786a8bd1a4533ac05d09ba5d88",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "rubric.pilot.a1.writing",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "rubric_id": "rubric.pilot.a1.writing",
+      "skill": "WRITING",
+      "criteria": [
+        {
+          "criterion_id": "criteria.coverage",
+          "label": "Ý và dữ kiện",
+          "observable_evidence": "Nội dung trả lời đủ phần bắt buộc và khớp thẻ hoặc bảng.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.organization",
+          "label": "Tổ chức",
+          "observable_evidence": "Trật tự câu hỗ trợ nhiệm vụ; Foundation có overview riêng.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.language",
+          "label": "Dùng ngôn ngữ",
+          "observable_evidence": "Câu đủ thành phần; so sánh hoặc mẫu tự giới thiệu phù hợp.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.accuracy",
+          "label": "Chính xác",
+          "observable_evidence": "Tên, số, chính tả và dấu câu không làm đổi nghĩa.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        }
+      ],
+      "score_scope": "STUDYDECK_LOCAL",
+      "official_band": false
+    }
+  },
+  {
+    "schema": "skills/writing",
+    "record": {
+      "metadata": {
+        "id": "writing.pilot.a1.1",
+        "external_id": "writing.pilot.a1.1",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "e5cd496e9ff9578791f6c8f7d7dfb6f0d91250aba9e4e4424317c462ff2be681",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "writing.pilot.a1.1",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "writing_id": "writing.pilot.a1.1",
+      "lesson_id": "lesson.a1.first-meeting.writing",
+      "learning_objective_ids": [
+        "obj.a1.first-meeting.writing.1",
+        "obj.a1.first-meeting.writing.2"
+      ],
+      "cefr_level": "A1",
+      "difficulty": 1,
+      "topic_id": "tag.topic.de01472a97f922",
+      "rubric_id": "rubric.pilot.a1.writing",
+      "score_scope": "STUDYDECK_LOCAL",
+      "task_type": "GENERAL",
+      "prompt": "Dùng thẻ giả: Name: Thu; Hometown: Huế; Current city: Quy Nhơn; Role: student. Điền đủ bốn trường trên thẻ, rồi viết đúng 3 câu giới thiệu tên, quê và nơi ở. Không yêu cầu dùng toàn bộ bốn trường trong ba câu.",
+      "constraints": {
+        "min_words": 10,
+        "max_words": 80,
+        "minutes": 5
+      },
+      "target_ielts_band": null,
+      "original_sample_answers": [
+        "Name: Thu | Hometown: Huế | Current city: Quy Nhơn | Role: student\nMy name is Thu. I'm from Huế. I live in Quy Nhơn."
+      ],
+      "common_errors": [
+        "my name Thu. → My name is Thu.",
+        "I from Huế. → I'm from Huế.",
+        "I'm live in Quy Nhơn. → I live in Quy Nhơn."
+      ]
+    }
+  },
+  {
+    "schema": "skills/writing",
+    "record": {
+      "metadata": {
+        "id": "writing.pilot.a1.2",
+        "external_id": "writing.pilot.a1.2",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "10c9f86d9d2f9364308684568e62ae4fcad91e9819e38cd89c85da5449b8ed0b",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "writing.pilot.a1.2",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "writing_id": "writing.pilot.a1.2",
+      "lesson_id": "lesson.a1.first-meeting.writing",
+      "learning_objective_ids": [
+        "obj.a1.first-meeting.writing.1",
+        "obj.a1.first-meeting.writing.2"
+      ],
+      "cefr_level": "A1",
+      "difficulty": 1,
+      "topic_id": "tag.topic.de01472a97f922",
+      "rubric_id": "rubric.pilot.a1.writing",
+      "score_scope": "STUDYDECK_LOCAL",
+      "task_type": "GENERAL",
+      "prompt": "Tạo thẻ giả cho nhân vật Ben: Name: Ben; Hometown: Đà Lạt; Current city: Đà Nẵng; Role: teacher. Điền đủ thẻ và viết đúng 3 câu nêu tên, quê và vai trò. Tên trên thẻ phải khớp với tên trong đoạn.",
+      "constraints": {
+        "min_words": 10,
+        "max_words": 80,
+        "minutes": 5
+      },
+      "target_ielts_band": null,
+      "original_sample_answers": [
+        "Name: Ben | Hometown: Đà Lạt | Current city: Đà Nẵng | Role: teacher\nI'm Ben. I'm from Đà Lạt. I'm a teacher."
+      ],
+      "common_errors": [
+        "im Ben. → I'm Ben.",
+        "I'm from Đà Nẵng. → I'm from Đà Lạt.",
+        "I'm teacher. → I'm a teacher."
+      ]
+    }
+  },
+  {
+    "schema": "skills/listening",
+    "record": {
+      "metadata": {
+        "id": "listening.pilot.if.1",
+        "external_id": "listening.pilot.if.1",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "686e15c3eba99f9542fb42e77c2bd51a9f975d2750ab41802e784e65563df4dc",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "listening.pilot.if.1",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "listening_id": "listening.pilot.if.1",
+      "lesson_id": "lesson.if.campus-registration.listening",
+      "learning_objective_ids": [
+        "obj.if.campus-registration.listening.1"
+      ],
+      "cefr_level": null,
+      "difficulty": 2,
+      "topic_id": "tag.topic.18d6f525911368",
+      "audio_asset": {
+        "asset_id": "asset.pilot.if.audio1",
+        "asset_type": "AUDIO",
+        "availability": "NOT_PRODUCED",
+        "reason": "No recording exists. Transcript timing and duration_ms are authoring estimates, not actual media. Use facilitator read-through only for offline review."
+      },
+      "duration_ms": 43250,
+      "speakers": [
+        {
+          "speaker_id": "speaker.0",
+          "display_label": "Counter assistant"
+        },
+        {
+          "speaker_id": "speaker.1",
+          "display_label": "Mina Bell"
+        }
+      ],
+      "transcript_segments": [
+        {
+          "segment_id": "listening.pilot.if.1.seg1",
+          "speaker_id": "speaker.0",
+          "start_ms": 0,
+          "end_ms": 5000,
+          "text": "Good morning. Are you here to enrol for campus orientation?"
+        },
+        {
+          "segment_id": "listening.pilot.if.1.seg2",
+          "speaker_id": "speaker.1",
+          "start_ms": 5000,
+          "end_ms": 10000,
+          "text": "Yes, I have a booking. My first name is Mina."
+        },
+        {
+          "segment_id": "listening.pilot.if.1.seg3",
+          "speaker_id": "speaker.0",
+          "start_ms": 10000,
+          "end_ms": 12000,
+          "text": "And your surname, please?"
+        },
+        {
+          "segment_id": "listening.pilot.if.1.seg4",
+          "speaker_id": "speaker.1",
+          "start_ms": 12000,
+          "end_ms": 13750,
+          "text": "Bell. That's B-E-L-L."
+        },
+        {
+          "segment_id": "listening.pilot.if.1.seg5",
+          "speaker_id": "speaker.0",
+          "start_ms": 13750,
+          "end_ms": 20250,
+          "text": "The draft form says R8 P2 for your postcode. Is that still right?"
+        },
+        {
+          "segment_id": "listening.pilot.if.1.seg6",
+          "speaker_id": "speaker.1",
+          "start_ms": 20250,
+          "end_ms": 24750,
+          "text": "No, that's my old postcode. Please put R8 P7."
+        },
+        {
+          "segment_id": "listening.pilot.if.1.seg7",
+          "speaker_id": "speaker.0",
+          "start_ms": 24750,
+          "end_ms": 30750,
+          "text": "Right, R8 P7. Go to desk thirteen, one three, not desk thirty."
+        },
+        {
+          "segment_id": "listening.pilot.if.1.seg8",
+          "speaker_id": "speaker.1",
+          "start_ms": 30750,
+          "end_ms": 35250,
+          "text": "Desk thirteen. And is my appointment still at ten?"
+        },
+        {
+          "segment_id": "listening.pilot.if.1.seg9",
+          "speaker_id": "speaker.0",
+          "start_ms": 35250,
+          "end_ms": 39250,
+          "text": "It's now at 10:15, a quarter past ten."
+        },
+        {
+          "segment_id": "listening.pilot.if.1.seg10",
+          "speaker_id": "speaker.1",
+          "start_ms": 39250,
+          "end_ms": 43250,
+          "text": "Great, thanks. I'll keep my student ID ready."
+        }
+      ],
+      "question_ids": [
+        "question.pilot.if.listening.d1.1",
+        "question.pilot.if.listening.d1.2",
+        "question.pilot.if.listening.d1.3",
+        "question.pilot.if.listening.d1.4"
+      ],
+      "transcript_visibility": "AFTER_SUBMISSION"
+    }
+  },
+  {
+    "schema": "skills/listening",
+    "record": {
+      "metadata": {
+        "id": "listening.pilot.if.2",
+        "external_id": "listening.pilot.if.2",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "a8ef1541ecc20811eaa7a9c89b0b5a0b8415f715e356a4ab0200aa607886b8ce",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "listening.pilot.if.2",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "listening_id": "listening.pilot.if.2",
+      "lesson_id": "lesson.if.campus-registration.listening",
+      "learning_objective_ids": [
+        "obj.if.campus-registration.listening.1"
+      ],
+      "cefr_level": null,
+      "difficulty": 2,
+      "topic_id": "tag.topic.18d6f525911368",
+      "audio_asset": {
+        "asset_id": "asset.pilot.if.audio2",
+        "asset_type": "AUDIO",
+        "availability": "NOT_PRODUCED",
+        "reason": "No recording exists. Transcript timing and duration_ms are authoring estimates, not actual media. Use facilitator read-through only for offline review."
+      },
+      "duration_ms": 33500,
+      "speakers": [
+        {
+          "speaker_id": "speaker.0",
+          "display_label": "Workshop clerk"
+        },
+        {
+          "speaker_id": "speaker.1",
+          "display_label": "Leo Vale"
+        }
+      ],
+      "transcript_segments": [
+        {
+          "segment_id": "listening.pilot.if.2.seg1",
+          "speaker_id": "speaker.0",
+          "start_ms": 0,
+          "end_ms": 5000,
+          "text": "Hello, I can help you register for the campus workshop."
+        },
+        {
+          "segment_id": "listening.pilot.if.2.seg2",
+          "speaker_id": "speaker.1",
+          "start_ms": 5000,
+          "end_ms": 9000,
+          "text": "Thanks. I'm Leo. My surname is Vale, V-A-L-E."
+        },
+        {
+          "segment_id": "listening.pilot.if.2.seg3",
+          "speaker_id": "speaker.0",
+          "start_ms": 9000,
+          "end_ms": 11500,
+          "text": "Is your postcode M5 K6?"
+        },
+        {
+          "segment_id": "listening.pilot.if.2.seg4",
+          "speaker_id": "speaker.1",
+          "start_ms": 11500,
+          "end_ms": 17500,
+          "text": "The letters are right, but the last digit is nine: M5 K9."
+        },
+        {
+          "segment_id": "listening.pilot.if.2.seg5",
+          "speaker_id": "speaker.0",
+          "start_ms": 17500,
+          "end_ms": 22500,
+          "text": "I've updated it. Please go to desk fourteen, one four."
+        },
+        {
+          "segment_id": "listening.pilot.if.2.seg6",
+          "speaker_id": "speaker.1",
+          "start_ms": 22500,
+          "end_ms": 25000,
+          "text": "Did you say desk forty?"
+        },
+        {
+          "segment_id": "listening.pilot.if.2.seg7",
+          "speaker_id": "speaker.0",
+          "start_ms": 25000,
+          "end_ms": 30500,
+          "text": "No, desk fourteen. The appointment starts at 11:40, twenty to twelve."
+        },
+        {
+          "segment_id": "listening.pilot.if.2.seg8",
+          "speaker_id": "speaker.1",
+          "start_ms": 30500,
+          "end_ms": 33500,
+          "text": "Desk fourteen and 11:40. Thank you."
+        }
+      ],
+      "question_ids": [
+        "question.pilot.if.listening.d2.1",
+        "question.pilot.if.listening.d2.2",
+        "question.pilot.if.listening.d2.3",
+        "question.pilot.if.listening.d2.4"
+      ],
+      "transcript_visibility": "AFTER_SUBMISSION"
+    }
+  },
+  {
+    "schema": "skills/reading",
+    "record": {
+      "metadata": {
+        "id": "reading.pilot.if.1",
+        "external_id": "reading.pilot.if.1",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "ece67d4a52675f0258527843c286a60076d62722657df3fc2765ca12157e5d8f",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "reading.pilot.if.1",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "reading_id": "reading.pilot.if.1",
+      "lesson_id": "lesson.if.campus-registration.reading",
+      "learning_objective_ids": [
+        "obj.if.campus-registration.reading.1"
+      ],
+      "cefr_level": null,
+      "difficulty": 2,
+      "topic_id": "tag.topic.18d6f525911368",
+      "title": "North Hall registration counter",
+      "passage_blocks": [
+        {
+          "block_id": "reading.pilot.if.1.block1",
+          "text": "The North Hall registration counter opens at 9 a.m. and closes at 1 p.m. on Wednesday. The online registration page stays open until 5 p.m."
+        },
+        {
+          "block_id": "reading.pilot.if.1.block2",
+          "text": "The counter is for new students only. Returning students must use the online page. Bring your booking email when you visit the counter."
+        }
+      ],
+      "word_count": 48,
+      "question_ids": [
+        "question.pilot.if.reading.p1.1",
+        "question.pilot.if.reading.p1.2",
+        "question.pilot.if.reading.p1.3",
+        "question.pilot.if.reading.p1.4"
+      ],
+      "answer_evidence": [
+        {
+          "question_id": "question.pilot.if.reading.p1.1",
+          "block_id": "reading.pilot.if.1.block1",
+          "start_offset": 36,
+          "end_offset": 51
+        },
+        {
+          "question_id": "question.pilot.if.reading.p1.2",
+          "block_id": "reading.pilot.if.1.block1",
+          "start_offset": 56,
+          "end_offset": 85
+        },
+        {
+          "question_id": "question.pilot.if.reading.p1.3",
+          "block_id": "reading.pilot.if.1.block2",
+          "start_offset": 0,
+          "end_offset": 37
+        },
+        {
+          "question_id": "question.pilot.if.reading.p1.4",
+          "block_id": "reading.pilot.if.1.block2",
+          "start_offset": 83,
+          "end_offset": 135
+        }
+      ],
+      "explanations": [
+        {
+          "question_id": "question.pilot.if.reading.p1.1",
+          "text": "9 a.m. là giờ mở của quầy, còn 1 p.m. là giờ đóng."
+        },
+        {
+          "question_id": "question.pilot.if.reading.p1.2",
+          "text": "5 p.m. thuộc trang đăng ký online, không phải quầy."
+        },
+        {
+          "question_id": "question.pilot.if.reading.p1.3",
+          "text": "Only giới hạn quầy cho sinh viên mới."
+        },
+        {
+          "question_id": "question.pilot.if.reading.p1.4",
+          "text": "Thông báo yêu cầu booking email, không yêu cầu mã bưu chính."
+        }
+      ]
+    }
+  },
+  {
+    "schema": "skills/reading",
+    "record": {
+      "metadata": {
+        "id": "reading.pilot.if.2",
+        "external_id": "reading.pilot.if.2",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "12ffa926b1fdfd433c9866b025dc3ce73a0581ae5943fcfd0b927913fac4e283",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "reading.pilot.if.2",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "reading_id": "reading.pilot.if.2",
+      "lesson_id": "lesson.if.campus-registration.reading",
+      "learning_objective_ids": [
+        "obj.if.campus-registration.reading.1"
+      ],
+      "cefr_level": null,
+      "difficulty": 2,
+      "topic_id": "tag.topic.18d6f525911368",
+      "title": "Learning Hub registration desk",
+      "passage_blocks": [
+        {
+          "block_id": "reading.pilot.if.2.block1",
+          "text": "On Friday, the Learning Hub desk opens at 10 a.m. and closes at 2 p.m. The library next door does not open until 11 a.m."
+        },
+        {
+          "block_id": "reading.pilot.if.2.block2",
+          "text": "Only students with an appointment can enrol at this desk. Students without an appointment should email the office. Before your visit, write your student ID on the form."
+        }
+      ],
+      "word_count": 53,
+      "question_ids": [
+        "question.pilot.if.reading.p2.1",
+        "question.pilot.if.reading.p2.2",
+        "question.pilot.if.reading.p2.3",
+        "question.pilot.if.reading.p2.4"
+      ],
+      "answer_evidence": [
+        {
+          "question_id": "question.pilot.if.reading.p2.1",
+          "block_id": "reading.pilot.if.2.block1",
+          "start_offset": 11,
+          "end_offset": 49
+        },
+        {
+          "question_id": "question.pilot.if.reading.p2.2",
+          "block_id": "reading.pilot.if.2.block1",
+          "start_offset": 54,
+          "end_offset": 70
+        },
+        {
+          "question_id": "question.pilot.if.reading.p2.3",
+          "block_id": "reading.pilot.if.2.block2",
+          "start_offset": 0,
+          "end_offset": 57
+        },
+        {
+          "question_id": "question.pilot.if.reading.p2.4",
+          "block_id": "reading.pilot.if.2.block2",
+          "start_offset": 134,
+          "end_offset": 167
+        }
+      ],
+      "explanations": [
+        {
+          "question_id": "question.pilot.if.reading.p2.1",
+          "text": "11 a.m. là giờ thư viện cạnh quầy."
+        },
+        {
+          "question_id": "question.pilot.if.reading.p2.2",
+          "text": "Closes xác định giờ kết thúc làm việc của quầy."
+        },
+        {
+          "question_id": "question.pilot.if.reading.p2.3",
+          "text": "Không có lịch hẹn thì phải gửi email, không được đăng ký ngay tại quầy."
+        },
+        {
+          "question_id": "question.pilot.if.reading.p2.4",
+          "text": "Đối tượng của write là student ID."
+        }
+      ]
+    }
+  },
+  {
+    "schema": "assessment/rubric",
+    "record": {
+      "metadata": {
+        "id": "rubric.pilot.if.speaking",
+        "external_id": "rubric.pilot.if.speaking",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "12f7992c93cba627fedc4417ee717428d45abf67a231dfd80fecca19dee0ee87",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "rubric.pilot.if.speaking",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "rubric_id": "rubric.pilot.if.speaking",
+      "skill": "SPEAKING",
+      "criteria": [
+        {
+          "criterion_id": "criteria.coverage",
+          "label": "Hoàn thành yêu cầu",
+          "observable_evidence": "Người nghe có thể chỉ từng ý hoặc câu hỏi được yêu cầu.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.intelligibility",
+          "label": "Dễ hiểu",
+          "observable_evidence": "Nghe được từ khóa và thông tin mà không phải đoán.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.connection",
+          "label": "Triển khai",
+          "observable_evidence": "Trả lời trực tiếp; nối lý do và chi tiết khi đề yêu cầu.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.accuracy",
+          "label": "Dùng cấu trúc",
+          "observable_evidence": "Dùng từ/cấu trúc mục tiêu và không làm đổi nghĩa.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        }
+      ],
+      "score_scope": "STUDYDECK_LOCAL",
+      "official_band": false
+    }
+  },
+  {
+    "schema": "skills/speaking",
+    "record": {
+      "metadata": {
+        "id": "speaking.pilot.if.1",
+        "external_id": "speaking.pilot.if.1",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "2fbb9c48e8e5a531d3ea2ffd1fb3244d08853d21c6b8cc0c5af4f3ad1744e78e",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "speaking.pilot.if.1",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "speaking_id": "speaking.pilot.if.1",
+      "lesson_id": "lesson.if.campus-registration.speaking",
+      "learning_objective_ids": [
+        "obj.if.campus-registration.speaking.1",
+        "obj.if.campus-registration.speaking.2"
+      ],
+      "cefr_level": null,
+      "difficulty": 2,
+      "topic_id": "tag.topic.18d6f525911368",
+      "rubric_id": "rubric.pilot.if.speaking",
+      "score_scope": "STUDYDECK_LOCAL",
+      "part": "PART_1",
+      "prompts": [
+        {
+          "prompt_id": "prompt.base",
+          "prompt": "Part 1: Where do you usually study on campus, and why? Answer directly, then add one detail about your routine."
+        },
+        {
+          "prompt_id": "prompt.follow1",
+          "prompt": "Do you study there at the same time every week?",
+          "followup_to": "prompt.base"
+        },
+        {
+          "prompt_id": "prompt.follow2",
+          "prompt": "What do you bring when you study there?",
+          "followup_to": "prompt.base"
+        }
+      ],
+      "preparation_seconds": 15,
+      "speaking_seconds": 45,
+      "expected_language_functions": [
+        "answer directly",
+        "support with a reason and a detail"
+      ],
+      "original_sample_responses": [
+        "I usually study in the library because it is quieter than my flat. On Thursdays, I use a desk near the window before class."
+      ]
+    }
+  },
+  {
+    "schema": "skills/speaking",
+    "record": {
+      "metadata": {
+        "id": "speaking.pilot.if.2",
+        "external_id": "speaking.pilot.if.2",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "7937ed0b025c2976ed1439032c1f442a0174506bd32df6b30973679c10296fed",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "speaking.pilot.if.2",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "speaking_id": "speaking.pilot.if.2",
+      "lesson_id": "lesson.if.campus-registration.speaking",
+      "learning_objective_ids": [
+        "obj.if.campus-registration.speaking.1",
+        "obj.if.campus-registration.speaking.2"
+      ],
+      "cefr_level": null,
+      "difficulty": 2,
+      "topic_id": "tag.topic.18d6f525911368",
+      "rubric_id": "rubric.pilot.if.speaking",
+      "score_scope": "STUDYDECK_LOCAL",
+      "part": "PART_1",
+      "prompts": [
+        {
+          "prompt_id": "prompt.base",
+          "prompt": "Part 1: Would you rather register online or at a campus desk? Give your reason and one example. Then in a separate pronunciation turn, spell the fictional surname Fin."
+        },
+        {
+          "prompt_id": "prompt.follow1",
+          "prompt": "When might online registration be easier?",
+          "followup_to": "prompt.base"
+        },
+        {
+          "prompt_id": "prompt.follow2",
+          "prompt": "What would you do if a field on the form were unclear?",
+          "followup_to": "prompt.base"
+        }
+      ],
+      "preparation_seconds": 15,
+      "speaking_seconds": 45,
+      "expected_language_functions": [
+        "answer directly",
+        "support with a reason and a detail"
+      ],
+      "original_sample_responses": [
+        "I would rather register at a desk because I can ask someone to check my form. At my fictional college, I take my student ID with me. Fin is F-I-N."
+      ]
+    }
+  },
+  {
+    "schema": "skills/speaking",
+    "record": {
+      "metadata": {
+        "id": "speaking.pilot.if.3",
+        "external_id": "speaking.pilot.if.3",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "aafacb1763bfed00a6df4391dfa9c96973ea95d0a93290ba8f4ba9fcf6e18a2c",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "speaking.pilot.if.3",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "speaking_id": "speaking.pilot.if.3",
+      "lesson_id": "lesson.if.campus-registration.speaking",
+      "learning_objective_ids": [
+        "obj.if.campus-registration.speaking.1",
+        "obj.if.campus-registration.speaking.2"
+      ],
+      "cefr_level": null,
+      "difficulty": 2,
+      "topic_id": "tag.topic.18d6f525911368",
+      "rubric_id": "rubric.pilot.if.speaking",
+      "score_scope": "STUDYDECK_LOCAL",
+      "part": "PART_1",
+      "prompts": [
+        {
+          "prompt_id": "prompt.base",
+          "prompt": "Part 1: What do you do before a campus appointment? Explain why and give one detail. For separate number practice, ask your partner to write the desk number fourteen and the length of a forty-minute session."
+        },
+        {
+          "prompt_id": "prompt.follow1",
+          "prompt": "Is there a time when you prefer not to make an appointment?",
+          "followup_to": "prompt.base"
+        },
+        {
+          "prompt_id": "prompt.follow2",
+          "prompt": "What information do you check first?",
+          "followup_to": "prompt.base"
+        }
+      ],
+      "preparation_seconds": 15,
+      "speaking_seconds": 45,
+      "expected_language_functions": [
+        "answer directly",
+        "support with a reason and a detail"
+      ],
+      "original_sample_responses": [
+        "I check my booking email before I leave because the room can change. I keep my fictional student ID in a small pocket. The desk number is fourteen, one four, and the session lasts forty minutes."
+      ]
+    }
+  },
+  {
+    "schema": "assessment/rubric",
+    "record": {
+      "metadata": {
+        "id": "rubric.pilot.if.writing",
+        "external_id": "rubric.pilot.if.writing",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "b933bfede75eeac318ae4a34bb459261b09a18dcddba7afbd47c18c819ccf6a6",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "rubric.pilot.if.writing",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "rubric_id": "rubric.pilot.if.writing",
+      "skill": "WRITING",
+      "criteria": [
+        {
+          "criterion_id": "criteria.coverage",
+          "label": "Ý và dữ kiện",
+          "observable_evidence": "Nội dung trả lời đủ phần bắt buộc và khớp thẻ hoặc bảng.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.organization",
+          "label": "Tổ chức",
+          "observable_evidence": "Trật tự câu hỗ trợ nhiệm vụ; Foundation có overview riêng.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.language",
+          "label": "Dùng ngôn ngữ",
+          "observable_evidence": "Câu đủ thành phần; so sánh hoặc mẫu tự giới thiệu phù hợp.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        },
+        {
+          "criterion_id": "criteria.accuracy",
+          "label": "Chính xác",
+          "observable_evidence": "Tên, số, chính tả và dấu câu không làm đổi nghĩa.",
+          "max_points": 3,
+          "weight": 0.25,
+          "descriptors": [
+            {
+              "score": 0,
+              "behavior": "Không thể xác định bằng chứng."
+            },
+            {
+              "score": 1,
+              "behavior": "Có thử nhưng bỏ sót hoặc gây hiểu nhầm."
+            },
+            {
+              "score": 2,
+              "behavior": "Đạt yêu cầu chính, còn lỗi nhỏ."
+            },
+            {
+              "score": 3,
+              "behavior": "Đủ và rõ, không có lỗi đáng kể."
+            }
+          ]
+        }
+      ],
+      "score_scope": "STUDYDECK_LOCAL",
+      "official_band": false
+    }
+  },
+  {
+    "schema": "skills/writing",
+    "record": {
+      "metadata": {
+        "id": "writing.pilot.if.1",
+        "external_id": "writing.pilot.if.1",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "d8d2bdfcccb3ededf9dc41b15b684f01fefc7fc45971e06d5fa9811962d65183",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "writing.pilot.if.1",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "writing_id": "writing.pilot.if.1",
+      "lesson_id": "lesson.if.campus-registration.writing",
+      "learning_objective_ids": [
+        "obj.if.campus-registration.writing.1",
+        "obj.if.campus-registration.writing.2"
+      ],
+      "cefr_level": null,
+      "difficulty": 2,
+      "topic_id": "tag.topic.18d6f525911368",
+      "rubric_id": "rubric.pilot.if.writing",
+      "score_scope": "STUDYDECK_LOCAL",
+      "task_type": "GENERAL",
+      "prompt": "Academic Task 1 bridge. Use the original fictional table. Columns: Campus; students who registered in 2025. Rows: Elm Campus; 120. Vale Campus; 90. Write three or four sentences: introduce the table, give an overview identifying the higher campus and support it with accurate figures. Then revise an error and save the before/after wording.",
+      "constraints": {
+        "min_words": 10,
+        "max_words": 80,
+        "minutes": 5
+      },
+      "target_ielts_band": null,
+      "original_sample_answers": [
+        "The table compares the numbers of students who registered at Elm and Vale in 2025. Overall, more students registered at Elm than at Vale. Elm recorded 120 registrations, compared with 90 at Vale, a difference of 30."
+      ],
+      "common_errors": [
+        "Reversing the campus labels.",
+        "Using percentage points for counts.",
+        "Adding a reason that the table does not show."
+      ]
+    }
+  },
+  {
+    "schema": "skills/writing",
+    "record": {
+      "metadata": {
+        "id": "writing.pilot.if.2",
+        "external_id": "writing.pilot.if.2",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "7416bcca2c5f4e217fd78bab3184aa63240e9fa67b60608f72def04b7acece87",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "writing.pilot.if.2",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "writing_id": "writing.pilot.if.2",
+      "lesson_id": "lesson.if.campus-registration.writing",
+      "learning_objective_ids": [
+        "obj.if.campus-registration.writing.1",
+        "obj.if.campus-registration.writing.2"
+      ],
+      "cefr_level": null,
+      "difficulty": 2,
+      "topic_id": "tag.topic.18d6f525911368",
+      "rubric_id": "rubric.pilot.if.writing",
+      "score_scope": "STUDYDECK_LOCAL",
+      "task_type": "GENERAL",
+      "prompt": "Academic Task 1 bridge. Compare these original fictional figures for the same September session: registration desk; enrolments. Birch Desk; 64. Cedar Desk; 47. Write three or four sentences with an overview and a difference in enrolments. Then edit one comparison or grammar error.",
+      "constraints": {
+        "min_words": 10,
+        "max_words": 80,
+        "minutes": 5
+      },
+      "target_ielts_band": null,
+      "original_sample_answers": [
+        "The table shows enrolments at Birch and Cedar desks in the September session. Overall, Birch registered more students than Cedar. There were 64 enrolments at Birch and 47 at Cedar, so Birch recorded 17 more."
+      ],
+      "common_errors": [
+        "Treating the desks as two time points.",
+        "Using as rather than than after more.",
+        "Adding the two figures to calculate the difference."
+      ]
+    }
+  },
+  {
+    "schema": "skills/writing",
+    "record": {
+      "metadata": {
+        "id": "writing.pilot.if.3",
+        "external_id": "writing.pilot.if.3",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "dc1450b4e8330ece8598bd31f7ccbd60811c9a0351fbbda64493398baba1f113",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "writing.pilot.if.3",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "writing_id": "writing.pilot.if.3",
+      "lesson_id": "lesson.if.campus-registration.writing",
+      "learning_objective_ids": [
+        "obj.if.campus-registration.writing.1",
+        "obj.if.campus-registration.writing.2"
+      ],
+      "cefr_level": null,
+      "difficulty": 2,
+      "topic_id": "tag.topic.18d6f525911368",
+      "rubric_id": "rubric.pilot.if.writing",
+      "score_scope": "STUDYDECK_LOCAL",
+      "task_type": "GENERAL",
+      "prompt": "Academic Task 1 bridge. Original fictional table for the same week: channel; campus registrations. Online; 105. In person; 105. Write a brief introduction, an overview of the pattern and a detail sentence. Revise a statement that claims one channel was higher.",
+      "constraints": {
+        "min_words": 10,
+        "max_words": 80,
+        "minutes": 5
+      },
+      "target_ielts_band": null,
+      "original_sample_answers": [
+        "The table compares campus registrations by channel during one week. Overall, the two channels recorded the same number of registrations. There were 105 online registrations and 105 in-person registrations."
+      ],
+      "common_errors": [
+        "Assuming online registrations must be higher.",
+        "Calling equal counts a rising trend.",
+        "Confusing a channel total of 105 with the overall total of 210."
+      ]
+    }
+  }
+]
