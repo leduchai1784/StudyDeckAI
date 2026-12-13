@@ -1,0 +1,903 @@
+[
+  {
+    "schema": "agent/learning_rule",
+    "record": {
+      "rule_id": "rule.pilot.eligible",
+      "kind": "ELIGIBILITY",
+      "description": "Require actual observed passes before executing a dependent lesson.",
+      "priority": 50,
+      "required_review_status": "DRAFT",
+      "verified_prerequisites": true,
+      "version": "1.0.0"
+    }
+  },
+  {
+    "schema": "agent/learning_rule",
+    "record": {
+      "rule_id": "rule.pilot.review",
+      "kind": "REVIEW",
+      "description": "Reserve due reviews without marking them complete.",
+      "priority": 49,
+      "required_review_status": "DRAFT",
+      "verified_prerequisites": true,
+      "version": "1.0.0"
+    }
+  },
+  {
+    "schema": "agent/learning_rule",
+    "record": {
+      "rule_id": "rule.pilot.budget",
+      "kind": "DAILY_BUDGET",
+      "description": "Fit the offline plan to the supplied minutes without scheduling a write.",
+      "priority": 48,
+      "required_review_status": "DRAFT",
+      "verified_prerequisites": true,
+      "version": "1.0.0"
+    }
+  },
+  {
+    "schema": "agent/agent_scenario",
+    "record": {
+      "scenario_id": "scenario.pilot.a1-cold-15",
+      "input": {
+        "user_id": "user.synthetic.new-learner",
+        "is_synthetic": true,
+        "current_level": "level.a1",
+        "learning_goals": [
+          {
+            "track_id": "course.ge",
+            "goal_type": "GENERAL_ENGLISH",
+            "cefr_target": "A1",
+            "target_ielts_band": null
+          }
+        ],
+        "available_minutes": 15,
+        "skill_mastery": [],
+        "knowledge_mastery": [],
+        "completed_lessons": [],
+        "assessment_history": [],
+        "weak_skills": [
+          "vocabulary"
+        ],
+        "due_reviews": [],
+        "topic_preferences": [
+          "tag.topic.de01472a97f922"
+        ],
+        "as_of": "2026-12-13T13:00:00Z",
+        "curriculum_version": "1.0.0"
+      },
+      "expected_tool_calls": [
+        {
+          "call_id": "call.pilot.a1-cold-15.1",
+          "tool_name": "get_user_profile",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.new-learner"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-cold-15.2",
+          "tool_name": "get_learning_progress",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.new-learner",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-cold-15.3",
+          "tool_name": "get_due_reviews",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.new-learner",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-cold-15.4",
+          "tool_name": "get_skill_mastery",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.new-learner",
+            "skills": [
+              "vocabulary"
+            ]
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-cold-15.5",
+          "tool_name": "search_lessons",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "query": "First meetings",
+            "curriculum_version": "1.0.0",
+            "limit": 5
+          }
+        }
+      ],
+      "expected_outcome": "First meeting foundation fits; do not schedule locked listening. This is a fixture; no execution, outcome or learner evidence is claimed.",
+      "rule_ids": [
+        "rule.pilot.eligible",
+        "rule.pilot.review",
+        "rule.pilot.budget"
+      ],
+      "review_status": "DRAFT",
+      "synthetic": true,
+      "version": "1.0.0"
+    }
+  },
+  {
+    "schema": "agent/agent_scenario",
+    "record": {
+      "scenario_id": "scenario.pilot.a1-locked-30",
+      "input": {
+        "user_id": "user.synthetic.limited-a1",
+        "is_synthetic": true,
+        "current_level": "level.a1",
+        "learning_goals": [
+          {
+            "track_id": "course.ge",
+            "goal_type": "GENERAL_ENGLISH",
+            "cefr_target": "A1",
+            "target_ielts_band": null
+          }
+        ],
+        "available_minutes": 30,
+        "skill_mastery": [],
+        "knowledge_mastery": [
+          {
+            "objective_id": "obj.a1.first-meeting.foundation.1",
+            "state": "PRACTICING",
+            "score": 0.62,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          }
+        ],
+        "completed_lessons": [
+          "lesson.a1.first-meeting.foundation"
+        ],
+        "assessment_history": [],
+        "weak_skills": [
+          "listening"
+        ],
+        "due_reviews": [],
+        "topic_preferences": [
+          "tag.topic.de01472a97f922"
+        ],
+        "as_of": "2026-12-13T13:00:00Z",
+        "curriculum_version": "1.0.0"
+      },
+      "expected_tool_calls": [
+        {
+          "call_id": "call.pilot.a1-locked-30.1",
+          "tool_name": "get_user_profile",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-locked-30.2",
+          "tool_name": "get_learning_progress",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-locked-30.3",
+          "tool_name": "get_due_reviews",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-locked-30.4",
+          "tool_name": "get_skill_mastery",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1",
+            "skills": [
+              "listening"
+            ]
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-locked-30.5",
+          "tool_name": "search_lessons",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "query": "First meetings",
+            "curriculum_version": "1.0.0",
+            "limit": 5
+          }
+        }
+      ],
+      "expected_outcome": "Completion without observed passes does not unlock listening. Ask for an offline prerequisite check. This is a fixture; no execution, outcome or learner evidence is claimed.",
+      "rule_ids": [
+        "rule.pilot.eligible",
+        "rule.pilot.review",
+        "rule.pilot.budget"
+      ],
+      "review_status": "DRAFT",
+      "synthetic": true,
+      "version": "1.0.0"
+    }
+  },
+  {
+    "schema": "agent/agent_scenario",
+    "record": {
+      "scenario_id": "scenario.pilot.a1-listening-45",
+      "input": {
+        "user_id": "user.synthetic.limited-a1",
+        "is_synthetic": true,
+        "current_level": "level.a1",
+        "learning_goals": [
+          {
+            "track_id": "course.ge",
+            "goal_type": "GENERAL_ENGLISH",
+            "cefr_target": "A1",
+            "target_ielts_band": null
+          }
+        ],
+        "available_minutes": 45,
+        "skill_mastery": [],
+        "knowledge_mastery": [
+          {
+            "objective_id": "obj.a1.first-meeting.foundation.1",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          },
+          {
+            "objective_id": "obj.a1.first-meeting.foundation.2",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          },
+          {
+            "objective_id": "obj.a1.first-meeting.foundation.3",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          }
+        ],
+        "completed_lessons": [
+          "lesson.a1.first-meeting.foundation"
+        ],
+        "assessment_history": [],
+        "weak_skills": [
+          "listening"
+        ],
+        "due_reviews": [],
+        "topic_preferences": [
+          "tag.topic.de01472a97f922"
+        ],
+        "as_of": "2026-12-13T13:00:00Z",
+        "curriculum_version": "1.0.0"
+      },
+      "expected_tool_calls": [
+        {
+          "call_id": "call.pilot.a1-listening-45.1",
+          "tool_name": "get_user_profile",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-listening-45.2",
+          "tool_name": "get_learning_progress",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-listening-45.3",
+          "tool_name": "get_due_reviews",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-listening-45.4",
+          "tool_name": "get_skill_mastery",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1",
+            "skills": [
+              "listening"
+            ]
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-listening-45.5",
+          "tool_name": "search_lessons",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "query": "First meetings",
+            "curriculum_version": "1.0.0",
+            "limit": 5
+          }
+        }
+      ],
+      "expected_outcome": "Use the synthetic all-objective pass assumption and prioritize listening; retain the draft gate. This is a fixture; no execution, outcome or learner evidence is claimed.",
+      "rule_ids": [
+        "rule.pilot.eligible",
+        "rule.pilot.review",
+        "rule.pilot.budget"
+      ],
+      "review_status": "DRAFT",
+      "synthetic": true,
+      "version": "1.0.0"
+    }
+  },
+  {
+    "schema": "agent/agent_scenario",
+    "record": {
+      "scenario_id": "scenario.pilot.a1-listening-60",
+      "input": {
+        "user_id": "user.synthetic.limited-a1",
+        "is_synthetic": true,
+        "current_level": "level.a1",
+        "learning_goals": [
+          {
+            "track_id": "course.ge",
+            "goal_type": "GENERAL_ENGLISH",
+            "cefr_target": "A1",
+            "target_ielts_band": null
+          }
+        ],
+        "available_minutes": 60,
+        "skill_mastery": [],
+        "knowledge_mastery": [
+          {
+            "objective_id": "obj.a1.first-meeting.foundation.1",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          },
+          {
+            "objective_id": "obj.a1.first-meeting.foundation.2",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          },
+          {
+            "objective_id": "obj.a1.first-meeting.foundation.3",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          }
+        ],
+        "completed_lessons": [
+          "lesson.a1.first-meeting.foundation"
+        ],
+        "assessment_history": [],
+        "weak_skills": [
+          "listening"
+        ],
+        "due_reviews": [],
+        "topic_preferences": [
+          "tag.topic.de01472a97f922"
+        ],
+        "as_of": "2026-12-13T13:00:00Z",
+        "curriculum_version": "1.0.0"
+      },
+      "expected_tool_calls": [
+        {
+          "call_id": "call.pilot.a1-listening-60.1",
+          "tool_name": "get_user_profile",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-listening-60.2",
+          "tool_name": "get_learning_progress",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-listening-60.3",
+          "tool_name": "get_due_reviews",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-listening-60.4",
+          "tool_name": "get_skill_mastery",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.limited-a1",
+            "skills": [
+              "listening"
+            ]
+          }
+        },
+        {
+          "call_id": "call.pilot.a1-listening-60.5",
+          "tool_name": "search_lessons",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "query": "First meetings",
+            "curriculum_version": "1.0.0",
+            "limit": 5
+          }
+        }
+      ],
+      "expected_outcome": "Preview at most eligible full lessons; scheduling listening does not unlock speaking. This is a fixture; no execution, outcome or learner evidence is claimed.",
+      "rule_ids": [
+        "rule.pilot.eligible",
+        "rule.pilot.review",
+        "rule.pilot.budget"
+      ],
+      "review_status": "DRAFT",
+      "synthetic": true,
+      "version": "1.0.0"
+    }
+  },
+  {
+    "schema": "agent/agent_scenario",
+    "record": {
+      "scenario_id": "scenario.pilot.if-cold-15",
+      "input": {
+        "user_id": "user.synthetic.foundation-cold",
+        "is_synthetic": true,
+        "current_level": "level.if",
+        "learning_goals": [
+          {
+            "track_id": "course.ia",
+            "goal_type": "IELTS_ACADEMIC",
+            "cefr_target": null,
+            "target_ielts_band": null
+          }
+        ],
+        "available_minutes": 15,
+        "skill_mastery": [],
+        "knowledge_mastery": [],
+        "completed_lessons": [],
+        "assessment_history": [],
+        "weak_skills": [
+          "vocabulary"
+        ],
+        "due_reviews": [],
+        "topic_preferences": [
+          "tag.topic.18d6f525911368"
+        ],
+        "as_of": "2026-12-13T13:00:00Z",
+        "curriculum_version": "1.0.0"
+      },
+      "expected_tool_calls": [
+        {
+          "call_id": "call.pilot.if-cold-15.1",
+          "tool_name": "get_user_profile",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-cold"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-cold-15.2",
+          "tool_name": "get_learning_progress",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-cold",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-cold-15.3",
+          "tool_name": "get_due_reviews",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-cold",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-cold-15.4",
+          "tool_name": "get_skill_mastery",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-cold",
+            "skills": [
+              "vocabulary"
+            ]
+          }
+        },
+        {
+          "call_id": "call.pilot.if-cold-15.5",
+          "tool_name": "search_lessons",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "query": "Campus registration",
+            "curriculum_version": "1.0.0",
+            "limit": 5
+          }
+        }
+      ],
+      "expected_outcome": "Preview Foundation vocabulary first; do not place the learner or return a band. This is a fixture; no execution, outcome or learner evidence is claimed.",
+      "rule_ids": [
+        "rule.pilot.eligible",
+        "rule.pilot.review",
+        "rule.pilot.budget"
+      ],
+      "review_status": "DRAFT",
+      "synthetic": true,
+      "version": "1.0.0"
+    }
+  },
+  {
+    "schema": "agent/agent_scenario",
+    "record": {
+      "scenario_id": "scenario.pilot.if-review-30",
+      "input": {
+        "user_id": "user.synthetic.foundation-listen",
+        "is_synthetic": true,
+        "current_level": "level.if",
+        "learning_goals": [
+          {
+            "track_id": "course.ia",
+            "goal_type": "IELTS_ACADEMIC",
+            "cefr_target": null,
+            "target_ielts_band": null
+          }
+        ],
+        "available_minutes": 30,
+        "skill_mastery": [],
+        "knowledge_mastery": [
+          {
+            "objective_id": "obj.if.campus-registration.foundation.1",
+            "state": "PRACTICING",
+            "score": 0.62,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          }
+        ],
+        "completed_lessons": [
+          "lesson.if.campus-registration.foundation"
+        ],
+        "assessment_history": [],
+        "weak_skills": [
+          "listening"
+        ],
+        "due_reviews": [
+          {
+            "objective_id": "obj.if.campus-registration.foundation.1",
+            "due_at": "2026-12-13T13:00:00Z",
+            "estimated_minutes": 3,
+            "lesson_id": "lesson.if.campus-registration.foundation"
+          }
+        ],
+        "topic_preferences": [
+          "tag.topic.18d6f525911368"
+        ],
+        "as_of": "2026-12-13T13:00:00Z",
+        "curriculum_version": "1.0.0"
+      },
+      "expected_tool_calls": [
+        {
+          "call_id": "call.pilot.if-review-30.1",
+          "tool_name": "get_user_profile",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-review-30.2",
+          "tool_name": "get_learning_progress",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-review-30.3",
+          "tool_name": "get_due_reviews",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-review-30.4",
+          "tool_name": "get_skill_mastery",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen",
+            "skills": [
+              "listening"
+            ]
+          }
+        },
+        {
+          "call_id": "call.pilot.if-review-30.5",
+          "tool_name": "search_lessons",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "query": "Campus registration",
+            "curriculum_version": "1.0.0",
+            "limit": 5
+          }
+        }
+      ],
+      "expected_outcome": "Reserve three minutes for due review; unverified prerequisite still blocks new lessons. This is a fixture; no execution, outcome or learner evidence is claimed.",
+      "rule_ids": [
+        "rule.pilot.eligible",
+        "rule.pilot.review",
+        "rule.pilot.budget"
+      ],
+      "review_status": "DRAFT",
+      "synthetic": true,
+      "version": "1.0.0"
+    }
+  },
+  {
+    "schema": "agent/agent_scenario",
+    "record": {
+      "scenario_id": "scenario.pilot.if-reading-45",
+      "input": {
+        "user_id": "user.synthetic.foundation-listen",
+        "is_synthetic": true,
+        "current_level": "level.if",
+        "learning_goals": [
+          {
+            "track_id": "course.ia",
+            "goal_type": "IELTS_ACADEMIC",
+            "cefr_target": null,
+            "target_ielts_band": null
+          }
+        ],
+        "available_minutes": 45,
+        "skill_mastery": [],
+        "knowledge_mastery": [
+          {
+            "objective_id": "obj.if.campus-registration.foundation.1",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          },
+          {
+            "objective_id": "obj.if.campus-registration.foundation.2",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          },
+          {
+            "objective_id": "obj.if.campus-registration.foundation.3",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          }
+        ],
+        "completed_lessons": [
+          "lesson.if.campus-registration.foundation"
+        ],
+        "assessment_history": [],
+        "weak_skills": [
+          "reading"
+        ],
+        "due_reviews": [
+          {
+            "objective_id": "obj.if.campus-registration.foundation.1",
+            "due_at": "2026-12-13T13:00:00Z",
+            "estimated_minutes": 3,
+            "lesson_id": "lesson.if.campus-registration.foundation"
+          }
+        ],
+        "topic_preferences": [
+          "tag.topic.18d6f525911368"
+        ],
+        "as_of": "2026-12-13T13:00:00Z",
+        "curriculum_version": "1.0.0"
+      },
+      "expected_tool_calls": [
+        {
+          "call_id": "call.pilot.if-reading-45.1",
+          "tool_name": "get_user_profile",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-reading-45.2",
+          "tool_name": "get_learning_progress",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-reading-45.3",
+          "tool_name": "get_due_reviews",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-reading-45.4",
+          "tool_name": "get_skill_mastery",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen",
+            "skills": [
+              "reading"
+            ]
+          }
+        },
+        {
+          "call_id": "call.pilot.if-reading-45.5",
+          "tool_name": "search_lessons",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "query": "Campus registration",
+            "curriculum_version": "1.0.0",
+            "limit": 5
+          }
+        }
+      ],
+      "expected_outcome": "Start with the due review, then prioritize eligible reading against synthetic verified foundation evidence. This is a fixture; no execution, outcome or learner evidence is claimed.",
+      "rule_ids": [
+        "rule.pilot.eligible",
+        "rule.pilot.review",
+        "rule.pilot.budget"
+      ],
+      "review_status": "DRAFT",
+      "synthetic": true,
+      "version": "1.0.0"
+    }
+  },
+  {
+    "schema": "agent/agent_scenario",
+    "record": {
+      "scenario_id": "scenario.pilot.if-readapt-60",
+      "input": {
+        "user_id": "user.synthetic.foundation-listen",
+        "is_synthetic": true,
+        "current_level": "level.if",
+        "learning_goals": [
+          {
+            "track_id": "course.ia",
+            "goal_type": "IELTS_ACADEMIC",
+            "cefr_target": null,
+            "target_ielts_band": null
+          }
+        ],
+        "available_minutes": 60,
+        "skill_mastery": [],
+        "knowledge_mastery": [
+          {
+            "objective_id": "obj.if.campus-registration.foundation.1",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          },
+          {
+            "objective_id": "obj.if.campus-registration.foundation.2",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          },
+          {
+            "objective_id": "obj.if.campus-registration.foundation.3",
+            "state": "PASS",
+            "score": null,
+            "observations": 1,
+            "observed_at": "2026-12-13T13:00:00Z"
+          }
+        ],
+        "completed_lessons": [
+          "lesson.if.campus-registration.foundation"
+        ],
+        "assessment_history": [],
+        "weak_skills": [
+          "reading"
+        ],
+        "due_reviews": [
+          {
+            "objective_id": "obj.if.campus-registration.foundation.1",
+            "due_at": "2026-12-13T13:00:00Z",
+            "estimated_minutes": 3,
+            "lesson_id": "lesson.if.campus-registration.foundation"
+          }
+        ],
+        "topic_preferences": [
+          "tag.topic.18d6f525911368"
+        ],
+        "as_of": "2026-12-13T13:00:00Z",
+        "curriculum_version": "1.0.0"
+      },
+      "expected_tool_calls": [
+        {
+          "call_id": "call.pilot.if-readapt-60.1",
+          "tool_name": "get_user_profile",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-readapt-60.2",
+          "tool_name": "get_learning_progress",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-readapt-60.3",
+          "tool_name": "get_due_reviews",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen",
+            "as_of": "2026-12-13T13:00:00Z"
+          }
+        },
+        {
+          "call_id": "call.pilot.if-readapt-60.4",
+          "tool_name": "get_skill_mastery",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "user_id": "user.synthetic.foundation-listen",
+            "skills": [
+              "reading"
+            ]
+          }
+        },
+        {
+          "call_id": "call.pilot.if-readapt-60.5",
+          "tool_name": "search_lessons",
+          "schema_version": "1.0.0",
+          "arguments": {
+            "query": "Campus registration",
+            "curriculum_version": "1.0.0",
+            "limit": 5
+          }
+        }
+      ],
+      "expected_outcome": "Adapt the offline plan to reading focus without changing the IELTS Academic goal, sending feedback or writing a plan. This is a fixture; no execution, outcome or learner evidence is claimed.",
+      "rule_ids": [
+        "rule.pilot.eligible",
+        "rule.pilot.review",
+        "rule.pilot.budget"
+      ],
+      "review_status": "DRAFT",
+      "synthetic": true,
+      "version": "1.0.0"
+    }
+  }
+]
