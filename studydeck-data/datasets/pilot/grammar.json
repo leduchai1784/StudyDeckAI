@@ -1,0 +1,902 @@
+[
+  {
+    "schema": "grammar/grammar_concept",
+    "record": {
+      "metadata": {
+        "id": "grammar.pilot.a1.subject-pronouns",
+        "external_id": "grammar.pilot.a1.subject-pronouns",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "85c4f5fbaaaf2b2a2cb1babc7a02f379c02770b27e222a3247149825712ddfb4",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "grammar.pilot.a1.subject-pronouns",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "grammar_id": "grammar.pilot.a1.subject-pronouns",
+      "title_en": "Subject pronouns",
+      "title_vi": "Đại từ nhân xưng làm chủ ngữ",
+      "cefr_level": "A1",
+      "difficulty": 1,
+      "explanation_en": "A subject pronoun takes the place of a noun or name as the subject. Use I for the speaker, you for the person or people addressed, he or she for one person, it for one thing, we for a group including the speaker, and they for others. Learn the eight forms with simple introductions.",
+      "explanation_vi": "Đại từ làm chủ ngữ thay cho tên hoặc danh từ chỉ người/vật đang được nói tới. Dùng I cho người nói, you cho người nghe (một hoặc nhiều người), he/she khi nói về một người phù hợp với ngữ cảnh, it cho một vật, we cho nhóm có người nói, they cho những người hoặc vật khác. Trong bài này, dùng they để thay cho chủ ngữ số nhiều.",
+      "grammar_rules": [
+        "Keep I capitalised even in the middle of a sentence.",
+        "Choose the pronoun from the speaker's point of view; a group containing the speaker takes we.",
+        "Do not repeat a subject pronoun immediately after a name used as the subject in these simple sentences."
+      ],
+      "sentence_patterns": [
+        "subject pronoun + verb (+ rest of sentence); I | you | he | she | it | we | they"
+      ],
+      "usage_conditions": [
+        "Keep I capitalised even in the middle of a sentence.",
+        "Choose the pronoun from the speaker's point of view; a group containing the speaker takes we.",
+        "Do not repeat a subject pronoun immediately after a name used as the subject in these simple sentences."
+      ],
+      "exceptions": [],
+      "positive_examples": [
+        {
+          "sentence_en": "I am Hoa.",
+          "sentence_vi": "Mình là Hoa.",
+          "reason_vi": "Keep I capitalised even in the middle of a sentence.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.subject-pronouns.example1",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "Minh and I are classmates. We are in Class 2.",
+          "sentence_vi": "Minh và mình là bạn cùng lớp. Chúng mình học lớp 2.",
+          "reason_vi": "Choose the pronoun from the speaker's point of view; a group containing the speaker takes we.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.subject-pronouns.example2",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "Linh and Bao are here. They are new students.",
+          "sentence_vi": "Linh và Bảo có mặt ở đây. Hai bạn ấy là học sinh mới.",
+          "reason_vi": "Do not repeat a subject pronoun immediately after a name used as the subject in these simple sentences.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.subject-pronouns.example3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        }
+      ],
+      "negative_examples": [
+        {
+          "sentence_en": "Me am a student.",
+          "reason_vi": "Me là đại từ tân ngữ; trước am cần đại từ chủ ngữ I.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.subject-pronouns.contrast1",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "Lan she is my friend.",
+          "reason_vi": "Trong mẫu câu này, Lan đã là chủ ngữ; không thêm she ngay sau tên.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.subject-pronouns.contrast2",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "Mai and I are here. They are in Class 2.",
+          "reason_vi": "Nhóm gồm người nói, nên dùng we.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.subject-pronouns.contrast3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "Me am a student.",
+          "correction": "I am a student.",
+          "explanation_vi": "Me là đại từ tân ngữ; trước am cần đại từ chủ ngữ I."
+        },
+        {
+          "wrong": "Lan she is my friend.",
+          "correction": "Lan is my friend.",
+          "explanation_vi": "Trong mẫu câu này, Lan đã là chủ ngữ; không thêm she ngay sau tên."
+        },
+        {
+          "wrong": "Mai and I are here. They are in Class 2.",
+          "correction": "Mai and I are here. We are in Class 2.",
+          "explanation_vi": "Nhóm gồm người nói, nên dùng we."
+        }
+      ],
+      "prerequisite_ids": [],
+      "related_lesson_ids": [
+        "lesson.a1.first-meeting.foundation"
+      ],
+      "learning_objective_ids": [
+        "obj.a1.first-meeting.foundation.2"
+      ],
+      "knowledge_tags": [
+        "tag.topic.de01472a97f922",
+        "tag.skill.e05eb8a4a25574"
+      ],
+      "exercises": [
+        "act.a1.first-meeting.foundation.controlled-grammar-practice"
+      ]
+    }
+  },
+  {
+    "schema": "grammar/grammar_concept",
+    "record": {
+      "metadata": {
+        "id": "grammar.pilot.a1.affirmative-negative-be",
+        "external_id": "grammar.pilot.a1.affirmative-negative-be",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "1a2a1ecd5ef41f594f8bf934c0d5641043c0f0de751ace75158032e787a0cee5",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "grammar.pilot.a1.affirmative-negative-be",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "grammar_id": "grammar.pilot.a1.affirmative-negative-be",
+      "title_en": "Affirmative and negative be",
+      "title_vi": "Động từ be trong câu khẳng định và phủ định",
+      "cefr_level": "A1",
+      "difficulty": 1,
+      "explanation_en": "Use am, is or are for present statements about identity, condition, origin or location. Choose the form that matches the subject. Put not after am, is or are to make the statement negative.",
+      "explanation_vi": "Dùng am, is hoặc are trong câu ở hiện tại để nói về danh tính, trạng thái, nguồn gốc hoặc vị trí. Chọn dạng be theo chủ ngữ. Muốn phủ định, đặt not sau am, is hoặc are.",
+      "grammar_rules": [
+        "To say where someone comes from, use be + from + place.",
+        "In conversational English, use I'm not, isn't or aren't when appropriate.",
+        "Do not add don't or doesn't to make present be negative."
+      ],
+      "sentence_patterns": [
+        "I + am; he/she/it + is; you/we/they + are; negative: subject + am/is/are + not + complement"
+      ],
+      "usage_conditions": [
+        "To say where someone comes from, use be + from + place.",
+        "In conversational English, use I'm not, isn't or aren't when appropriate.",
+        "Do not add don't or doesn't to make present be negative."
+      ],
+      "exceptions": [],
+      "positive_examples": [
+        {
+          "sentence_en": "I am from Hue.",
+          "sentence_vi": "Mình đến từ Huế.",
+          "reason_vi": "To say where someone comes from, use be + from + place.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.affirmative-negative-be.example1",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "She isn't our teacher.",
+          "sentence_vi": "Cô ấy không phải giáo viên của lớp mình.",
+          "reason_vi": "In conversational English, use I'm not, isn't or aren't when appropriate.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.affirmative-negative-be.example2",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "We aren't in Class 2.",
+          "sentence_vi": "Chúng mình không ở lớp 2.",
+          "reason_vi": "Do not add don't or doesn't to make present be negative.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.affirmative-negative-be.example3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        }
+      ],
+      "negative_examples": [
+        {
+          "sentence_en": "I from Hue.",
+          "reason_vi": "Thiếu am trước cụm from Hue.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.affirmative-negative-be.contrast1",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "You is my classmate.",
+          "reason_vi": "Chủ ngữ you đi với are.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.affirmative-negative-be.contrast2",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "She doesn't be a student.",
+          "reason_vi": "Với be ở hiện tại, thêm not sau is thay vì dùng doesn't.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.affirmative-negative-be.contrast3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "I from Hue.",
+          "correction": "I am from Hue.",
+          "explanation_vi": "Thiếu am trước cụm from Hue."
+        },
+        {
+          "wrong": "You is my classmate.",
+          "correction": "You are my classmate.",
+          "explanation_vi": "Chủ ngữ you đi với are."
+        },
+        {
+          "wrong": "She doesn't be a student.",
+          "correction": "She is not a student.",
+          "explanation_vi": "Với be ở hiện tại, thêm not sau is thay vì dùng doesn't."
+        }
+      ],
+      "prerequisite_ids": [],
+      "related_lesson_ids": [
+        "lesson.a1.first-meeting.foundation"
+      ],
+      "learning_objective_ids": [
+        "obj.a1.first-meeting.foundation.2"
+      ],
+      "knowledge_tags": [
+        "tag.topic.de01472a97f922",
+        "tag.skill.e05eb8a4a25574"
+      ],
+      "exercises": [
+        "act.a1.first-meeting.foundation.controlled-grammar-practice"
+      ]
+    }
+  },
+  {
+    "schema": "grammar/grammar_concept",
+    "record": {
+      "metadata": {
+        "id": "grammar.pilot.a1.be-questions",
+        "external_id": "grammar.pilot.a1.be-questions",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "a1824de469a410cb566eee3908564370c7df1678eb2dab30188fe4a0b883bee6",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "grammar.pilot.a1.be-questions",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "grammar_id": "grammar.pilot.a1.be-questions",
+      "title_en": "Questions with be",
+      "title_vi": "Câu hỏi với động từ be",
+      "cefr_level": "A1",
+      "difficulty": 1,
+      "explanation_en": "In a present yes/no question with be, move am, is or are before the subject. In where and who questions of this lesson, put the question word before be, then give the subject. The answer keeps the correct form of be for its new subject.",
+      "explanation_vi": "Trong câu hỏi có/không với be ở hiện tại, đưa am, is hoặc are lên trước chủ ngữ. Với câu hỏi where hoặc who trong bài này, đặt từ hỏi đầu câu rồi đến be và chủ ngữ. Khi trả lời, chọn dạng be phù hợp với chủ ngữ của câu trả lời.",
+      "grammar_rules": [
+        "Use Are you…? when asking one person or several people directly.",
+        "Use Where are you from? for a place of origin and Who is he? for identity.",
+        "Use a full affirmative be form in a short answer: Yes, I am, not Yes, I'm."
+      ],
+      "sentence_patterns": [
+        "yes/no: am/is/are + subject + complement?; information: where/who + am/is/are + subject (+ from)?; short answer: Yes, subject + be. / No, subject + be + not."
+      ],
+      "usage_conditions": [
+        "Use Are you…? when asking one person or several people directly.",
+        "Use Where are you from? for a place of origin and Who is he? for identity.",
+        "Use a full affirmative be form in a short answer: Yes, I am, not Yes, I'm."
+      ],
+      "exceptions": [],
+      "positive_examples": [
+        {
+          "sentence_en": "Are you a new student? Yes, I am.",
+          "sentence_vi": "Bạn là học sinh mới phải không? Đúng vậy.",
+          "reason_vi": "Use Are you…? when asking one person or several people directly.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.be-questions.example1",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "Where is he from? He is from Quy Nhon.",
+          "sentence_vi": "Bạn ấy đến từ đâu? Bạn ấy đến từ Quy Nhơn.",
+          "reason_vi": "Use Where are you from? for a place of origin and Who is he? for identity.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.be-questions.example2",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "Is Hoa in Class 1? No, she isn't.",
+          "sentence_vi": "Hoa học lớp 1 phải không? Không phải.",
+          "reason_vi": "Use a full affirmative be form in a short answer: Yes, I am, not Yes, I'm.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.be-questions.example3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        }
+      ],
+      "negative_examples": [
+        {
+          "sentence_en": "Where you are from?",
+          "reason_vi": "Trong câu hỏi trực tiếp, đặt are trước you.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.be-questions.contrast1",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "Do you are a student?",
+          "reason_vi": "Đảo are lên đầu câu; không dùng do với be ở mẫu này.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.be-questions.contrast2",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "Are you from Hue? Yes, I'm.",
+          "reason_vi": "Trong câu đáp khẳng định ngắn, dùng I am dạng đầy đủ.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.a1.be-questions.contrast3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "Where you are from?",
+          "correction": "Where are you from?",
+          "explanation_vi": "Trong câu hỏi trực tiếp, đặt are trước you."
+        },
+        {
+          "wrong": "Do you are a student?",
+          "correction": "Are you a student?",
+          "explanation_vi": "Đảo are lên đầu câu; không dùng do với be ở mẫu này."
+        },
+        {
+          "wrong": "Are you from Hue? Yes, I'm.",
+          "correction": "Are you from Hue? Yes, I am.",
+          "explanation_vi": "Trong câu đáp khẳng định ngắn, dùng I am dạng đầy đủ."
+        }
+      ],
+      "prerequisite_ids": [],
+      "related_lesson_ids": [
+        "lesson.a1.first-meeting.foundation"
+      ],
+      "learning_objective_ids": [
+        "obj.a1.first-meeting.foundation.2"
+      ],
+      "knowledge_tags": [
+        "tag.topic.de01472a97f922",
+        "tag.skill.e05eb8a4a25574"
+      ],
+      "exercises": [
+        "act.a1.first-meeting.foundation.controlled-grammar-practice"
+      ]
+    }
+  },
+  {
+    "schema": "grammar/grammar_concept",
+    "record": {
+      "metadata": {
+        "id": "grammar.pilot.if.present-simple",
+        "external_id": "grammar.pilot.if.present-simple",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "c656009fc16f2fc6eee8975e59cdba1d44d51001355fe0b1507ef4e9f27f10ad",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "grammar.pilot.if.present-simple",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "grammar_id": "grammar.pilot.if.present-simple",
+      "title_en": "Present simple for registration routines",
+      "title_vi": "Hiện tại đơn cho quy trình đăng ký",
+      "cefr_level": "A1",
+      "difficulty": 2,
+      "explanation_en": "Use the present simple for general procedures and scheduled office hours. In affirmative statements, use the base verb after I, you, we or they; add the usual third-person ending after he, she, it or a singular noun. Use do/does in questions and do not/does not in negatives; keep the main verb in its base form after these helpers.",
+      "explanation_vi": "Dùng hiện tại đơn cho quy trình thường áp dụng và giờ hoạt động theo lịch. Trong câu khẳng định, dùng động từ nguyên mẫu sau I, you, we, they; với he, she, it hoặc danh từ số ít, thêm đuôi ngôi thứ ba phù hợp. Khi hỏi hoặc phủ định, dùng do/does hoặc do not/does not và giữ động từ chính ở dạng nguyên mẫu.",
+      "grammar_rules": [
+        "Use the simple present to describe posted hours and routine registration steps.",
+        "Use does for a singular third-person subject; after does the main verb has no added -s.",
+        "For the lesson verbs, compare open → opens, check → checks and finish → finishes."
+      ],
+      "sentence_patterns": [
+        "affirmative: S + base verb / verb-s(-es); negative: S + do/does + not + base verb; question: (Wh-) + do/does + S + base verb?"
+      ],
+      "usage_conditions": [
+        "Use the simple present to describe posted hours and routine registration steps.",
+        "Use does for a singular third-person subject; after does the main verb has no added -s.",
+        "For the lesson verbs, compare open → opens, check → checks and finish → finishes."
+      ],
+      "exceptions": [],
+      "positive_examples": [
+        {
+          "sentence_en": "The office opens at nine.",
+          "sentence_vi": "Văn phòng mở cửa lúc chín giờ.",
+          "reason_vi": "Use the simple present to describe posted hours and routine registration steps.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.present-simple.example1",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "Does he submit the form online?",
+          "sentence_vi": "Bạn ấy có nộp biểu mẫu trực tuyến không?",
+          "reason_vi": "Use does for a singular third-person subject; after does the main verb has no added -s.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.present-simple.example2",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "You do not need a second contact number.",
+          "sentence_vi": "Bạn không cần số điện thoại liên hệ thứ hai.",
+          "reason_vi": "For the lesson verbs, compare open → opens, check → checks and finish → finishes.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.present-simple.example3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        }
+      ],
+      "negative_examples": [
+        {
+          "sentence_en": "The office open at nine.",
+          "reason_vi": "The office là chủ ngữ số ít ngôi thứ ba, nên dùng opens.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.present-simple.contrast1",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "Does she checks the form?",
+          "reason_vi": "Sau does dùng check ở dạng nguyên mẫu.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.present-simple.contrast2",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "He don't enrol on paper.",
+          "reason_vi": "Với he, phủ định dùng doesn't + động từ nguyên mẫu.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.present-simple.contrast3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "The office open at nine.",
+          "correction": "The office opens at nine.",
+          "explanation_vi": "The office là chủ ngữ số ít ngôi thứ ba, nên dùng opens."
+        },
+        {
+          "wrong": "Does she checks the form?",
+          "correction": "Does she check the form?",
+          "explanation_vi": "Sau does dùng check ở dạng nguyên mẫu."
+        },
+        {
+          "wrong": "He don't enrol on paper.",
+          "correction": "He doesn't enrol on paper.",
+          "explanation_vi": "Với he, phủ định dùng doesn't + động từ nguyên mẫu."
+        }
+      ],
+      "prerequisite_ids": [],
+      "related_lesson_ids": [
+        "lesson.if.campus-registration.foundation"
+      ],
+      "learning_objective_ids": [
+        "obj.if.campus-registration.foundation.2"
+      ],
+      "knowledge_tags": [
+        "tag.topic.18d6f525911368",
+        "tag.skill.e05eb8a4a25574"
+      ],
+      "exercises": [
+        "act.if.campus-registration.foundation.controlled-grammar-practice"
+      ]
+    }
+  },
+  {
+    "schema": "grammar/grammar_concept",
+    "record": {
+      "metadata": {
+        "id": "grammar.pilot.if.possessive-adjectives",
+        "external_id": "grammar.pilot.if.possessive-adjectives",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "2145ce032e1caadce0649825f05db09ef12c71151e28593f7d14b7aec575aefc",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "grammar.pilot.if.possessive-adjectives",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "grammar_id": "grammar.pilot.if.possessive-adjectives",
+      "title_en": "Possessive adjectives on registration forms",
+      "title_vi": "Tính từ sở hữu trong biểu mẫu đăng ký",
+      "cefr_level": "A1",
+      "difficulty": 2,
+      "explanation_en": "Put my, your, his, her, its, our or their before a noun to show whose information or item it is. Choose the word from the person or thing it belongs to, not from the item that follows. Some grammars call these possessive determiners.",
+      "explanation_vi": "Đặt my, your, his, her, its, our hoặc their trước danh từ để chỉ thông tin hay vật đó thuộc về ai hoặc cái gì. Chọn từ theo chủ sở hữu, không chọn theo danh từ đứng sau. Nhóm từ này cũng được gọi là từ hạn định sở hữu.",
+      "grammar_rules": [
+        "Use your when an instruction refers to the reader or listener, as in your postcode.",
+        "Keep the noun after the possessive adjective; use my form, not my alone.",
+        "Use its without an apostrophe for possession; it's is a contraction of it is or it has."
+      ],
+      "sentence_patterns": [
+        "owner → possessive adjective + noun: I → my; you → your; he → his; she → her; it → its; we → our; they → their"
+      ],
+      "usage_conditions": [
+        "Use your when an instruction refers to the reader or listener, as in your postcode.",
+        "Keep the noun after the possessive adjective; use my form, not my alone.",
+        "Use its without an apostrophe for possession; it's is a contraction of it is or it has."
+      ],
+      "exceptions": [],
+      "positive_examples": [
+        {
+          "sentence_en": "Please write your surname here.",
+          "sentence_vi": "Bạn vui lòng ghi họ của mình vào đây.",
+          "reason_vi": "Use your when an instruction refers to the reader or listener, as in your postcode.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.possessive-adjectives.example1",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "I check my student ID before I submit the form.",
+          "sentence_vi": "Mình kiểm tra mã số sinh viên trước khi nộp biểu mẫu.",
+          "reason_vi": "Keep the noun after the possessive adjective; use my form, not my alone.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.possessive-adjectives.example2",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "They write their contact numbers under their names.",
+          "sentence_vi": "Họ ghi số điện thoại liên hệ bên dưới tên của mình.",
+          "reason_vi": "Use its without an apostrophe for possession; it's is a contraction of it is or it has.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.possessive-adjectives.example3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        }
+      ],
+      "negative_examples": [
+        {
+          "sentence_en": "He writes he surname.",
+          "reason_vi": "Trước surname phải dùng tính từ sở hữu his, không dùng đại từ chủ ngữ he.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.possessive-adjectives.contrast1",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "Please enter you postcode.",
+          "reason_vi": "Trước danh từ postcode, dùng your để chỉ thông tin của người nghe.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.possessive-adjectives.contrast2",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        },
+        {
+          "sentence_en": "She checks his address. (The address is her own.)",
+          "reason_vi": "Thông tin thuộc về người được gọi là she, nên dùng her.",
+          "source_references": [
+            {
+              "source_id": "studydeck_original",
+              "usage": "ORIGINAL",
+              "source_item_id": "grammar.pilot.if.possessive-adjectives.contrast3",
+              "source_revision": "1.0.0",
+              "license_id": "license.studydeck-pilot-draft"
+            }
+          ]
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "He writes he surname.",
+          "correction": "He writes his surname.",
+          "explanation_vi": "Trước surname phải dùng tính từ sở hữu his, không dùng đại từ chủ ngữ he."
+        },
+        {
+          "wrong": "Please enter you postcode.",
+          "correction": "Please enter your postcode.",
+          "explanation_vi": "Trước danh từ postcode, dùng your để chỉ thông tin của người nghe."
+        },
+        {
+          "wrong": "She checks his address. (The address is her own.)",
+          "correction": "She checks her address.",
+          "explanation_vi": "Thông tin thuộc về người được gọi là she, nên dùng her."
+        }
+      ],
+      "prerequisite_ids": [],
+      "related_lesson_ids": [
+        "lesson.if.campus-registration.foundation"
+      ],
+      "learning_objective_ids": [
+        "obj.if.campus-registration.foundation.2"
+      ],
+      "knowledge_tags": [
+        "tag.topic.18d6f525911368",
+        "tag.skill.e05eb8a4a25574"
+      ],
+      "exercises": [
+        "act.if.campus-registration.foundation.controlled-grammar-practice"
+      ]
+    }
+  }
+]

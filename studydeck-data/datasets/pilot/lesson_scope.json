@@ -1,0 +1,317 @@
+[
+  {
+    "unit_id": "unit.a1.first-meeting",
+    "lesson_id": "lesson.a1.first-meeting.foundation",
+    "primary_skill": "vocabulary",
+    "estimated_minutes": 12,
+    "prerequisite_ids": [],
+    "objective_ids": [
+      "obj.a1.first-meeting.foundation.1",
+      "obj.a1.first-meeting.foundation.2",
+      "obj.a1.first-meeting.foundation.3"
+    ],
+    "knowledge_tags": [
+      "tag.topic.de01472a97f922",
+      "tag.skill.0c7e0de28a70f3",
+      "tag.skill.e05eb8a4a25574",
+      "tag.skill.ce978dc7829d3b",
+      "tag.grammar.3bf764b9edeb25",
+      "tag.grammar.2c7ebe73051082",
+      "tag.grammar.a4cfc3af143d2a",
+      "tag.vocabulary.82a3537ff0dbce",
+      "tag.vocabulary.75857a45899985",
+      "tag.vocabulary.247610f4dedd4a",
+      "tag.vocabulary.264c8c381bf16c",
+      "tag.vocabulary.1057a9604e04b2",
+      "tag.vocabulary.0eaa523b086902",
+      "tag.pronunciation.638f58fd43a421"
+    ],
+    "content_readiness": "CONTENT_DRAFT",
+    "review_status": "DRAFT",
+    "serving_eligible": false
+  },
+  {
+    "unit_id": "unit.a1.first-meeting",
+    "lesson_id": "lesson.a1.first-meeting.listening",
+    "primary_skill": "listening",
+    "estimated_minutes": 12,
+    "prerequisite_ids": [
+      "lesson.a1.first-meeting.foundation"
+    ],
+    "objective_ids": [
+      "obj.a1.first-meeting.listening.1"
+    ],
+    "knowledge_tags": [
+      "tag.topic.de01472a97f922",
+      "tag.skill.8560878b8782af",
+      "tag.skill.0c7e0de28a70f3",
+      "tag.skill.ce978dc7829d3b",
+      "tag.grammar.3bf764b9edeb25",
+      "tag.grammar.2c7ebe73051082",
+      "tag.grammar.a4cfc3af143d2a",
+      "tag.vocabulary.82a3537ff0dbce",
+      "tag.vocabulary.75857a45899985",
+      "tag.vocabulary.247610f4dedd4a",
+      "tag.vocabulary.264c8c381bf16c",
+      "tag.vocabulary.1057a9604e04b2",
+      "tag.vocabulary.0eaa523b086902",
+      "tag.pronunciation.638f58fd43a421"
+    ],
+    "content_readiness": "CONTENT_DRAFT",
+    "review_status": "DRAFT",
+    "serving_eligible": false
+  },
+  {
+    "unit_id": "unit.a1.first-meeting",
+    "lesson_id": "lesson.a1.first-meeting.reading",
+    "primary_skill": "reading",
+    "estimated_minutes": 12,
+    "prerequisite_ids": [
+      "lesson.a1.first-meeting.foundation"
+    ],
+    "objective_ids": [
+      "obj.a1.first-meeting.reading.1"
+    ],
+    "knowledge_tags": [
+      "tag.topic.de01472a97f922",
+      "tag.skill.d70afca6152038",
+      "tag.skill.0c7e0de28a70f3",
+      "tag.skill.e05eb8a4a25574",
+      "tag.grammar.3bf764b9edeb25",
+      "tag.grammar.2c7ebe73051082",
+      "tag.grammar.a4cfc3af143d2a",
+      "tag.vocabulary.82a3537ff0dbce",
+      "tag.vocabulary.75857a45899985",
+      "tag.vocabulary.247610f4dedd4a",
+      "tag.vocabulary.264c8c381bf16c",
+      "tag.vocabulary.1057a9604e04b2",
+      "tag.vocabulary.0eaa523b086902",
+      "tag.pronunciation.638f58fd43a421"
+    ],
+    "content_readiness": "CONTENT_DRAFT",
+    "review_status": "DRAFT",
+    "serving_eligible": false
+  },
+  {
+    "unit_id": "unit.a1.first-meeting",
+    "lesson_id": "lesson.a1.first-meeting.speaking",
+    "primary_skill": "speaking",
+    "estimated_minutes": 14,
+    "prerequisite_ids": [
+      "lesson.a1.first-meeting.listening"
+    ],
+    "objective_ids": [
+      "obj.a1.first-meeting.speaking.1",
+      "obj.a1.first-meeting.speaking.2"
+    ],
+    "knowledge_tags": [
+      "tag.topic.de01472a97f922",
+      "tag.skill.875c34e615c2d9",
+      "tag.skill.ce978dc7829d3b",
+      "tag.skill.0c7e0de28a70f3",
+      "tag.grammar.3bf764b9edeb25",
+      "tag.grammar.2c7ebe73051082",
+      "tag.grammar.a4cfc3af143d2a",
+      "tag.vocabulary.82a3537ff0dbce",
+      "tag.vocabulary.75857a45899985",
+      "tag.vocabulary.247610f4dedd4a",
+      "tag.vocabulary.264c8c381bf16c",
+      "tag.vocabulary.1057a9604e04b2",
+      "tag.vocabulary.0eaa523b086902",
+      "tag.pronunciation.638f58fd43a421"
+    ],
+    "content_readiness": "CONTENT_DRAFT",
+    "review_status": "DRAFT",
+    "serving_eligible": false
+  },
+  {
+    "unit_id": "unit.a1.first-meeting",
+    "lesson_id": "lesson.a1.first-meeting.writing",
+    "primary_skill": "writing",
+    "estimated_minutes": 15,
+    "prerequisite_ids": [
+      "lesson.a1.first-meeting.reading"
+    ],
+    "objective_ids": [
+      "obj.a1.first-meeting.writing.1",
+      "obj.a1.first-meeting.writing.2"
+    ],
+    "knowledge_tags": [
+      "tag.topic.de01472a97f922",
+      "tag.skill.ee871105e875f3",
+      "tag.skill.e05eb8a4a25574",
+      "tag.skill.0c7e0de28a70f3",
+      "tag.skill.c97ace4c8fef2c",
+      "tag.grammar.3bf764b9edeb25",
+      "tag.grammar.2c7ebe73051082",
+      "tag.grammar.a4cfc3af143d2a",
+      "tag.vocabulary.82a3537ff0dbce",
+      "tag.vocabulary.75857a45899985",
+      "tag.vocabulary.247610f4dedd4a",
+      "tag.vocabulary.264c8c381bf16c",
+      "tag.vocabulary.1057a9604e04b2",
+      "tag.vocabulary.0eaa523b086902",
+      "tag.pronunciation.638f58fd43a421"
+    ],
+    "content_readiness": "CONTENT_DRAFT",
+    "review_status": "DRAFT",
+    "serving_eligible": false
+  },
+  {
+    "unit_id": "unit.if.campus-registration",
+    "lesson_id": "lesson.if.campus-registration.foundation",
+    "primary_skill": "vocabulary",
+    "estimated_minutes": 12,
+    "prerequisite_ids": [],
+    "objective_ids": [
+      "obj.if.campus-registration.foundation.1",
+      "obj.if.campus-registration.foundation.2",
+      "obj.if.campus-registration.foundation.3"
+    ],
+    "knowledge_tags": [
+      "tag.topic.18d6f525911368",
+      "tag.skill.0c7e0de28a70f3",
+      "tag.skill.e05eb8a4a25574",
+      "tag.skill.ce978dc7829d3b",
+      "tag.grammar.5540edf4ffeb90",
+      "tag.grammar.fe1471568e1aa2",
+      "tag.vocabulary.655c32fb8455e9",
+      "tag.vocabulary.ac3e2841145596",
+      "tag.vocabulary.e4e42840d5d977",
+      "tag.vocabulary.42c97db3df4b13",
+      "tag.vocabulary.cde47acbecf327",
+      "tag.vocabulary.dfc8aeb39828e3",
+      "tag.pronunciation.907dc2fe24d9a2"
+    ],
+    "content_readiness": "CONTENT_DRAFT",
+    "review_status": "DRAFT",
+    "serving_eligible": false
+  },
+  {
+    "unit_id": "unit.if.campus-registration",
+    "lesson_id": "lesson.if.campus-registration.listening",
+    "primary_skill": "listening",
+    "estimated_minutes": 14,
+    "prerequisite_ids": [
+      "lesson.if.campus-registration.foundation"
+    ],
+    "objective_ids": [
+      "obj.if.campus-registration.listening.1"
+    ],
+    "knowledge_tags": [
+      "tag.topic.18d6f525911368",
+      "tag.skill.8560878b8782af",
+      "tag.skill.0c7e0de28a70f3",
+      "tag.skill.ce978dc7829d3b",
+      "tag.grammar.5540edf4ffeb90",
+      "tag.grammar.fe1471568e1aa2",
+      "tag.vocabulary.655c32fb8455e9",
+      "tag.vocabulary.ac3e2841145596",
+      "tag.vocabulary.e4e42840d5d977",
+      "tag.vocabulary.42c97db3df4b13",
+      "tag.vocabulary.cde47acbecf327",
+      "tag.vocabulary.dfc8aeb39828e3",
+      "tag.pronunciation.907dc2fe24d9a2",
+      "tag.task.44b6deb0791980"
+    ],
+    "content_readiness": "CONTENT_DRAFT",
+    "review_status": "DRAFT",
+    "serving_eligible": false
+  },
+  {
+    "unit_id": "unit.if.campus-registration",
+    "lesson_id": "lesson.if.campus-registration.reading",
+    "primary_skill": "reading",
+    "estimated_minutes": 14,
+    "prerequisite_ids": [
+      "lesson.if.campus-registration.foundation"
+    ],
+    "objective_ids": [
+      "obj.if.campus-registration.reading.1"
+    ],
+    "knowledge_tags": [
+      "tag.topic.18d6f525911368",
+      "tag.skill.d70afca6152038",
+      "tag.skill.0c7e0de28a70f3",
+      "tag.skill.e05eb8a4a25574",
+      "tag.grammar.5540edf4ffeb90",
+      "tag.grammar.fe1471568e1aa2",
+      "tag.vocabulary.655c32fb8455e9",
+      "tag.vocabulary.ac3e2841145596",
+      "tag.vocabulary.e4e42840d5d977",
+      "tag.vocabulary.42c97db3df4b13",
+      "tag.vocabulary.cde47acbecf327",
+      "tag.vocabulary.dfc8aeb39828e3",
+      "tag.pronunciation.907dc2fe24d9a2",
+      "tag.task.cf3b1071a6ad77"
+    ],
+    "content_readiness": "CONTENT_DRAFT",
+    "review_status": "DRAFT",
+    "serving_eligible": false
+  },
+  {
+    "unit_id": "unit.if.campus-registration",
+    "lesson_id": "lesson.if.campus-registration.speaking",
+    "primary_skill": "speaking",
+    "estimated_minutes": 15,
+    "prerequisite_ids": [
+      "lesson.if.campus-registration.listening"
+    ],
+    "objective_ids": [
+      "obj.if.campus-registration.speaking.1",
+      "obj.if.campus-registration.speaking.2"
+    ],
+    "knowledge_tags": [
+      "tag.topic.18d6f525911368",
+      "tag.skill.875c34e615c2d9",
+      "tag.skill.ce978dc7829d3b",
+      "tag.skill.0c7e0de28a70f3",
+      "tag.grammar.5540edf4ffeb90",
+      "tag.grammar.fe1471568e1aa2",
+      "tag.vocabulary.655c32fb8455e9",
+      "tag.vocabulary.ac3e2841145596",
+      "tag.vocabulary.e4e42840d5d977",
+      "tag.vocabulary.42c97db3df4b13",
+      "tag.vocabulary.cde47acbecf327",
+      "tag.vocabulary.dfc8aeb39828e3",
+      "tag.pronunciation.907dc2fe24d9a2",
+      "tag.task.6556de6092de65"
+    ],
+    "content_readiness": "CONTENT_DRAFT",
+    "review_status": "DRAFT",
+    "serving_eligible": false
+  },
+  {
+    "unit_id": "unit.if.campus-registration",
+    "lesson_id": "lesson.if.campus-registration.writing",
+    "primary_skill": "writing",
+    "estimated_minutes": 16,
+    "prerequisite_ids": [
+      "lesson.if.campus-registration.reading"
+    ],
+    "objective_ids": [
+      "obj.if.campus-registration.writing.1",
+      "obj.if.campus-registration.writing.2"
+    ],
+    "knowledge_tags": [
+      "tag.topic.18d6f525911368",
+      "tag.skill.ee871105e875f3",
+      "tag.skill.e05eb8a4a25574",
+      "tag.skill.0c7e0de28a70f3",
+      "tag.skill.c97ace4c8fef2c",
+      "tag.grammar.5540edf4ffeb90",
+      "tag.grammar.fe1471568e1aa2",
+      "tag.vocabulary.655c32fb8455e9",
+      "tag.vocabulary.ac3e2841145596",
+      "tag.vocabulary.e4e42840d5d977",
+      "tag.vocabulary.42c97db3df4b13",
+      "tag.vocabulary.cde47acbecf327",
+      "tag.vocabulary.dfc8aeb39828e3",
+      "tag.pronunciation.907dc2fe24d9a2",
+      "tag.task.577e2985579946"
+    ],
+    "content_readiness": "CONTENT_DRAFT",
+    "review_status": "DRAFT",
+    "serving_eligible": false
+  }
+]

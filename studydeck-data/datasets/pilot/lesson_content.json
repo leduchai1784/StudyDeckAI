@@ -1,0 +1,1220 @@
+[
+  {
+    "schema": "curriculum/lesson_content",
+    "record": {
+      "metadata": {
+        "id": "lesson.a1.first-meeting.foundation",
+        "external_id": "lesson.a1.first-meeting.foundation",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "89989a1eb1ff2d9b182fba1897e08a635a08240c79dc3563a59f746a9696ee00",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "lesson.a1.first-meeting.foundation",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "lesson_id": "lesson.a1.first-meeting.foundation",
+      "readiness": "CONTENT_DRAFT",
+      "summary_en": "Retrieve and apply unit vocabulary (name; from; live; student; teacher; nice to meet you); use subject pronouns; affirmative and negative be; be questions in short original sentences; practise final consonants in name and meet.",
+      "summary_vi": "Gọi lại từ theo chủ đề Lần đầu gặp mặt, dùng cấu trúc subject pronouns; affirmative and negative be; be questions trong câu tự soạn và luyện trọng điểm phát âm final consonants in name and meet.",
+      "content_blocks": [
+        {
+          "block_id": "block.pilot.a1.foundation.about",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thời lượng: 12 phút. Mục tiêu: Retrieve and apply unit vocabulary (name; from; live; student; teacher; nice to meet you); use subject pronouns; affirmative and negative be; be questions in short original sentences; practise final consonants in name and meet.. Bài cần hoàn thành trước: không có."
+        },
+        {
+          "block_id": "block.pilot.a1.foundation.warmup",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "0–3 phút · Thẻ nhớ: tưởng tượng bạn bước vào lớp tiếng Anh tối. Nhìn hai thẻ STUDENT và TEACHER, chọn vai của bạn. Úp thẻ rồi thử nói lời chào, tên và quê quán của một nhân vật tưởng tượng."
+        },
+        {
+          "block_id": "block.pilot.a1.foundation.input",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thẻ nhớ · Mai: “Hi, my name is Mai. I'm from Huế. I live in Đà Nẵng. I'm a student.” An: “Nice to meet you, Mai. I'm An. I'm a teacher.” Từ khóa: name = tên; from = đến từ; live = sống; student = học viên; teacher = giáo viên; nice to meet you = rất vui được gặp bạn."
+        },
+        {
+          "block_id": "block.pilot.a1.foundation.focus",
+          "kind": "EXAMPLE",
+          "language": "mul",
+          "text": "3–6 phút · Thực hành ngữ pháp: I am, you/we/they are, he/she is. Phủ định: I’m not, you aren’t, she isn’t. Câu hỏi với be: đưa am/is/are lên trước chủ ngữ. So sánh “You are new.” với “Are you new?” Nói “I am from Huế” nhưng “I live in Đà Nẵng”, không thêm am trước live."
+        },
+        {
+          "block_id": "block.pilot.a1.foundation.guided",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Ngữ pháp · Tự hoàn thành ba câu trước khi xem mẫu: “I ___ a student”; “He ___ not a teacher”; “___ you from Huế?” Kiểm tra: am, is, Are. Sau đó đổi He thành They và sửa is thành are."
+        },
+        {
+          "block_id": "block.pilot.a1.foundation.application",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "6–9 phút · Phát âm có hướng dẫn: ở cuối name /neɪm/, khép hai môi và giữ tiếng /m/ ngắn. Ở cuối meet /miːt/, đặt đầu lưỡi phía sau răng trên để chặn hơi /t/; không thêm nguyên âm sau âm cuối, không bắt buộc bật hơi mạnh. Nói “My name”, “My name is Anh”, “Nice to meet you”, “We meet after class”."
+        },
+        {
+          "block_id": "block.pilot.a1.foundation.independent",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Phát âm · Úp phần mẫu. Dùng một thẻ giả gồm tên, quê và nơi ở khác nhau để nói hai câu. Nói lại bốn cụm phát âm ở trên cho bạn học nghe hoặc tự thu và nghe lại; nếu không có người đánh giá, ghi là tự kiểm, không ghi đã đạt."
+        },
+        {
+          "block_id": "block.pilot.a1.foundation.assessment",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "9–12 phút · Kiểm tra nhanh. 1) Dùng đúng một từ/cụm cho mỗi tín hiệu: “tên” → ___; “đến từ Cần Thơ” → ___ Cần Thơ; “sống ở Huế” → ___ in Huế; “học viên” → ___; “giáo viên” → ___; lời chào lịch sự khi gặp lần đầu → ___. Mục tiêu 5/6. 2) Điền “I ___ new”; “They ___ teachers”; phủ định “She is a student”; viết câu hỏi từ “You are from Vinh”. Mục tiêu 3/4. 3) Nhờ người khác nghe bốn cụm có name hoặc meet ở phần phát âm; ≥3/4 cụm có âm cuối dễ nhận ra. Ghi ba kết quả riêng."
+        },
+        {
+          "block_id": "block.pilot.a1.foundation.feedback",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Phản hồi · Gắn lỗi V-TARGET nếu nhầm from với live, G-BE nếu sai am/is/are hoặc trật tự câu hỏi, P-FINAL nếu bỏ /m/ hoặc /t/. Với V-TARGET, vẽ hai ô quê/nơi ở; với G-BE, gạch chủ ngữ trước; với P-FINAL, đọc chậm một lần rồi nói bình thường. Chỉ mở khóa tự kiểm sau khi làm bài: name, from, live, student, teacher, nice to meet you; am, are, She isn't a student, Are you from Vinh? Không tự quy điểm nếu chưa có người nghe phần phát âm."
+        },
+        {
+          "block_id": "block.pilot.a1.foundation.review",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Ôn buổi sau: viết lại một câu khẳng định, một câu phủ định và một câu hỏi mà không nhìn mẫu. Đọc name/meet trong cụm, rồi mở thẻ từ để kiểm chứng."
+        }
+      ],
+      "objective_ids": [
+        "obj.a1.first-meeting.foundation.1",
+        "obj.a1.first-meeting.foundation.2",
+        "obj.a1.first-meeting.foundation.3"
+      ],
+      "activity_ids": [
+        "act.a1.first-meeting.foundation.retrieval-flashcards",
+        "act.a1.first-meeting.foundation.controlled-grammar-practice",
+        "act.a1.first-meeting.foundation.guided-pronunciation",
+        "act.a1.first-meeting.foundation.exit-check"
+      ],
+      "assessment_ids": [
+        "assess.lesson.a1.first-meeting.foundation"
+      ]
+    }
+  },
+  {
+    "schema": "curriculum/lesson_content",
+    "record": {
+      "metadata": {
+        "id": "lesson.a1.first-meeting.listening",
+        "external_id": "lesson.a1.first-meeting.listening",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "5c45fe19eb7c72baac295445a9a5e2ce24b4158abb4abd221f1efce8b9d68ef5",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "lesson.a1.first-meeting.listening",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "lesson_id": "lesson.a1.first-meeting.listening",
+      "readiness": "CONTENT_DRAFT",
+      "summary_en": "Record names and hometowns from two brief introductions",
+      "summary_vi": "Nghe học liệu gốc về “Lần đầu gặp mặt”, hoàn thành yêu cầu trong task_spec_en và rà lại tên, số hoặc bằng chứng nghe được.",
+      "content_blocks": [
+        {
+          "block_id": "block.pilot.a1.listening.about",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thời lượng: 12 phút. Mục tiêu: Record names and hometowns from two brief introductions. Bài cần hoàn thành trước: lesson.a1.first-meeting.foundation."
+        },
+        {
+          "block_id": "block.pilot.a1.listening.warmup",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "0–3 phút · Chuẩn bị: kẻ bảng hai hàng (người nói 1, người nói 2) và hai cột (tên, quê). Chỉ dự đoán bạn sẽ nghe mẫu câu gì, không đoán câu trả lời từ tên bài."
+        },
+        {
+          "block_id": "block.pilot.a1.listening.input",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Chuẩn bị · Dùng transcript Two new neighbours in class làm kịch bản đọc hai vai: nhờ người khác đọc nếu có thể và chưa mở văn bản khi nghe. Audio chưa được sản xuất. Nếu chỉ tự đọc, ghi là luyện phân biệt tín hiệu từ transcript, không tính là kết quả nghe."
+        },
+        {
+          "block_id": "block.pilot.a1.listening.focus",
+          "kind": "EXAMPLE",
+          "language": "mul",
+          "text": "3–6 phút · Làm việc với bằng chứng: nghe “My name is…” hoặc “I'm + tên” để tìm tên; nghe “I'm from…” để tìm quê. Nghe “I live in…” thì ghi vào ô nháp nơi ở, không thay thông tin quê."
+        },
+        {
+          "block_id": "block.pilot.a1.listening.guided",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Lượt một: đánh dấu ranh giới giữa hai giọng và chỉ điền hai tên. Lượt hai: giữ ngón tay ở hàng của người đang nói, chỉ điền địa danh ngay sau from. Nếu lỡ một tên, bỏ trống để nghe lượt sau thay vì suy từ giọng."
+        },
+        {
+          "block_id": "block.pilot.a1.listening.application",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "6–9 phút · Ghi lỗi: mở transcript sau khi nghe để gạch cụm chứng minh mỗi đáp án. Khoanh riêng nơi cả hai đang sống. Gắn L-SPEAKER khi ghi đúng từ nhưng sai hàng, L-SIGNAL khi lấy nơi ở thay quê."
+        },
+        {
+          "block_id": "block.pilot.a1.listening.independent",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Tự luyện: trong bốn câu mới “My name is Kim. I'm from Hội An. I'm Leo. I'm from Cần Thơ.”, nhờ bạn đọc hai câu đầu bằng giọng 1, hai câu sau bằng giọng 2 rồi điền bốn ô. Đối chiếu sau khi đã hoàn tất; không dùng phần này như điểm của bài chính."
+        },
+        {
+          "block_id": "block.pilot.a1.listening.assessment",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "9–12 phút · Chấm bốn ô của Two new neighbours in class; đạt mục tiêu khi đúng 3/4 ô, có thể chỉ ra cụm tín hiệu cho mỗi ô. Không tính vai trò hoặc nơi ở thành một trong bốn ô được chấm."
+        },
+        {
+          "block_id": "block.pilot.a1.listening.feedback",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Phản hồi · Nếu nhầm Đà Nẵng là quê, nghe/đọc lại một câu from và một câu live in rồi đặt vào hai cột riêng. Nếu đảo tên, nghe lại lượt đổi vai và lần theo hàng từ trái sang phải."
+        },
+        {
+          "block_id": "block.pilot.a1.listening.review",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Ôn buổi sau bằng một hội thoại mới: chỉ nghe lần đầu, điền phần chắc chắn và đánh dấu phần cần nghe lại; sau đó dùng cụm tín hiệu để kiểm."
+        }
+      ],
+      "objective_ids": [
+        "obj.a1.first-meeting.listening.1"
+      ],
+      "activity_ids": [
+        "act.a1.first-meeting.listening.listening-orientation",
+        "act.a1.first-meeting.listening.listening-evidence-practice",
+        "act.a1.first-meeting.listening.error-log",
+        "act.a1.first-meeting.listening.exit-check"
+      ],
+      "assessment_ids": [
+        "assess.lesson.a1.first-meeting.listening"
+      ]
+    }
+  },
+  {
+    "schema": "curriculum/lesson_content",
+    "record": {
+      "metadata": {
+        "id": "lesson.a1.first-meeting.reading",
+        "external_id": "lesson.a1.first-meeting.reading",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "6041b689917fe99ac10ea304be56e32a84dd900b2b36e96e8cf4510c77c03864",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "lesson.a1.first-meeting.reading",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "lesson_id": "lesson.a1.first-meeting.reading",
+      "readiness": "CONTENT_DRAFT",
+      "summary_en": "Match three profiles to names and hometowns",
+      "summary_vi": "Đọc văn bản gốc về “Lần đầu gặp mặt”, hoàn thành task_spec_en và chỉ đúng thông tin làm căn cứ.",
+      "content_blocks": [
+        {
+          "block_id": "block.pilot.a1.reading.about",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thời lượng: 12 phút. Mục tiêu: Match three profiles to names and hometowns. Bài cần hoàn thành trước: lesson.a1.first-meeting.foundation."
+        },
+        {
+          "block_id": "block.pilot.a1.reading.warmup",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "0–3 phút · Định hướng: nhìn nhãn Card A, B, C của Three cards for an English club. Vẽ ba hàng A/B/C, hai cột NAME và FROM. Đọc lướt để nhận diện thẻ, không dịch từng từ."
+        },
+        {
+          "block_id": "block.pilot.a1.reading.input",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Định hướng · Một thẻ có thể chứa cả quê và nơi sống. Đọc mẫu riêng “I'm Trang. I'm from Hải Phòng. I live in Hà Nội.” và đặt Trang vào NAME, Hải Phòng vào FROM; Hà Nội chỉ là nơi sống."
+        },
+        {
+          "block_id": "block.pilot.a1.reading.focus",
+          "kind": "EXAMPLE",
+          "language": "mul",
+          "text": "3–6 phút · Thực hành bằng chứng: gạch “My name is” hoặc “I'm” trước tên; khoanh địa danh ngay sau “I'm from”; đánh dấu riêng “I live in” và gạch chữ don't ở câu phủ định để không chọn nhầm."
+        },
+        {
+          "block_id": "block.pilot.a1.reading.guided",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Làm cùng một thẻ: ở Card A, xác nhận Huy là người nói, gạch Huế sau from, rồi dùng Đà Nẵng làm phương án kiểm tra nhầm lẫn. Đọc đúng nếu giải thích được vì sao Đà Nẵng không phải quê."
+        },
+        {
+          "block_id": "block.pilot.a1.reading.application",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "6–9 phút · Tự khớp Card B và C khi chưa xem đáp án. Chép nguyên một câu hoặc hai câu liền nhau chứng minh từng cặp; đối chiếu với bạn và ghi xem mình có bị đánh lạc hướng bởi now hay don't không."
+        },
+        {
+          "block_id": "block.pilot.a1.reading.independent",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Làm lại không vẽ bảng: đọc câu hỏi ghép cặp trước, sau đó tìm đúng thẻ và đọc cả câu chứa tín hiệu thay vì chỉ khớp địa danh giống nhau."
+        },
+        {
+          "block_id": "block.pilot.a1.reading.assessment",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "9–12 phút · Chấm ba câu khớp tên–quê A/B/C và một câu phân biệt quê với nơi ở, mục tiêu đúng ≥3/4. Trước khi xác nhận, chỉ ra thẻ và cụm tiếng Anh chứng minh lựa chọn."
+        },
+        {
+          "block_id": "block.pilot.a1.reading.feedback",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Phản hồi · R-NAME khi lấy tên ở thẻ khác; R-FROM khi lấy live in làm quê; R-NEG khi bỏ qua don't. Viết lại mỗi lỗi thành câu ngắn “I chose __ because __; the text says __.” hoặc điền bằng tiếng Việt."
+        },
+        {
+          "block_id": "block.pilot.a1.reading.review",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Ôn buổi sau: tự viết một thẻ 3 câu với quê khác nơi ở, nhờ bạn điền NAME/FROM và gạch bằng chứng."
+        }
+      ],
+      "objective_ids": [
+        "obj.a1.first-meeting.reading.1"
+      ],
+      "activity_ids": [
+        "act.a1.first-meeting.reading.reading-orientation",
+        "act.a1.first-meeting.reading.reading-evidence-practice",
+        "act.a1.first-meeting.reading.error-log",
+        "act.a1.first-meeting.reading.exit-check"
+      ],
+      "assessment_ids": [
+        "assess.lesson.a1.first-meeting.reading"
+      ]
+    }
+  },
+  {
+    "schema": "curriculum/lesson_content",
+    "record": {
+      "metadata": {
+        "id": "lesson.a1.first-meeting.speaking",
+        "external_id": "lesson.a1.first-meeting.speaking",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "edea2b155478b7b66bfd451ce1716cc099a8a89f44505f76cc82f477a4b283f2",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "lesson.a1.first-meeting.speaking",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "lesson_id": "lesson.a1.first-meeting.speaking",
+      "readiness": "CONTENT_DRAFT",
+      "summary_en": "Introduce yourself and ask two personal-information questions",
+      "summary_vi": "Thực hiện yêu cầu nói trong task_spec_en về “Lần đầu gặp mặt”; ưu tiên trả lời đúng ý và nghe rõ.",
+      "content_blocks": [
+        {
+          "block_id": "block.pilot.a1.speaking.about",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thời lượng: 14 phút. Mục tiêu: Introduce yourself and ask two personal-information questions. Bài cần hoàn thành trước: lesson.a1.first-meeting.listening."
+        },
+        {
+          "block_id": "block.pilot.a1.speaking.warmup",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "0–4 phút · Tập nói có hướng dẫn: gặp bạn mới lần đầu. Chọn một trong hai thẻ giả Thảo/Ken. Tập nói ba ý tên, quê và một thông tin hiện tại; sau đó thay vai và tự nghĩ lời chào."
+        },
+        {
+          "block_id": "block.pilot.a1.speaking.input",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Đọc mẫu: “Hi, my name is Lan. I'm from Vinh. I live in Huế. What's your name?” Bạn kia: “My name is Bo.” Lan: “Where are you from?” Kết thúc bằng “Nice to meet you”. Tên và tình huống đều là hư cấu."
+        },
+        {
+          "block_id": "block.pilot.a1.speaking.focus",
+          "kind": "EXAMPLE",
+          "language": "mul",
+          "text": "Tập mẫu chức năng: giới thiệu bằng My name is hoặc I'm; hỏi tên bằng What's your name?; hỏi quê bằng Where are you from?; hỏi vai trò bằng Are you a student/teacher? Đợi người kia trả lời rồi mới hỏi câu thứ hai."
+        },
+        {
+          "block_id": "block.pilot.a1.speaking.guided",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "4–8 phút · Phản hồi phát âm: đánh dấu bốn cụm “my name”, “what's your name”, “nice to meet you”, “we meet here”. Bạn học giơ một ngón khi nghe rõ âm cuối. Với name khép môi cho /m/; với meet tạo điểm chặn cho /t/, đừng thêm âm."
+        },
+        {
+          "block_id": "block.pilot.a1.speaking.application",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "8–11 phút · Nói lại: đặt thẻ úp, đổi tên hoặc quê của nhân vật. Nói đủ thông tin theo nhiệm vụ và hỏi hai câu. Bạn học chỉ ghi nội dung họ thực sự nghe được, không đoán theo thẻ."
+        },
+        {
+          "block_id": "block.pilot.a1.speaking.independent",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Luyện cá nhân: tự nói A rồi tự đóng vai B. Dừng hai giây giữa các lượt; nghe lại để kiểm câu hỏi thứ hai và việc kết thúc hội thoại. Tự đánh giá không thay cho quan sát của người khác."
+        },
+        {
+          "block_id": "block.pilot.a1.speaking.assessment",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "11–14 phút · Chấm 4 tiêu chí (hoàn thành nhiệm vụ, đặt hai câu hỏi rõ, ngôn ngữ phù hợp, độ dễ hiểu), mỗi tiêu chí 0–3, yêu cầu ≥9/12 và không tiêu chí 0. Đánh dấu riêng 3/4 cụm có âm cuối rõ; không bù thiếu bằng điểm tổng. Neo mức điểm dùng chung: 0 = thiếu hoặc không quan sát được; 1 = có nhưng cần nhiều trợ giúp/lỗi làm cản trở; 2 = đạt phần lớn với vài lỗi nhỏ; 3 = đáp ứng đầy đủ, rõ và độc lập."
+        },
+        {
+          "block_id": "block.pilot.a1.speaking.feedback",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Phản hồi · Nếu thiếu câu hỏi, thêm câu phù hợp trước lời kết. Nếu nghe thấy Where you are, đổi thành Where are you. Nếu chưa nghe rõ âm cuối, nói riêng từ rồi ghép cụm. Thử lại một lượt có đổi dữ kiện."
+        },
+        {
+          "block_id": "block.pilot.a1.speaking.review",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Ôn bằng ba thẻ tên–quê–vai trò; bốc thẻ ngẫu nhiên rồi giới thiệu trong 30 giây và hỏi hai câu khác nhau."
+        }
+      ],
+      "objective_ids": [
+        "obj.a1.first-meeting.speaking.1",
+        "obj.a1.first-meeting.speaking.2"
+      ],
+      "activity_ids": [
+        "act.a1.first-meeting.speaking.guided-speaking",
+        "act.a1.first-meeting.speaking.pronunciation-feedback",
+        "act.a1.first-meeting.speaking.second-attempt",
+        "act.a1.first-meeting.speaking.rubric-check"
+      ],
+      "assessment_ids": [
+        "assess.lesson.a1.first-meeting.speaking"
+      ]
+    }
+  },
+  {
+    "schema": "curriculum/lesson_content",
+    "record": {
+      "metadata": {
+        "id": "lesson.a1.first-meeting.writing",
+        "external_id": "lesson.a1.first-meeting.writing",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "a7c606d30cef61563a7a778a80f383c72ef38c0dc201e058c568bcb39e01be66",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "lesson.a1.first-meeting.writing",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "lesson_id": "lesson.a1.first-meeting.writing",
+      "readiness": "CONTENT_DRAFT",
+      "summary_en": "Complete a profile card and write three introductory sentences",
+      "summary_vi": "Hoàn thành sản phẩm viết trong task_spec_en về “Lần đầu gặp mặt”; tự soát dữ kiện hoặc tổ chức ý trước khi nộp.",
+      "content_blocks": [
+        {
+          "block_id": "block.pilot.a1.writing.about",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thời lượng: 15 phút. Mục tiêu: Complete a profile card and write three introductory sentences. Bài cần hoàn thành trước: lesson.a1.first-meeting.reading."
+        },
+        {
+          "block_id": "block.pilot.a1.writing.warmup",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "0–4 phút · Lập ý: kẻ bốn ô Name, Hometown, Current city, Role. Điền dữ liệu nhân vật tưởng tượng Thu hoặc Ben; đặt dấu sao cạnh ba ô nhiệm vụ yêu cầu viết thành câu, không ghép quê và nơi ở thành một."
+        },
+        {
+          "block_id": "block.pilot.a1.writing.input",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Mẫu mới: Name: Bao; Hometown: Vinh; Current city: Huế; Role: student. Đoạn 3 câu: “My name is Bao. I'm from Vinh. I live in Huế.” Tên người và địa danh viết hoa; mỗi câu kết thúc bằng dấu chấm."
+        },
+        {
+          "block_id": "block.pilot.a1.writing.focus",
+          "kind": "EXAMPLE",
+          "language": "mul",
+          "text": "4–8 phút · Tập viết: dùng My name is/I'm trước tên; I'm from trước quê; I live in trước nơi ở; I'm a trước vai trò như student. Không viết “I am live”; am không cần khi động từ chính là live trong câu này."
+        },
+        {
+          "block_id": "block.pilot.a1.writing.guided",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Viết ba câu cho thẻ Thu khi chưa nhìn đáp án. Dùng màu thứ nhất nối mỗi câu tới đúng ô; dùng màu thứ hai khoanh động từ hoặc mẫu be. So sánh Hometown với Current city trước khi nộp."
+        },
+        {
+          "block_id": "block.pilot.a1.writing.application",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "8–12 phút · Ôn và sửa: che mẫu, đọc lại đoạn. Trên ba câu sai “my name Thu.”, “I from Huế.”, “I'm live in Quy Nhơn.”, đánh dấu một lỗi chính mỗi câu và viết bản sửa. Đạt sửa đúng ≥2/3 là dấu hiệu riêng, không thay điểm bài viết."
+        },
+        {
+          "block_id": "block.pilot.a1.writing.independent",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Làm độc lập: dùng thẻ Ben và viết lần hai không nhìn mẫu. Đổi thông tin vai trò giả nếu cần luyện thêm, nhưng cập nhật cả trường Role lẫn câu văn để hai phần nhất quán."
+        },
+        {
+          "block_id": "block.pilot.a1.writing.assessment",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "12–15 phút · Chấm từng nhiệm vụ theo 4 tiêu chí 0–3: điền đủ và đúng thẻ, đủ 3 câu theo yêu cầu, cấu trúc và từ đúng, chữ hoa/dấu câu. Mục tiêu ≥9/12 mỗi nhiệm vụ và không tiêu chí 0; lưu riêng 2/3 sửa lỗi thành công. Neo mức điểm dùng chung: 0 = thiếu hoặc không quan sát được; 1 = có nhưng cần nhiều trợ giúp/lỗi làm cản trở; 2 = đạt phần lớn với vài lỗi nhỏ; 3 = đáp ứng đầy đủ, rõ và độc lập."
+        },
+        {
+          "block_id": "block.pilot.a1.writing.feedback",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Phản hồi · W-CARD nếu câu không khớp dữ liệu; W-BE nếu thiếu be; W-LIVE nếu thừa am; W-MECH nếu thiếu chữ hoa/dấu chấm. Với mỗi mã, so sánh trước/sau rồi viết một câu mới cùng quy tắc."
+        },
+        {
+          "block_id": "block.pilot.a1.writing.review",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Ôn buổi sau: tự chọn thông tin giả mới và hoàn thành thẻ trong một phút, viết ba câu, rồi gạch từ tín hiệu của mỗi câu trước khi xem lại mẫu."
+        }
+      ],
+      "objective_ids": [
+        "obj.a1.first-meeting.writing.1",
+        "obj.a1.first-meeting.writing.2"
+      ],
+      "activity_ids": [
+        "act.a1.first-meeting.writing.outline",
+        "act.a1.first-meeting.writing.guided-writing",
+        "act.a1.first-meeting.writing.review-retrieval",
+        "act.a1.first-meeting.writing.rubric-check"
+      ],
+      "assessment_ids": [
+        "assess.lesson.a1.first-meeting.writing"
+      ]
+    }
+  },
+  {
+    "schema": "curriculum/lesson_content",
+    "record": {
+      "metadata": {
+        "id": "lesson.if.campus-registration.foundation",
+        "external_id": "lesson.if.campus-registration.foundation",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "3fafaed8617f20cf994d2d7753df99d8ce09fefcb675abe91bcb688a44e1a4c6",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "lesson.if.campus-registration.foundation",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "lesson_id": "lesson.if.campus-registration.foundation",
+      "readiness": "CONTENT_DRAFT",
+      "summary_en": "Retrieve and apply unit vocabulary (surname; postcode; enrol; campus; student ID; deadline); use present simple; possessive adjectives in short original sentences; practise spell letters and contrast teen and ty numbers.",
+      "summary_vi": "Gọi lại từ theo chủ đề Đăng ký ở trường, dùng cấu trúc present simple; possessive adjectives trong câu tự soạn và luyện trọng điểm phát âm spell letters and contrast teen and ty numbers.",
+      "content_blocks": [
+        {
+          "block_id": "block.pilot.if.foundation.about",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thời lượng: 12 phút. Mục tiêu: Retrieve and apply unit vocabulary (surname; postcode; enrol; campus; student ID; deadline); use present simple; possessive adjectives in short original sentences; practise spell letters and contrast teen and ty numbers.. Bài cần hoàn thành trước: không có."
+        },
+        {
+          "block_id": "block.pilot.if.foundation.warmup",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Che bảng từ; trong 30 giây, viết ba mục thường xuất hiện trên phiếu đăng ký. So sánh surname và first name bằng tên nhân vật hư cấu “Mina Bell”; không nhập thông tin cá nhân của mình."
+        },
+        {
+          "block_id": "block.pilot.if.foundation.input",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Đọc đoạn gốc: “The enrolment desk is on campus. Our deadline is Thursday. Enrol at the desk and write your surname and postcode on the form. Keep your student ID ready.” Gạch sáu từ đích: surname (họ), postcode (mã bưu chính), enrol (đăng ký tham gia), campus (khuôn viên trường), student ID (thẻ/mã sinh viên, tùy văn cảnh), deadline (hạn chót)."
+        },
+        {
+          "block_id": "block.pilot.if.foundation.focus",
+          "kind": "EXAMPLE",
+          "language": "mul",
+          "text": "Present simple nêu thói quen/lịch: “I enrol online”; “The office closes at four.” Tính từ sở hữu đứng trước danh từ: my name, your form, her student ID, our deadline. Khi sửa nhầm giữa thirteen/thirty hoặc fifteen/fifty, đọc rõ -teen ở cuối so với âm đầu được nhấn trong -ty khi đọc riêng; đừng phụ thuộc vào trọng âm duy nhất khi nói trong câu."
+        },
+        {
+          "block_id": "block.pilot.if.foundation.guided",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Nối bốn từ surname, postcode, enrol, deadline với “family name”, “mail code”, “join officially”, “last date or time”. Điền vào “The desk ___ at four” (closes) và “I check ___ student ID” (my nếu là thẻ của mình). Luyện B/D, rồi 13/30; người nghe ghi lại thay vì nhìn miệng người nói."
+        },
+        {
+          "block_id": "block.pilot.if.foundation.application",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Dùng tên hư cấu Mina Bell, lịch Thursday 4:00, mã R8 P2 và thẻ giả: tự nói hai lượt “Could you spell your surname?” / “B-E-L-L”; tiếp theo xác nhận “Is that thirteen or thirty?” rồi đổi vai. Không dùng mã thật."
+        },
+        {
+          "block_id": "block.pilot.if.foundation.independent",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Không nhìn mẫu: gọi lại cả sáu từ theo nghĩa Việt và làm bốn câu: The desk (close) at noon; I (enrol/enrols) today; She has (her/she) card; We bring (our/we) forms. Viết một câu riêng có deadline, đọc cho bạn nghe."
+        },
+        {
+          "block_id": "block.pilot.if.foundation.assessment",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Mốc nội bộ: gọi lại đúng ít nhất 5/6 từ; đúng ít nhất 3/4 câu ngữ pháp; người nghe ghi đúng ít nhất 3/4 lượt nói B/D, P/T, 13/30, 15/50 theo thẻ ngẫu nhiên, không nhìn đáp án."
+        },
+        {
+          "block_id": "block.pilot.if.foundation.feedback",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Phân loại lỗi từ theo nghĩa và lỗi hình thức theo đuôi -s hoặc tính từ sở hữu. Với mã/số đọc không rõ, cách thử lại là đọc theo nhóm và hỏi ngược; chỉ ghi đạt phát âm khi có bạn nghe/giáo viên thật sự ghi được lựa chọn."
+        },
+        {
+          "block_id": "block.pilot.if.foundation.review",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Ngày hôm sau, ôn thẻ surname, postcode và deadline bằng nghĩa Việt trước; làm lại một câu ngữ pháp đã sai và một cặp teen/ty bằng số khác để kiểm tra đã nhớ nguyên tắc."
+        }
+      ],
+      "objective_ids": [
+        "obj.if.campus-registration.foundation.1",
+        "obj.if.campus-registration.foundation.2",
+        "obj.if.campus-registration.foundation.3"
+      ],
+      "activity_ids": [
+        "act.if.campus-registration.foundation.retrieval-flashcards",
+        "act.if.campus-registration.foundation.controlled-grammar-practice",
+        "act.if.campus-registration.foundation.guided-pronunciation",
+        "act.if.campus-registration.foundation.exit-check"
+      ],
+      "assessment_ids": [
+        "assess.lesson.if.campus-registration.foundation"
+      ]
+    }
+  },
+  {
+    "schema": "curriculum/lesson_content",
+    "record": {
+      "metadata": {
+        "id": "lesson.if.campus-registration.listening",
+        "external_id": "lesson.if.campus-registration.listening",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "7010bcd31d0fea5b08dc34a18b5477444b6e853c1e0390f5910a3672d413b742",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "lesson.if.campus-registration.listening",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "lesson_id": "lesson.if.campus-registration.listening",
+      "readiness": "CONTENT_DRAFT",
+      "summary_en": "Form Completion: record names and postcodes in a registration dialogue",
+      "summary_vi": "Nghe học liệu gốc về “Đăng ký ở trường”, hoàn thành yêu cầu trong task_spec_en và rà lại tên, số hoặc bằng chứng nghe được.",
+      "content_blocks": [
+        {
+          "block_id": "block.pilot.if.listening.about",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thời lượng: 14 phút. Mục tiêu: Form Completion: record names and postcodes in a registration dialogue. Bài cần hoàn thành trước: lesson.if.campus-registration.foundation."
+        },
+        {
+          "block_id": "block.pilot.if.listening.warmup",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Nhìn bốn ô surname, postcode, desk, appointment time. Dự đoán dạng câu trả lời (tên, ký tự, số, giờ), không đoán dữ kiện. Nhắc lại cách phân biệt thirteen và thirty ở bài Foundation."
+        },
+        {
+          "block_id": "block.pilot.if.listening.input",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Audio chưa được sản xuất. Offline: một bạn đọc transcript gốc North Annex với tốc độ tự nhiên hoặc người hướng dẫn đọc trực tiếp; người làm không nhìn văn bản. Sau lần nghe đầu, chỉ ghi bản nháp; nghe lại để xác nhận phần được sửa."
+        },
+        {
+          "block_id": "block.pilot.if.listening.focus",
+          "kind": "EXAMPLE",
+          "language": "mul",
+          "text": "Khi nghe “Sorry”, “not …” hoặc “That was my old …”, kiểm tra xem người nói đã thay giá trị nào. Mã gồm chữ và số nên chép theo hai nhóm; nếu nghe “thirteen, one three”, dùng phần đánh vần số để kiểm tra."
+        },
+        {
+          "block_id": "block.pilot.if.listening.guided",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Tập với đối thoại ngắn không tính điểm: “Desk thirty?” / “No, desk thirteen. One three.” Viết 13, gạch 30 và giải thích tín hiệu “No”. Lượt hai, cùng bạn đọc hai mã hư cấu “J4 N9” và “J9 N4” để phát hiện lỗi đảo."
+        },
+        {
+          "block_id": "block.pilot.if.listening.application",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Với North Annex, điền đúng bốn trường của form; nghe toàn đoạn trước khi nộp. Sau khi nộp, mở transcript và đánh dấu một câu chứng minh cho từng trường, đặc biệt là câu có địa chỉ mới."
+        },
+        {
+          "block_id": "block.pilot.if.listening.independent",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Làm đoạn West Courtyard như bài song song: nghe lần đầu để nhận dạng trường; nghe lại để sửa. Nếu làm một mình mà chỉ có transcript, hãy tự ghi đây là bài đọc chiến lược, không dùng kết quả thay bằng chứng nghe."
+        },
+        {
+          "block_id": "block.pilot.if.listening.assessment",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Mốc nội bộ: ít nhất 3/4 trường đúng trên một form đã thực sự nghe; đối chiếu chữ, thứ tự mã và phần giờ. Ghi mã P (postcode), S (spelling), N (number), C (correction) cùng câu bằng chứng sau nộp."
+        },
+        {
+          "block_id": "block.pilot.if.listening.feedback",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Nếu chọn thông tin cũ, ghi cả hai giá trị theo thứ tự nghe và khoanh giá trị xác nhận cuối. Nếu sai một chữ, luyện lại theo cụm hai ký tự. Không chấm sai khác biệt viết hoa khi dữ liệu vẫn định danh đúng."
+        },
+        {
+          "block_id": "block.pilot.if.listening.review",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Ôn sau một ngày bằng một mã hư cấu khác và cặp forty/fourteen. Trước bài đọc tiếp theo, nhắc lại sự khác nhau giữa một giá trị được sửa và một giá trị không hề được nêu."
+        }
+      ],
+      "objective_ids": [
+        "obj.if.campus-registration.listening.1"
+      ],
+      "activity_ids": [
+        "act.if.campus-registration.listening.listening-orientation",
+        "act.if.campus-registration.listening.listening-evidence-practice",
+        "act.if.campus-registration.listening.error-log",
+        "act.if.campus-registration.listening.exit-check"
+      ],
+      "assessment_ids": [
+        "assess.lesson.if.campus-registration.listening"
+      ]
+    }
+  },
+  {
+    "schema": "curriculum/lesson_content",
+    "record": {
+      "metadata": {
+        "id": "lesson.if.campus-registration.reading",
+        "external_id": "lesson.if.campus-registration.reading",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "64e1ded8948b0fe7be6eae31b89b2deeeaae2706aba69331f0273fa53e5c0b79",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "lesson.if.campus-registration.reading",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "lesson_id": "lesson.if.campus-registration.reading",
+      "readiness": "CONTENT_DRAFT",
+      "summary_en": "Sentence Completion: locate opening hours and eligibility in a notice",
+      "summary_vi": "Đọc văn bản gốc về “Đăng ký ở trường”, hoàn thành task_spec_en và chỉ đúng thông tin làm căn cứ.",
+      "content_blocks": [
+        {
+          "block_id": "block.pilot.if.reading.about",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thời lượng: 14 phút. Mục tiêu: Sentence Completion: locate opening hours and eligibility in a notice. Bài cần hoàn thành trước: lesson.if.campus-registration.foundation."
+        },
+        {
+          "block_id": "block.pilot.if.reading.warmup",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Lướt tiêu đề của thông báo North Hall; trước khi đọc thân bài, viết hai cụm từ cần tìm: giờ mở cửa và ai đủ điều kiện. Không suy từ “registration” rằng mọi sinh viên đều được làm thủ tục."
+        },
+        {
+          "block_id": "block.pilot.if.reading.input",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Đọc hai thông báo hư cấu North Hall và the Learning Hub. Trong công việc thật, nhãn “open” và “closes” cho giờ; “only”, “may”, “do not” cho phạm vi. Một quầy khác có giờ khác; chủ ngữ của mỗi câu quan trọng."
+        },
+        {
+          "block_id": "block.pilot.if.reading.focus",
+          "kind": "EXAMPLE",
+          "language": "mul",
+          "text": "Sentence Completion: đọc cả câu có ô trống, đoán danh từ/thời gian/phân từ, rồi lấy đúng cụm từ cần thiết từ văn bản. “New students only” không đồng nghĩa “all students”. Soát hướng phủ định của câu cạnh đó."
+        },
+        {
+          "block_id": "block.pilot.if.reading.guided",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Bài mẫu mới: “The office opens at 11 a.m. Returning students must use the portal.” Điền “The office opens at ___” = “11 a.m.”; gạch Returning students vì đó là chủ ngữ của quy định nộp qua cổng, không phải nhóm được phục vụ ở mọi nơi."
+        },
+        {
+          "block_id": "block.pilot.if.reading.application",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Làm bốn câu North Hall: tìm từ khóa gần nghĩa (bring/cần có; closes/không nhận sau giờ), rồi ghi vị trí bằng chứng. Khi có hai giờ, kiểm tra câu hỏi hỏi opens hay closes trước khi điền."
+        },
+        {
+          "block_id": "block.pilot.if.reading.independent",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Làm thông báo Learning Hub không nhìn lời giải. Dùng hai cột nháp “dấu hiệu trong câu hỏi” và “cụm từ bằng chứng”. Giới hạn local cho bài này: chép cụm từ tối thiểu để điền; giữ đúng a.m./p.m. theo văn bản."
+        },
+        {
+          "block_id": "block.pilot.if.reading.assessment",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Mốc nội bộ: ít nhất 3/4 ô đúng từ một thông báo chưa dùng làm mẫu; sau chữa, dẫn đúng câu chứa thông tin cho từng ô đã làm. Lỗi giờ và lỗi điều kiện ghi riêng."
+        },
+        {
+          "block_id": "block.pilot.if.reading.feedback",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Nếu chọn nhóm không đủ điều kiện, khoanh “only” hoặc cụm điều kiện đi cùng danh từ; nếu sai giờ, đặt hai thời điểm cạnh hai hành động opens/closes. Không lấy một câu về đăng ký online làm bằng chứng cho điều kiện tại quầy."
+        },
+        {
+          "block_id": "block.pilot.if.reading.review",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Sau một ngày, dùng một thông báo tự viết khác (giờ 8:00–11:00, chỉ người đã hẹn) để tự làm hai ô: giờ và điều kiện. Cất danh sách từ và chỉ mở sau khi hoàn thành."
+        }
+      ],
+      "objective_ids": [
+        "obj.if.campus-registration.reading.1"
+      ],
+      "activity_ids": [
+        "act.if.campus-registration.reading.reading-orientation",
+        "act.if.campus-registration.reading.reading-evidence-practice",
+        "act.if.campus-registration.reading.error-log",
+        "act.if.campus-registration.reading.exit-check"
+      ],
+      "assessment_ids": [
+        "assess.lesson.if.campus-registration.reading"
+      ]
+    }
+  },
+  {
+    "schema": "curriculum/lesson_content",
+    "record": {
+      "metadata": {
+        "id": "lesson.if.campus-registration.speaking",
+        "external_id": "lesson.if.campus-registration.speaking",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "9627314a45282dd3b0d7b12811c26a5348356ba2fc613f96d3add262b818f394",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "lesson.if.campus-registration.speaking",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "lesson_id": "lesson.if.campus-registration.speaking",
+      "readiness": "CONTENT_DRAFT",
+      "summary_en": "Part 1: answer study questions with a reason and detail",
+      "summary_vi": "Thực hiện yêu cầu nói trong task_spec_en về “Đăng ký ở trường”; ưu tiên trả lời đúng ý và nghe rõ.",
+      "content_blocks": [
+        {
+          "block_id": "block.pilot.if.speaking.about",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thời lượng: 15 phút. Mục tiêu: Part 1: answer study questions with a reason and detail. Bài cần hoàn thành trước: lesson.if.campus-registration.listening."
+        },
+        {
+          "block_id": "block.pilot.if.speaking.warmup",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Chọn cách trả lời tự nhiên cho “Where do you usually study?”: “The library.” hay “Usually in the library because it’s quiet. I use the small desks upstairs.” So sánh câu hai vì có câu trả lời, lý do và chi tiết."
+        },
+        {
+          "block_id": "block.pilot.if.speaking.input",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Mẫu gốc: “I usually study before class because the campus is quiet then. On Thursdays, I use the reading room for thirty minutes.” Đây là mẫu cấu trúc, không phải câu học thuộc. Đổi giờ hoặc hoạt động cho phù hợp với nhân vật hư cấu."
+        },
+        {
+          "block_id": "block.pilot.if.speaking.focus",
+          "kind": "EXAMPLE",
+          "language": "mul",
+          "text": "Khung Part 1: trả lời trực tiếp → because + lý do → một ví dụ/thời điểm/địa điểm. Present simple diễn tả thói quen; dùng my/our + danh từ. Nhấn thông tin mới. Khi nói số, 13 khác 30; đánh vần E-A giúp phân biệt tên khi người nghe cần."
+        },
+        {
+          "block_id": "block.pilot.if.speaking.guided",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Theo cặp, hỏi “Do you prefer to enrol online or at the desk?” Mỗi người nói lựa chọn, một lợi ích và một chi tiết. Bạn nghe đánh dấu D (direct), R (reason) và T (detail), rồi hỏi một câu nối khác với câu mẫu."
+        },
+        {
+          "block_id": "block.pilot.if.speaking.application",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thực hiện hai câu Part 1 và một lượt hỏi tiếp bằng một trong ba task; đừng chuyển thành độc thoại dài. Sau lượt chính, luyện bốn cue riêng trong bối cảnh đăng ký: đánh vần F-I-N, đọc mã E7 H2, nói desk fourteen, nói a forty-minute session."
+        },
+        {
+          "block_id": "block.pilot.if.speaking.independent",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Tự nói 20–35 giây/câu theo tốc độ tự nhiên hoặc luyện với bạn; thời lượng là gợi ý nội bộ. Ghi từ khóa thay vì văn mẫu, sau đó đổi lý do hoặc chi tiết và nói lại. Không bắt buộc gửi bản ghi âm."
+        },
+        {
+          "block_id": "block.pilot.if.speaking.assessment",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Rubric nội bộ, 4 tiêu chí 0–3: câu trả lời/mạch ý; từ vựng; kiểm soát câu; độ dễ hiểu. 0 không có bằng chứng phù hợp, 1 còn hạn chế, 2 hiểu được và tương đối đúng, 3 rõ và nhất quán. Mốc 9/12, mỗi tiêu chí ≥1; cue phát âm riêng ít nhất 3/4 được người nghe ghi đúng."
+        },
+        {
+          "block_id": "block.pilot.if.speaking.feedback",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Nếu trả lời ngắn, thêm vì sao và ví dụ thật sự liên quan; nếu số dễ nhầm, đọc cả chữ số để tự xác nhận. Tự đánh giá không thay chấm bởi người nghe cho tiêu chí phát âm; dùng lựa chọn sai của họ để xác định cue cần luyện."
+        },
+        {
+          "block_id": "block.pilot.if.speaking.review",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Ngày hôm sau bốc câu hỏi Part 1 khác; dùng một lý do và một chi tiết mới, rồi kiểm tra một cặp -teen/-ty với bạn. Không chấm phát âm dựa theo giọng giống mẫu."
+        }
+      ],
+      "objective_ids": [
+        "obj.if.campus-registration.speaking.1",
+        "obj.if.campus-registration.speaking.2"
+      ],
+      "activity_ids": [
+        "act.if.campus-registration.speaking.guided-speaking",
+        "act.if.campus-registration.speaking.pronunciation-feedback",
+        "act.if.campus-registration.speaking.second-attempt",
+        "act.if.campus-registration.speaking.rubric-check"
+      ],
+      "assessment_ids": [
+        "assess.lesson.if.campus-registration.speaking"
+      ]
+    }
+  },
+  {
+    "schema": "curriculum/lesson_content",
+    "record": {
+      "metadata": {
+        "id": "lesson.if.campus-registration.writing",
+        "external_id": "lesson.if.campus-registration.writing",
+        "schema_version": "1.0.0",
+        "dataset_version": "1.0.0",
+        "content_version": "1.0.0",
+        "language": "mul",
+        "source_ids": [
+          "studydeck_original"
+        ],
+        "license_id": "license.studydeck-pilot-draft",
+        "attribution": [
+          {
+            "label": "StudyDeck Original Content · Phase 4 draft",
+            "creator": "StudyDeck AI project (AI-assisted)",
+            "source_url": "https://github.com/leduchai1784/StudyDeckAI",
+            "license_id": "license.studydeck-pilot-draft",
+            "changes": "Original AI-assisted draft for offline review; no third-party text imported."
+          }
+        ],
+        "content_origin": "AI_ASSISTED",
+        "review_status": "DRAFT",
+        "created_at": "2026-12-13T13:00:00Z",
+        "updated_at": "2026-12-13T13:00:00Z",
+        "reviewed_at": null,
+        "reviewer_id": null,
+        "checksum": "1d759456506d8252eafca008b447783080ebd879a46f05870d8018466907871a",
+        "is_active": false
+      },
+      "source_references": [
+        {
+          "source_id": "studydeck_original",
+          "usage": "ORIGINAL",
+          "source_item_id": "lesson.if.campus-registration.writing",
+          "source_revision": "1.0.0",
+          "license_id": "license.studydeck-pilot-draft"
+        }
+      ],
+      "lesson_id": "lesson.if.campus-registration.writing",
+      "readiness": "CONTENT_DRAFT",
+      "summary_en": "Academic Task 1 bridge: compare two original enrolment figures",
+      "summary_vi": "Hoàn thành sản phẩm viết trong task_spec_en về “Đăng ký ở trường”; tự soát dữ kiện hoặc tổ chức ý trước khi nộp.",
+      "content_blocks": [
+        {
+          "block_id": "block.pilot.if.writing.about",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Thời lượng: 16 phút. Mục tiêu: Academic Task 1 bridge: compare two original enrolment figures. Bài cần hoàn thành trước: lesson.if.campus-registration.reading."
+        },
+        {
+          "block_id": "block.pilot.if.writing.warmup",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Nhìn bảng hư cấu 2025: địa điểm | số sinh viên đăng ký; Elm Campus | 120; Vale Campus | 90. Trong 30 giây, chỉ ra nhóm nào cao hơn và chênh bao nhiêu; không đoán vì sao."
+        },
+        {
+          "block_id": "block.pilot.if.writing.input",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Mẫu cầu nối Task 1: “The table compares the numbers of students who registered at Elm and Vale in 2025. Overall, Elm recorded more registrations. Elm had 120 registrations, compared with 90 at Vale, a difference of 30.” Tách giới thiệu, overview và dữ kiện hỗ trợ."
+        },
+        {
+          "block_id": "block.pilot.if.writing.focus",
+          "kind": "EXAMPLE",
+          "language": "mul",
+          "text": "Dùng “more … than”, “compared with”, “a difference of”. Dữ liệu là counts, không phải phần trăm. Hai địa điểm trong một năm không có xu hướng qua thời gian; không viết increased, doubled hoặc thêm nguyên nhân nếu bảng không hỗ trợ."
+        },
+        {
+          "block_id": "block.pilot.if.writing.guided",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Sửa câu “Overall, Vale registered more, with 120 students.” Đọc lại nhãn hàng: Elm = 120, Vale = 90; sửa thành “Overall, Elm had more registrations than Vale.” Sau đó thêm một câu chứa số và đơn vị để chứng minh."
+        },
+        {
+          "block_id": "block.pilot.if.writing.application",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Đổi bảng để luyện chuyển giao: Birch Desk | 64; Cedar Desk | 47 (cùng đợt tháng 9 hư cấu). Viết giới thiệu, một overview chọn nhóm cao hơn và câu chi tiết nêu đúng 64 và 47 hoặc chênh 17. Không nêu nguồn ngoài bảng."
+        },
+        {
+          "block_id": "block.pilot.if.writing.independent",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Viết độc lập 3–4 câu trên một trong ba task; tự soát mỗi số về đúng hàng, kiểm tra chủ-vị và bỏ mọi suy diễn nguyên nhân. Làm thêm một bản sửa sau khi đánh dấu 3 lỗi từ/ngữ pháp/yêu cầu."
+        },
+        {
+          "block_id": "block.pilot.if.writing.assessment",
+          "kind": "TEXT",
+          "language": "mul",
+          "text": "Rubric nội bộ cho mỗi task, 4 tiêu chí 0–3: đúng nhiệm vụ/dữ kiện; tổ chức overview và chi tiết; từ vựng mô tả so sánh; câu đúng và dễ hiểu. 0 thiếu bằng chứng, 1 hạn chế, 2 phần lớn đúng, 3 nhất quán. Mốc ≥9/12 và mỗi tiêu chí ≥1. Lưu bản trước/sau ghi ít nhất 2/3 lỗi được sửa."
+        },
+        {
+          "block_id": "block.pilot.if.writing.feedback",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Ghi log D (dữ kiện), O (overview), G (câu/từ). VD “90 more” sai phép trừ; “Vale were” sai chủ-vị với tên địa điểm; “because it was cheaper” suy diễn. Sửa từng mục và giải thích lý do bằng bảng hoặc quy tắc."
+        },
+        {
+          "block_id": "block.pilot.if.writing.review",
+          "kind": "TIP",
+          "language": "mul",
+          "text": "Ngày hôm sau làm bảng hai hàng mới mà không xem mẫu, hoàn thành overview trước khi viết số. Dành một phút cuối kiểm tra số, đơn vị, thời gian và không thêm nguyên nhân."
+        }
+      ],
+      "objective_ids": [
+        "obj.if.campus-registration.writing.1",
+        "obj.if.campus-registration.writing.2"
+      ],
+      "activity_ids": [
+        "act.if.campus-registration.writing.outline",
+        "act.if.campus-registration.writing.guided-writing",
+        "act.if.campus-registration.writing.review-retrieval",
+        "act.if.campus-registration.writing.rubric-check"
+      ],
+      "assessment_ids": [
+        "assess.lesson.if.campus-registration.writing"
+      ]
+    }
+  }
+]

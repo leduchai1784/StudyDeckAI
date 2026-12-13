@@ -1,0 +1,19 @@
+[
+  {
+    "schema": "governance/content_license",
+    "record": {
+      "license_id": "license.studydeck-pilot-draft",
+      "name": "StudyDeck original AI-assisted pilot draft",
+      "decision": "UNVERIFIED",
+      "allowed_surfaces": [
+        "PUBLIC_REPOSITORY"
+      ],
+      "redistribution": false,
+      "adaptation": false,
+      "attribution_required": true,
+      "evidence_url": "https://github.com/leduchai1784/StudyDeckAI",
+      "valid_from": "2026-12-13",
+      "scope": "Public repository placement for owner-requested offline Codex review only. No downstream publication, license grant, RAG production, training or embedding rights asserted."
+    }
+  }
+]

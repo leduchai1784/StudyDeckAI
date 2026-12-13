@@ -1,0 +1,87 @@
+{
+  "grammar.pilot.a1.subject-pronouns": {
+    "activity_blueprint_id": "act.a1.first-meeting.foundation.controlled-grammar-practice",
+    "practice_prompts_with_feedback": [
+      "Replace “Lan and I” in “Lan and I are classmates” with a subject pronoun. Answer: We are classmates.",
+      "Choose I or me to complete “___ am Phuong.” Answer: I.",
+      "Rewrite “Nam he is a new student” with the name as the only subject. Answer: Nam is a new student."
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "grammar.pilot.a1.subject-pronouns.practice",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ]
+  },
+  "grammar.pilot.a1.affirmative-negative-be": {
+    "activity_blueprint_id": "act.a1.first-meeting.foundation.controlled-grammar-practice",
+    "practice_prompts_with_feedback": [
+      "Complete “I ___ not from Hanoi.” Answer: am.",
+      "Make “They are new students” negative. Answer: They are not new students / They aren't new students.",
+      "Correct “She are my teacher.” Answer: She is my teacher."
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "grammar.pilot.a1.affirmative-negative-be.practice",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ]
+  },
+  "grammar.pilot.a1.be-questions": {
+    "activity_blueprint_id": "act.a1.first-meeting.foundation.controlled-grammar-practice",
+    "practice_prompts_with_feedback": [
+      "Turn “You are in Class 2” into a yes/no question. Answer: Are you in Class 2?",
+      "Ask for Linh's place of origin starting with Where. Answer: Where is Linh from?",
+      "Give a short negative answer to “Is he a new student?” Answer: No, he isn't / No, he is not."
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "grammar.pilot.a1.be-questions.practice",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ]
+  },
+  "grammar.pilot.if.present-simple": {
+    "activity_blueprint_id": "act.if.campus-registration.foundation.controlled-grammar-practice",
+    "practice_prompts_with_feedback": [
+      "Complete “The office ___ (open) at nine.” Answer: opens.",
+      "Reorder: she / does / the form / submit / online? Answer: Does she submit the form online?",
+      "Make “He checks his postcode at the desk” negative. Answer: He does not / doesn't check his postcode at the desk."
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "grammar.pilot.if.present-simple.practice",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ]
+  },
+  "grammar.pilot.if.possessive-adjectives": {
+    "activity_blueprint_id": "act.if.campus-registration.foundation.controlled-grammar-practice",
+    "practice_prompts_with_feedback": [
+      "Choose your or you: “Please check ___ surname.” Answer: your.",
+      "Rewrite using a possessive adjective: “I write the number that belongs to me.” Answer: I write my number.",
+      "Complete “They confirm ___ contact numbers before they leave.” Answer: their."
+    ],
+    "source_references": [
+      {
+        "source_id": "studydeck_original",
+        "usage": "ORIGINAL",
+        "source_item_id": "grammar.pilot.if.possessive-adjectives.practice",
+        "source_revision": "1.0.0",
+        "license_id": "license.studydeck-pilot-draft"
+      }
+    ]
+  }
+}
