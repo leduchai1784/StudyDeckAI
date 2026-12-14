@@ -12,7 +12,7 @@ class AppBackButton extends StatelessWidget {
     super.key,
     this.onPressed,
     this.color,
-    this.iconSize = 26,
+    this.iconSize = AppDimensions.iconLarge,
     // Kept for backward compatibility
     Color? backgroundColor,
     Color? borderColor,

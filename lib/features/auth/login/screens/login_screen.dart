@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,7 +24,8 @@ class LoginSheetPage extends Page<void> {
         useSafeArea: true,
         constraints: const BoxConstraints(maxWidth: 520),
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
         ),
         clipBehavior: Clip.antiAlias,
       );
@@ -52,10 +54,14 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   bool _leftForBrowser = false;
   bool _viewingPolicy = false;
   Timer? _resumeTimer;
+  final _privacyTap = TapGestureRecognizer();
+  final _termsTap = TapGestureRecognizer();
 
   @override
   void initState() {
     super.initState();
+    _privacyTap.onTap = () => _readPolicy(StudyDeckPolicy.privacy);
+    _termsTap.onTap = () => _readPolicy(StudyDeckPolicy.terms);
     if (!widget.consentOnly) WidgetsBinding.instance.addObserver(this);
   }
 
@@ -76,6 +82,8 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _resumeTimer?.cancel();
+    _privacyTap.dispose();
+    _termsTap.dispose();
     WidgetsBinding.instance.removeObserver(this);
     if (!widget.consentOnly) {
       _setup.returnedWithoutAuthentication(notify: false);
@@ -135,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
           constraints: const BoxConstraints(maxWidth: 440),
           child: SingleChildScrollView(
             primary: false,
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            padding: const EdgeInsets.all(AppSpace.s20),
             child: ListenableBuilder(
               listenable: _setup,
               builder: (context, _) => Column(
@@ -158,11 +166,11 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                     ],
                   ),
                   if (description.isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.s8),
                     Text(description, style: theme.textTheme.bodyMedium),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.s16),
                   ] else
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.s8),
                   if (widget.consentOnly)
                     ..._consentControls(context)
                   else ...[
@@ -171,9 +179,12 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                       Semantics(
                         liveRegion: true,
                         child: Text(error,
-                            style: TextStyle(color: theme.colorScheme.error)),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium!
+                                .copyWith(color: theme.colorScheme.error)),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.s16),
                     ],
                     OutlinedButton.icon(
                       onPressed: _setup.oauthBusy ||
@@ -183,18 +194,18 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                           : () => _setup.beginGoogle(widget.entry,
                               acceptedConsent: true),
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
                         backgroundColor: theme.colorScheme.surface,
                         foregroundColor: theme.colorScheme.onSurface,
                         side: BorderSide(color: theme.colorScheme.outline),
                       ),
                       icon: _setup.oauthBusy
                           ? const SizedBox.square(
-                              dimension: 18,
+                              dimension: AppDimensions.iconSmall,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Image.asset('assets/icons/google_g.png',
-                              width: 18, height: 18),
+                              width: AppDimensions.iconSmall,
+                              height: AppDimensions.iconSmall),
                       label: Text(_setup.oauthBusy
                           ? 'Đang đăng nhập…'
                           : 'Tiếp tục với Google'),
@@ -238,69 +249,71 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
     final theme = Theme.of(context);
     final textStyle = theme.textTheme.bodyMedium;
 
-    WidgetSpan link(StudyDeckPolicy policy) => WidgetSpan(
-          alignment: PlaceholderAlignment.baseline,
-          baseline: TextBaseline.alphabetic,
-          child: Semantics(
-            link: true,
-            child: InkWell(
-              onTap: () => _readPolicy(policy),
+    final linkStyle = textStyle?.copyWith(
+      color: theme.colorScheme.primary,
+      decoration: TextDecoration.underline,
+    );
+
+    Widget consentRow({
+      required bool value,
+      required String label,
+      required ValueChanged<bool?> onChanged,
+      required Widget child,
+    }) =>
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Checkbox(
+              value: value,
+              semanticLabel: label,
+              onChanged: _setup.oauthBusy ? null : onChanged,
+            ),
+            const SizedBox(width: AppSpace.s8),
+            Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Text(
-                  policy.label,
-                  textScaler: TextScaler.noScaling,
-                  style: textStyle?.copyWith(
-                    color: theme.colorScheme.primary,
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
+                padding: const EdgeInsets.only(top: AppSpace.s12),
+                child: child,
               ),
             ),
-          ),
+          ],
         );
 
     return [
-      Row(
-        children: [
-          Checkbox(
-            value: _acceptedPolicies,
-            semanticLabel:
-                'Đồng ý với chính sách bảo mật và điều khoản sử dụng',
-            onChanged: _setup.oauthBusy
-                ? null
-                : (value) => setState(() => _acceptedPolicies = value == true),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text.rich(
-              TextSpan(children: [
-                const TextSpan(text: 'Tôi đồng ý với ', semanticsLabel: ''),
-                link(StudyDeckPolicy.privacy),
-                const TextSpan(text: ' và ', semanticsLabel: ''),
-                link(StudyDeckPolicy.terms),
-                const TextSpan(text: '.', semanticsLabel: ''),
-              ]),
-              style: textStyle,
-            ),
-          ),
-        ],
+      consentRow(
+        value: _acceptedPolicies,
+        label: 'Đồng ý với chính sách bảo mật và điều khoản sử dụng',
+        onChanged: (value) => setState(() => _acceptedPolicies = value == true),
+        child: Text.rich(
+            TextSpan(children: [
+              const TextSpan(text: 'Tôi đồng ý với '),
+              TextSpan(
+                  text: StudyDeckPolicy.privacy.label,
+                  style: linkStyle,
+                  recognizer: _privacyTap),
+              const TextSpan(text: ' và '),
+              TextSpan(
+                  text: StudyDeckPolicy.terms.label,
+                  style: linkStyle,
+                  recognizer: _termsTap),
+              const TextSpan(text: '.'),
+            ]),
+            style: textStyle),
       ),
-      CheckboxListTile(
+      const SizedBox(height: AppSpace.s16),
+      consentRow(
         value: _confirmedAge,
-        onChanged: _setup.oauthBusy
-            ? null
-            : (value) => setState(() => _confirmedAge = value == true),
-        controlAffinity: ListTileControlAffinity.leading,
-        contentPadding: EdgeInsets.zero,
-        materialTapTargetSize: MaterialTapTargetSize.padded,
-        horizontalTitleGap: 8,
-        title: Text(
-          'Tôi từ đủ 16 tuổi hoặc đã được cha mẹ hoặc người giám hộ đồng ý cho đăng ký.',
-          style: textStyle,
-        ),
+        label: 'Xác nhận điều kiện độ tuổi đăng ký',
+        onChanged: (value) => setState(() => _confirmedAge = value == true),
+        child: InkWell(
+            onTap: _setup.oauthBusy
+                ? null
+                : () => setState(() => _confirmedAge = !_confirmedAge),
+            child: Text(
+              'Tôi từ đủ 16 tuổi hoặc đã được cha mẹ hoặc người giám hộ đồng ý cho đăng ký.',
+              style: textStyle,
+            )),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.s16),
       if (showSubmit)
         ElevatedButton(
           onPressed:

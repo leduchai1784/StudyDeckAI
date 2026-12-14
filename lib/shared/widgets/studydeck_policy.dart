@@ -20,14 +20,16 @@ enum StudyDeckPolicy {
       isScrollControlled: true,
       backgroundColor: AppTheme.brandSurface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
       ),
       builder: (context) => DraggableScrollableSheet(
         initialChildSize: 0.7,
         maxChildSize: 0.9,
         minChildSize: 0.5,
         expand: false,
-        builder: (context, scrollController) => Padding(
+        builder: (context, scrollController) => SingleChildScrollView(
+          controller: scrollController,
           padding: const EdgeInsets.all(24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,28 +44,22 @@ enum StudyDeckPolicy {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
               Text(
                 title,
-                style: const TextStyle(
-                    fontSize: 18,
+                style: Theme.of(context).textTheme.titleLarge!.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppTheme.brandTextPrimary),
               ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: scrollController,
-                  child: Text(
-                    content,
-                    style: const TextStyle(
-                        fontSize: 14,
-                        height: 1.6,
-                        color: AppTheme.brandTextSecondary),
-                  ),
-                ),
+              const SizedBox(height: AppSpace.s16),
+              Text(
+                content,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium!
+                    .copyWith(height: 1.6, color: AppTheme.brandTextSecondary),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -73,10 +69,10 @@ enum StudyDeckPolicy {
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
+                        borderRadius: BorderRadius.circular(AppRadius.button)),
                   ),
-                  child: const Text('Đã hiểu',
-                      style: TextStyle(
+                  child: Text('Đã hiểu',
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
                           color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
               ),

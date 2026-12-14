@@ -2,7 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../shared/widgets/learning_ui.dart';
-import '../../../shared/widgets/stitch_bento_card.dart';
+
+typedef _LearningEntry = ({
+  String title,
+  String detail,
+  String route,
+  LearningArea area,
+  IconData icon,
+  String keywords
+});
 
 /// A UI directory of existing modules, not a new content/search engine.
 class LearningOverview extends StatefulWidget {
@@ -22,8 +30,8 @@ class _LearningOverviewState extends State<LearningOverview> {
 
   static const modules = [
     (
-      title: 'Từ vựng & Flashcards',
-      detail: 'Bộ thẻ, từ yêu thích và lịch ôn',
+      title: 'Từ vựng',
+      detail: 'Flashcards',
       route: '/flashcards',
       area: LearningArea.vocabulary,
       icon: Icons.style_outlined,
@@ -31,7 +39,7 @@ class _LearningOverviewState extends State<LearningOverview> {
     ),
     (
       title: 'Ngữ pháp',
-      detail: 'Lý thuyết và bài tập theo chủ điểm',
+      detail: 'Lý thuyết & bài tập',
       route: '/grammar',
       area: LearningArea.grammar,
       icon: Icons.menu_book_outlined,
@@ -47,7 +55,7 @@ class _LearningOverviewState extends State<LearningOverview> {
     ),
     (
       title: 'Listening',
-      detail: 'Bài nghe và bài luyện tập hiện có',
+      detail: 'Luyện nghe',
       route: '/listening',
       area: LearningArea.listening,
       icon: Icons.headphones_outlined,
@@ -55,7 +63,7 @@ class _LearningOverviewState extends State<LearningOverview> {
     ),
     (
       title: 'Reading',
-      detail: 'Đọc hiểu và luyện đề theo bộ',
+      detail: 'Đọc hiểu',
       route: '/reading',
       area: LearningArea.reading,
       icon: Icons.chrome_reader_mode_outlined,
@@ -63,7 +71,7 @@ class _LearningOverviewState extends State<LearningOverview> {
     ),
     (
       title: 'Writing',
-      detail: 'Luyện dịch câu và viết bài',
+      detail: 'Luyện viết',
       route: '/writing',
       area: LearningArea.writing,
       icon: Icons.edit_note_outlined,
@@ -71,7 +79,7 @@ class _LearningOverviewState extends State<LearningOverview> {
     ),
     (
       title: 'Speaking',
-      detail: 'Chủ đề nói và luyện ghi âm',
+      detail: 'Luyện nói',
       route: '/speaking',
       area: LearningArea.speaking,
       icon: Icons.mic_none_outlined,
@@ -87,23 +95,58 @@ class _LearningOverviewState extends State<LearningOverview> {
     ),
   ];
 
+  static const pathways = [
+    (
+      title: 'IELTS',
+      detail: 'Luyện thi IELTS',
+      route: '/learning?tab=ielts',
+      area: LearningArea.ai,
+      icon: Icons.school_outlined,
+      keywords: 'ielts lộ trình lo trinh'
+    ),
+    (
+      title: 'CEFR',
+      detail: 'Trình độ A1 – C2',
+      route: '/learning?tab=cefr',
+      area: LearningArea.vocabulary,
+      icon: Icons.school_outlined,
+      keywords: 'cefr a1 a2 b1 b2 c1 c2 lộ trình lo trinh'
+    ),
+  ];
+
+  List<_LearningEntry> _filtered(Iterable<_LearningEntry> entries) => entries
+      .where((item) => '${item.title} ${item.detail} ${item.keywords}'
+          .toLowerCase()
+          .contains(_query))
+      .toList();
+
   @override
   Widget build(BuildContext context) {
-    final items = modules.where((m) =>
-        '${m.title} ${m.detail} ${m.keywords}'.toLowerCase().contains(_query));
-    return LearningPage(title: 'Học tập', children: [
-      Text('Bạn muốn học gì hôm nay?',
-          style: Theme.of(context).textTheme.headlineMedium),
-      const SizedBox(height: AppSpace.s8),
-      const Text(
-          'Chọn kỹ năng hoặc tiếp tục với các bộ thẻ và bài tập hiện có.'),
-      const SizedBox(height: AppSpace.s24),
+    final paths = _filtered(pathways);
+    final foundations = _filtered(
+        modules.where((m) => {'/flashcards', '/grammar'}.contains(m.route)));
+    final skills = _filtered(modules.where((m) =>
+        {'/listening', '/reading', '/writing', '/speaking'}.contains(m.route)));
+    final tools = _filtered(modules
+        .where((m) => {'/dictation', '/personal-decks'}.contains(m.route)));
+    final empty =
+        paths.isEmpty && foundations.isEmpty && skills.isEmpty && tools.isEmpty;
+    return LearningPage(title: 'Học tập', showAppBar: false, children: [
+      Semantics(
+        header: true,
+        child:
+            Text('Học tập', style: Theme.of(context).textTheme.headlineMedium),
+      ),
+      const SizedBox(height: AppSpace.s4),
+      const Text('Khám phá học liệu theo mục tiêu của bạn.'),
+      const SizedBox(height: AppSpace.s12),
       TextField(
           controller: _search,
           onChanged: (value) =>
               setState(() => _query = value.trim().toLowerCase()),
           decoration: InputDecoration(
-              labelText: 'Tìm kỹ năng, công cụ',
+              hintText: 'Tìm kiếm học liệu',
+              contentPadding: const EdgeInsets.all(AppSpace.s12),
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _query.isEmpty
                   ? null
@@ -114,20 +157,8 @@ class _LearningOverviewState extends State<LearningOverview> {
                         _search.clear();
                         setState(() => _query = '');
                       }))),
-      const LearningSection('Khám phá theo mục tiêu'),
-      Wrap(spacing: AppSpace.s12, runSpacing: AppSpace.s8, children: [
-        ActionChip(
-            label: const Text('IELTS'),
-            onPressed: () => context.go('/learning?tab=ielts')),
-        ActionChip(
-            label: const Text('CEFR'),
-            onPressed: () => context.go('/learning?tab=cefr')),
-        ActionChip(
-            label: const Text('Ngữ pháp'),
-            onPressed: () => context.go('/learning?tab=grammar')),
-      ]),
-      const LearningSection('Kỹ năng & công cụ'),
-      if (items.isEmpty)
+      if (empty) ...[
+        const SizedBox(height: AppSpace.s20),
         LearningStatePanel(
             kind: LearningStateKind.empty,
             title: 'Không tìm thấy kỹ năng phù hợp',
@@ -135,22 +166,132 @@ class _LearningOverviewState extends State<LearningOverview> {
             onRetry: () {
               _search.clear();
               setState(() => _query = '');
-            })
-      else
-        LearningGrid(children: [
-          for (final item in items)
-            StitchBentoCard(
-                icon: item.icon,
-                title: item.title,
-                description: item.detail,
-                iconBackgroundColor: item.area.background,
-                iconColor: item.area.foreground,
-                showArrow: true,
-                onTap: () => context.push(item.route))
+            }),
+      ],
+      if (paths.isNotEmpty) ...[
+        _heading('Lộ trình học'),
+        LearningGrid(
+            compact: true,
+            children: [for (final item in paths) _tile(item, pathway: true)]),
+      ],
+      if (foundations.isNotEmpty) ...[
+        _heading('Kiến thức nền tảng'),
+        LearningGrid(compact: true, children: [
+          for (final item in foundations) _tile(item, stacked: true)
         ]),
-      const LearningSection('Bài luyện & đề thi'),
-      const Text(
-          'Các bộ đề Reading và Listening nằm trong từng kỹ năng. Chưa có bài thi thử tổng hợp hoặc kế hoạch học hằng ngày tự động.'),
+      ],
+      if (skills.isNotEmpty) ...[
+        _heading('Luyện 4 kỹ năng'),
+        LearningGrid(
+            compact: true, children: [for (final item in skills) _tile(item)]),
+      ],
+      if (tools.isNotEmpty) ...[
+        _heading('Công cụ học tập'),
+        for (var index = 0; index < tools.length; index++) ...[
+          if (index > 0) const SizedBox(height: AppSpace.s8),
+          _tile(tools[index], tool: true),
+        ],
+      ],
+      if (_query.isEmpty) ...[
+        _heading('Bài luyện & đề thi'),
+        Text('Có trong Reading và Listening.',
+            style: Theme.of(context).textTheme.bodyMedium),
+      ],
     ]);
+  }
+
+  Widget _heading(String title) => Padding(
+        padding: const EdgeInsets.only(top: AppSpace.s20, bottom: AppSpace.s8),
+        child: Semantics(
+            header: true,
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+      );
+
+  Widget _tile(_LearningEntry item,
+      {bool pathway = false, bool stacked = false, bool tool = false}) {
+    final type = Theme.of(context).textTheme;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      side: pathway
+          ? BorderSide.none
+          : const BorderSide(color: AppTheme.brandBorder),
+    );
+    final icon = Container(
+      width: AppDimensions.iconContainerSmall,
+      height: AppDimensions.iconContainerSmall,
+      decoration: BoxDecoration(
+          color: item.area.background,
+          borderRadius: BorderRadius.circular(AppRadius.small)),
+      child: Icon(item.icon,
+          size: AppDimensions.iconSmall, color: item.area.foreground),
+    );
+    final label = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(item.title, style: type.titleSmall),
+          if (!tool) ...[
+            const SizedBox(height: AppSpace.s4),
+            Text(item.detail, style: type.bodySmall),
+          ],
+        ]);
+    return Semantics(
+        button: true,
+        child: Material(
+          color: pathway ? item.area.background : AppTheme.surface,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              if (pathway) {
+                context.go(item.route);
+              } else {
+                context.push(item.route);
+              }
+            },
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(minHeight: AppDimensions.touchTarget),
+              child: Padding(
+                padding: EdgeInsets.all(tool ? AppSpace.s8 : AppSpace.s12),
+                child: pathway
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                            Row(children: [
+                              Expanded(
+                                  child: Text(item.title,
+                                      style: type.titleLarge!.copyWith(
+                                          color: item.area.foreground))),
+                              Icon(Icons.chevron_right_rounded,
+                                  size: AppDimensions.iconSmall,
+                                  color: item.area.foreground),
+                            ]),
+                            const SizedBox(height: AppSpace.s4),
+                            Text(item.detail,
+                                style: type.bodySmall!
+                                    .copyWith(color: item.area.foreground)),
+                          ])
+                    : stacked
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                                icon,
+                                const SizedBox(height: AppSpace.s8),
+                                label,
+                              ])
+                        : Row(children: [
+                            icon,
+                            const SizedBox(width: AppSpace.s8),
+                            Expanded(child: label),
+                            if (tool)
+                              const Icon(Icons.chevron_right_rounded,
+                                  size: AppDimensions.iconSmall,
+                                  color: AppTheme.onSurfaceVariant),
+                          ]),
+              ),
+            ),
+          ),
+        ));
   }
 }

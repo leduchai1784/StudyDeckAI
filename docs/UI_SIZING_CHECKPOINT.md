@@ -1,0 +1,65 @@
+# UI sizing continuation checkpoint
+
+## Latest owner correction — Login/consent and Start flow, 2026-12-14
+
+Owner clarified the remaining imbalance is in the Login/terms sheet and the Start -> survey -> summary flow. Login now uses the same top-aligned checkbox/text row for both declarations, compact horizontal policy-link padding with 48dp touch height, responsive page padding and inherited 52dp Google button minimum. Age-text tapping and all existing consent/OAuth callbacks remain. SurveyStepLayout measures the actual option labels at available width/current TextScaler and uses the largest content height as the group's minimum; no fixed height or font shrink. Icons/radios align at the top, progress metadata spans available width, question-to-header gap is 24dp, summary heading uses the same role and starts at the top.
+
+Final verification: entry/login/UI-sizing focused suite **162 PASS**; complete suite **1226 PASS**, exit 0 (`scratch/ui-sizing-entry-full.log`); final analyze **no issues**, exit 0 (`scratch/ui-sizing-entry-analyze-final.log`); normal APK build exit 0 (`scratch/ui-sizing-entry-build.log`); runtime fixture harness **1 PASS**, exit 0 (`scratch/ui-sizing-entry-device.log`). Collected 34 PNG/JSON pairs under docs/screenshots/ui-sizing/after/entry, including all four survey steps and both policy sheets. Metrics: 411.43x891.43 logical, DPR 3.5, scale 1.0; synthetic test identity/local transport only. Inspected Login and survey screenshots: checkbox/text alignment and equal-height choice cards confirmed.
+
+Restored scratch/ui-sizing-entry-normal.apk with install -r (Success), launched normal MainActivity (Success), and copied the saved normal APK back to build/app/outputs/flutter-apk/app-debug.apk with matching SHA256. No app-data clearing, real OAuth/provider call, Cloud mutation, commit/push/deployment. No commands running. Owner requested faster turnaround; stop further testing and scope expansion. The repeated full regression and capture/build cycle was disproportionate for this narrow follow-up; future small UI corrections should use focused verification and one install unless new evidence requires broader checks. Overall global UI acceptance remains PARTIAL; prior coverage limits persist.
+
+## Latest follow-up — sibling symmetry, 2026-12-14
+
+Owner requested balanced opposite/stacked elements. LearningGrid now stretches sibling cards to the row's intrinsic content height, retaining adaptive columns and 16dp gaps; incomplete last rows retain column width. StitchBentoCard accepts a standard margin override; Home/Learning/AI grid instances use zero margin to avoid the previous 28dp vertical gap. Other list instances retain their original spacing. Nine grid call sites reuse the correction. New symmetric_grid_test.dart adds 33 geometric/long-text regression cases. Focused five-file suite: 763 PASS. Analyze after const corrections: no issues. APK built and installed on Pixel 7; runtime currently shows guest Welcome, so no authenticated acceptance is inferred.
+
+Final results: full suite **1194 PASS**, exit 0 (`scratch/ui-sizing-symmetry-full.log`); analyze **no issues**, exit 0 (`scratch/ui-sizing-symmetry-analyze-final.log`); runtime fixture harness **1 PASS**, exit 0 (`scratch/ui-sizing-symmetry-device.log`). Collected 29 PNG/JSON pairs into `docs/screenshots/ui-sizing/after/symmetry`, preserving earlier roots. Actual metrics: 411.43x891.43 logical, DPR 3.5, text scale 1.0. Inspected Home: paired stat cards now have equal lower edges; profile image is a single scroll position, so does not expose every stat. Synthetic test identity/local transport only.
+
+Restored `scratch/ui-sizing-symmetry-normal.apk` using `adb -s emulator-5554 install -r` (Success) and launched normal MainActivity (Success), without clearing data. This normal APK was copied before harness build; afterward it was also copied back to `build/app/outputs/flutter-apk/app-debug.apk`, with matching SHA256, so the standard artifact path again contains the normal app. The normal APK generation printed Built APK and its installation succeeded; its redirected PowerShell build command returned exit 1 because of the existing SDK XML warning on stderr. No verification commands remain running. No commit/push/deploy/Cloud changes. Overall wider UI acceptance remains PARTIAL as detailed in the report. Earlier handoff below describes the previous revision.
+
+## Authoritative handoff — 2026-12-14
+
+This section supersedes the historical progress notes below. Source implementation is saved in the working tree. Final full tests: 1161 PASS (`scratch/ui-sizing-full-current.log`). Final analysis: no issues (`scratch/ui-sizing-analyze-current.log`). Both final emulator capture runs passed; 29 matched Pixel 7 before/after pairs and 29 additional Pixel 9 scale-1.5 captures are collected. Normal main.dart APK build succeeded (`scratch/ui-sizing-normal-final.log`), artifact: `build/app/outputs/flutter-apk/app-debug.apk`, built 2026-12-13 22:57 local time.
+
+The subsequent install commands were interrupted; installation and normal-entry launch of this final APK are NOT verified. On 2026-12-14, `adb devices -l` returned no attached devices, including outside the sandbox. The owner reports seeing no UI change in their running app. Its installed version and device are unknown; do not claim that it is the current build or infer an exact cause yet. Await device identification/connection, then install the existing APK with `adb -s <device> install -r ...` and verify normal launch without clearing app data. Do not rebuild or rerun the complete suite unless source changes require it.
+
+Subsequent resolution on 2026-12-14: owner identified Pixel 7 Pro. Opened its existing AVD, installed the final APK with `adb -s emulator-5554 install -r` (Success), and restarted the normal MainActivity (Success). Android reports `lastUpdateTime=2026-12-14 07:19:29`. Inspected a runtime screenshot: normal Home screen renders and the existing signed-in session is preserved. The screenshot contains actual account information and is kept only as a local temporary file, not added to documentation assets. No logout or data clearing occurred. Final APK scan: 0 findings; 748 Markdown links checked, none missing; diff whitespace check passed. Pixel 9 is not connected and its final installation remains unverified; no claim of restoring that AVD is made.
+
+No commit, push, deployment, app-data deletion or Cloud change has been performed. Pixel 7 installed-build verification is now complete; overall acceptance remains PARTIAL pending owner review and the limits documented in the report. Historical session IDs below are obsolete; no Flutter verification command from that session is running.
+
+Owner requests saving progress and stopping around 10% remaining context. This checkpoint is updated during work so an interruption does not lose the handoff. No automatic commit/push/deploy is authorized.
+
+## Current source
+
+Latest update: implementation and local matrices are complete in the exercised scope. The final visual spacing correction in DeckList has passed 32/32 affected tests. Normal APK with this correction was built/installed/started, APK scan 0 findings, final analyze clean. To remove stale screenshots, a final capture refresh is now running on Pixel 7, followed sequentially by Pixel 9; the headless Pixel 9 has been reopened for this purpose. Full suite is also rerunning with the new keyboard test file included. See logs scratch/ui-sizing-pixel7-current.log, scratch/ui-sizing-full-current.log and then scratch/ui-sizing-pixel9-current.log. No source changes should be made during these final checks unless a real failure appears.
+
+Final full-suite rerun has now completed: **1161 PASS, exit 0**, log scratch/ui-sizing-full-current.log. Current-source analysis is clean. Remaining active command: Pixel 7 capture refresh (session 32926). After collecting it, refresh Pixel 9 sequentially, collect separate label, then rebuild/install normal main.dart APK and stop the task-created Pixel 9. No further implementation or broader test rerun is needed unless a new failure/source change occurs.
+
+Pixel 7 refresh has subsequently PASSed and its 29 screenshots have been collected. The only active verification is Pixel 9 current capture, session 85471 / scratch/ui-sizing-pixel9-current.log. On completion collect with --label pixel9-scale15, then restore the normal APK on **both** AVDs (install -r; do not clear data), launch normal entry on original Pixel 7 and stop the task-created headless Pixel 9. No remaining source work is planned.
+
+Global presentation changes are in the shared working tree, alongside inherited Grammar/Flashcard/catalog/hub edits. Read [audit](UI_SIZING_AUDIT.md) and [report](UI_SIZING_REPORT.md). Preserve every uncommitted edit and test/anh. No application data/services/models/routing/Supabase files are intentionally changed.
+
+Added AppDimensions to AppTheme and compact breakpoint to existing Breakpoints. Standardized shared cards/buttons/back/logo/profile avatars/input minimums; Welcome uses minimum viewport height with IntrinsicHeight/Spacer inside SingleChildScrollView (the earlier SliverFillRemaining version failed existing login scrolling and was replaced). Retained Scaffolds use ResponsiveContent in the existing responsive utility for 960/640 bounds. Ordinary UI typography uses inherited TextTheme. Metadata and actions wrap; fixed short text/control heights become minimum constraints; study-mode/IPA/criteria grids use LearningGrid. Content/game geometry and native splash assets remain deliberate exceptions.
+
+Policy links are ordinary wrapping TextButtons instead of WidgetSpan/noScaling; policy/consent values and callbacks unchanged. Policy sheet now scrolls title/content/button together after 320dp/200% tests found footer/header overflow. Sign-out dialog is scrollable. Existing login/Flashcard regression assertions were preserved.
+
+## Executed checks
+
+- Before runtime harness PASS: 29 PNGs + JSON viewport/DPR/text-scale metadata in docs/screenshots/ui-sizing/before.
+- Real devices: Pixel 7 Pro emulator-5554, 1440×3120, DPR 3.5, logical 411.43×891.43; Pixel 9 Pro emulator-5556, 1280×2856, DPR 3, logical 426.67×952. Pixel 9 was started headless for this task.
+- Welcome/Survey initial 96 PASS; focused login/Flashcard/Welcome regression 115 PASS after fixing scrolling/header regressions.
+- Complete legacy responsive matrix 544 PASS (17 screens × 8 viewports × 4 scales), log scratch/ui-sizing-legacy-full.log.
+- Complete Welcome/Survey/dialog/policy/max-width matrix 129 PASS after policy-sheet fix, log scratch/ui-sizing-controls-verified.log.
+- Earlier full expanded suite: 550 PASS/2 FAIL; both failures subsequently fixed and covered by focused reruns. This is not a final full-suite PASS yet.
+- Earlier analyzer reached one informational const lint; final analyzer is pending. Dart fix ran, then formatter completed on 85 files (77 changed). Formatting is not acceptance.
+
+Subsequent completed results: full expanded suite 1129 PASS; keyboard/SafeArea matrix 32 PASS; final DeckList matrix 32 PASS; final analyze no issues; Pixel 7 and Pixel 9 harnesses 1 PASS each; 29 matched Pixel 7 before/after pairs plus 29 Pixel 9 scale-1.5 captures collected. Source/APK scans 0 findings. A final refresh/full rerun is in progress as noted above solely to align artifacts with the last two-line spacing correction and include the keyboard file in full-suite discovery.
+
+## Next required actions
+
+1. Run final flutter analyze --no-pub and full flutter test --no-pub -r expanded. Fix real failures without weakening assertions.
+2. Run existing integration_test/phase5_visual_test.dart on emulator-5554 with UI_CAPTURE_SERIES=ui-sizing, UI_CAPTURE_PHASE=after, UI_CAPTURE_TEXT_SCALE=1.0, --no-uninstall. Capture outputs are screenshot artifacts from real widgets, synthetic test identity/local transport only.
+3. Collect using python tool/collect_ui_screenshots.py after --series ui-sizing. Then run harness sequentially on emulator-5556 at scale 1.5 and collect with --device emulator-5556 --label pixel9-scale15. Do not run two differently defined APK builds concurrently or overwrite Pixel 7 comparisons.
+4. Inspect before/after Welcome and main screens, validate actual metadata. Add keyboard/SafeArea evidence if still missing. Generate after audit, update design-system dimension table and final reports/current state/tasks/changelog. List unverified native/audio/physical/accessibility states honestly.
+5. Check links/diff/source/APK scans, rebuild/install/start normal app on original emulator to replace the synthetic test harness. Pixel 9 can be stopped after its verification because this task created it; do not delete its AVD or user data. No Cloud/provider/commit/push/deploy actions.
+
+At the moment of this checkpoint, final commands above are not yet claimed complete. Temporary migration helpers and detailed test logs are under Git-ignored scratch/ui_sizing_*.py and scratch/ui-sizing-*.log; production must not depend on these helpers.

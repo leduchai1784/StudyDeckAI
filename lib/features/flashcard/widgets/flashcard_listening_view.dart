@@ -187,7 +187,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
 
         // Hàng nút tương tác dưới đáy thẻ
         _buildBottomActions(),
@@ -251,23 +251,25 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFF2563EB).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(AppTheme.radiusXs),
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
-                    Icon(Icons.headphones_rounded, size: 14, color: Color(0xFF2563EB)),
-                    SizedBox(width: 4),
+                    const Icon(Icons.headphones_rounded,
+                        size: AppDimensions.iconExtraSmall,
+                        color: Color(0xFF2563EB)),
+                    const SizedBox(width: AppSpace.s4),
                     Text(
                       'Luyện nghe chính tả',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2563EB),
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF2563EB),
+                          ),
                     ),
                   ],
                 ),
@@ -276,19 +278,16 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                 Flexible(
                   child: Text(
                     widget.word.displayMeaning,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.brandPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandPrimary,
+                        ),
                   ),
                 ),
             ],
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
 
           // Body: Căn giữa theo chiều dọc, cuộn an toàn chống tràn khi bàn phím mở
           Expanded(
@@ -320,19 +319,23 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                     const SizedBox(height: 14),
 
                     // 2 nút phát âm: Chuẩn 1.0x & Chậm 0.75x
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      runSpacing: AppSpace.s8,
+                      alignment: WrapAlignment.center,
                       children: [
                         ElevatedButton.icon(
                           onPressed: () => _play(0.5), // Chuẩn 1.0x
-                          icon: const Icon(Icons.volume_up_rounded, size: 18),
+                          icon: const Icon(Icons.volume_up_rounded,
+                              size: AppDimensions.iconSmall),
                           label: const Text('Nghe 1.0x'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF2563EB),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            foregroundColor: AppTheme.surface,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.button),
                             ),
                             elevation: 0,
                           ),
@@ -340,14 +343,17 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                         const SizedBox(width: 10),
                         OutlinedButton.icon(
                           onPressed: () => _play(0.35), // Chậm 0.75x
-                          icon: const Icon(Icons.slow_motion_video_rounded, size: 18),
+                          icon: const Icon(Icons.slow_motion_video_rounded,
+                              size: AppDimensions.iconSmall),
                           label: const Text('Chậm 0.75x'),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFF2563EB),
                             side: const BorderSide(color: Color(0xFF2563EB)),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.button),
                             ),
                           ),
                         ),
@@ -386,15 +392,21 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                                     contentPadding: EdgeInsets.zero,
                                   ),
                                   onChanged: (val) {
-                                    if (_textController.selection.baseOffset != _textController.text.length) {
-                                      _textController.selection = TextSelection.fromPosition(
-                                        TextPosition(offset: _textController.text.length),
+                                    if (_textController.selection.baseOffset !=
+                                        _textController.text.length) {
+                                      _textController.selection =
+                                          TextSelection.fromPosition(
+                                        TextPosition(
+                                            offset:
+                                                _textController.text.length),
                                       );
                                     }
                                     setState(() {});
                                   },
                                   onSubmitted: (_) {
-                                    if (_textController.text.trim().isNotEmpty) {
+                                    if (_textController.text
+                                        .trim()
+                                        .isNotEmpty) {
                                       _checkAnswer();
                                     }
                                   },
@@ -411,9 +423,14 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                               final text = _textController.text;
                               final isFilled = index < text.length;
                               final char = isFilled ? text[index] : '';
-                              final isCurrent = !_submitted && index == activeCursorIndex;
-                              final targetChar = index < targetWord.length ? targetWord[index] : '';
-                              final isMatch = isFilled && char.toLowerCase() == targetChar.toLowerCase();
+                              final isCurrent =
+                                  !_submitted && index == activeCursorIndex;
+                              final targetChar = index < targetWord.length
+                                  ? targetWord[index]
+                                  : '';
+                              final isMatch = isFilled &&
+                                  char.toLowerCase() ==
+                                      targetChar.toLowerCase();
 
                               Color underlineColor;
                               double underlineWidth = 2.5;
@@ -458,13 +475,18 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                                     if (char.isNotEmpty)
                                       Text(
                                         char,
-                                        style: TextStyle(
-                                          fontSize: fontSize,
-                                          fontWeight: FontWeight.bold,
-                                          color: textColor,
-                                        ),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall!
+                                            .copyWith(
+                                              fontSize: fontSize,
+                                              fontWeight: FontWeight.bold,
+                                              color: textColor,
+                                            ),
                                       ),
-                                    if (char.isEmpty && isCurrent && _focusNode.hasFocus)
+                                    if (char.isEmpty &&
+                                        isCurrent &&
+                                        _focusNode.hasFocus)
                                       FadeTransition(
                                         opacity: _cursorController,
                                         child: Container(
@@ -489,7 +511,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
 
           // Thông báo Đúng / Sai ở mép đáy mặt trước (đối xứng hoàn toàn với mặt sau khi đã nộp)
           if (_submitted) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Center(child: _buildResultBanner()),
           ],
         ],
@@ -518,20 +540,22 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header: Tag "TIẾNG ANH" (trái) + Loa (phải)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            runSpacing: AppSpace.s8,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'TIẾNG ANH',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: AppTheme.brandTextMuted,
-                ),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                      color: AppTheme.brandTextMuted,
+                    ),
               ),
               IconButton(
-                icon: const Icon(Icons.volume_up_rounded, color: AppTheme.brandPrimary, size: 24),
+                icon: const Icon(Icons.volume_up_rounded,
+                    color: AppTheme.brandPrimary,
+                    size: AppDimensions.iconMedium),
                 onPressed: () => _play(0.5),
                 tooltip: 'Phát âm',
                 visualDensity: VisualDensity.compact,
@@ -539,7 +563,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
             ],
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
 
           // Body: Căn giữa theo chiều dọc cho cân đối và đỡ trống thẻ
           Expanded(
@@ -555,58 +579,66 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                       // Từ vựng tiếng Anh to đậm
                       Text(
                         widget.word.title,
-                        style: const TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextPrimary,
-                          letterSpacing: -0.5,
-                          height: 1.15,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.displayMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandTextPrimary,
+                                  letterSpacing: -0.5,
+                                  height: 1.15,
+                                ),
                       ),
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.s8),
 
                       // Phiên âm IPA & Nghĩa tiếng Việt
                       Wrap(
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (widget.word.formattedTranscription.isNotEmpty) ...[
+                          if (widget
+                              .word.formattedTranscription.isNotEmpty) ...[
                             Text(
                               widget.word.formattedTranscription,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                                color: AppTheme.brandTextSecondary,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium!
+                                  .copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    color: AppTheme.brandTextSecondary,
+                                  ),
                             ),
-                            const Text(
+                            Text(
                               ' · ',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.brandTextMuted,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.brandTextMuted,
+                                  ),
                             ),
                           ],
                           Text(
                             widget.word.viword.isNotEmpty
                                 ? widget.word.viword
                                 : widget.word.description,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandTextPrimary,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.brandTextPrimary,
+                                ),
                           ),
                         ],
                       ),
 
                       // Khối câu ví dụ (Example box với viền vàng hổ phách)
                       if (widget.word.example.isNotEmpty) ...[
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.s16),
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
+                          padding: const EdgeInsets.only(
+                              left: 12, top: 4, bottom: 4),
                           decoration: const BoxDecoration(
                             border: Border(
                               left: BorderSide(
@@ -620,26 +652,30 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                             children: [
                               Text(
                                 '"${widget.word.example}"',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontStyle: FontStyle.italic,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppTheme.brandTextPrimary,
-                                  height: 1.4,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall!
+                                    .copyWith(
+                                      fontStyle: FontStyle.italic,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppTheme.brandTextPrimary,
+                                      height: 1.4,
+                                    ),
                               ),
                               if (widget.word.videscription.isNotEmpty ||
                                   widget.word.description.isNotEmpty) ...[
-                                const SizedBox(height: 4),
+                                const SizedBox(height: AppSpace.s4),
                                 Text(
                                   widget.word.videscription.isNotEmpty
                                       ? widget.word.videscription
                                       : widget.word.description,
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: AppTheme.brandTextSecondary,
-                                    height: 1.3,
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium!
+                                      .copyWith(
+                                        color: AppTheme.brandTextSecondary,
+                                        height: 1.3,
+                                      ),
                                 ),
                               ],
                             ],
@@ -655,7 +691,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
 
           // Thông báo Đúng / Sai ở dưới đáy mặt sau (đối xứng hoàn toàn với mặt trước)
           if (_submitted) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Center(child: _buildResultBanner()),
           ],
         ],
@@ -679,18 +715,19 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
         children: [
           Icon(
             isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
-            size: 18,
+            size: AppDimensions.iconSmall,
             color: isCorrect ? AppTheme.tintGreenText : const Color(0xFFD32F2F),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.s8),
           Flexible(
             child: Text(
               isCorrect ? 'Chính xác!' : 'Đáp án: ${widget.word.title}',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.bold,
-                color: isCorrect ? AppTheme.tintGreenText : const Color(0xFFD32F2F),
-              ),
+              style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: isCorrect
+                        ? AppTheme.tintGreenText
+                        : const Color(0xFFD32F2F),
+                  ),
             ),
           ),
         ],
@@ -702,29 +739,35 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
   Widget _buildBottomActions() {
     if (_submitted) {
       // Khi đã nộp bài: Hiển thị nút Tiếp tục (Teal)
-      return SizedBox(
-        width: double.infinity,
-        height: 48,
+      return ConstrainedBox(
+        constraints: const BoxConstraints(
+            minHeight: AppDimensions.buttonMinHeight,
+            minWidth: double.infinity),
         child: ElevatedButton(
           onPressed: _onContinue,
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF0D9488),
-            foregroundColor: Colors.white,
+            foregroundColor: AppTheme.surface,
             padding: const EdgeInsets.symmetric(vertical: 12),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppTheme.radiusSm), // 8px
+              borderRadius: BorderRadius.circular(AppRadius.button), // 8px
             ),
             elevation: 0,
           ),
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Wrap(
+            runSpacing: AppSpace.s8,
+            alignment: WrapAlignment.center,
             children: [
               Text(
                 'Tiếp tục',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium!
+                    .copyWith(fontWeight: FontWeight.bold),
               ),
-              SizedBox(width: 6),
-              Icon(Icons.arrow_forward_rounded, size: 18),
+              const SizedBox(width: 6),
+              const Icon(Icons.arrow_forward_rounded,
+                  size: AppDimensions.iconSmall),
             ],
           ),
         ),
@@ -741,44 +784,50 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
             });
           },
           icon: Icon(
-            _showMeaningHint ? Icons.lightbulb_rounded : Icons.lightbulb_outline_rounded,
-            size: 16,
+            _showMeaningHint
+                ? Icons.lightbulb_rounded
+                : Icons.lightbulb_outline_rounded,
+            size: AppDimensions.iconExtraSmall,
             color: const Color(0xFFF59E0B),
           ),
-          label: const Text(
+          label: Text(
             'Gợi ý',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.brandTextPrimary,
-            ),
+            style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.brandTextPrimary,
+                ),
           ),
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+              borderRadius: BorderRadius.circular(AppRadius.button),
             ),
             side: const BorderSide(color: AppTheme.brandBorder),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: SizedBox(
-            height: 48,
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(minHeight: AppDimensions.buttonMinHeight),
             child: ElevatedButton(
-              onPressed: _textController.text.trim().isEmpty ? null : _checkAnswer,
+              onPressed:
+                  _textController.text.trim().isEmpty ? null : _checkAnswer,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF2563EB),
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.surface,
                 disabledBackgroundColor: AppTheme.brandBorder,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                  borderRadius: BorderRadius.circular(AppRadius.button),
                 ),
                 elevation: 0,
               ),
-              child: const Text(
+              child: Text(
                 'Kiểm tra',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium!
+                    .copyWith(fontWeight: FontWeight.bold),
               ),
             ),
           ),

@@ -115,17 +115,20 @@ void main() {
 
   for (final size in [
     const Size(320, 568),
+    const Size(360, 640),
+    const Size(375, 812),
+    const Size(430, 932),
     const Size(360, 800),
     const Size(390, 844),
     const Size(412, 915),
     const Size(800, 1280)
   ]) {
-    for (final scale in [1.0, 2.0]) {
+    for (final scale in [1.0, 1.3, 1.5, 2.0]) {
       testWidgets(
           'foundations fit ${size.width}x${size.height} at text scale $scale',
           (tester) async {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = scale == 1.3 ? 3 : 1;
+        tester.view.physicalSize = size * (scale == 1.3 ? 3 : 1);
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
         final views = <Widget>[
@@ -216,8 +219,8 @@ void main() {
                         history: const []))))));
     expect(find.text('280'), findsNothing);
     expect(find.textContaining('68%'), findsNothing);
-    expect(find.text('0'), findsNWidgets(4));
-    expect(find.textContaining('không phải điểm đánh giá'), findsOneWidget);
+    expect(find.text('0'), findsNWidgets(5));
+    expect(find.textContaining('Trình độ thực tế:'), findsOneWidget);
   });
 
   testWidgets(

@@ -1,6 +1,9 @@
+import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
+import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/custom_button.dart';
 import '../../../models/edu_word.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../services/eduwords_service.dart';
@@ -25,8 +28,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
 
   // Filter States: 'all' (Tất cả), 'decks' (Bộ thẻ), 'words' (Từ vựng)
   String _filterType = 'all';
-  String? _selectedLevelFilter; // null / 'ALL', 'PERSONAL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'
-  String? _selectedStatusFilter; // null / 'ALL', 'IN_PROGRESS', 'COMPLETED', 'NOT_STARTED'
+  String?
+      _selectedLevelFilter; // null / 'ALL', 'PERSONAL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'
+  String?
+      _selectedStatusFilter; // null / 'ALL', 'IN_PROGRESS', 'COMPLETED', 'NOT_STARTED'
 
   Map<String, List<EduWord>> _groupedWords = {};
   Map<String, Set<int>> _masteredWordsMap = {};
@@ -140,8 +145,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
   // --- Filtering Decks & Words By Keyword ---
   static String _normalizeText(String text) {
     var str = text.toLowerCase().trim();
-    const withDia = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
-    const withoutDia = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
+    const withDia =
+        'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
+    const withoutDia =
+        'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
     for (int i = 0; i < withDia.length; i++) {
       str = str.replaceAll(withDia[i], withoutDia[i]);
     }
@@ -153,7 +160,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
 
     // Lọc theo cấp độ
     if (_selectedLevelFilter != null && _selectedLevelFilter != 'ALL') {
-      list = list.where((d) => (d['level'] as String).toUpperCase() == _selectedLevelFilter).toList();
+      list = list
+          .where((d) =>
+              (d['level'] as String).toUpperCase() == _selectedLevelFilter)
+          .toList();
     }
 
     // Lọc theo trạng thái
@@ -162,10 +172,14 @@ class _DeckListScreenState extends State<DeckListScreen> {
         final lvl = (d['level'] as String).toUpperCase();
         final progress = _deckProgressMap[lvl];
         final isCompleted = progress?.isCompleted ?? false;
-        final isInProgress = progress != null && progress.status == DeckStatus.inProgress && !isCompleted;
+        final isInProgress = progress != null &&
+            progress.status == DeckStatus.inProgress &&
+            !isCompleted;
         if (_selectedStatusFilter == 'COMPLETED') return isCompleted;
         if (_selectedStatusFilter == 'IN_PROGRESS') return isInProgress;
-        if (_selectedStatusFilter == 'NOT_STARTED') return !isCompleted && !isInProgress;
+        if (_selectedStatusFilter == 'NOT_STARTED') {
+          return !isCompleted && !isInProgress;
+        }
         return true;
       }).toList();
     }
@@ -204,7 +218,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
     }
 
     final normalizedQuery = _normalizeText(rawQuery);
-    final queryTokens = normalizedQuery.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    final queryTokens = normalizedQuery
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
 
     // Map each word with its keyword relevance score (điểm càng thấp ưu tiên càng cao)
     final List<MapEntry<EduWord, int>> scoredWords = [];
@@ -216,8 +233,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
       final viNorm = _normalizeText(w.viword);
 
       // Chỉ tìm theo KEYWORD: từ tiếng Anh (title) hoặc nghĩa tiếng Việt (viword)
-      final bool matchesTitle = titleLower.contains(rawQuery) || titleNorm.contains(normalizedQuery);
-      final bool matchesVi = viLower.contains(rawQuery) || viNorm.contains(normalizedQuery);
+      final bool matchesTitle =
+          titleLower.contains(rawQuery) || titleNorm.contains(normalizedQuery);
+      final bool matchesVi =
+          viLower.contains(rawQuery) || viNorm.contains(normalizedQuery);
 
       // Khớp đa từ khóa (nếu gõ nhiều từ)
       bool allTokensMatch = queryTokens.isNotEmpty;
@@ -230,23 +249,36 @@ class _DeckListScreenState extends State<DeckListScreen> {
         }
       }
 
-      if (matchesTitle || matchesVi || (queryTokens.length > 1 && allTokensMatch)) {
+      if (matchesTitle ||
+          matchesVi ||
+          (queryTokens.length > 1 && allTokensMatch)) {
         // Xếp hạng độ liên quan của từ khóa
         int score = 100;
 
         if (titleLower == rawQuery || titleNorm == normalizedQuery) {
           score = 1; // 1. Khớp chính xác từ tiếng Anh
-        } else if (titleLower.startsWith(rawQuery) || titleNorm.startsWith(normalizedQuery)) {
+        } else if (titleLower.startsWith(rawQuery) ||
+            titleNorm.startsWith(normalizedQuery)) {
           score = 2; // 2. Bắt đầu bằng từ khóa (ví dụ "y" -> "Year", "Young")
-        } else if (titleLower.split(RegExp(r'\s+')).any((part) => part.startsWith(rawQuery)) ||
-                   titleNorm.split(RegExp(r'\s+')).any((part) => part.startsWith(normalizedQuery))) {
+        } else if (titleLower
+                .split(RegExp(r'\s+'))
+                .any((part) => part.startsWith(rawQuery)) ||
+            titleNorm
+                .split(RegExp(r'\s+'))
+                .any((part) => part.startsWith(normalizedQuery))) {
           score = 3; // 3. Từ con trong cụm từ tiếng Anh bắt đầu bằng từ khóa
         } else if (viLower == rawQuery || viNorm == normalizedQuery) {
           score = 4; // 4. Khớp chính xác nghĩa tiếng Việt
-        } else if (viLower.startsWith(rawQuery) || viNorm.startsWith(normalizedQuery)) {
-          score = 5; // 5. Nghĩa tiếng Việt bắt đầu bằng từ khóa (ví dụ "tre" -> "Trẻ, trẻ tuổi")
-        } else if (viLower.split(RegExp(r'[,;\s]+')).any((part) => part.trim().startsWith(rawQuery)) ||
-                   viNorm.split(RegExp(r'[,;\s]+')).any((part) => part.trim().startsWith(normalizedQuery))) {
+        } else if (viLower.startsWith(rawQuery) ||
+            viNorm.startsWith(normalizedQuery)) {
+          score =
+              5; // 5. Nghĩa tiếng Việt bắt đầu bằng từ khóa (ví dụ "tre" -> "Trẻ, trẻ tuổi")
+        } else if (viLower
+                .split(RegExp(r'[,;\s]+'))
+                .any((part) => part.trim().startsWith(rawQuery)) ||
+            viNorm
+                .split(RegExp(r'[,;\s]+'))
+                .any((part) => part.trim().startsWith(normalizedQuery))) {
           score = 6; // 6. Từ con trong nghĩa tiếng Việt bắt đầu bằng từ khóa
         } else if (matchesTitle) {
           score = 7; // 7. Chứa từ khóa trong từ tiếng Anh
@@ -309,7 +341,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
     }
   }
 
-  Future<void> _handleDeckTap(String level, String title, int totalCards) async {
+  Future<void> _handleDeckTap(
+      String level, String title, int totalCards) async {
     final upperKey = level.toUpperCase();
 
     // 0. PERSONAL DECK: Open Personal Decks management screen
@@ -337,7 +370,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
     }
 
     // 2. DECK IN PROGRESS: Prompt user to resume or restart
-    if (progress != null && progress.status == DeckStatus.inProgress && progress.lastStudiedIndex > 0) {
+    if (progress != null &&
+        progress.status == DeckStatus.inProgress &&
+        progress.lastStudiedIndex > 0) {
       final resumeIndex = progress.lastStudiedIndex;
       final cardNumber = resumeIndex + 1;
 
@@ -345,7 +380,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
         context: context,
         backgroundColor: AppTheme.surfaceContainerLowest,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
         ),
         builder: (ctx) {
           return SafeArea(
@@ -365,36 +401,37 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.s16),
                   Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.onSurface,
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.onSurface,
+                        ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Bạn đang học dở bộ thẻ này ($cardNumber/$totalCards thẻ). Bạn muốn tiếp tục hay học lại từ đầu?',
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      color: AppTheme.onSurfaceVariant,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                          color: AppTheme.onSurfaceVariant,
+                        ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpace.s20),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       onPressed: () => Navigator.pop(ctx, 'resume'),
-                      icon: const Icon(Icons.play_arrow_rounded, color: Colors.white),
+                      icon: const Icon(Icons.play_arrow_rounded,
+                          color: AppTheme.surface),
                       label: Text('Tiếp tục học (Từ thẻ $cardNumber)'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.brandPrimary,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppTheme.surface,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
                       ),
                     ),
                   ),
@@ -403,13 +440,16 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () => Navigator.pop(ctx, 'restart'),
-                      icon: const Icon(Icons.refresh_rounded, color: AppTheme.brandTextPrimary),
+                      icon: const Icon(Icons.refresh_rounded,
+                          color: AppTheme.brandTextPrimary),
                       label: const Text('Học lại từ thẻ đầu tiên'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.brandTextPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         side: const BorderSide(color: AppTheme.brandBorder),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
                       ),
                     ),
                   ),
@@ -477,12 +517,14 @@ class _DeckListScreenState extends State<DeckListScreen> {
             return Container(
               decoration: const BoxDecoration(
                 color: AppTheme.brandSurface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               child: SafeArea(
                 top: false,
-                child: Column(
+                child: SingleChildScrollView(
+                    child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -497,47 +539,38 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.s16),
 
                     // Header Row
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.tune_rounded, color: AppTheme.brandPrimary, size: 20),
-                            SizedBox(width: 8),
-                            Text(
-                              'Bộ Lọc Tìm Kiếm',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.brandTextPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
+                        Expanded(
+                            child: Text('Bộ lọc tìm kiếm',
+                                style: Theme.of(context).textTheme.titleLarge)),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 20, color: AppTheme.brandTextSecondary),
+                          icon: const Icon(Icons.close_rounded,
+                              size: AppDimensions.iconSmall,
+                              color: AppTheme.brandTextSecondary),
                           onPressed: () => Navigator.pop(ctx),
                           padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          constraints:
+                              const BoxConstraints(minWidth: 48, minHeight: 48),
                         ),
                       ],
                     ),
                     const SizedBox(height: 18),
 
                     // 1. Phân loại nội dung
-                    const Text(
+                    Text(
                       'HIỂN THỊ NỘI DUNG',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextSecondary,
-                        letterSpacing: 0.8,
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.brandTextSecondary,
+                            letterSpacing: 0.8,
+                          ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.s8),
                     Wrap(
                       spacing: 8,
                       children: [
@@ -545,35 +578,37 @@ class _DeckListScreenState extends State<DeckListScreen> {
                           label: 'Tất cả',
                           icon: Icons.grid_view_rounded,
                           isSelected: tempFilterType == 'all',
-                          onTap: () => setModalState(() => tempFilterType = 'all'),
+                          onTap: () =>
+                              setModalState(() => tempFilterType = 'all'),
                         ),
                         _buildFilterOptionChip(
                           label: 'Bộ thẻ',
                           icon: Icons.collections_bookmark_rounded,
                           isSelected: tempFilterType == 'decks',
-                          onTap: () => setModalState(() => tempFilterType = 'decks'),
+                          onTap: () =>
+                              setModalState(() => tempFilterType = 'decks'),
                         ),
                         _buildFilterOptionChip(
                           label: 'Từ vựng',
                           icon: Icons.translate_rounded,
                           isSelected: tempFilterType == 'words',
-                          onTap: () => setModalState(() => tempFilterType = 'words'),
+                          onTap: () =>
+                              setModalState(() => tempFilterType = 'words'),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.s16),
 
                     // 2. Cấp độ / Bộ thẻ
-                    const Text(
+                    Text(
                       'CẤP ĐỘ / BỘ THẺ',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextSecondary,
-                        letterSpacing: 0.8,
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.brandTextSecondary,
+                            letterSpacing: 0.8,
+                          ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.s8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -586,7 +621,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         _buildFilterOptionChip(
                           label: 'Cá nhân',
                           isSelected: tempLevel == 'PERSONAL',
-                          onTap: () => setModalState(() => tempLevel = 'PERSONAL'),
+                          onTap: () =>
+                              setModalState(() => tempLevel = 'PERSONAL'),
                         ),
                         ...['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((lvl) {
                           return _buildFilterOptionChip(
@@ -597,19 +633,18 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         }),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.s16),
 
                     // 3. Trạng thái học
-                    const Text(
+                    Text(
                       'TRẠNG THÁI TIẾN ĐỘ',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextSecondary,
-                        letterSpacing: 0.8,
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.brandTextSecondary,
+                            letterSpacing: 0.8,
+                          ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.s8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -622,21 +657,24 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         _buildFilterOptionChip(
                           label: 'Đang học',
                           isSelected: tempStatus == 'IN_PROGRESS',
-                          onTap: () => setModalState(() => tempStatus = 'IN_PROGRESS'),
+                          onTap: () =>
+                              setModalState(() => tempStatus = 'IN_PROGRESS'),
                         ),
                         _buildFilterOptionChip(
                           label: 'Đã hoàn thành',
                           isSelected: tempStatus == 'COMPLETED',
-                          onTap: () => setModalState(() => tempStatus = 'COMPLETED'),
+                          onTap: () =>
+                              setModalState(() => tempStatus = 'COMPLETED'),
                         ),
                         _buildFilterOptionChip(
                           label: 'Chưa học',
                           isSelected: tempStatus == 'NOT_STARTED',
-                          onTap: () => setModalState(() => tempStatus = 'NOT_STARTED'),
+                          onTap: () =>
+                              setModalState(() => tempStatus = 'NOT_STARTED'),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpace.s24),
 
                     // Action buttons: Đặt lại & Áp dụng
                     Row(
@@ -652,38 +690,53 @@ class _DeckListScreenState extends State<DeckListScreen> {
                             },
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppTheme.brandTextPrimary,
-                              side: const BorderSide(color: AppTheme.brandBorder),
+                              side:
+                                  const BorderSide(color: AppTheme.brandBorder),
                               padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.button)),
                             ),
-                            child: const Text('Đặt lại', style: TextStyle(fontWeight: FontWeight.bold)),
+                            child: Text('Đặt lại',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall!
+                                    .copyWith(fontWeight: FontWeight.bold)),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpace.s12),
                         Expanded(
                           child: ElevatedButton(
                             onPressed: () {
                               setState(() {
                                 _filterType = tempFilterType;
-                                _selectedLevelFilter = tempLevel == 'ALL' ? null : tempLevel;
-                                _selectedStatusFilter = tempStatus == 'ALL' ? null : tempStatus;
+                                _selectedLevelFilter =
+                                    tempLevel == 'ALL' ? null : tempLevel;
+                                _selectedStatusFilter =
+                                    tempStatus == 'ALL' ? null : tempStatus;
                               });
                               Navigator.pop(ctx);
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppTheme.brandPrimary,
-                              foregroundColor: Colors.white,
+                              foregroundColor: AppTheme.surface,
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.button)),
                             ),
-                            child: const Text('Áp dụng', style: TextStyle(fontWeight: FontWeight.bold)),
+                            child: Text('Áp dụng',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall!
+                                    .copyWith(fontWeight: FontWeight.bold)),
                           ),
                         ),
                       ],
                     ),
                   ],
-                ),
+                )),
               ),
             );
           },
@@ -700,13 +753,13 @@ class _DeckListScreenState extends State<DeckListScreen> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.input),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected ? AppTheme.chipIndigoBg : AppTheme.brandBackground,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.input),
           border: Border.all(
             color: isSelected ? AppTheme.brandPrimary : AppTheme.brandBorder,
             width: isSelected ? 1.5 : 1.0,
@@ -718,19 +771,23 @@ class _DeckListScreenState extends State<DeckListScreen> {
             if (icon != null) ...[
               Icon(
                 icon,
-                size: 15,
-                color: isSelected ? AppTheme.brandPrimary : AppTheme.brandTextSecondary,
+                size: AppDimensions.iconExtraSmall,
+                color: isSelected
+                    ? AppTheme.brandPrimary
+                    : AppTheme.brandTextSecondary,
               ),
               const SizedBox(width: 6),
             ],
-            Text(
+            Flexible(
+                child: Text(
               label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? AppTheme.brandPrimary : AppTheme.brandTextPrimary,
-              ),
-            ),
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    color: isSelected
+                        ? AppTheme.brandPrimary
+                        : AppTheme.brandTextPrimary,
+                  ),
+            )),
           ],
         ),
       ),
@@ -752,7 +809,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
             return Container(
               decoration: const BoxDecoration(
                 color: AppTheme.brandSurface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               child: SafeArea(
@@ -775,48 +833,58 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     const SizedBox(height: 14),
 
                     // Header Row
-                    Row(
+                    Wrap(
+                      runSpacing: AppSpace.s8,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             color: badgeColors['bg'],
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             'CẤP ${word.level.toUpperCase()}',
-                            style: TextStyle(
-                              color: badgeColors['text'],
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  color: badgeColors['text'],
+                                  fontWeight: FontWeight.bold,
+                                ),
                           ),
                         ),
                         if (word.formattedPartOfSpeech.isNotEmpty) ...[
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpace.s8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: AppTheme.chipIndigoBg,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               word.formattedPartOfSpeech,
-                              style: const TextStyle(
-                                color: AppTheme.brandPrimary,
-                                fontWeight: FontWeight.bold,
-                                fontStyle: FontStyle.italic,
-                                fontSize: 11.5,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium!
+                                  .copyWith(
+                                    color: AppTheme.brandPrimary,
+                                    fontWeight: FontWeight.bold,
+                                    fontStyle: FontStyle.italic,
+                                  ),
                             ),
                           ),
                         ],
-                        const Spacer(),
                         IconButton(
                           icon: Icon(
-                            isCurrentFav ? Icons.star_rounded : Icons.star_outline_rounded,
-                            color: isCurrentFav ? AppTheme.brandAccent : AppTheme.brandTextSecondary,
-                            size: 24,
+                            isCurrentFav
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                            color: isCurrentFav
+                                ? AppTheme.brandAccent
+                                : AppTheme.brandTextSecondary,
+                            size: AppDimensions.iconMedium,
                           ),
                           onPressed: () async {
                             await _toggleFavorite(word.id);
@@ -824,12 +892,14 @@ class _DeckListScreenState extends State<DeckListScreen> {
                           },
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 20, color: AppTheme.brandTextSecondary),
+                          icon: const Icon(Icons.close_rounded,
+                              size: AppDimensions.iconSmall,
+                              color: AppTheme.brandTextSecondary),
                           onPressed: () => Navigator.pop(ctx),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.s12),
 
                     // Word Title & Audio
                     Row(
@@ -840,11 +910,13 @@ class _DeckListScreenState extends State<DeckListScreen> {
                             children: [
                               Text(
                                 word.title,
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextPrimary,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium!
+                                    .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.brandTextPrimary,
+                                    ),
                               ),
                               if (word.transcription.isNotEmpty) ...[
                                 const SizedBox(height: 2),
@@ -862,64 +934,79 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         ),
                         ElevatedButton.icon(
                           onPressed: () => _ttsService.speak(word.title),
-                          icon: const Icon(Icons.volume_up_rounded, size: 18),
+                          icon: const Icon(Icons.volume_up_rounded,
+                              size: AppDimensions.iconSmall),
                           label: const Text('Phát âm'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.chipIndigoBg,
                             foregroundColor: AppTheme.brandPrimary,
                             elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.button)),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.s16),
                     const Divider(color: AppTheme.brandBorder, height: 1),
                     const SizedBox(height: 14),
 
                     // Meaning
                     Text(
-                      word.viword.isNotEmpty ? 'NGHĨA TIẾNG VIỆT' : 'GIẢI NGHĨA TIẾNG ANH',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextSecondary,
-                        letterSpacing: 0.8,
-                      ),
+                      word.viword.isNotEmpty
+                          ? 'NGHĨA TIẾNG VIỆT'
+                          : 'GIẢI NGHĨA TIẾNG ANH',
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.brandTextSecondary,
+                            letterSpacing: 0.8,
+                          ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.s4),
                     Text(
                       word.displayMeaning,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.brandPrimary,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.brandPrimary,
+                          ),
                     ),
                     const SizedBox(height: 14),
 
                     // Definition
-                    if ((word.viword.isNotEmpty && word.description.isNotEmpty) || word.videscription.isNotEmpty) ...[
-                      const Text(
+                    if ((word.viword.isNotEmpty &&
+                            word.description.isNotEmpty) ||
+                        word.videscription.isNotEmpty) ...[
+                      Text(
                         'GIẢI NGHĨA',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextSecondary,
-                          letterSpacing: 0.8,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandTextSecondary,
+                                  letterSpacing: 0.8,
+                                ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.s4),
                       if (word.viword.isNotEmpty && word.description.isNotEmpty)
                         Text(
                           word.description,
-                          style: const TextStyle(fontSize: 13.5, color: AppTheme.brandTextPrimary, height: 1.35),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium!
+                              .copyWith(
+                                  color: AppTheme.brandTextPrimary,
+                                  height: 1.35),
                         ),
                       if (word.videscription.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
                           word.videscription,
-                          style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary, height: 1.35),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium!
+                              .copyWith(
+                                  color: AppTheme.brandTextSecondary,
+                                  height: 1.35),
                         ),
                       ],
                       const SizedBox(height: 14),
@@ -927,14 +1014,14 @@ class _DeckListScreenState extends State<DeckListScreen> {
 
                     // Example
                     if (word.example.isNotEmpty) ...[
-                      const Text(
+                      Text(
                         'VÍ DỤ CÂU',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextSecondary,
-                          letterSpacing: 0.8,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandTextSecondary,
+                                  letterSpacing: 0.8,
+                                ),
                       ),
                       const SizedBox(height: 6),
                       Container(
@@ -942,17 +1029,17 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: AppTheme.brandBackground,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.input),
                           border: Border.all(color: AppTheme.brandBorder),
                         ),
                         child: Text(
                           word.example,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontStyle: FontStyle.italic,
-                            color: AppTheme.brandTextPrimary,
-                            height: 1.4,
-                          ),
+                          style:
+                              Theme.of(context).textTheme.bodyMedium!.copyWith(
+                                    fontStyle: FontStyle.italic,
+                                    color: AppTheme.brandTextPrimary,
+                                    height: 1.4,
+                                  ),
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -964,44 +1051,62 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       child: ElevatedButton.icon(
                         onPressed: () async {
                           Navigator.pop(ctx);
-                          if ((word.level.toUpperCase() == 'IELTS' || word.customDeckId == 'SAMPLE_LIBRARY') && word.customDeckId != null) {
+                          if ((word.level.toUpperCase() == 'IELTS' ||
+                                  word.customDeckId == 'SAMPLE_LIBRARY') &&
+                              word.customDeckId != null) {
                             final deckId = word.customDeckId!;
-                            final group = deckId == 'SAMPLE_LIBRARY' ? 'SAMPLE_LIBRARY' : 'IELTS';
+                            final group = deckId == 'SAMPLE_LIBRARY'
+                                ? 'SAMPLE_LIBRARY'
+                                : 'IELTS';
                             final words = (_groupedWords[group] ?? [])
-                                .where((item) => item.customDeckId == deckId).toList();
+                                .where((item) => item.customDeckId == deckId)
+                                .toList();
                             if (words.isEmpty) return;
-                            final progress = await _progressService.getDeckProgress(deckId);
+                            final progress =
+                                await _progressService.getDeckProgress(deckId);
                             if (!mounted) return;
                             await context.push('/flashcard-review', extra: {
                               'level': deckId,
-                              'levelTitle': deckId == 'SAMPLE_LIBRARY' ? 'Thư viện cộng đồng' : 'Từ vựng IELTS',
+                              'levelTitle': deckId == 'SAMPLE_LIBRARY'
+                                  ? 'Thư viện cộng đồng'
+                                  : 'Từ vựng IELTS',
                               'mode': 'study',
                               'customWords': words,
-                              'startIndex': progress?.status == DeckStatus.inProgress
-                                  ? progress!.lastStudiedIndex : 0,
+                              'startIndex':
+                                  progress?.status == DeckStatus.inProgress
+                                      ? progress!.lastStudiedIndex
+                                      : 0,
                             });
                             if (!mounted) return;
                             _loadRealtimeData();
                             return;
                           }
                           final deckConfig = _levelDecksConfig.firstWhere(
-                            (d) => (d['level'] as String).toUpperCase() == word.level.toUpperCase(),
+                            (d) =>
+                                (d['level'] as String).toUpperCase() ==
+                                word.level.toUpperCase(),
                             orElse: () => _levelDecksConfig.first,
                           );
                           final title = deckConfig['title'] as String;
-                          final count = _groupedWords[word.level.toUpperCase()]?.length ?? 0;
+                          final count =
+                              _groupedWords[word.level.toUpperCase()]?.length ??
+                                  0;
                           _handleDeckTap(word.level, title, count);
                         },
-                        icon: const Icon(Icons.school_rounded, color: Colors.white, size: 18),
+                        icon: const Icon(Icons.school_rounded,
+                            color: AppTheme.surface,
+                            size: AppDimensions.iconSmall),
                         label: Text(word.customDeckId == 'SAMPLE_LIBRARY'
                             ? 'Học bộ thẻ Thư viện cộng đồng'
                             : 'Học bộ thẻ ${word.level.toUpperCase()}'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.brandPrimary,
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppTheme.surface,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.button)),
                         ),
                       ),
                     ),
@@ -1022,17 +1127,18 @@ class _DeckListScreenState extends State<DeckListScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(color: AppTheme.brandBorder),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           onTap: () => _showWordDetailModal(word),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1045,35 +1151,40 @@ class _DeckListScreenState extends State<DeckListScreen> {
                           Flexible(
                             child: Text(
                               word.title,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.brandTextPrimary,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.brandTextPrimary,
+                                  ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           if (word.formattedPartOfSpeech.isNotEmpty) ...[
                             const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
                                 color: AppTheme.tintIndigoBg,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 word.formattedPartOfSpeech,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  fontStyle: FontStyle.italic,
-                                  color: AppTheme.brandPrimary,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium!
+                                    .copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      fontStyle: FontStyle.italic,
+                                      color: AppTheme.brandPrimary,
+                                    ),
                               ),
                             ),
                           ],
                           if (word.transcription.isNotEmpty) ...[
-                            const SizedBox(width: 8),
+                            const SizedBox(width: AppSpace.s8),
                             Flexible(
                               child: Text(
                                 word.formattedTranscription,
@@ -1090,36 +1201,41 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.volume_up_rounded, color: AppTheme.brandPrimary, size: 21),
+                      icon: const Icon(Icons.volume_up_rounded,
+                          color: AppTheme.brandPrimary,
+                          size: AppDimensions.iconMedium),
                       onPressed: () => _ttsService.speak(word.title),
                       tooltip: 'Phát âm',
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      constraints:
+                          const BoxConstraints(minWidth: 48, minHeight: 48),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpace.s4),
                     IconButton(
                       icon: Icon(
                         isFav ? Icons.star_rounded : Icons.star_outline_rounded,
-                        color: isFav ? AppTheme.brandAccent : AppTheme.brandTextMuted,
-                        size: 22,
+                        color: isFav
+                            ? AppTheme.brandAccent
+                            : AppTheme.brandTextMuted,
+                        size: AppDimensions.iconMedium,
                       ),
                       onPressed: () => _toggleFavorite(word.id),
                       tooltip: isFav ? 'Bỏ lưu' : 'Lưu từ này',
                       padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      constraints:
+                          const BoxConstraints(minWidth: 48, minHeight: 48),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.s4),
 
                 // Vietnamese Meaning
                 Text(
                   word.displayMeaning,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.brandPrimary,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.brandPrimary,
+                      ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1145,14 +1261,18 @@ class _DeckListScreenState extends State<DeckListScreen> {
     final upperKey = level.toUpperCase();
     final progress = _deckProgressMap[upperKey];
     final isCompleted = progress?.isCompleted ?? false;
-    final isInProgress = progress != null && progress.status == DeckStatus.inProgress && !isCompleted;
+    final isInProgress = progress != null &&
+        progress.status == DeckStatus.inProgress &&
+        !isCompleted;
 
     // Progress calculation
     final double progressRatio = isCompleted
         ? 1.0
         : (isInProgress
             ? (progress.progress / 100.0).clamp(0.0, 1.0)
-            : (count > 0 ? ((_masteredWordsMap[level]?.length ?? 0) / count) : 0.0));
+            : (count > 0
+                ? ((_masteredWordsMap[level]?.length ?? 0) / count)
+                : 0.0));
     final int percent = (progressRatio * 100).round();
 
     // Status badge & color
@@ -1160,25 +1280,25 @@ class _DeckListScreenState extends State<DeckListScreen> {
     Widget? statusBadge;
     if (level != 'PERSONAL') {
       if (isCompleted) {
-        statusThemeColor = AppTheme.brandSuccess;
+        statusThemeColor = AppTheme.success;
         statusBadge = Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
             color: AppTheme.tintGreenBg,
             borderRadius: BorderRadius.circular(4),
           ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Wrap(
+            runSpacing: AppSpace.s8,
             children: [
-              Icon(Icons.check_circle_rounded, color: AppTheme.brandSuccess, size: 12),
-              SizedBox(width: 4),
+              const Icon(Icons.check_circle_rounded,
+                  color: AppTheme.success, size: AppDimensions.iconExtraSmall),
+              const SizedBox(width: AppSpace.s4),
               Text(
                 'ĐÃ HOÀN THÀNH',
-                style: TextStyle(
-                  color: AppTheme.brandSuccess,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 10,
-                ),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      color: AppTheme.success,
+                      fontWeight: FontWeight.bold,
+                    ),
               ),
             ],
           ),
@@ -1191,13 +1311,12 @@ class _DeckListScreenState extends State<DeckListScreen> {
             color: AppTheme.brandAccentLight,
             borderRadius: BorderRadius.circular(4),
           ),
-          child: const Text(
+          child: Text(
             'ĐANG HỌC',
-            style: TextStyle(
-              color: AppTheme.tintAmberText,
-              fontWeight: FontWeight.bold,
-              fontSize: 10,
-            ),
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                  color: AppTheme.tintAmberText,
+                  fontWeight: FontWeight.bold,
+                ),
           ),
         );
       } else {
@@ -1208,13 +1327,12 @@ class _DeckListScreenState extends State<DeckListScreen> {
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: AppTheme.brandBorder),
           ),
-          child: const Text(
+          child: Text(
             'CHƯA HỌC',
-            style: TextStyle(
-              color: AppTheme.brandTextSecondary,
-              fontWeight: FontWeight.bold,
-              fontSize: 10,
-            ),
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                  color: AppTheme.brandTextSecondary,
+                  fontWeight: FontWeight.bold,
+                ),
           ),
         );
       }
@@ -1223,17 +1341,19 @@ class _DeckListScreenState extends State<DeckListScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color: isCompleted ? AppTheme.brandSuccess.withValues(alpha: 0.4) : AppTheme.brandBorder,
+          color: isCompleted
+              ? AppTheme.success.withValues(alpha: 0.4)
+              : AppTheme.brandBorder,
           width: 1.0,
         ),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           onTap: () => _handleDeckTap(level, title, count),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
@@ -1241,32 +1361,35 @@ class _DeckListScreenState extends State<DeckListScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Top Badges Row
-                Row(
+                Wrap(
+                  spacing: AppSpace.s8,
+                  runSpacing: AppSpace.s8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: badgeColor,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         levelLabel,
-                        style: TextStyle(
-                          color: badgeTextColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  color: badgeTextColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
                       ),
                     ),
                     if (statusBadge != null) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpace.s8),
                       statusBadge,
                     ],
-                    const Spacer(),
                     const Icon(
                       Icons.arrow_forward_ios_rounded,
                       color: AppTheme.brandTextMuted,
-                      size: 14,
+                      size: AppDimensions.iconExtraSmall,
                     ),
                   ],
                 ),
@@ -1275,13 +1398,12 @@ class _DeckListScreenState extends State<DeckListScreen> {
                 // Title
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: AppTheme.brandTextPrimary,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.brandTextPrimary,
+                      ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpace.s4),
 
                 // Subtitle
                 Text(
@@ -1292,68 +1414,37 @@ class _DeckListScreenState extends State<DeckListScreen> {
                           : (isInProgress
                               ? '$count thẻ • Đã học ${progress.completedCards}/$count'
                               : '$count thẻ')),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppTheme.brandTextSecondary,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                        color: AppTheme.brandTextSecondary,
+                      ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.s12),
 
                 // If PERSONAL: Show "Thêm từ của bạn" button
                 if (level == 'PERSONAL') ...[
-                  InkWell(
-                    onTap: _navigateToCreateCard,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        color: AppTheme.tintPurpleBg,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: AppTheme.tintPurpleText.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.add_circle_outline_rounded,
-                            size: 18,
-                            color: AppTheme.tintPurpleText,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Thêm từ của bạn',
-                            style: TextStyle(
-                              color: AppTheme.tintPurpleText,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  CustomButton(
+                      label: 'Thêm từ của bạn',
+                      secondary: true,
+                      icon: Icons.add_circle_outline_rounded,
+                      onPressed: _navigateToCreateCard),
                 ] else ...[
                   // Progress Row
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Tiến độ',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.brandTextSecondary,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                              color: AppTheme.brandTextSecondary,
+                            ),
                       ),
                       Text(
                         '$percent%',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: statusThemeColor,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: statusThemeColor,
+                                ),
                       ),
                     ],
                   ),
@@ -1366,7 +1457,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       value: progressRatio,
                       minHeight: 5,
                       backgroundColor: AppTheme.brandBorder,
-                      valueColor: AlwaysStoppedAnimation<Color>(statusThemeColor),
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(statusThemeColor),
                     ),
                   ),
                 ],
@@ -1378,7 +1470,6 @@ class _DeckListScreenState extends State<DeckListScreen> {
     );
   }
 
-
   Widget _buildRemovableFilterChip({
     required String label,
     required VoidCallback onRemove,
@@ -1387,27 +1478,29 @@ class _DeckListScreenState extends State<DeckListScreen> {
       padding: const EdgeInsets.only(left: 10, right: 4, top: 4, bottom: 4),
       decoration: BoxDecoration(
         color: AppTheme.chipIndigoBg,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.brandPrimary.withValues(alpha: 0.25)),
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        border:
+            Border.all(color: AppTheme.brandPrimary.withValues(alpha: 0.25)),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Wrap(
+        runSpacing: AppSpace.s8,
         children: [
           Text(
             label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.brandPrimary,
-            ),
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.brandPrimary,
+                ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpace.s4),
           InkWell(
             onTap: onRemove,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.card),
             child: const Padding(
               padding: EdgeInsets.all(2.0),
-              child: Icon(Icons.close_rounded, size: 14, color: AppTheme.brandPrimary),
+              child: Icon(Icons.close_rounded,
+                  size: AppDimensions.iconExtraSmall,
+                  color: AppTheme.brandPrimary),
             ),
           ),
         ],
@@ -1423,14 +1516,17 @@ class _DeckListScreenState extends State<DeckListScreen> {
           padding: const EdgeInsets.symmetric(vertical: 48.0),
           child: Column(
             children: [
-              const Icon(Icons.search_off_rounded, size: 48, color: AppTheme.brandTextMuted),
-              const SizedBox(height: 12),
+              const Icon(Icons.search_off_rounded,
+                  size: 48, color: AppTheme.brandTextMuted),
+              const SizedBox(height: AppSpace.s12),
               Text(
                 _searchQuery.isNotEmpty
                     ? 'Không tìm thấy bộ thẻ phù hợp với "$_searchQuery"'
                     : 'Không có bộ thẻ nào phù hợp với bộ lọc đã chọn',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppTheme.brandTextSecondary, fontSize: 14),
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      color: AppTheme.brandTextSecondary,
+                    ),
               ),
             ],
           ),
@@ -1441,20 +1537,20 @@ class _DeckListScreenState extends State<DeckListScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          runSpacing: AppSpace.s8,
+          alignment: WrapAlignment.spaceBetween,
           children: [
             Text(
               'Danh sách bộ thẻ (${decks.length})',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
-              ),
+              style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextPrimary,
+                  ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
         ListView.separated(
           physics: const NeverScrollableScrollPhysics(),
           shrinkWrap: true,
@@ -1473,14 +1569,17 @@ class _DeckListScreenState extends State<DeckListScreen> {
           padding: const EdgeInsets.symmetric(vertical: 48.0),
           child: Column(
             children: [
-              const Icon(Icons.search_off_rounded, size: 48, color: AppTheme.brandTextMuted),
-              const SizedBox(height: 12),
+              const Icon(Icons.search_off_rounded,
+                  size: 48, color: AppTheme.brandTextMuted),
+              const SizedBox(height: AppSpace.s12),
               Text(
                 _searchQuery.isNotEmpty
                     ? 'Không tìm thấy từ vựng phù hợp với "$_searchQuery"'
                     : 'Không có từ vựng nào phù hợp với bộ lọc đã chọn',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppTheme.brandTextSecondary, fontSize: 14),
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      color: AppTheme.brandTextSecondary,
+                    ),
               ),
             ],
           ),
@@ -1491,20 +1590,20 @@ class _DeckListScreenState extends State<DeckListScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          runSpacing: AppSpace.s8,
+          alignment: WrapAlignment.spaceBetween,
           children: [
             Text(
               'Danh sách từ vựng (${words.length} từ)',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
-              ),
+              style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextPrimary,
+                  ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
         ListView.separated(
           physics: const NeverScrollableScrollPhysics(),
           shrinkWrap: true,
@@ -1516,7 +1615,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
     );
   }
 
-  Widget _buildAllContentView(List<Map<String, dynamic>> decks, List<EduWord> words) {
+  Widget _buildAllContentView(
+      List<Map<String, dynamic>> decks, List<EduWord> words) {
     final bool isFiltered = _searchQuery.isNotEmpty ||
         (_selectedLevelFilter != null && _selectedLevelFilter != 'ALL') ||
         (_selectedStatusFilter != null && _selectedStatusFilter != 'ALL');
@@ -1526,15 +1626,14 @@ class _DeckListScreenState extends State<DeckListScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Tất cả bộ thẻ cấp độ',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.brandTextPrimary,
-            ),
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.brandTextPrimary,
+                ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           ListView.separated(
             physics: const NeverScrollableScrollPhysics(),
             shrinkWrap: true,
@@ -1553,12 +1652,15 @@ class _DeckListScreenState extends State<DeckListScreen> {
           padding: const EdgeInsets.symmetric(vertical: 48.0),
           child: Column(
             children: [
-              const Icon(Icons.search_off_rounded, size: 48, color: AppTheme.brandTextMuted),
-              const SizedBox(height: 12),
+              const Icon(Icons.search_off_rounded,
+                  size: 48, color: AppTheme.brandTextMuted),
+              const SizedBox(height: AppSpace.s12),
               Text(
                 'Không tìm thấy bộ thẻ hoặc từ vựng nào phù hợp với "$_searchQuery"',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppTheme.brandTextSecondary, fontSize: 14),
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      color: AppTheme.brandTextSecondary,
+                    ),
               ),
             ],
           ),
@@ -1571,27 +1673,26 @@ class _DeckListScreenState extends State<DeckListScreen> {
       children: [
         // Matching Decks Section
         if (decks.isNotEmpty) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            runSpacing: AppSpace.s8,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               Text(
                 'Bộ thẻ (${decks.length})',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
-                ),
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.brandTextPrimary,
+                    ),
               ),
               if (_filterType == 'all')
                 InkWell(
                   onTap: () => setState(() => _filterType = 'decks'),
-                  child: const Text(
+                  child: Text(
                     'Xem chỉ bộ thẻ',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.brandPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.brandPrimary,
+                        ),
                   ),
                 ),
             ],
@@ -1601,35 +1702,34 @@ class _DeckListScreenState extends State<DeckListScreen> {
             physics: const NeverScrollableScrollPhysics(),
             shrinkWrap: true,
             itemCount: decks.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            separatorBuilder: (_, __) => const SizedBox(height: AppSpace.s12),
             itemBuilder: (context, index) => _buildDeckCard(decks[index]),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpace.s24),
         ],
 
         // Matching Words Section
         if (words.isNotEmpty) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            runSpacing: AppSpace.s8,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               Text(
                 'Từ vựng tìm thấy (${words.length} từ)',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
-                ),
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.brandTextPrimary,
+                    ),
               ),
               if (_filterType == 'all')
                 InkWell(
                   onTap: () => setState(() => _filterType = 'words'),
-                  child: const Text(
+                  child: Text(
                     'Xem chỉ từ vựng',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.brandPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.brandPrimary,
+                        ),
                   ),
                 ),
             ],
@@ -1652,201 +1752,189 @@ class _DeckListScreenState extends State<DeckListScreen> {
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: AppTheme.brandBackground,
-        body: Center(
+        body: ResponsiveContent(
+            child: Center(
           child: CircularProgressIndicator(),
-        ),
+        )),
       );
     }
 
     final filteredDecks = _getFilteredDecks();
     final filteredWords = _getFilteredWords();
-    final hasActiveCustomFilters = (_selectedLevelFilter != null && _selectedLevelFilter != 'ALL') ||
-        (_selectedStatusFilter != null && _selectedStatusFilter != 'ALL') ||
-        _filterType != 'all';
+    final hasActiveCustomFilters =
+        (_selectedLevelFilter != null && _selectedLevelFilter != 'ALL') ||
+            (_selectedStatusFilter != null && _selectedStatusFilter != 'ALL') ||
+            _filterType != 'all';
 
-    return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. Header Section
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return LearningPage(
+      title: 'Bộ thẻ Flashcard',
+      showBackButton: true,
+      actions: [
+        IconButton(
+            onPressed: _navigateToCreateCard,
+            tooltip: 'Thêm bộ thẻ',
+            icon: const Icon(Icons.add))
+      ],
+      children: [
+        // 2. Search & Filter Bar
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 52),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                  border: Border.all(color: AppTheme.brandBorder),
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (val) => setState(() => _searchQuery = val),
+                  style: Theme.of(context).textTheme.bodyMedium!,
+                  decoration: InputDecoration(
+                    hintText: _filterType == 'words'
+                        ? 'Tìm từ vựng tiếng Anh, nghĩa tiếng Việt...'
+                        : (_filterType == 'decks'
+                            ? 'Tìm bộ thẻ theo tên, cấp độ...'
+                            : 'Tìm kiếm từ vựng, bộ thẻ...'),
+                    hintStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                          color: AppTheme.brandTextMuted,
+                        ),
+                    prefixIcon: const Icon(Icons.search,
+                        color: AppTheme.brandTextMuted,
+                        size: AppDimensions.iconSmall),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear_rounded,
+                                color: AppTheme.brandTextSecondary,
+                                size: AppDimensions.iconSmall),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                          )
+                        : null,
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+
+            // Filter Tune Button
+            Container(
+              width: 52,
+              constraints: const BoxConstraints(minHeight: 52),
+              decoration: BoxDecoration(
+                color: hasActiveCustomFilters
+                    ? AppTheme.chipIndigoBg
+                    : AppTheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppRadius.input),
+                border: Border.all(
+                  color: hasActiveCustomFilters
+                      ? AppTheme.brandPrimary
+                      : AppTheme.brandBorder,
+                  width: hasActiveCustomFilters ? 1.5 : 1.0,
+                ),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  const Text(
-                    'Bộ thẻ Flashcard',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.brandTextPrimary,
-                      letterSpacing: -0.5,
+                  IconButton(
+                    icon: Icon(
+                      Icons.tune,
+                      color: hasActiveCustomFilters
+                          ? AppTheme.brandPrimary
+                          : AppTheme.brandTextPrimary,
+                      size: AppDimensions.iconSmall,
                     ),
+                    onPressed: _showFilterBottomSheet,
+                    tooltip: 'Bộ lọc nâng cao',
                   ),
-                  InkWell(
-                    onTap: _navigateToCreateCard,
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppTheme.brandPrimary,
-                        borderRadius: BorderRadius.circular(10),
+                  if (hasActiveCustomFilters)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: AppTheme.brandPrimary,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                      child: const Icon(Icons.add, color: Colors.white, size: 26),
                     ),
-                  ),
                 ],
               ),
-              const SizedBox(height: 16),
-
-              // 2. Search & Filter Bar
-              Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppTheme.brandBorder),
-                      ),
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: (val) => setState(() => _searchQuery = val),
-                        style: const TextStyle(fontSize: 14),
-                        decoration: InputDecoration(
-                          hintText: _filterType == 'words'
-                              ? 'Tìm từ vựng tiếng Anh, nghĩa tiếng Việt...'
-                              : (_filterType == 'decks'
-                                  ? 'Tìm bộ thẻ theo tên, cấp độ...'
-                                  : 'Tìm kiếm từ vựng, bộ thẻ...'),
-                          hintStyle: const TextStyle(color: AppTheme.brandTextMuted, fontSize: 13),
-                          prefixIcon: const Icon(Icons.search, color: AppTheme.brandTextMuted, size: 20),
-                          suffixIcon: _searchQuery.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear_rounded, color: AppTheme.brandTextSecondary, size: 18),
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    setState(() => _searchQuery = '');
-                                  },
-                                )
-                              : null,
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                        ),
-                      ),
-                    ),
+            ),
+          ],
+        ),
+        if (hasActiveCustomFilters) ...[
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Wrap(
+              runSpacing: AppSpace.s8,
+              children: [
+                if (_filterType != 'all')
+                  _buildRemovableFilterChip(
+                    label:
+                        _filterType == 'decks' ? 'Lọc: Bộ thẻ' : 'Lọc: Từ vựng',
+                    onRemove: () => setState(() => _filterType = 'all'),
                   ),
-                  const SizedBox(width: 10),
-
-                  // Filter Tune Button
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: hasActiveCustomFilters ? AppTheme.chipIndigoBg : AppTheme.surfaceContainerLowest,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: hasActiveCustomFilters ? AppTheme.brandPrimary : AppTheme.brandBorder,
-                        width: hasActiveCustomFilters ? 1.5 : 1.0,
-                      ),
-                    ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        IconButton(
-                          icon: Icon(
-                            Icons.tune,
-                            color: hasActiveCustomFilters ? AppTheme.brandPrimary : AppTheme.brandTextPrimary,
-                            size: 20,
-                          ),
-                          onPressed: _showFilterBottomSheet,
-                          tooltip: 'Bộ lọc nâng cao',
-                        ),
-                        if (hasActiveCustomFilters)
-                          Positioned(
-                            top: 8,
-                            right: 8,
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: AppTheme.brandPrimary,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
+                if (_selectedLevelFilter != null &&
+                    _selectedLevelFilter != 'ALL') ...[
+                  const SizedBox(width: 6),
+                  _buildRemovableFilterChip(
+                    label: 'Cấp: $_selectedLevelFilter',
+                    onRemove: () => setState(() => _selectedLevelFilter = null),
                   ),
                 ],
-              ),
-              if (hasActiveCustomFilters) ...[
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      if (_filterType != 'all')
-                        _buildRemovableFilterChip(
-                          label: _filterType == 'decks' ? 'Lọc: Bộ thẻ' : 'Lọc: Từ vựng',
-                          onRemove: () => setState(() => _filterType = 'all'),
-                        ),
-                      if (_selectedLevelFilter != null && _selectedLevelFilter != 'ALL') ...[
-                        const SizedBox(width: 6),
-                        _buildRemovableFilterChip(
-                          label: 'Cấp: $_selectedLevelFilter',
-                          onRemove: () => setState(() => _selectedLevelFilter = null),
-                        ),
-                      ],
-                      if (_selectedStatusFilter != null && _selectedStatusFilter != 'ALL') ...[
-                        const SizedBox(width: 6),
-                        _buildRemovableFilterChip(
-                          label: _getStatusLabel(_selectedStatusFilter!),
-                          onRemove: () => setState(() => _selectedStatusFilter = null),
-                        ),
-                      ],
-                      const SizedBox(width: 6),
-                      InkWell(
-                        onTap: () => setState(() {
-                          _filterType = 'all';
-                          _selectedLevelFilter = null;
-                          _selectedStatusFilter = null;
-                        }),
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                          child: Text(
-                            'Xóa lọc',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandPrimary,
-                            ),
+                if (_selectedStatusFilter != null &&
+                    _selectedStatusFilter != 'ALL') ...[
+                  const SizedBox(width: 6),
+                  _buildRemovableFilterChip(
+                    label: _getStatusLabel(_selectedStatusFilter!),
+                    onRemove: () =>
+                        setState(() => _selectedStatusFilter = null),
+                  ),
+                ],
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: () => setState(() {
+                    _filterType = 'all';
+                    _selectedLevelFilter = null;
+                    _selectedStatusFilter = null;
+                  }),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                    child: Text(
+                      'Xóa lọc',
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.brandPrimary,
                           ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
-
-              // 4. Content Area: Filtered Content
-              if (_filterType == 'decks')
-                _buildDecksOnlyView(filteredDecks)
-              else if (_filterType == 'words')
-                _buildWordsOnlyView(filteredWords)
-              else
-                _buildAllContentView(filteredDecks, filteredWords),
-
-              const SizedBox(height: 24),
-            ],
+            ),
           ),
-        ),
-      ),
+        ],
+        const SizedBox(height: AppSpace.s16),
+
+        // 4. Content Area: Filtered Content
+        if (_filterType == 'decks')
+          _buildDecksOnlyView(filteredDecks)
+        else if (_filterType == 'words')
+          _buildWordsOnlyView(filteredWords)
+        else
+          _buildAllContentView(filteredDecks, filteredWords),
+
+        const SizedBox(height: AppSpace.s24),
+      ],
     );
   }
 }

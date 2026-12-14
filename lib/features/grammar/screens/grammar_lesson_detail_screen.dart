@@ -1,3 +1,4 @@
+import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
@@ -5,6 +6,9 @@ import '../../../services/roadmap_progress_service.dart';
 import '../data/grammar_lessons_data.dart';
 import '../data/grammar_lessons_repository.dart';
 import '../models/grammar_lesson_model.dart';
+import '../widgets/grammar_answer_option.dart';
+import '../../../shared/widgets/custom_button.dart';
+import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/app_back_button.dart';
 
 class GrammarLessonDetailScreen extends StatefulWidget {
@@ -18,7 +22,8 @@ class GrammarLessonDetailScreen extends StatefulWidget {
   });
 
   @override
-  State<GrammarLessonDetailScreen> createState() => _GrammarLessonDetailScreenState();
+  State<GrammarLessonDetailScreen> createState() =>
+      _GrammarLessonDetailScreenState();
 }
 
 class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
@@ -50,12 +55,15 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   Future<void> _loadLesson() async {
-    final repoLesson = await GrammarLessonsRepository.instance.getLessonById(widget.lessonId);
+    final repoLesson =
+        await GrammarLessonsRepository.instance.getLessonById(widget.lessonId);
     final fallbackLesson = GrammarLessonsData.getLessonById(widget.lessonId);
     final fallbackFirst = GrammarLessonsData.getAllLessons().first;
 
-    final isSample = widget.lessonId == 'sample_a2_comparatives' || widget.lessonId == 'sample-a2-comparatives';
-    final resolved = isSample ? repoLesson : (repoLesson ?? fallbackLesson ?? fallbackFirst);
+    final isSample = widget.lessonId == 'sample_a2_comparatives' ||
+        widget.lessonId == 'sample-a2-comparatives';
+    final resolved =
+        isSample ? repoLesson : (repoLesson ?? fallbackLesson ?? fallbackFirst);
 
     if (mounted) {
       setState(() {
@@ -69,7 +77,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_subtopicScrollController.hasClients && _activeSubtopicIndex > 0) {
           _subtopicScrollController.animateTo(
-            (_activeSubtopicIndex * 120.0).clamp(0.0, _subtopicScrollController.position.maxScrollExtent),
+            (_activeSubtopicIndex * 120.0)
+                .clamp(0.0, _subtopicScrollController.position.maxScrollExtent),
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeInOut,
           );
@@ -143,10 +152,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   void _scrollToActiveQuestion(int index) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_jumperScrollController.hasClients) return;
-      const double itemWidth = 38.0;
+      final double itemWidth =
+          48 * MediaQuery.textScalerOf(context).scale(12) / 12 + 6;
       final double targetOffset = (index * itemWidth) - 80;
       _jumperScrollController.animateTo(
-        targetOffset.clamp(0.0, _jumperScrollController.position.maxScrollExtent),
+        targetOffset.clamp(
+            0.0, _jumperScrollController.position.maxScrollExtent),
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeInOut,
       );
@@ -201,14 +212,16 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-              const SizedBox(width: 8),
+              const Icon(Icons.check_circle_rounded,
+                  color: AppTheme.surface, size: AppDimensions.iconSmall),
+              const SizedBox(width: AppSpace.s8),
               Expanded(
-                child: Text('🎉 Hoàn thành xuất sắc: ${_lesson!.titleEn}! Tiến độ đã được ghi nhận.'),
+                child: Text(
+                    '🎉 Hoàn thành xuất sắc: ${_lesson!.titleEn}! Tiến độ đã được ghi nhận.'),
               ),
             ],
           ),
-          backgroundColor: const Color(0xFF16A34A),
+          backgroundColor: AppTheme.success,
           duration: const Duration(seconds: 4),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -223,21 +236,20 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       return Scaffold(
         backgroundColor: AppTheme.brandBackground,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.surface,
           elevation: 0,
           leading: const AppBackButton(),
-          title: const Text(
+          title: Text(
             'Bài học ngữ pháp',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.brandTextPrimary,
-            ),
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.brandTextPrimary,
+                ),
           ),
         ),
-        body: const Center(
-          child: CircularProgressIndicator(color: AppTheme.brandPrimary),
-        ),
+        body: const ResponsiveContent(
+            child: Center(
+                child: LearningStatePanel(kind: LearningStateKind.loading))),
       );
     }
 
@@ -246,19 +258,22 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       return Scaffold(
         backgroundColor: AppTheme.brandBackground,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.surface,
           elevation: 0,
           leading: const AppBackButton(),
-          title: const Text(
+          title: Text(
             'Bài học ngữ pháp',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.brandTextPrimary,
-            ),
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.brandTextPrimary,
+                ),
           ),
         ),
-        body: const Center(child: Text('Không tìm thấy bài học')),
+        body: const ResponsiveContent(
+            child: Center(
+                child: LearningStatePanel(
+                    kind: LearningStateKind.empty,
+                    title: 'Không tìm thấy bài học'))),
       );
     }
 
@@ -268,125 +283,37 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     return Scaffold(
       backgroundColor: AppTheme.brandBackground,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
         leading: const AppBackButton(),
-        titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              lesson.titleEn,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
-              ),
-            ),
-            Text(
-              lesson.titleVi,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFF64748B),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          // Compact Mobile Actions
-          if (_isLessonCompleted)
-            Container(
-              margin: const EdgeInsets.only(right: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFDCFCE7),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: const Color(0xFF86EFAC)),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.check_circle_rounded, size: 11, color: Color(0xFF16A34A)),
-                  SizedBox(width: 3),
-                  Text(
-                    'Đã xong',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF15803D),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          Container(
-            margin: const EdgeInsets.only(right: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-            decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: AppTheme.brandPrimary.withValues(alpha: 0.2)),
-            ),
-            child: Text(
-              lesson.bandText,
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandPrimary,
-              ),
-            ),
-          ),
-        ],
+        title: const Text('Ngữ pháp'),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(46),
-          child: Container(
-            color: Colors.white,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: AppTheme.brandPrimary,
-              unselectedLabelColor: const Color(0xFF64748B),
-              indicatorColor: AppTheme.brandPrimary,
-              indicatorWeight: 2.5,
-              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              tabs: [
-                const Tab(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.menu_book_rounded, size: 15),
-                      SizedBox(width: 6),
-                      Text('Lý thuyết'),
-                    ],
-                  ),
-                ),
-                Tab(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.quiz_outlined, size: 15),
-                      const SizedBox(width: 6),
-                      Text('Luyện tập ($questionCount)'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          preferredSize: Size.fromHeight(
+              48 * MediaQuery.textScalerOf(context).scale(14) / 14),
+          child: TabBar(
+            controller: _tabController,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            labelStyle: Theme.of(context).textTheme.titleSmall,
+            tabs: [
+              Tab(
+                  height: 48 * MediaQuery.textScalerOf(context).scale(14) / 14,
+                  text: 'Lý thuyết'),
+              Tab(
+                  height: 48 * MediaQuery.textScalerOf(context).scale(14) / 14,
+                  text: 'Luyện tập ($questionCount)'),
+            ],
           ),
         ),
       ),
-      body: Column(
+      body: ResponsiveContent(
+          child: Column(
         children: [
           // Subtopic Selector (Pinned cleanly on top of content)
           Container(
-            color: Colors.white,
+            color: AppTheme.surface,
             child: _buildSubtopicSelector(),
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+          const Divider(
+              height: 1, thickness: 1, color: AppTheme.outlineVariant),
 
           // Tab content area
           Expanded(
@@ -402,7 +329,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             ),
           ),
         ],
-      ),
+      )),
       bottomNavigationBar: _buildBottomBar(currentSub),
     );
   }
@@ -413,14 +340,15 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     if (subtopics.length <= 1) return const SizedBox.shrink();
 
     return Container(
-      height: 44,
+      height: 64 * MediaQuery.textScalerOf(context).scale(12) / 12,
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: ListView.separated(
         controller: _subtopicScrollController,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         itemCount: subtopics.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        separatorBuilder: (context, index) =>
+            const SizedBox(width: AppSpace.s8),
         itemBuilder: (context, index) {
           final sub = subtopics[index];
           final bool isSelected = index == _activeSubtopicIndex;
@@ -434,15 +362,15 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           if (isSelected) {
             bgColor = AppTheme.brandPrimary;
             borderColor = AppTheme.brandPrimary;
-            textColor = Colors.white;
+            textColor = AppTheme.surface;
           } else if (isReview) {
-            bgColor = const Color(0xFFFFFBEB);
-            borderColor = const Color(0xFFFDE68A);
-            textColor = const Color(0xFFB45309);
+            bgColor = AppTheme.tintAmberBg;
+            borderColor = AppTheme.tintAmberBg;
+            textColor = AppTheme.tintAmberText;
           } else {
-            bgColor = const Color(0xFFF8FAFC);
-            borderColor = const Color(0xFFE2E8F0);
-            textColor = const Color(0xFF475569);
+            bgColor = AppTheme.background;
+            borderColor = AppTheme.outlineVariant;
+            textColor = AppTheme.onSurfaceVariant;
           }
 
           return InkWell(
@@ -455,41 +383,50 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: borderColor),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Wrap(
+                runSpacing: AppSpace.s8,
                 children: [
                   if (isReview) ...[
                     Icon(
                       Icons.star_rounded,
-                      size: 14,
-                      color: isSelected ? Colors.white : const Color(0xFFD97706),
+                      size: AppDimensions.iconExtraSmall,
+                      color: isSelected
+                          ? AppTheme.surface
+                          : AppTheme.tintAmberText,
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpace.s4),
                   ] else ...[
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 1),
                       decoration: BoxDecoration(
-                        color: isSelected ? Colors.white.withValues(alpha: 0.2) : const Color(0xFFE2E8F0),
+                        color: isSelected
+                            ? AppTheme.surface.withValues(alpha: 0.2)
+                            : AppTheme.outlineVariant,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         '${index + 1}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected ? Colors.white : const Color(0xFF334155),
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: isSelected
+                                      ? AppTheme.surface
+                                      : AppTheme.onSurface,
+                                ),
                       ),
                     ),
                     const SizedBox(width: 6),
                   ],
                   Text(
-                    isReview ? 'Tổng hợp ($qCount)' : '${sub.title.split('(').first.trim()} ($qCount)',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                      color: textColor,
-                    ),
+                    isReview
+                        ? 'Tổng hợp ($qCount)'
+                        : '${sub.title.split('(').first.trim()} ($qCount)',
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.w600,
+                          color: textColor,
+                        ),
                   ),
                 ],
               ),
@@ -509,35 +446,48 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     final bool isReview = subtopic.isMixedReview;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: EdgeInsets.symmetric(
+          horizontal: AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+          vertical: AppSpace.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(_lesson!.titleEn,
+              style: Theme.of(context).textTheme.headlineSmall),
+          Text(_lesson!.titleVi, style: Theme.of(context).textTheme.bodyLarge),
+          const SizedBox(height: AppSpace.s12),
+          Wrap(spacing: AppSpace.s8, runSpacing: AppSpace.s8, children: [
+            Chip(label: Text(_lesson!.bandText)),
+            if (_isLessonCompleted) const Chip(label: Text('Đã hoàn thành')),
+          ]),
+          const SizedBox(height: AppSpace.s20),
           Text(
             subtopic.title,
-            style: const TextStyle(
-              fontSize: 15.5,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.brandTextPrimary,
-              height: 1.35,
-            ),
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.brandTextPrimary,
+                  height: 1.35,
+                ),
           ),
           const SizedBox(height: 10),
 
           // Overview Explanations
           if (subtopic.theoryContent.isNotEmpty) ...[
-            ...subtopic.theoryContent.map((content) => _buildTheoryExplanationCard(content)),
+            ...subtopic.theoryContent
+                .map((content) => _buildTheoryExplanationCard(content)),
             const SizedBox(height: 14),
           ],
 
           // Theory Tables
           if (subtopic.theoryTables.isNotEmpty) ...[
-            ...subtopic.theoryTables.map((table) => _buildTheoryTableCard(table)),
+            ...subtopic.theoryTables
+                .map((table) => _buildTheoryTableCard(table)),
             const SizedBox(height: 14),
           ],
 
           // Theory Rows (Formulas / Usages)
-          if (subtopic.theoryRows.isNotEmpty && subtopic.theoryTables.isEmpty) ...[
+          if (subtopic.theoryRows.isNotEmpty &&
+              subtopic.theoryTables.isEmpty) ...[
             _buildTheoryRowsSection(subtopic.theoryRows),
             const SizedBox(height: 14),
           ],
@@ -545,7 +495,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           // Exam Tips & Callouts
           if (subtopic.examTips.isNotEmpty) ...[
             _buildExamTipsCard(subtopic.examTips),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
           ],
 
           // Mixed Review Note Card
@@ -553,30 +503,31 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(10),
+                color: AppTheme.tintAmberBg,
+                borderRadius: BorderRadius.circular(AppRadius.card),
                 border: Border.all(color: const Color(0xFFBFDBFE)),
               ),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.workspace_premium_rounded, color: AppTheme.brandPrimary, size: 22),
-                  SizedBox(width: 10),
+                  const Icon(Icons.workspace_premium_rounded,
+                      color: AppTheme.brandPrimary,
+                      size: AppDimensions.iconMedium),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Bài tập tổng hợp trộn tất cả các mục nhỏ trong bài học để rèn luyện phản xạ ngữ pháp IELTS. Hãy làm bài tập ngay!',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: Color(0xFF1E3A8A),
-                        fontWeight: FontWeight.w500,
-                        height: 1.4,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            color: AppTheme.tintAmberText,
+                            fontWeight: FontWeight.w500,
+                            height: 1.4,
+                          ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
           ],
 
           // Call to action button to Practice Tab
@@ -587,15 +538,20 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               onPressed: () {
                 _tabController.animateTo(1);
               },
-              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-              label: Text('Làm bài tập mục này (${subtopic.questions.length} câu)'),
+              icon: const Icon(Icons.arrow_forward_rounded,
+                  size: AppDimensions.iconExtraSmall),
+              label: Text(
+                  'Làm bài tập mục này (${subtopic.questions.length} câu)'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.brandPrimary,
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.surface,
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button)),
+                textStyle: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
               ),
             ),
           ),
@@ -610,17 +566,16 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppTheme.outlineVariant),
       ),
       child: Text(
         content,
-        style: const TextStyle(
-          fontSize: 13,
-          color: Color(0xFF334155),
-          height: 1.5,
-        ),
+        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+              color: AppTheme.onSurface,
+              height: 1.5,
+            ),
       ),
     );
   }
@@ -629,16 +584,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppTheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -647,66 +595,44 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
+              color: AppTheme.background,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(12),
                 topRight: Radius.circular(12),
               ),
-              border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+              border:
+                  Border(bottom: BorderSide(color: AppTheme.outlineVariant)),
             ),
-            child: Row(
-              children: [
-                const Icon(Icons.table_chart_rounded, size: 15, color: AppTheme.brandPrimary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    table.heading.isNotEmpty ? table.heading : 'Bảng tổng hợp ngữ pháp',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E293B),
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEEF2FF),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.swipe_rounded, size: 11, color: AppTheme.brandPrimary),
-                      SizedBox(width: 3),
-                      Text(
-                        'Vuốt ngang',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                  table.heading.isNotEmpty
+                      ? table.heading
+                      : 'Bảng tổng hợp ngữ pháp',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: AppSpace.s8),
+              Text('Vuốt ngang để đọc bảng',
+                  style: Theme.of(context).textTheme.bodySmall),
+            ]),
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             child: DataTable(
-              headingRowColor: WidgetStateProperty.all(const Color(0xFFEEF2FF)),
-              headingTextStyle: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-                color: Color(0xFF3730A3),
-              ),
-              dataTextStyle: const TextStyle(
-                fontSize: 12,
-                color: Color(0xFF334155),
-              ),
+              dataRowMinHeight: 48,
+              dataRowMaxHeight: double.infinity,
+              headingRowHeight:
+                  64 * MediaQuery.textScalerOf(context).scale(12) / 12,
+              headingRowColor:
+                  WidgetStateProperty.all(AppTheme.primaryContainer),
+              headingTextStyle:
+                  Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primary,
+                      ),
+              dataTextStyle: Theme.of(context).textTheme.bodySmall!.copyWith(
+                    color: AppTheme.onSurface,
+                  ),
               columnSpacing: 18,
               horizontalMargin: 14,
               columns: table.headers
@@ -717,22 +643,27 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 final List<String> r = entry.value;
                 return DataRow(
                   color: WidgetStateProperty.all(
-                    rIdx.isEven ? Colors.white : const Color(0xFFF8FAFC),
+                    rIdx.isEven ? AppTheme.surface : AppTheme.background,
                   ),
                   cells: List.generate(
                     table.headers.length,
                     (colIdx) => DataCell(
                       ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 80, maxWidth: 280),
+                        constraints:
+                            const BoxConstraints(minWidth: 80, maxWidth: 280),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Text(
                             colIdx < r.length ? r[colIdx] : '-',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: colIdx == 0 ? FontWeight.w600 : FontWeight.normal,
-                              color: colIdx == 0 ? const Color(0xFF0F172A) : const Color(0xFF334155),
-                            ),
+                            style:
+                                Theme.of(context).textTheme.bodySmall!.copyWith(
+                                      fontWeight: colIdx == 0
+                                          ? FontWeight.w600
+                                          : FontWeight.normal,
+                                      color: colIdx == 0
+                                          ? AppTheme.onSurface
+                                          : AppTheme.onSurface,
+                                    ),
                           ),
                         ),
                       ),
@@ -751,9 +682,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppTheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -762,43 +693,45 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: AppTheme.background,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppTheme.outlineVariant),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   r.title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E293B),
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.onSurface,
+                      ),
                 ),
                 if (r.usage.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.s4),
                   Text(
                     r.usage,
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall!
+                        .copyWith(color: AppTheme.onSurfaceVariant),
                   ),
                 ],
                 if (r.formula.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEEF2FF),
+                      color: AppTheme.primaryContainer,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       'Công thức: ${r.formula}',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF3730A3),
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primary,
+                          ),
                     ),
                   ),
                 ],
@@ -806,11 +739,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                   const SizedBox(height: 6),
                   Text(
                     'Ví dụ: "${r.example}"',
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontStyle: FontStyle.italic,
-                      color: Color(0xFF2563EB),
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          fontStyle: FontStyle.italic,
+                          color: AppTheme.tintAmberText,
+                        ),
                   ),
                 ],
               ],
@@ -825,39 +757,46 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFDE68A)),
+        color: AppTheme.tintAmberBg,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppTheme.tintAmberBg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.lightbulb_outline_rounded, color: Color(0xFFD97706), size: 18),
-              SizedBox(width: 8),
-              Text(
+              const Icon(Icons.lightbulb_outline_rounded,
+                  color: AppTheme.tintAmberText, size: AppDimensions.iconSmall),
+              const SizedBox(width: AppSpace.s8),
+              Expanded(
+                  child: Text(
                 'Mẹo thực chiến & Lưu ý quan trọng:',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFFB45309),
-                ),
-              ),
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.tintAmberText,
+                    ),
+              )),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
           ...tips.map(
             (tip) => Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('• ', style: TextStyle(color: Color(0xFFD97706), fontWeight: FontWeight.bold)),
+                  Text('• ',
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          color: AppTheme.tintAmberText,
+                          fontWeight: FontWeight.bold)),
                   Expanded(
                     child: Text(
                       tip,
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF92400E), height: 1.4),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall!
+                          .copyWith(color: AppTheme.tintAmberText, height: 1.4),
                     ),
                   ),
                 ],
@@ -878,19 +817,25 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.menu_book_rounded, size: 48, color: Color(0xFF94A3B8)),
-              const SizedBox(height: 12),
-              const Text(
+              const Icon(Icons.menu_book_rounded,
+                  size: 48, color: AppTheme.onSurfaceVariant),
+              const SizedBox(height: AppSpace.s12),
+              Text(
                 'Mục này tập trung vào phần lý thuyết',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.onSurfaceVariant),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Hãy chuyển sang mục bài tập tiếp theo hoặc ôn kỹ lý thuyết.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall!
+                    .copyWith(color: AppTheme.onSurfaceVariant),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
               ElevatedButton(
                 onPressed: () {
                   if (_activeSubtopicIndex + 1 < _effectiveSubtopics.length) {
@@ -899,8 +844,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.brandPrimary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  foregroundColor: AppTheme.surface,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.button)),
                 ),
                 child: const Text('Chuyển sang mục tiếp theo →'),
               ),
@@ -929,63 +875,70 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     });
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: EdgeInsets.symmetric(
+          horizontal: AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+          vertical: AppSpace.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Step Counter & Header stats
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: AppSpace.s12,
+            runSpacing: AppSpace.s8,
             children: [
               Text(
                 'CÂU ${_currentQuestionIndex + 1} / ${questions.length}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.brandPrimary,
-                  letterSpacing: 0.5,
-                ),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.brandPrimary,
+                      letterSpacing: 0.5,
+                    ),
               ),
-              Row(
+              Wrap(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDCFCE7),
+                      color: AppTheme.successContainer,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       'Đúng: $correctCount/${answers.length}',
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF15803D),
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.success,
+                          ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.s8),
                   InkWell(
                     onTap: () => _showQuestionGridSheet(questions, answers),
                     borderRadius: BorderRadius.circular(4),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEEF2FF),
+                        color: AppTheme.primaryContainer,
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: const Color(0xFFC7D2FE)),
+                        border: Border.all(color: AppTheme.brandPrimaryLight),
                       ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Icon(Icons.grid_view_rounded, size: 12, color: AppTheme.brandPrimary),
-                          SizedBox(width: 4),
+                          const Icon(Icons.grid_view_rounded,
+                              size: AppDimensions.iconExtraSmall,
+                              color: AppTheme.brandPrimary),
+                          const SizedBox(width: AppSpace.s4),
                           Text(
                             'Xem tất cả',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.brandPrimary,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandPrimary,
+                                ),
                           ),
                         ],
                       ),
@@ -995,7 +948,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
 
           // Linear Progress Indicator
           ClipRRect(
@@ -1003,11 +956,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             child: LinearProgressIndicator(
               value: (_currentQuestionIndex + 1) / questions.length,
               minHeight: 5,
-              backgroundColor: const Color(0xFFE2E8F0),
-              valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
+              backgroundColor: AppTheme.outlineVariant,
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // Horizontal Question Jumper (Auto-scrolling)
           _buildQuestionJumper(questions.length, answers),
@@ -1017,132 +971,54 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: 4,
-                  offset: const Offset(0, 1),
-                ),
-              ],
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(color: AppTheme.outlineVariant),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.help_outline_rounded, size: 15, color: Color(0xFF64748B)),
-                    SizedBox(width: 6),
-                    Text(
+                    const Icon(Icons.help_outline_rounded,
+                        size: AppDimensions.iconExtraSmall,
+                        color: AppTheme.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Expanded(
+                        child: Text(
                       'Chọn đáp án đúng nhất để hoàn thành câu:',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.onSurfaceVariant,
+                          ),
+                    )),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.s12),
                 Text(
                   q.questionText,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
-                    height: 1.45,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.brandTextPrimary,
+                        height: 1.45,
+                      ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 14),
 
-          // Options List (A, B, C, D)
-          ...List.generate(q.options.length, (idx) {
-            final opt = q.options[idx];
-            final optionLabel = String.fromCharCode(65 + idx);
-
-            Color bgColor = Colors.white;
-            Color borderColor = const Color(0xFFE2E8F0);
-            Color labelBg = const Color(0xFFF1F5F9);
-            Color labelTextColor = const Color(0xFF475569);
-
-            if (isAnswered) {
-              if (idx == q.correctIndex) {
-                bgColor = const Color(0xFFF0FDF4);
-                borderColor = const Color(0xFF86EFAC);
-                labelBg = const Color(0xFF22C55E);
-                labelTextColor = Colors.white;
-              } else if (idx == selectedOpt) {
-                bgColor = const Color(0xFFFEF2F2);
-                borderColor = const Color(0xFFFCA5A5);
-                labelBg = const Color(0xFFEF4444);
-                labelTextColor = Colors.white;
-              }
-            }
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
-                child: InkWell(
-                  onTap: () => _onOptionSelected(_currentQuestionIndex, idx),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Ink(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: bgColor,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: borderColor, width: 1.5),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 26,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            color: labelBg,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Center(
-                            child: Text(
-                              optionLabel,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.bold,
-                                color: labelTextColor,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            opt,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: isAnswered && (idx == q.correctIndex || idx == selectedOpt)
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                              color: AppTheme.brandTextPrimary,
-                            ),
-                          ),
-                        ),
-                        if (isAnswered && idx == q.correctIndex)
-                          const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 20)
-                        else if (isAnswered && idx == selectedOpt)
-                          const Icon(Icons.cancel_rounded, color: Color(0xFFDC2626), size: 20),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }),
+          // The lesson retains all scoring/answer state; options only render it.
+          ...List.generate(
+              q.options.length,
+              (idx) => GrammarAnswerOption(
+                    label: String.fromCharCode(65 + idx),
+                    answer: q.options[idx],
+                    answered: isAnswered,
+                    selected: selectedOpt == idx,
+                    correct: q.correctIndex == idx,
+                    onTap: () => _onOptionSelected(_currentQuestionIndex, idx),
+                  )),
 
           // Vietnamese Explanation Box
           if (isAnswered) ...[
@@ -1150,10 +1026,14 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isCorrect ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB),
-                borderRadius: BorderRadius.circular(10),
+                color: isCorrect
+                    ? AppTheme.successContainer
+                    : AppTheme.tintAmberBg,
+                borderRadius: BorderRadius.circular(AppRadius.card),
                 border: Border.all(
-                  color: isCorrect ? const Color(0xFFBBF7D0) : const Color(0xFFFDE68A),
+                  color: isCorrect
+                      ? const Color(0xFFBBF7D0)
+                      : AppTheme.tintAmberBg,
                 ),
               ),
               child: Column(
@@ -1162,35 +1042,46 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                   Row(
                     children: [
                       Icon(
-                        isCorrect ? Icons.check_circle_outline_rounded : Icons.info_outline_rounded,
-                        size: 18,
-                        color: isCorrect ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                        isCorrect
+                            ? Icons.check_circle_outline_rounded
+                            : Icons.info_outline_rounded,
+                        size: AppDimensions.iconSmall,
+                        color: isCorrect
+                            ? AppTheme.success
+                            : AppTheme.tintAmberText,
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        isCorrect ? 'Chính xác! 👏' : 'Chưa đúng! Giải thích chi tiết:',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: isCorrect ? const Color(0xFF15803D) : const Color(0xFFB45309),
-                        ),
-                      ),
+                      const SizedBox(width: AppSpace.s8),
+                      Expanded(
+                          child: Text(
+                        isCorrect
+                            ? 'Chính xác! 👏'
+                            : 'Chưa đúng! Giải thích chi tiết:',
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: isCorrect
+                                  ? AppTheme.success
+                                  : AppTheme.tintAmberText,
+                            ),
+                      )),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.s8),
                   Text(
-                    q.explanation.isNotEmpty ? q.explanation : 'Đáp án chính xác là: ${q.options[q.correctIndex]}',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: isCorrect ? const Color(0xFF166534) : const Color(0xFF92400E),
-                      height: 1.45,
-                    ),
+                    q.explanation.isNotEmpty
+                        ? q.explanation
+                        : 'Đáp án chính xác là: ${q.options[q.correctIndex]}',
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                          color: isCorrect
+                              ? AppTheme.success
+                              : AppTheme.tintAmberText,
+                          height: 1.45,
+                        ),
                   ),
                 ],
               ),
             ),
           ],
-          const SizedBox(height: 40),
+          const SizedBox(height: AppSpace.s40),
         ],
       ),
     );
@@ -1199,7 +1090,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   // Mini Question Jumper Bar (Horizontal row of numbers)
   Widget _buildQuestionJumper(int totalQuestions, Map<int, int> answers) {
     return SizedBox(
-      height: 32,
+      height: 48 * MediaQuery.textScalerOf(context).scale(12) / 12,
       child: ListView.separated(
         controller: _jumperScrollController,
         scrollDirection: Axis.horizontal,
@@ -1221,21 +1112,21 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           if (isCurrent) {
             bgColor = AppTheme.brandPrimary;
             borderColor = AppTheme.brandPrimary;
-            textColor = Colors.white;
+            textColor = AppTheme.surface;
           } else if (isAnswered) {
             if (isCorrect) {
-              bgColor = const Color(0xFFDCFCE7);
-              borderColor = const Color(0xFF86EFAC);
-              textColor = const Color(0xFF15803D);
+              bgColor = AppTheme.successContainer;
+              borderColor = AppTheme.successContainer;
+              textColor = AppTheme.success;
             } else {
-              bgColor = const Color(0xFFFEE2E2);
-              borderColor = const Color(0xFFFCA5A5);
-              textColor = const Color(0xFFB91C1C);
+              bgColor = AppTheme.errorContainer;
+              borderColor = AppTheme.errorContainer;
+              textColor = AppTheme.error;
             }
           } else {
-            bgColor = const Color(0xFFF1F5F9);
-            borderColor = const Color(0xFFE2E8F0);
-            textColor = const Color(0xFF475569);
+            bgColor = AppTheme.background;
+            borderColor = AppTheme.outlineVariant;
+            textColor = AppTheme.onSurfaceVariant;
           }
 
           return InkWell(
@@ -1245,21 +1136,22 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             },
             borderRadius: BorderRadius.circular(4),
             child: Container(
-              width: 32,
-              height: 32,
+              width: 48 * MediaQuery.textScalerOf(context).scale(12) / 12,
+              height: 48 * MediaQuery.textScalerOf(context).scale(12) / 12,
               decoration: BoxDecoration(
                 color: bgColor,
                 borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: borderColor, width: isCurrent ? 1.5 : 1),
+                border:
+                    Border.all(color: borderColor, width: isCurrent ? 1.5 : 1),
               ),
               child: Center(
                 child: Text(
                   '${index + 1}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: isCurrent ? FontWeight.bold : FontWeight.w600,
-                    color: textColor,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                        fontWeight:
+                            isCurrent ? FontWeight.bold : FontWeight.w600,
+                        color: textColor,
+                      ),
                 ),
               ),
             ),
@@ -1270,7 +1162,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   // Question Overview Modal Bottom Sheet
-  void _showQuestionGridSheet(List<GrammarQuestion> questions, Map<int, int> answers) {
+  void _showQuestionGridSheet(
+      List<GrammarQuestion> questions, Map<int, int> answers) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1281,13 +1174,16 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             maxHeight: MediaQuery.sizeOf(context).height * 0.72,
           ),
           decoration: const BoxDecoration(
-            color: Colors.white,
+            color: AppTheme.surface,
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(16),
               topRight: Radius.circular(16),
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: EdgeInsets.symmetric(
+              horizontal:
+                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+              vertical: AppSpace.s16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1298,27 +1194,30 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: AppTheme.outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                runSpacing: AppSpace.s8,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   Text(
                     'Danh sách câu hỏi (${questions.length} câu)',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.brandTextPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandTextPrimary,
+                        ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
+                    icon: const Icon(Icons.close_rounded,
+                        size: AppDimensions.iconSmall,
+                        color: AppTheme.onSurfaceVariant),
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    constraints:
+                        const BoxConstraints(minWidth: 48, minHeight: 48),
                   ),
                 ],
               ),
@@ -1328,29 +1227,35 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 spacing: 12,
                 runSpacing: 6,
                 children: [
-                  _buildLegendItem(const Color(0xFFDCFCE7), const Color(0xFF15803D), 'Đúng'),
-                  _buildLegendItem(const Color(0xFFFEE2E2), const Color(0xFFB91C1C), 'Sai'),
-                  _buildLegendItem(AppTheme.brandPrimary, Colors.white, 'Đang làm'),
-                  _buildLegendItem(const Color(0xFFF1F5F9), const Color(0xFF475569), 'Chưa làm'),
+                  _buildLegendItem(
+                      AppTheme.successContainer, AppTheme.success, 'Đúng'),
+                  _buildLegendItem(
+                      AppTheme.errorContainer, AppTheme.error, 'Sai'),
+                  _buildLegendItem(
+                      AppTheme.brandPrimary, AppTheme.surface, 'Đang làm'),
+                  _buildLegendItem(AppTheme.background,
+                      AppTheme.onSurfaceVariant, 'Chưa làm'),
                 ],
               ),
-              const SizedBox(height: 12),
-              const Divider(height: 1, color: Color(0xFFE2E8F0)),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.s12),
+              const Divider(height: 1, color: AppTheme.outlineVariant),
+              const SizedBox(height: AppSpace.s12),
               // Grid
               Expanded(
                 child: GridView.builder(
                   itemCount: questions.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 5,
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: AppDimensions.touchTarget * 2,
+                    mainAxisExtent: AppDimensions.touchTarget +
+                        MediaQuery.textScalerOf(context).scale(12),
                     mainAxisSpacing: 8,
                     crossAxisSpacing: 8,
-                    childAspectRatio: 1.3,
                   ),
                   itemBuilder: (context, idx) {
                     final bool isCurrent = idx == _currentQuestionIndex;
                     final bool isAnswered = answers.containsKey(idx);
-                    final bool isCorrect = isAnswered && answers[idx] == questions[idx].correctIndex;
+                    final bool isCorrect = isAnswered &&
+                        answers[idx] == questions[idx].correctIndex;
 
                     Color bg;
                     Color border;
@@ -1359,21 +1264,21 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                     if (isCurrent) {
                       bg = AppTheme.brandPrimary;
                       border = AppTheme.brandPrimary;
-                      text = Colors.white;
+                      text = AppTheme.surface;
                     } else if (isAnswered) {
                       if (isCorrect) {
-                        bg = const Color(0xFFDCFCE7);
-                        border = const Color(0xFF86EFAC);
-                        text = const Color(0xFF15803D);
+                        bg = AppTheme.successContainer;
+                        border = AppTheme.successContainer;
+                        text = AppTheme.success;
                       } else {
-                        bg = const Color(0xFFFEE2E2);
-                        border = const Color(0xFFFCA5A5);
-                        text = const Color(0xFFB91C1C);
+                        bg = AppTheme.errorContainer;
+                        border = AppTheme.errorContainer;
+                        text = AppTheme.error;
                       }
                     } else {
-                      bg = const Color(0xFFF8FAFC);
-                      border = const Color(0xFFE2E8F0);
-                      text = const Color(0xFF475569);
+                      bg = AppTheme.background;
+                      border = AppTheme.outlineVariant;
+                      text = AppTheme.onSurfaceVariant;
                     }
 
                     return InkWell(
@@ -1387,16 +1292,19 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                         decoration: BoxDecoration(
                           color: bg,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: border, width: isCurrent ? 1.5 : 1),
+                          border: Border.all(
+                              color: border, width: isCurrent ? 1.5 : 1),
                         ),
                         child: Center(
                           child: Text(
                             '${idx + 1}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isCurrent ? FontWeight.bold : FontWeight.w600,
-                              color: text,
-                            ),
+                            style:
+                                Theme.of(context).textTheme.bodySmall!.copyWith(
+                                      fontWeight: isCurrent
+                                          ? FontWeight.bold
+                                          : FontWeight.w600,
+                                      color: text,
+                                    ),
                           ),
                         ),
                       ),
@@ -1412,8 +1320,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   Widget _buildLegendItem(Color bg, Color textColor, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      runSpacing: AppSpace.s8,
       children: [
         Container(
           width: 14,
@@ -1421,13 +1329,16 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(3),
-            border: Border.all(color: const Color(0xFFCBD5E1), width: 0.5),
+            border: Border.all(color: AppTheme.outlineVariant, width: 0.5),
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpace.s4),
         Text(
           label,
-          style: TextStyle(fontSize: 11, color: textColor, fontWeight: FontWeight.w600),
+          style: Theme.of(context)
+              .textTheme
+              .labelMedium!
+              .copyWith(color: textColor, fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -1436,47 +1347,30 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   // Bottom Navigation Bar
   Widget _buildBottomBar(GrammarSubTopic? currentSub) {
     if (currentSub == null) return const SizedBox.shrink();
-
     final questions = currentSub.questions;
-    final bool hasNext = _currentQuestionIndex + 1 < questions.length;
-    final bool hasPrev = _currentQuestionIndex > 0;
-    final bool hasNextSubtopic = _activeSubtopicIndex + 1 < _effectiveSubtopics.length;
-
+    final hasNext = _currentQuestionIndex + 1 < questions.length;
+    final hasPrev = _currentQuestionIndex > 0;
+    final hasNextSubtopic =
+        _activeSubtopicIndex + 1 < _effectiveSubtopics.length;
     return SafeArea(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: const Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 4,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            if (_tabController.index == 1 && hasPrev) ...[
-              OutlinedButton.icon(
-                onPressed: () {
-                  setState(() => _currentQuestionIndex--);
-                  _scrollToActiveQuestion(_currentQuestionIndex);
-                },
-                icon: const Icon(Icons.arrow_back_rounded, size: 14),
-                label: const Text('Trước'),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
-                  foregroundColor: const Color(0xFF475569),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+            horizontal: AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+            vertical: AppSpace.s12),
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_tabController.index == 1 && hasPrev)
+                TextButton.icon(
+                  onPressed: () {
+                    setState(() => _currentQuestionIndex--);
+                    _scrollToActiveQuestion(_currentQuestionIndex);
+                  },
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: const Text('Câu trước'),
                 ),
-              ),
-              const SizedBox(width: 10),
-            ],
-            Expanded(
-              child: ElevatedButton(
+              CustomButton(
                 onPressed: () {
                   if (_tabController.index == 0) {
                     _tabController.animateTo(1);
@@ -1494,36 +1388,17 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                     }
                   }
                 },
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  backgroundColor: AppTheme.brandPrimary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        _tabController.index == 0
-                            ? 'Luyện tập (${questions.length} câu) →'
-                            : (hasNext
-                                ? 'Câu tiếp theo →'
-                                : (hasNextSubtopic
-                                    ? 'Mục tiếp theo →'
-                                    : (_isLessonCompleted ? 'Về Trang Chủ' : 'Hoàn thành bài học 🎉'))),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-                      ),
-                    ),
-                  ],
-                ),
+                label: _tabController.index == 0
+                    ? 'Luyện tập (${questions.length} câu)'
+                    : hasNext
+                        ? 'Câu tiếp theo'
+                        : hasNextSubtopic
+                            ? 'Mục tiếp theo'
+                            : _isLessonCompleted
+                                ? 'Về Trang Chủ'
+                                : 'Hoàn thành bài học',
               ),
-            ),
-          ],
-        ),
+            ]),
       ),
     );
   }

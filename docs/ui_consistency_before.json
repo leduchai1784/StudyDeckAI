@@ -1,0 +1,338 @@
+{
+  "scope": "feature screens/widgets and shared widgets",
+  "totals": {
+    "colors": 2252,
+    "text_styles": 983,
+    "shadows": 95
+  },
+  "files": {
+    "lib/features/ai_tutor/screens/ai_tutor_chat_screen.dart": {
+      "colors": 22,
+      "text_styles": 1
+    },
+    "lib/features/ai_tutor/widgets/ai_center_overview.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/auth/login/screens/learner_setup_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/auth/login/screens/login_screen.dart": {
+      "colors": 0,
+      "text_styles": 1
+    },
+    "lib/features/documents/screens/document_list_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/documents/screens/document_qna_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/documents/screens/upload_document_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/flashcard/screens/create_flashcard_screen.dart": {
+      "colors": 5,
+      "text_styles": 11
+    },
+    "lib/features/flashcard/screens/deck_detail_screen.dart": {
+      "colors": 7,
+      "text_styles": 8
+    },
+    "lib/features/flashcard/screens/deck_list_screen.dart": {
+      "colors": 10,
+      "text_styles": 46
+    },
+    "lib/features/flashcard/screens/deck_quiz_screen.dart": {
+      "colors": 4,
+      "text_styles": 18
+    },
+    "lib/features/flashcard/screens/flashcard_review_screen.dart": {
+      "colors": 18,
+      "text_styles": 16
+    },
+    "lib/features/flashcard/screens/personal_decks_screen.dart": {
+      "colors": 11,
+      "text_styles": 17
+    },
+    "lib/features/flashcard/screens/review_result_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/flashcard/widgets/flashcard_card_blast_view.dart": {
+      "colors": 125,
+      "text_styles": 24
+    },
+    "lib/features/flashcard/widgets/flashcard_cloze_view.dart": {
+      "colors": 20,
+      "text_styles": 15
+    },
+    "lib/features/flashcard/widgets/flashcard_listening_view.dart": {
+      "colors": 26,
+      "text_styles": 14
+    },
+    "lib/features/flashcard/widgets/flashcard_mode_bottom_bar.dart": {
+      "colors": 8,
+      "text_styles": 3
+    },
+    "lib/features/flashcard/widgets/flashcard_pronunciation_view.dart": {
+      "colors": 18,
+      "text_styles": 16
+    },
+    "lib/features/flashcard/widgets/flashcard_quiz_view.dart": {
+      "colors": 18,
+      "text_styles": 13
+    },
+    "lib/features/flashcard/widgets/flashcard_settings_bottom_sheet.dart": {
+      "colors": 0,
+      "text_styles": 18
+    },
+    "lib/features/flashcard/widgets/flashcard_study_card.dart": {
+      "colors": 2,
+      "text_styles": 13
+    },
+    "lib/features/flashcard/widgets/flashcard_study_modes_modal.dart": {
+      "colors": 5,
+      "text_styles": 6
+    },
+    "lib/features/flashcard/widgets/flashcard_typing_view.dart": {
+      "colors": 27,
+      "text_styles": 15
+    },
+    "lib/features/grammar/screens/grammar_lesson_detail_screen.dart": {
+      "colors": 142,
+      "text_styles": 41
+    },
+    "lib/features/home/screens/home_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/learning/screens/course_list_screen.dart": {
+      "colors": 94,
+      "text_styles": 24
+    },
+    "lib/features/learning/screens/ielts_topic_screen.dart": {
+      "colors": 0,
+      "text_styles": 4
+    },
+    "lib/features/learning/screens/learning_roadmap_screen.dart": {
+      "colors": 0,
+      "text_styles": 4
+    },
+    "lib/features/learning/widgets/learning_overview.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/onboarding/screens/onboarding_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/placement_test/screens/ai_assessment_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/placement_test/screens/survey_current_level_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/placement_test/screens/survey_goal_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/placement_test/screens/survey_referral_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/placement_test/screens/survey_starting_point_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/placement_test/screens/survey_summary_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/placement_test/screens/survey_time_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/profile/screens/edit_profile_screen.dart": {
+      "colors": 9,
+      "text_styles": 26
+    },
+    "lib/features/profile/screens/profile_screen.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/features/profile/screens/settings_screen.dart": {
+      "colors": 1,
+      "text_styles": 8
+    },
+    "lib/features/profile/widgets/avatar_editor_dialog.dart": {
+      "colors": 15,
+      "text_styles": 5
+    },
+    "lib/features/skills/listening/screens/cambridge_tests_list_screen.dart": {
+      "colors": 30,
+      "text_styles": 11
+    },
+    "lib/features/skills/listening/screens/dictation_library_screen.dart": {
+      "colors": 74,
+      "text_styles": 22
+    },
+    "lib/features/skills/listening/screens/listening_dictation_screen.dart": {
+      "colors": 162,
+      "text_styles": 58
+    },
+    "lib/features/skills/listening/screens/listening_hub_screen.dart": {
+      "colors": 43,
+      "text_styles": 14
+    },
+    "lib/features/skills/listening/screens/listening_ipa_screen.dart": {
+      "colors": 87,
+      "text_styles": 26
+    },
+    "lib/features/skills/listening/screens/listening_result_screen.dart": {
+      "colors": 101,
+      "text_styles": 32
+    },
+    "lib/features/skills/listening/screens/listening_test_screen.dart": {
+      "colors": 82,
+      "text_styles": 23
+    },
+    "lib/features/skills/reading/screens/cambridge_reading_tests_screen.dart": {
+      "colors": 34,
+      "text_styles": 13
+    },
+    "lib/features/skills/reading/screens/reading_hub_screen.dart": {
+      "colors": 56,
+      "text_styles": 26
+    },
+    "lib/features/skills/reading/screens/reading_practice_screen.dart": {
+      "colors": 16,
+      "text_styles": 13
+    },
+    "lib/features/skills/reading/screens/reading_result_screen.dart": {
+      "colors": 62,
+      "text_styles": 24
+    },
+    "lib/features/skills/reading/widgets/reading_explanation_card.dart": {
+      "colors": 33,
+      "text_styles": 9
+    },
+    "lib/features/skills/reading/widgets/reading_matrix_jump_modal.dart": {
+      "colors": 16,
+      "text_styles": 4
+    },
+    "lib/features/skills/reading/widgets/reading_passage_view.dart": {
+      "colors": 9,
+      "text_styles": 7
+    },
+    "lib/features/skills/reading/widgets/reading_question_item.dart": {
+      "colors": 21,
+      "text_styles": 7
+    },
+    "lib/features/skills/speaking/screens/speaking_forecast_screen.dart": {
+      "colors": 82,
+      "text_styles": 36
+    },
+    "lib/features/skills/speaking/screens/speaking_hub_screen.dart": {
+      "colors": 21,
+      "text_styles": 6
+    },
+    "lib/features/skills/speaking/screens/speaking_part1_compulsory_screen.dart": {
+      "colors": 29,
+      "text_styles": 11
+    },
+    "lib/features/skills/speaking/screens/speaking_part1_topics_screen.dart": {
+      "colors": 39,
+      "text_styles": 15
+    },
+    "lib/features/skills/speaking/screens/speaking_part2_3_screen.dart": {
+      "colors": 53,
+      "text_styles": 21
+    },
+    "lib/features/skills/speaking/screens/speaking_practice_screen.dart": {
+      "colors": 124,
+      "text_styles": 42
+    },
+    "lib/features/skills/speaking/screens/speaking_roulette_screen.dart": {
+      "colors": 60,
+      "text_styles": 24
+    },
+    "lib/features/skills/speaking/screens/speaking_shadowing_library_screen.dart": {
+      "colors": 21,
+      "text_styles": 12
+    },
+    "lib/features/skills/speaking/screens/speaking_shadowing_screen.dart": {
+      "colors": 104,
+      "text_styles": 36
+    },
+    "lib/features/skills/writing/screens/writing_hub_screen.dart": {
+      "colors": 18,
+      "text_styles": 7
+    },
+    "lib/features/skills/writing/screens/writing_practice_screen.dart": {
+      "colors": 118,
+      "text_styles": 45
+    },
+    "lib/features/skills/writing/screens/writing_tests_list_screen.dart": {
+      "colors": 36,
+      "text_styles": 13
+    },
+    "lib/features/skills/writing/screens/writing_translation_hub_screen.dart": {
+      "colors": 37,
+      "text_styles": 9
+    },
+    "lib/features/skills/writing/screens/writing_translation_practice_screen.dart": {
+      "colors": 49,
+      "text_styles": 20
+    },
+    "lib/features/skills/writing/screens/writing_translation_screen.dart": {
+      "colors": 24,
+      "text_styles": 12
+    },
+    "lib/features/skills/writing/screens/writing_translation_topics_screen.dart": {
+      "colors": 21,
+      "text_styles": 10
+    },
+    "lib/shared/widgets/app_back_button.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/shared/widgets/confirm_sign_out.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/shared/widgets/custom_button.dart": {
+      "colors": 0,
+      "text_styles": 0
+    },
+    "lib/shared/widgets/learning_ui.dart": {
+      "colors": 0,
+      "text_styles": 1
+    },
+    "lib/shared/widgets/stitch_bento_card.dart": {
+      "colors": 1,
+      "text_styles": 0
+    },
+    "lib/shared/widgets/studydeck_logo_header.dart": {
+      "colors": 1,
+      "text_styles": 2
+    },
+    "lib/shared/widgets/studydeck_policy.dart": {
+      "colors": 1,
+      "text_styles": 3
+    },
+    "lib/shared/widgets/survey_progress_header.dart": {
+      "colors": 0,
+      "text_styles": 2
+    },
+    "lib/shared/widgets/survey_step_layout.dart": {
+      "colors": 0,
+      "text_styles": 0
+    }
+  }
+}

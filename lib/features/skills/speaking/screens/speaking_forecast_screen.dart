@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -63,7 +64,9 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
       case 'compulsory':
         return list.where((t) => t.isCompulsory && t.partNumber == 1).toList();
       case 'part1_topic':
-        return list.where((t) => t.partNumber == 1 && !t.id.contains('compulsory')).toList();
+        return list
+            .where((t) => t.partNumber == 1 && !t.id.contains('compulsory'))
+            .toList();
       case 'part2_3':
         return list.where((t) => t.partNumber == 2).toList();
       case 'all':
@@ -71,8 +74,6 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
         return list;
     }
   }
-
-
 
   void _copyTopicQuestions(SpeakingTopic topic) {
     final buffer = StringBuffer();
@@ -94,7 +95,8 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
     Clipboard.setData(ClipboardData(text: buffer.toString()));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Đã sao chép câu hỏi chủ đề "${topic.title}" vào bộ nhớ tạm'),
+        content:
+            Text('Đã sao chép câu hỏi chủ đề "${topic.title}" vào bộ nhớ tạm'),
         duration: const Duration(seconds: 2),
         backgroundColor: const Color(0xFF1E293B),
         behavior: SnackBarBehavior.floating,
@@ -103,20 +105,29 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
   }
 
   void _startMockExam() {
-    final allTopics = _topics.isNotEmpty ? _topics : SpeakingForecastRepository.getAllTopics();
+    final allTopics = _topics.isNotEmpty
+        ? _topics
+        : SpeakingForecastRepository.getAllTopics();
     final random = Random();
 
     // Bốc 1 chủ đề Part 1 bắt buộc
-    final compTopics = allTopics.where((t) => t.isCompulsory && t.partNumber == 1).toList();
-    final compTopic = compTopics.isNotEmpty ? compTopics[random.nextInt(compTopics.length)] : null;
+    final compTopics =
+        allTopics.where((t) => t.isCompulsory && t.partNumber == 1).toList();
+    final compTopic = compTopics.isNotEmpty
+        ? compTopics[random.nextInt(compTopics.length)]
+        : null;
 
     // Bốc 1 chủ đề Part 1 ngẫu nhiên
-    final p1Topics = allTopics.where((t) => t.partNumber == 1 && !t.id.contains('compulsory')).toList();
-    final p1Topic = p1Topics.isNotEmpty ? p1Topics[random.nextInt(p1Topics.length)] : null;
+    final p1Topics = allTopics
+        .where((t) => t.partNumber == 1 && !t.id.contains('compulsory'))
+        .toList();
+    final p1Topic =
+        p1Topics.isNotEmpty ? p1Topics[random.nextInt(p1Topics.length)] : null;
 
     // Bốc 1 chủ đề Part 2+3 ngẫu nhiên
     final p2Topics = allTopics.where((t) => t.partNumber == 2).toList();
-    final p2Topic = p2Topics.isNotEmpty ? p2Topics[random.nextInt(p2Topics.length)] : null;
+    final p2Topic =
+        p2Topics.isNotEmpty ? p2Topics[random.nextInt(p2Topics.length)] : null;
 
     showModalBottomSheet(
       context: context,
@@ -150,31 +161,35 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                       color: const Color(0xFFFEE2E2),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Text('🔥', style: TextStyle(fontSize: 22)),
+                    child: Text('🔥',
+                        style: Theme.of(context).textTheme.headlineSmall!),
                   ),
-                  const SizedBox(width: 12),
-                  const Expanded(
+                  const SizedBox(width: AppSpace.s12),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'THI THẬT CỰC CĂNG (Mock Exam)',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFFDC2626),
-                          ),
+                          style:
+                              Theme.of(context).textTheme.titleMedium!.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFFDC2626),
+                                  ),
                         ),
                         Text(
                           'Mô phỏng 100% phòng thi IELTS thực tế với Giám khảo AI',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall!
+                              .copyWith(color: const Color(0xFF64748B)),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -226,7 +241,8 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                   final examTopic = SpeakingTopic(
                     id: 'ielts_mock_exam_${DateTime.now().millisecondsSinceEpoch}',
                     quarter: _selectedQuarter,
-                    title: 'IELTS Real Mock Exam (${p2Topic?.title ?? "General"})',
+                    title:
+                        'IELTS Real Mock Exam (${p2Topic?.title ?? "General"})',
                     titleVi: 'Bài thi thử mô phỏng phòng thi thật IELTS',
                     categoryTag: 'daily_life',
                     bandTarget: 'Band 0 - 9.0',
@@ -246,16 +262,21 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                     ),
                   );
                 },
-                icon: const Icon(Icons.record_voice_over_rounded, color: Colors.white, size: 18),
-                label: const Text(
+                icon: const Icon(Icons.record_voice_over_rounded,
+                    color: Colors.white, size: AppDimensions.iconSmall),
+                label: Text(
                   'BƯỚC VÀO PHÒNG THI NGAY',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall!
+                      .copyWith(fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFDC2626),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.button)),
                   elevation: 0,
                 ),
               ),
@@ -274,18 +295,21 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
   }) {
     return Row(
       children: [
-        Text(icon, style: const TextStyle(fontSize: 14)),
-        const SizedBox(width: 8),
+        Text(icon, style: Theme.of(context).textTheme.bodyMedium!),
+        const SizedBox(width: AppSpace.s8),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(part, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
+              Text(part,
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF64748B))),
               Text(
                 topicName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF1E293B)),
               ),
             ],
           ),
@@ -298,7 +322,8 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
           ),
           child: Text(
             count,
-            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                fontWeight: FontWeight.bold, color: const Color(0xFF475569)),
           ),
         ),
       ],
@@ -307,10 +332,13 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final allTopics = _topics.isNotEmpty ? _topics : SpeakingForecastRepository.getAllTopics();
+    final allTopics = _topics.isNotEmpty
+        ? _topics
+        : SpeakingForecastRepository.getAllTopics();
 
     // 1. Quý topics
-    final quarterAllTopics = allTopics.where((t) => t.quarter == _selectedQuarter).toList();
+    final quarterAllTopics =
+        allTopics.where((t) => t.quarter == _selectedQuarter).toList();
 
     // 2. Part topics
     final baseTopics = _getQuarterAndPartTopics(allTopics);
@@ -322,13 +350,18 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
       displayed = displayed.where((t) {
         return t.title.toLowerCase().contains(q) ||
             t.titleVi.toLowerCase().contains(q) ||
-            t.questions.any((item) => item.questionText.toLowerCase().contains(q));
+            t.questions
+                .any((item) => item.questionText.toLowerCase().contains(q));
       }).toList();
     }
 
     // Đếm số lượng topic theo từng Part trong Quý
-    final countCompulsory = quarterAllTopics.where((t) => t.isCompulsory && t.partNumber == 1).length;
-    final countPart1 = quarterAllTopics.where((t) => t.partNumber == 1 && !t.id.contains('compulsory')).length;
+    final countCompulsory = quarterAllTopics
+        .where((t) => t.isCompulsory && t.partNumber == 1)
+        .length;
+    final countPart1 = quarterAllTopics
+        .where((t) => t.partNumber == 1 && !t.id.contains('compulsory'))
+        .length;
     final countPart23 = quarterAllTopics.where((t) => t.partNumber == 2).length;
 
     return Scaffold(
@@ -337,238 +370,276 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: const AppBackButton(),
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Forecast Speaking 2026',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
-              ),
+              style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextPrimary,
+                  ),
             ),
             Text(
               'Bộ đề dự đoán thi thật theieltsdictionary',
-              style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall!
+                  .copyWith(color: const Color(0xFF64748B)),
             ),
           ],
         ),
       ),
-      body: _isLoading && _topics.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-
-
-                  // 2. Part Filter Bar (Phong cách theieltsdictionary.com/practice/speaking/forecast)
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        // PART 1 BẮT BUỘC (2)
-                        _buildPartFilterButton(
-                          key: 'compulsory',
-                          label: 'PART 1 BẮT BUỘC ($countCompulsory)',
-                          activeBgColor: AppTheme.brandPrimary,
-                          activeTextColor: Colors.white,
-                          activeBorderColor: AppTheme.brandPrimary,
-                        ),
-                        const SizedBox(width: 8),
-
-                        // PART 1 CHỦ ĐỀ (44)
-                        _buildPartFilterButton(
-                          key: 'part1_topic',
-                          label: 'PART 1 CHỦ ĐỀ ($countPart1)',
-                          activeBgColor: AppTheme.brandPrimary,
-                          activeTextColor: Colors.white,
-                          activeBorderColor: AppTheme.brandPrimary,
-                        ),
-                        const SizedBox(width: 8),
-
-                        // PART 2 + 3 (66)
-                        _buildPartFilterButton(
-                          key: 'part2_3',
-                          label: 'PART 2 + 3 ($countPart23)',
-                          activeBgColor: const Color(0xFF7C3AED),
-                          activeTextColor: Colors.white,
-                          activeBorderColor: const Color(0xFF6D28D9),
-                        ),
-                        const SizedBox(width: 8),
-
-
-
-                        // Nút THI THẬT CỰC CĂNG (Đỏ cam nổi bật như ảnh)
-                        InkWell(
-                          onTap: _startMockExam,
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
-                              ),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFB91C1C), width: 1.5),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFFDC2626).withValues(alpha: 0.3),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text('🔥 ', style: TextStyle(fontSize: 13)),
-                                Text(
-                                  'THI THẬT CỰC CĂNG',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // 3. Search Bar
-                  TextField(
-                    controller: _searchController,
-                    onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                    decoration: InputDecoration(
-                      hintText: 'Tìm chủ đề hoặc câu hỏi (Where you live, Routine, Music...)...',
-                      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _searchQuery = '');
-                              },
-                            )
-                          : null,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                      filled: true,
-                      fillColor: Colors.white,
-                      isDense: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppTheme.brandPrimary, width: 1.5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-
-
-                  // 5. Header Kết Quả
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: ResponsiveContent(
+          child: _isLoading && _topics.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : SingleChildScrollView(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Danh sách chủ đề (${displayed.length})',
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextSecondary,
-                        ),
-                      ),
-                      if (_searchQuery.isNotEmpty)
-                        GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _searchQuery = '';
-                              _searchController.clear();
-                            });
-                          },
-                          child: const Text(
-                            'Đặt lại bộ lọc',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandPrimary,
+                      // 2. Part Filter Bar (Phong cách theieltsdictionary.com/practice/speaking/forecast)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Wrap(
+                          runSpacing: AppSpace.s8,
+                          children: [
+                            // PART 1 BẮT BUỘC (2)
+                            _buildPartFilterButton(
+                              key: 'compulsory',
+                              label: 'PART 1 BẮT BUỘC ($countCompulsory)',
+                              activeBgColor: AppTheme.brandPrimary,
+                              activeTextColor: Colors.white,
+                              activeBorderColor: AppTheme.brandPrimary,
                             ),
+                            const SizedBox(width: AppSpace.s8),
+
+                            // PART 1 CHỦ ĐỀ (44)
+                            _buildPartFilterButton(
+                              key: 'part1_topic',
+                              label: 'PART 1 CHỦ ĐỀ ($countPart1)',
+                              activeBgColor: AppTheme.brandPrimary,
+                              activeTextColor: Colors.white,
+                              activeBorderColor: AppTheme.brandPrimary,
+                            ),
+                            const SizedBox(width: AppSpace.s8),
+
+                            // PART 2 + 3 (66)
+                            _buildPartFilterButton(
+                              key: 'part2_3',
+                              label: 'PART 2 + 3 ($countPart23)',
+                              activeBgColor: const Color(0xFF7C3AED),
+                              activeTextColor: Colors.white,
+                              activeBorderColor: const Color(0xFF6D28D9),
+                            ),
+                            const SizedBox(width: AppSpace.s8),
+
+                            // Nút THI THẬT CỰC CĂNG (Đỏ cam nổi bật như ảnh)
+                            InkWell(
+                              onTap: _startMockExam,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 9),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFFEF4444),
+                                      Color(0xFFDC2626)
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                      color: const Color(0xFFB91C1C),
+                                      width: 1.5),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFFDC2626)
+                                          .withValues(alpha: 0.3),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Wrap(
+                                  runSpacing: AppSpace.s8,
+                                  children: [
+                                    Text('🔥 ',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium!),
+                                    Text(
+                                      'THI THẬT CỰC CĂNG',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall!
+                                          .copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.white,
+                                            letterSpacing: 0.3,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.s12),
+
+                      // 3. Search Bar
+                      TextField(
+                        controller: _searchController,
+                        onChanged: (val) =>
+                            setState(() => _searchQuery = val.trim()),
+                        decoration: InputDecoration(
+                          hintText:
+                              'Tìm chủ đề hoặc câu hỏi (Where you live, Routine, Music...)...',
+                          hintStyle: Theme.of(context)
+                              .textTheme
+                              .bodyMedium!
+                              .copyWith(color: const Color(0xFF94A3B8)),
+                          prefixIcon: const Icon(Icons.search_rounded,
+                              color: Color(0xFF94A3B8),
+                              size: AppDimensions.iconSmall),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.close_rounded,
+                                      size: AppDimensions.iconSmall,
+                                      color: Color(0xFF94A3B8)),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                )
+                              : null,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 11),
+                          filled: true,
+                          fillColor: Colors.white,
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.input),
+                            borderSide:
+                                const BorderSide(color: Color(0xFFE2E8F0)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.input),
+                            borderSide:
+                                const BorderSide(color: Color(0xFFE2E8F0)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.input),
+                            borderSide: const BorderSide(
+                                color: AppTheme.brandPrimary, width: 1.5),
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-
-                  // 6. Danh Sách Topic Cards
-                  if (displayed.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(36),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
-                      child: Column(
+                      const SizedBox(height: AppSpace.s12),
+
+                      // 5. Header Kết Quả
+                      Wrap(
+                        runSpacing: AppSpace.s8,
+                        alignment: WrapAlignment.spaceBetween,
                         children: [
-                          const Icon(Icons.search_off_rounded, size: 44, color: Color(0xFF94A3B8)),
-                          const SizedBox(height: 10),
                           Text(
-                            _searchQuery.isNotEmpty
-                                ? 'Không tìm thấy chủ đề nào cho "$_searchQuery"'
-                                : 'Chưa có chủ đề nào trong bộ lọc này',
-                            style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-                            textAlign: TextAlign.center,
+                            'Danh sách chủ đề (${displayed.length})',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandTextSecondary,
+                                ),
                           ),
-                          const SizedBox(height: 12),
-                          TextButton.icon(
-                            onPressed: () {
-                              setState(() {
-                                _searchQuery = '';
-                                _searchController.clear();
-                              });
-                            },
-                            icon: const Icon(Icons.refresh_rounded, size: 16),
-                            label: const Text('Xóa từ khóa tìm kiếm'),
-                          ),
+                          if (_searchQuery.isNotEmpty)
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _searchQuery = '';
+                                  _searchController.clear();
+                                });
+                              },
+                              child: Text(
+                                'Đặt lại bộ lọc',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium!
+                                    .copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.brandPrimary,
+                                    ),
+                              ),
+                            ),
                         ],
                       ),
-                    )
-                  else
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: displayed.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final topic = displayed[index];
-                        final isExpanded = _expandedTopicIds.contains(topic.id);
-                        return _buildTopicCard(topic, index, isExpanded);
-                      },
-                    ),
-                  const SizedBox(height: 40),
-                ],
-              ),
-            ),
+                      const SizedBox(height: 10),
+
+                      // 6. Danh Sách Topic Cards
+                      if (displayed.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(36),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Column(
+                            children: [
+                              const Icon(Icons.search_off_rounded,
+                                  size: 44, color: Color(0xFF94A3B8)),
+                              const SizedBox(height: 10),
+                              Text(
+                                _searchQuery.isNotEmpty
+                                    ? 'Không tìm thấy chủ đề nào cho "$_searchQuery"'
+                                    : 'Chưa có chủ đề nào trong bộ lọc này',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium!
+                                    .copyWith(color: const Color(0xFF64748B)),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: AppSpace.s12),
+                              TextButton.icon(
+                                onPressed: () {
+                                  setState(() {
+                                    _searchQuery = '';
+                                    _searchController.clear();
+                                  });
+                                },
+                                icon: const Icon(Icons.refresh_rounded,
+                                    size: AppDimensions.iconExtraSmall),
+                                label: const Text('Xóa từ khóa tìm kiếm'),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: displayed.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: AppSpace.s12),
+                          itemBuilder: (context, index) {
+                            final topic = displayed[index];
+                            final isExpanded =
+                                _expandedTopicIds.contains(topic.id);
+                            return _buildTopicCard(topic, index, isExpanded);
+                          },
+                        ),
+                      const SizedBox(height: AppSpace.s40),
+                    ],
+                  ),
+                )),
     );
   }
-
 
   Widget _buildPartFilterButton({
     required String key,
@@ -608,12 +679,11 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? activeTextColor : const Color(0xFF334155),
-            letterSpacing: 0.2,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? activeTextColor : const Color(0xFF334155),
+                letterSpacing: 0.2,
+              ),
         ),
       ),
     );
@@ -651,59 +721,63 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Hàng Badges trên cùng
-                Row(
+                Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
                     // Badge Part
                     if (isCompulsory) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
                           color: const Color(0xFFEEF2FF),
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(color: const Color(0xFFC7D2FE)),
                         ),
-                        child: const Text(
+                        child: Text(
                           '📌 BẮT BUỘC THI',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.brandPrimary,
-                          ),
+                          style:
+                              Theme.of(context).textTheme.labelMedium!.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.brandPrimary,
+                                  ),
                         ),
                       ),
                       const SizedBox(width: 6),
                     ] else if (isPart23) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
                           color: const Color(0xFFEDE9FE),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: const Color(0xFFDDD6FE)),
                         ),
-                        child: const Text(
+                        child: Text(
                           '🎯 PART 2 & 3',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF6D28D9),
-                          ),
+                          style:
+                              Theme.of(context).textTheme.labelMedium!.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF6D28D9),
+                                  ),
                         ),
                       ),
                       const SizedBox(width: 6),
                     ] else ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text(
+                        child: Text(
                           'PART 1 CHỦ ĐỀ',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF475569),
-                          ),
+                          style:
+                              Theme.of(context).textTheme.labelMedium!.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF475569),
+                                  ),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -711,33 +785,36 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
 
                     // Badge Nhóm Ngữ Nghĩa
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
                         color: category.badgeBg,
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Wrap(
+                        runSpacing: AppSpace.s8,
                         children: [
-                          Text(category.icon, style: const TextStyle(fontSize: 10.5)),
+                          Text(category.icon,
+                              style: Theme.of(context).textTheme.bodySmall!),
                           const SizedBox(width: 3.5),
                           Text(
                             category.shortLabel,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: category.primaryColor,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: category.primaryColor,
+                                ),
                           ),
                         ],
                       ),
                     ),
 
-                    const Spacer(),
-
                     // Số lượng câu
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2.5),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(5),
@@ -747,11 +824,11 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                         isPart23
                             ? 'Cue Card + ${topic.questions.length - 1} p3'
                             : '${topic.questions.length} câu',
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF475569),
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF475569),
+                                ),
                       ),
                     ),
                   ],
@@ -759,41 +836,39 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                 const SizedBox(height: 10),
 
                 // Tiêu đề & Nút thao tác
-                Row(
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Tiêu đề tiếng Anh & tiếng Việt
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            topic.title,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
-                              height: 1.3,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            topic.titleVi,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          topic.title,
+                          style:
+                              Theme.of(context).textTheme.titleMedium!.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF0F172A),
+                                    height: 1.3,
+                                  ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          topic.titleVi,
+                          style:
+                              Theme.of(context).textTheme.titleSmall!.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xFF64748B),
+                                  ),
+                        ),
+                      ],
                     ),
 
-                    const SizedBox(width: 8),
+                    const SizedBox(height: AppSpace.s8),
 
                     // Cụm nút thao tác (Luyện tập, Copy, Expand)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    Wrap(
+                      runSpacing: AppSpace.s8,
                       children: [
                         // Nút ▶ Luyện tập (Phong cách vàng như theieltsdictionary)
                         ElevatedButton.icon(
@@ -808,24 +883,31 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                               ),
                             );
                           },
-                          icon: const Icon(Icons.play_arrow_rounded, size: 15, color: Colors.white),
-                          label: const Text(
+                          icon: const Icon(Icons.play_arrow_rounded,
+                              size: AppDimensions.iconExtraSmall,
+                              color: Colors.white),
+                          label: Text(
                             'Luyện tập',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.brandPrimary,
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 7),
+                            minimumSize: const Size(AppDimensions.touchTarget,
+                                AppDimensions.buttonMinHeight),
+                            tapTargetSize: MaterialTapTargetSize.padded,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.button),
                             ),
                           ),
                         ),
@@ -833,7 +915,9 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
 
                         // Nút Copy
                         IconButton(
-                          icon: const Icon(Icons.copy_rounded, size: 16, color: Color(0xFF64748B)),
+                          icon: const Icon(Icons.copy_rounded,
+                              size: AppDimensions.iconExtraSmall,
+                              color: Color(0xFF64748B)),
                           tooltip: 'Sao chép câu hỏi',
                           constraints: const BoxConstraints(),
                           padding: const EdgeInsets.all(6),
@@ -843,8 +927,10 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                         // Nút Toggle Accordion
                         IconButton(
                           icon: Icon(
-                            isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                            size: 20,
+                            isExpanded
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            size: AppDimensions.iconSmall,
                             color: const Color(0xFF475569),
                           ),
                           tooltip: isExpanded ? 'Thu gọn' : 'Xem câu hỏi',
@@ -880,23 +966,26 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                   // NẾU LÀ PART 2 & 3: Hiển thị hộp vàng Cue Card "You should say:"
                   if (isPart23) ...[
                     _buildCueCardBox(topic),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.s12),
                     // Tiêu đề câu hỏi Part 3
-                    Row(
+                    Wrap(
+                      runSpacing: AppSpace.s8,
                       children: [
-                        const Icon(Icons.forum_outlined, size: 14, color: Color(0xFF6D28D9)),
+                        const Icon(Icons.forum_outlined,
+                            size: AppDimensions.iconExtraSmall,
+                            color: Color(0xFF6D28D9)),
                         const SizedBox(width: 5),
                         Text(
                           'Part 3 Follow-up Questions (${topic.questions.length - 1}):',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF475569),
-                          ),
+                          style:
+                              Theme.of(context).textTheme.titleSmall!.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF475569),
+                                  ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.s8),
                   ],
 
                   // Danh sách câu hỏi (Part 1 hoặc Part 3 questions)
@@ -940,44 +1029,51 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                   color: const Color(0xFFB45309),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: const Text(
+                child: Text(
                   'CUE CARD',
-                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.bold, color: Colors.white),
                 ),
               ),
-              const Text(
+              Text(
                 'Chuẩn bị: 1 phút • Trình bày: 2 phút',
-                style: TextStyle(fontSize: 11, color: Color(0xFF78350F), fontWeight: FontWeight.w500),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                    color: const Color(0xFF78350F),
+                    fontWeight: FontWeight.w500),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
           Text(
             cueQ.questionText,
-            style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF78350F),
-            ),
+            style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF78350F),
+                ),
           ),
           if (prompts.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            const Text(
+            const SizedBox(height: AppSpace.s8),
+            Text(
               'You should say:',
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+              style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                  fontWeight: FontWeight.bold, color: const Color(0xFF92400E)),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.s4),
             ...prompts.map(
               (p) => Padding(
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('• ', style: TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.bold)),
+                    Text('• ',
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            color: const Color(0xFFB45309),
+                            fontWeight: FontWeight.bold)),
                     Expanded(
                       child: Text(
                         p,
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF78350F), height: 1.3),
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                            color: const Color(0xFF78350F), height: 1.3),
                       ),
                     ),
                   ],
@@ -1000,15 +1096,19 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                   ),
                 );
               },
-              icon: const Icon(Icons.mic_rounded, size: 13, color: Color(0xFFB45309)),
-              label: const Text(
+              icon: const Icon(Icons.mic_rounded,
+                  size: AppDimensions.iconExtraSmall, color: Color(0xFFB45309)),
+              label: Text(
                 'Luyện bài nói Cue Card này',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFFB45309)),
               ),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(
+                    AppDimensions.touchTarget, AppDimensions.buttonMinHeight),
+                tapTargetSize: MaterialTapTargetSize.padded,
               ),
             ),
           ),
@@ -1052,29 +1152,27 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Q. ',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.brandPrimary,
+                      ),
                 ),
                 Expanded(
                   child: Text(
                     q.questionText,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF1E293B),
-                      height: 1.35,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF1E293B),
+                          height: 1.35,
+                        ),
                   ),
                 ),
                 const SizedBox(width: 6),
                 const Icon(
                   Icons.mic_none_rounded,
-                  size: 15,
+                  size: AppDimensions.iconExtraSmall,
                   color: Color(0xFF94A3B8),
                 ),
               ],

@@ -116,7 +116,8 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
       (opt) => opt.trim().toLowerCase() == correctAnswer.toLowerCase(),
     );
 
-    final isCorrect = selectedText.trim().toLowerCase() == correctAnswer.toLowerCase();
+    final isCorrect =
+        selectedText.trim().toLowerCase() == correctAnswer.toLowerCase();
 
     setState(() {
       _submitted = true;
@@ -192,7 +193,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
 
         // Nút Tiếp tục ở đáy khi đã chọn đúng
         if (_submitted) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           _buildBottomActions(),
         ],
       ],
@@ -219,33 +220,38 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
       child: Column(
         children: [
           // Header: Tag Quiz Trắc nghiệm + Loa
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            runSpacing: AppSpace.s8,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF59E0B).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(AppTheme.radiusXs),
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
-                    Icon(Icons.help_outline_rounded, size: 14, color: Color(0xFFF59E0B)),
-                    SizedBox(width: 4),
+                    const Icon(Icons.help_outline_rounded,
+                        size: AppDimensions.iconExtraSmall,
+                        color: Color(0xFFF59E0B)),
+                    const SizedBox(width: AppSpace.s4),
                     Text(
                       'Quiz Trắc nghiệm',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFF59E0B),
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFFF59E0B),
+                          ),
                     ),
                   ],
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.volume_up_rounded, color: AppTheme.brandPrimary, size: 24),
+                icon: const Icon(Icons.volume_up_rounded,
+                    color: AppTheme.brandPrimary,
+                    size: AppDimensions.iconMedium),
                 onPressed: widget.onSpeak,
                 tooltip: 'Phát âm',
                 visualDensity: VisualDensity.compact,
@@ -253,7 +259,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
             ],
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
 
           // Body: Căn giữa theo chiều dọc, cuộn an toàn chống tràn
           Expanded(
@@ -267,18 +273,20 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                     Text(
                       widget.currentWord.title,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.brandTextPrimary,
-                        letterSpacing: -0.5,
-                      ),
+                      style:
+                          Theme.of(context).textTheme.displayMedium!.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.brandTextPrimary,
+                                letterSpacing: -0.5,
+                              ),
                     ),
-                    if (widget.currentWord.formattedTranscription.isNotEmpty) ...[
-                      const SizedBox(height: 4),
+                    if (widget
+                        .currentWord.formattedTranscription.isNotEmpty) ...[
+                      const SizedBox(height: AppSpace.s4),
                       Text(
                         widget.currentWord.formattedTranscription,
-                        style: AppTheme.ipaStyle(fontSize: 16, color: AppTheme.onSurfaceVariant),
+                        style: AppTheme.ipaStyle(
+                            fontSize: 16, color: AppTheme.onSurfaceVariant),
                       ),
                     ],
 
@@ -291,7 +299,8 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                       final isCorrect = _correctIndex == index;
 
                       Color bgColor = AppTheme.brandSurface;
-                      Border border = Border.all(color: AppTheme.brandBorder, width: 1);
+                      Border border =
+                          Border.all(color: AppTheme.brandBorder, width: 1);
                       Color textColor = AppTheme.brandTextPrimary;
                       Color badgeBg = AppTheme.brandBackground;
                       Color badgeTextColor = AppTheme.brandTextSecondary;
@@ -299,31 +308,40 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
 
                       if (isCorrect) {
                         bgColor = AppTheme.tintGreenBg;
-                        border = Border.all(color: AppTheme.tintGreenText, width: 1.5);
+                        border = Border.all(
+                            color: AppTheme.tintGreenText, width: 1.5);
                         textColor = AppTheme.tintGreenText;
                         badgeBg = AppTheme.tintGreenText;
-                        badgeTextColor = Colors.white;
-                        trailingIcon = const Icon(Icons.check_circle_rounded, color: AppTheme.tintGreenText, size: 20);
+                        badgeTextColor = AppTheme.surface;
+                        trailingIcon = const Icon(Icons.check_circle_rounded,
+                            color: AppTheme.tintGreenText,
+                            size: AppDimensions.iconSmall);
                       } else if (isWrong) {
                         bgColor = const Color(0xFFFFEBEA);
-                        border = Border.all(color: const Color(0xFFD32F2F), width: 1.5);
+                        border = Border.all(
+                            color: const Color(0xFFD32F2F), width: 1.5);
                         textColor = const Color(0xFFD32F2F);
                         badgeBg = const Color(0xFFD32F2F);
-                        badgeTextColor = Colors.white;
-                        trailingIcon = const Icon(Icons.cancel_rounded, color: Color(0xFFD32F2F), size: 20);
+                        badgeTextColor = AppTheme.surface;
+                        trailingIcon = const Icon(Icons.cancel_rounded,
+                            color: Color(0xFFD32F2F),
+                            size: AppDimensions.iconSmall);
                       }
 
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: InkWell(
                           onTap: _submitted ? null : () => _handleSelect(index),
-                          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSm),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 12),
                             decoration: BoxDecoration(
                               color: bgColor,
-                              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                              borderRadius:
+                                  BorderRadius.circular(AppTheme.radiusSm),
                               border: border,
                             ),
                             child: Row(
@@ -337,24 +355,31 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(
-                                    String.fromCharCode(65 + index), // A, B, C, D
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: badgeTextColor,
-                                    ),
+                                    String.fromCharCode(
+                                        65 + index), // A, B, C, D
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium!
+                                        .copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: badgeTextColor,
+                                        ),
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: AppSpace.s12),
                                 Expanded(
                                   child: Text(
                                     option,
-                                    style: TextStyle(
-                                      fontSize: 14.5,
-                                      fontWeight: (isCorrect || isWrong) ? FontWeight.bold : FontWeight.w500,
-                                      color: textColor,
-                                      height: 1.3,
-                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyLarge!
+                                        .copyWith(
+                                          fontWeight: (isCorrect || isWrong)
+                                              ? FontWeight.bold
+                                              : FontWeight.w500,
+                                          color: textColor,
+                                          height: 1.3,
+                                        ),
                                   ),
                                 ),
                                 if (trailingIcon != null) trailingIcon,
@@ -372,7 +397,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
 
           // Thông báo Đúng / Sai ở mép đáy mặt trước (đối xứng hoàn toàn với mặt sau khi đã nộp)
           if (_submitted) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Center(child: _buildResultBanner()),
           ],
         ],
@@ -401,20 +426,22 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header: Tag "TIẾNG ANH" (trái) + Loa (phải)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            runSpacing: AppSpace.s8,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'TIẾNG ANH',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: AppTheme.brandTextMuted,
-                ),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                      color: AppTheme.brandTextMuted,
+                    ),
               ),
               IconButton(
-                icon: const Icon(Icons.volume_up_rounded, color: AppTheme.brandPrimary, size: 24),
+                icon: const Icon(Icons.volume_up_rounded,
+                    color: AppTheme.brandPrimary,
+                    size: AppDimensions.iconMedium),
                 onPressed: widget.onSpeak,
                 tooltip: 'Phát âm',
                 visualDensity: VisualDensity.compact,
@@ -422,7 +449,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
             ],
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
 
           // Body: Căn giữa theo chiều dọc cho cân đối và đỡ trống thẻ
           Expanded(
@@ -438,58 +465,66 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                       // Từ vựng tiếng Anh to đậm
                       Text(
                         widget.currentWord.title,
-                        style: const TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextPrimary,
-                          letterSpacing: -0.5,
-                          height: 1.15,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.displayMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandTextPrimary,
+                                  letterSpacing: -0.5,
+                                  height: 1.15,
+                                ),
                       ),
 
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.s8),
 
                       // Phiên âm IPA & Nghĩa tiếng Việt
                       Wrap(
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (widget.currentWord.formattedTranscription.isNotEmpty) ...[
+                          if (widget.currentWord.formattedTranscription
+                              .isNotEmpty) ...[
                             Text(
                               widget.currentWord.formattedTranscription,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                                color: AppTheme.brandTextSecondary,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium!
+                                  .copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    color: AppTheme.brandTextSecondary,
+                                  ),
                             ),
-                            const Text(
+                            Text(
                               ' · ',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.brandTextMuted,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.brandTextMuted,
+                                  ),
                             ),
                           ],
                           Text(
                             widget.currentWord.viword.isNotEmpty
                                 ? widget.currentWord.viword
                                 : widget.currentWord.description,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandTextPrimary,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.brandTextPrimary,
+                                ),
                           ),
                         ],
                       ),
 
                       // Khối câu ví dụ (Example box với viền vàng hổ phách)
                       if (widget.currentWord.example.isNotEmpty) ...[
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.s16),
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
+                          padding: const EdgeInsets.only(
+                              left: 12, top: 4, bottom: 4),
                           decoration: const BoxDecoration(
                             border: Border(
                               left: BorderSide(
@@ -503,26 +538,31 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                             children: [
                               Text(
                                 '"${widget.currentWord.example}"',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontStyle: FontStyle.italic,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppTheme.brandTextPrimary,
-                                  height: 1.4,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall!
+                                    .copyWith(
+                                      fontStyle: FontStyle.italic,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppTheme.brandTextPrimary,
+                                      height: 1.4,
+                                    ),
                               ),
                               if (widget.currentWord.videscription.isNotEmpty ||
-                                  widget.currentWord.description.isNotEmpty) ...[
-                                const SizedBox(height: 4),
+                                  widget
+                                      .currentWord.description.isNotEmpty) ...[
+                                const SizedBox(height: AppSpace.s4),
                                 Text(
                                   widget.currentWord.videscription.isNotEmpty
                                       ? widget.currentWord.videscription
                                       : widget.currentWord.description,
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: AppTheme.brandTextSecondary,
-                                    height: 1.3,
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium!
+                                      .copyWith(
+                                        color: AppTheme.brandTextSecondary,
+                                        height: 1.3,
+                                      ),
                                 ),
                               ],
                             ],
@@ -538,7 +578,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
 
           // Thông báo Đúng / Sai ở dưới đáy mặt sau (đối xứng hoàn toàn với mặt trước)
           if (_submitted) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Center(child: _buildResultBanner()),
           ],
         ],
@@ -565,18 +605,20 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
         children: [
           Icon(
             _isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
-            size: 18,
-            color: _isCorrect ? AppTheme.tintGreenText : const Color(0xFFD32F2F),
+            size: AppDimensions.iconSmall,
+            color:
+                _isCorrect ? AppTheme.tintGreenText : const Color(0xFFD32F2F),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.s8),
           Flexible(
             child: Text(
               _isCorrect ? 'Chính xác!' : 'Đáp án: $correctAnswer',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.bold,
-                color: _isCorrect ? AppTheme.tintGreenText : const Color(0xFFD32F2F),
-              ),
+              style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: _isCorrect
+                        ? AppTheme.tintGreenText
+                        : const Color(0xFFD32F2F),
+                  ),
             ),
           ),
         ],
@@ -586,29 +628,34 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
 
   // --- NÚT TIẾP TỤC DƯỚI ĐÁY ---
   Widget _buildBottomActions() {
-    return SizedBox(
-      width: double.infinity,
-      height: 48,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+          minHeight: AppDimensions.buttonMinHeight, minWidth: double.infinity),
       child: ElevatedButton(
         onPressed: _onContinue,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF0D9488),
-          foregroundColor: Colors.white,
+          foregroundColor: AppTheme.surface,
           padding: const EdgeInsets.symmetric(vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppTheme.radiusSm), // 8px
+            borderRadius: BorderRadius.circular(AppRadius.button), // 8px
           ),
           elevation: 0,
         ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Wrap(
+          runSpacing: AppSpace.s8,
+          alignment: WrapAlignment.center,
           children: [
             Text(
               'Tiếp tục',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium!
+                  .copyWith(fontWeight: FontWeight.bold),
             ),
-            SizedBox(width: 6),
-            Icon(Icons.arrow_forward_rounded, size: 18),
+            const SizedBox(width: 6),
+            const Icon(Icons.arrow_forward_rounded,
+                size: AppDimensions.iconSmall),
           ],
         ),
       ),

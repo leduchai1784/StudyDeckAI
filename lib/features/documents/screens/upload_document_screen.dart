@@ -1,3 +1,4 @@
+import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 
 class UploadDocumentScreen extends StatelessWidget {
@@ -7,7 +8,9 @@ class UploadDocumentScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Tải lên Tài liệu')),
-      body: const Center(child: Text('Upload Document Screen (Drag & Drop on Web)')),
+      body: const ResponsiveContent(
+          child: Center(
+              child: Text('Upload Document Screen (Drag & Drop on Web)'))),
     );
   }
 }

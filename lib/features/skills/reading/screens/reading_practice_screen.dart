@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -119,17 +120,27 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: const Row(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          title: Wrap(
+            runSpacing: AppSpace.s8,
             children: [
-              Icon(Icons.warning_amber_rounded, color: Color(0xFFF59E0B), size: 22),
-              SizedBox(width: 8),
-              Text('Chưa làm hết câu hỏi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const Icon(Icons.warning_amber_rounded,
+                  color: Color(0xFFF59E0B), size: AppDimensions.iconMedium),
+              const SizedBox(width: AppSpace.s8),
+              Text('Chưa làm hết câu hỏi',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium!
+                      .copyWith(fontWeight: FontWeight.bold)),
             ],
           ),
           content: Text(
             'Bạn vẫn còn $unansweredCount / ${widget.test.totalQuestions} câu chưa điền đáp án. Bạn có chắc chắn muốn nộp bài thi không?',
-            style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569)),
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium!
+                .copyWith(color: const Color(0xFF475569)),
           ),
           actions: [
             TextButton(
@@ -137,7 +148,10 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
                 Navigator.pop(ctx);
                 _openMatrixJumpModal();
               },
-              child: const Text('Xem lại câu trống', style: TextStyle(color: AppTheme.brandPrimary, fontWeight: FontWeight.bold)),
+              child: Text('Xem lại câu trống',
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      color: AppTheme.brandPrimary,
+                      fontWeight: FontWeight.bold)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -147,7 +161,8 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFEF4444),
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button)),
               ),
               child: const Text('Vẫn nộp bài'),
             ),
@@ -204,8 +219,10 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
   Widget build(BuildContext context) {
     final currentPassage = widget.test.passages[_currentPartIndex];
     final passageQuestions = currentPassage.getAllQuestions();
-    final firstQ = passageQuestions.isNotEmpty ? passageQuestions.first.number : 1;
-    final lastQ = passageQuestions.isNotEmpty ? passageQuestions.last.number : 13;
+    final firstQ =
+        passageQuestions.isNotEmpty ? passageQuestions.first.number : 1;
+    final lastQ =
+        passageQuestions.isNotEmpty ? passageQuestions.last.number : 13;
 
     int answeredCount = 0;
     for (int i = 1; i <= widget.test.totalQuestions; i++) {
@@ -224,16 +241,27 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
             showDialog(
               context: context,
               builder: (ctx) => AlertDialog(
-                title: const Text('Thoát bài thi?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                content: const Text('Tiến độ làm bài của bài thi hiện tại sẽ không được lưu nếu bạn thoát bây giờ.'),
+                title: Text('Thoát bài thi?',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium!
+                        .copyWith(fontWeight: FontWeight.bold)),
+                content: const Text(
+                    'Tiến độ làm bài của bài thi hiện tại sẽ không được lưu nếu bạn thoát bây giờ.'),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Ở lại')),
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Ở lại')),
                   TextButton(
                     onPressed: () {
                       Navigator.pop(ctx);
                       Navigator.pop(context);
                     },
-                    child: const Text('Thoát', style: TextStyle(color: Colors.red)),
+                    child: Text('Thoát',
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyMedium!
+                            .copyWith(color: Colors.red)),
                   ),
                 ],
               ),
@@ -245,28 +273,32 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
           children: [
             Text(
               widget.test.title,
-              style: const TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
-              ),
+              style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextPrimary,
+                  ),
             ),
-            Row(
+            Wrap(
+              runSpacing: AppSpace.s8,
               children: [
-                const Icon(Icons.timer_outlined, size: 12, color: AppTheme.brandPrimary),
-                const SizedBox(width: 4),
+                const Icon(Icons.timer_outlined,
+                    size: AppDimensions.iconExtraSmall,
+                    color: AppTheme.brandPrimary),
+                const SizedBox(width: AppSpace.s4),
                 Text(
                   _formatTime(_remainingSeconds),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.brandPrimary,
+                      ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.s8),
                 Text(
                   '• Đã làm: $answeredCount/${widget.test.totalQuestions}',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall!
+                      .copyWith(color: const Color(0xFF64748B)),
                 ),
               ],
             ),
@@ -276,7 +308,8 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
           // Matrix Jump icon button
           IconButton(
             tooltip: 'Xem danh sách câu hỏi',
-            icon: const Icon(Icons.grid_view_rounded, color: AppTheme.brandPrimary, size: 21),
+            icon: const Icon(Icons.grid_view_rounded,
+                color: AppTheme.brandPrimary, size: AppDimensions.iconMedium),
             onPressed: _openMatrixJumpModal,
           ),
           // Submit Button
@@ -289,9 +322,14 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button)),
               ),
-              child: const Text('Nộp bài', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+              child: Text('Nộp bài',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall!
+                      .copyWith(fontWeight: FontWeight.bold)),
             ),
           ),
         ],
@@ -322,18 +360,26 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
                           decoration: BoxDecoration(
                             border: Border(
                               bottom: BorderSide(
-                                color: isCurrent ? AppTheme.brandPrimary : Colors.transparent,
+                                color: isCurrent
+                                    ? AppTheme.brandPrimary
+                                    : Colors.transparent,
                                 width: 2.5,
                               ),
                             ),
                           ),
                           child: Text(
                             'Part ${idx + 1}',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
-                              color: isCurrent ? AppTheme.brandPrimary : const Color(0xFF64748B),
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium!
+                                .copyWith(
+                                  fontWeight: isCurrent
+                                      ? FontWeight.bold
+                                      : FontWeight.w500,
+                                  color: isCurrent
+                                      ? AppTheme.brandPrimary
+                                      : const Color(0xFF64748B),
+                                ),
                           ),
                         ),
                       ),
@@ -349,23 +395,29 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
                 indicatorWeight: 2.5,
                 labelColor: AppTheme.brandPrimary,
                 unselectedLabelColor: const Color(0xFF64748B),
-                labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                labelStyle: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                 tabs: [
                   const Tab(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Wrap(
+                      runSpacing: AppSpace.s8,
+                      alignment: WrapAlignment.center,
                       children: [
-                        Icon(Icons.article_outlined, size: 16),
+                        Icon(Icons.article_outlined,
+                            size: AppDimensions.iconExtraSmall),
                         SizedBox(width: 6),
                         Text('Bài Đọc (Passage)'),
                       ],
                     ),
                   ),
                   Tab(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Wrap(
+                      runSpacing: AppSpace.s8,
+                      alignment: WrapAlignment.center,
                       children: [
-                        const Icon(Icons.help_outline_rounded, size: 16),
+                        const Icon(Icons.help_outline_rounded,
+                            size: AppDimensions.iconExtraSmall),
                         const SizedBox(width: 6),
                         Text('Câu Hỏi (Q$firstQ - Q$lastQ)'),
                       ],
@@ -377,67 +429,72 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
           ),
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          // TAB 1: PASSAGE VIEW
-          ReadingPassageView(
-            passage: currentPassage,
-            fontSize: _fontSize,
-            onZoomIn: () {
-              if (_fontSize < 22) setState(() => _fontSize += 1);
-            },
-            onZoomOut: () {
-              if (_fontSize > 12) setState(() => _fontSize -= 1);
-            },
-          ),
+      body: ResponsiveContent(
+          reading: true,
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              // TAB 1: PASSAGE VIEW
+              ReadingPassageView(
+                passage: currentPassage,
+                fontSize: _fontSize,
+                onZoomIn: () {
+                  if (_fontSize < 22) setState(() => _fontSize += 1);
+                },
+                onZoomOut: () {
+                  if (_fontSize > 12) setState(() => _fontSize -= 1);
+                },
+              ),
 
-          // TAB 2: QUESTIONS LIST
-          SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final group in currentPassage.questionGroups) ...[
-                  // Group Instructions Callout
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 14),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.chipIndigoBg,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppTheme.brandPrimary.withValues(alpha: 0.2)),
-                    ),
-                    child: Text(
-                      group.instructions,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.brandPrimary,
-                        height: 1.4,
+              // TAB 2: QUESTIONS LIST
+              SingleChildScrollView(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final group in currentPassage.questionGroups) ...[
+                      // Group Instructions Callout
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.chipIndigoBg,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                              color:
+                                  AppTheme.brandPrimary.withValues(alpha: 0.2)),
+                        ),
+                        child: Text(
+                          group.instructions,
+                          style:
+                              Theme.of(context).textTheme.titleSmall!.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.brandPrimary,
+                                    height: 1.4,
+                                  ),
+                        ),
                       ),
-                    ),
-                  ),
 
-                  // Questions in group
-                  for (final q in group.questions)
-                    ReadingQuestionItem(
-                      question: q,
-                      currentAnswer: _userAnswers[q.number] ?? '',
-                      onAnswerChanged: (val) {
-                        setState(() {
-                          _userAnswers[q.number] = val;
-                        });
-                      },
-                    ),
-                ],
-                const SizedBox(height: 50),
-              ],
-            ),
-          ),
-        ],
-      ),
+                      // Questions in group
+                      for (final q in group.questions)
+                        ReadingQuestionItem(
+                          question: q,
+                          currentAnswer: _userAnswers[q.number] ?? '',
+                          onAnswerChanged: (val) {
+                            setState(() {
+                              _userAnswers[q.number] = val;
+                            });
+                          },
+                        ),
+                    ],
+                    const SizedBox(height: 50),
+                  ],
+                ),
+              ),
+            ],
+          )),
       // Floating switch pill between Passage & Questions
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
@@ -446,13 +503,20 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
         },
         backgroundColor: AppTheme.brandPrimary,
         icon: Icon(
-          _tabController.index == 0 ? Icons.help_outline_rounded : Icons.article_outlined,
+          _tabController.index == 0
+              ? Icons.help_outline_rounded
+              : Icons.article_outlined,
           color: Colors.white,
-          size: 18,
+          size: AppDimensions.iconSmall,
         ),
         label: Text(
-          _tabController.index == 0 ? 'Xem câu hỏi (Q$firstQ-Q$lastQ)' : 'Xem lại bài đọc',
-          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+          _tabController.index == 0
+              ? 'Xem câu hỏi (Q$firstQ-Q$lastQ)'
+              : 'Xem lại bài đọc',
+          style: Theme.of(context)
+              .textTheme
+              .titleSmall!
+              .copyWith(color: Colors.white, fontWeight: FontWeight.bold),
         ),
       ),
     );

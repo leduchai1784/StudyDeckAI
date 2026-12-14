@@ -1,3 +1,4 @@
+import '../../../app/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../ai_tutor/services/ai_error.dart';
@@ -16,7 +17,7 @@ class AiAssessmentScreen extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(const AiException(AiErrorCode.serviceUnavailable).message,
                 textAlign: TextAlign.center),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             TextButton(
                 onPressed: () {
                   if (context.canPop()) {

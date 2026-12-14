@@ -1,3 +1,4 @@
+import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 
 class DocumentListScreen extends StatelessWidget {
@@ -7,7 +8,8 @@ class DocumentListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Tài liệu RAG')),
-      body: const Center(child: Text('Document List Screen')),
+      body: const ResponsiveContent(
+          child: Center(child: Text('Document List Screen'))),
     );
   }
 }

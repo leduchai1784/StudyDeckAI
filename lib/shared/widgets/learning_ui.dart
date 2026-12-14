@@ -11,12 +11,14 @@ class LearningPage extends StatelessWidget {
       required this.children,
       this.actions,
       this.onRefresh,
+      this.showAppBar = true,
       this.showBackButton = false});
   final String title;
   final List<Widget> children;
   final List<Widget>? actions;
   final Future<void> Function()? onRefresh;
   final bool showBackButton;
+  final bool showAppBar;
 
   @override
   Widget build(BuildContext context) {
@@ -38,12 +40,14 @@ class LearningPage extends StatelessWidget {
       body = RefreshIndicator(onRefresh: onRefresh!, child: body);
     }
     return Scaffold(
-        appBar: AppBar(
-            title: Text(title),
-            actions: actions,
-            automaticallyImplyLeading: false,
-            leading: showBackButton ? const AppBackButton() : null),
-        body: SafeArea(top: false, child: body));
+        appBar: showAppBar
+            ? AppBar(
+                title: Text(title),
+                actions: actions,
+                automaticallyImplyLeading: false,
+                leading: showBackButton ? const AppBackButton() : null)
+            : null,
+        body: SafeArea(top: !showAppBar, child: body));
   }
 }
 
@@ -71,7 +75,7 @@ class LearningSection extends StatelessWidget {
       ]));
 }
 
-/// Wrap instead of fixed aspect ratios: cards grow with Vietnamese/text scaling.
+/// Content determines each row's height; sibling cards share its full height.
 class LearningGrid extends StatelessWidget {
   const LearningGrid({super.key, required this.children, this.compact = false});
   final List<Widget> children;
@@ -83,11 +87,33 @@ class LearningGrid extends StatelessWidget {
         final minimum = (compact ? 140 : 280) * scale.clamp(1, 2);
         final columns =
             (constraints.maxWidth / minimum).floor().clamp(1, compact ? 2 : 3);
-        final width =
-            (constraints.maxWidth - AppSpace.s16 * (columns - 1)) / columns;
-        return Wrap(spacing: AppSpace.s16, runSpacing: AppSpace.s16, children: [
-          for (final child in children) SizedBox(width: width, child: child)
-        ]);
+        return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var start = 0;
+                  start < children.length;
+                  start += columns) ...[
+                if (start > 0) const SizedBox(height: AppSpace.s16),
+                if (columns == 1)
+                  children[start]
+                else
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var column = 0; column < columns; column++) ...[
+                          if (column > 0) const SizedBox(width: AppSpace.s16),
+                          Expanded(
+                            child: start + column < children.length
+                                ? children[start + column]
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+              ],
+            ]);
       });
 }
 
@@ -179,7 +205,8 @@ class LearningStatePanel extends StatelessWidget {
                     const CircularProgressIndicator()
                   else
                     Icon(icon,
-                        color: Theme.of(context).colorScheme.primary, size: 32),
+                        color: Theme.of(context).colorScheme.primary,
+                        size: AppDimensions.iconExtraLarge),
                   const SizedBox(height: AppSpace.s16),
                   Text(title ?? label,
                       style: Theme.of(context).textTheme.titleMedium,
@@ -205,19 +232,34 @@ class LearningStat extends StatelessWidget {
       {super.key,
       required this.label,
       required this.value,
+      this.compact = false,
       required this.icon});
   final String label;
   final String value;
   final IconData icon;
+  final bool compact;
   @override
   Widget build(BuildContext context) => Card(
       child: Padding(
-          padding: const EdgeInsets.all(AppSpace.s20),
+          padding: EdgeInsets.all(compact ? AppSpace.s16 : AppSpace.s20),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: AppSpace.s12),
-            Text(value, style: Theme.of(context).textTheme.headlineMedium),
+            if (compact) ...[
+              Row(children: [
+                Icon(icon,
+                    size: AppDimensions.iconSmall,
+                    color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: AppSpace.s8),
+                Expanded(
+                    child: Text(value,
+                        style: Theme.of(context).textTheme.titleLarge)),
+              ]),
+              const SizedBox(height: AppSpace.s4),
+            ] else ...[
+              Icon(icon, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(height: AppSpace.s12),
+              Text(value, style: Theme.of(context).textTheme.headlineMedium),
+            ],
             Text(label, style: Theme.of(context).textTheme.bodyMedium),
           ])));
 }
@@ -250,7 +292,9 @@ class LearningHero extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(icon, color: colors.onPrimary, size: 32),
+                      Icon(icon,
+                          color: colors.onPrimary,
+                          size: AppDimensions.iconExtraLarge),
                       const SizedBox(height: AppSpace.s20),
                       if (eyebrow != null) ...[
                         Text(eyebrow!),

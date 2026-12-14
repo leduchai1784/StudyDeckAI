@@ -1,3 +1,4 @@
+import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
@@ -73,14 +74,21 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.brandSurface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: const Text('Tạo Deck mới', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: AppTheme.brandTextPrimary)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.hero)),
+        title: Text('Tạo Deck mới',
+            style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Nhập tên bộ thẻ bạn muốn lưu:', style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary)),
-            const SizedBox(height: 12),
+            Text('Nhập tên bộ thẻ bạn muốn lưu:',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium!
+                    .copyWith(color: AppTheme.brandTextSecondary)),
+            const SizedBox(height: AppSpace.s12),
             TextField(
               controller: nameController,
               autofocus: true,
@@ -88,9 +96,16 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                 hintText: 'Ví dụ: IELTS Speaking, Giao tiếp...',
                 filled: true,
                 fillColor: AppTheme.brandBackground,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppTheme.brandBorder)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppTheme.brandBorder)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppTheme.brandPrimary, width: 1.5)),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.input),
+                    borderSide: const BorderSide(color: AppTheme.brandBorder)),
+                enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.input),
+                    borderSide: const BorderSide(color: AppTheme.brandBorder)),
+                focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.input),
+                    borderSide: const BorderSide(
+                        color: AppTheme.brandPrimary, width: 1.5)),
               ),
             ),
           ],
@@ -98,21 +113,27 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Huỷ', style: TextStyle(color: AppTheme.brandTextSecondary)),
+            child: Text('Huỷ',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium!
+                    .copyWith(color: AppTheme.brandTextSecondary)),
           ),
           ElevatedButton(
             onPressed: () async {
               final name = nameController.text.trim();
               if (name.isNotEmpty) {
-                final newDeck = await _progressService.createCustomDeck(name: name);
+                final newDeck =
+                    await _progressService.createCustomDeck(name: name);
                 if (ctx.mounted) Navigator.pop(ctx, newDeck);
               }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.brandPrimary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.surface,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.button)),
             ),
             child: const Text('Tạo Deck'),
           ),
@@ -136,27 +157,38 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
     await _progressService.addCustomWord(
       title: _titleController.text,
       viword: _viwordController.text,
-      transcription: _transcriptionController.text.isNotEmpty ? _transcriptionController.text : null,
-      description: _descriptionController.text.isNotEmpty ? _descriptionController.text : null,
-      videscription: _videscriptionController.text.isNotEmpty ? _videscriptionController.text : null,
-      example: _exampleController.text.isNotEmpty ? _exampleController.text : null,
+      transcription: _transcriptionController.text.isNotEmpty
+          ? _transcriptionController.text
+          : null,
+      description: _descriptionController.text.isNotEmpty
+          ? _descriptionController.text
+          : null,
+      videscription: _videscriptionController.text.isNotEmpty
+          ? _videscriptionController.text
+          : null,
+      example:
+          _exampleController.text.isNotEmpty ? _exampleController.text : null,
       customDeckId: _selectedDeckId,
     );
 
-    final selectedDeckName = _decks.firstWhere(
-      (d) => d.id == _selectedDeckId,
-      orElse: () => UserCustomDeck(id: '', name: 'Bộ thẻ', createdAt: DateTime.now()),
-    ).name;
+    final selectedDeckName = _decks
+        .firstWhere(
+          (d) => d.id == _selectedDeckId,
+          orElse: () =>
+              UserCustomDeck(id: '', name: 'Bộ thẻ', createdAt: DateTime.now()),
+        )
+        .name;
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle, color: Colors.white),
+              const Icon(Icons.check_circle, color: AppTheme.surface),
               const SizedBox(width: 10),
               Expanded(
-                child: Text('🎉 Đã thêm từ "${_titleController.text}" vào "$selectedDeckName"!'),
+                child: Text(
+                    '🎉 Đã thêm từ "${_titleController.text}" vào "$selectedDeckName"!'),
               ),
             ],
           ),
@@ -177,220 +209,245 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
         elevation: 0,
         leading: const AppBackButton(),
         foregroundColor: AppTheme.brandTextPrimary,
-        title: const Text(
+        title: Text(
           'Thêm Từ Vựng Mới',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppTheme.brandTextPrimary),
+          style: Theme.of(context).textTheme.titleLarge!.copyWith(
+              fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary),
         ),
       ),
-      body: _isLoadingDecks
-          ? const Center(child: CircularProgressIndicator())
-          : SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 0. CHỌN DECK ĐỂ LƯU
-                      SizedBox(
-                        width: double.infinity,
-                        child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 8,
+      body: ResponsiveContent(
+          child: _isLoadingDecks
+              ? const Center(child: CircularProgressIndicator())
+              : SafeArea(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(
+                        AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'CHỌN BỘ THẺ (DECK) MUỐN LƯU *',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.brandTextSecondary,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          InkWell(
-                            onTap: _quickCreateDeck,
-                            borderRadius: BorderRadius.circular(4),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.add, size: 14, color: AppTheme.brandPrimary),
-                                  SizedBox(width: 2),
-                                  Text(
-                                    '+ Tạo Deck mới',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppTheme.brandPrimary,
+                          // 0. CHỌN DECK ĐỂ LƯU
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                Text(
+                                  'CHỌN BỘ THẺ (DECK) MUỐN LƯU *',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium!
+                                      .copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.brandTextSecondary,
+                                        letterSpacing: 0.5,
+                                      ),
+                                ),
+                                InkWell(
+                                  onTap: _quickCreateDeck,
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4, vertical: 2),
+                                    child: Wrap(
+                                      runSpacing: AppSpace.s8,
+                                      children: [
+                                        const Icon(Icons.add,
+                                            size: AppDimensions.iconExtraSmall,
+                                            color: AppTheme.brandPrimary),
+                                        const SizedBox(width: 2),
+                                        Text(
+                                          '+ Tạo Deck mới',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelMedium!
+                                              .copyWith(
+                                                fontWeight: FontWeight.bold,
+                                                color: AppTheme.brandPrimary,
+                                              ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.brandSurface,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.card),
+                              border: Border.all(color: AppTheme.brandBorder),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedDeckId,
+                                isExpanded: true,
+                                icon: const Icon(Icons.arrow_drop_down,
+                                    color: AppTheme.brandTextMuted),
+                                items: _decks.map((deck) {
+                                  final deckColor = Color(deck.colorValue);
+                                  return DropdownMenuItem<String>(
+                                    value: deck.id,
+                                    child: Wrap(
+                                      runSpacing: AppSpace.s8,
+                                      children: [
+                                        Container(
+                                          width: 10,
+                                          height: 10,
+                                          decoration: BoxDecoration(
+                                            color: deckColor,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Text(
+                                          deck.name,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleSmall!
+                                              .copyWith(
+                                                fontWeight: FontWeight.w600,
+                                                color: AppTheme.onSurface,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                                onChanged: (newId) {
+                                  if (newId != null) {
+                                    setState(() => _selectedDeckId = newId);
+                                  }
+                                },
                               ),
                             ),
                           ),
-                        ],
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppTheme.brandSurface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.brandBorder),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: _selectedDeckId,
-                            isExpanded: true,
-                            icon: const Icon(Icons.arrow_drop_down, color: AppTheme.brandTextMuted),
-                            items: _decks.map((deck) {
-                              final deckColor = Color(deck.colorValue);
-                              return DropdownMenuItem<String>(
-                                value: deck.id,
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 10,
-                                      height: 10,
-                                      decoration: BoxDecoration(
-                                        color: deckColor,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Text(
-                                      deck.name,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppTheme.onSurface,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (newId) {
-                              if (newId != null) {
-                                setState(() => _selectedDeckId = newId);
+                          const SizedBox(height: 18),
+
+                          // 1. Từ tiếng Anh
+                          _buildInputField(
+                            controller: _titleController,
+                            label: 'Từ vựng Tiếng Anh *',
+                            hint:
+                                'Ví dụ: Resilient, Innovation, Perseverance...',
+                            icon: Icons.font_download_outlined,
+                            validator: (val) {
+                              if (val == null || val.trim().isEmpty) {
+                                return 'Vui lòng nhập từ tiếng Anh';
                               }
+                              return null;
                             },
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
+                          const SizedBox(height: AppSpace.s16),
 
-                      // 1. Từ tiếng Anh
-                      _buildInputField(
-                        controller: _titleController,
-                        label: 'Từ vựng Tiếng Anh *',
-                        hint: 'Ví dụ: Resilient, Innovation, Perseverance...',
-                        icon: Icons.font_download_outlined,
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return 'Vui lòng nhập từ tiếng Anh';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
+                          // 2. Nghĩa tiếng Việt
+                          _buildInputField(
+                            controller: _viwordController,
+                            label: 'Nghĩa Tiếng Việt *',
+                            hint:
+                                'Ví dụ: Kiên cường, Sự đổi mới, Sự kiên trì...',
+                            icon: Icons.translate_outlined,
+                            validator: (val) {
+                              if (val == null || val.trim().isEmpty) {
+                                return 'Vui lòng nhập nghĩa tiếng Việt';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: AppSpace.s16),
 
-                      // 2. Nghĩa tiếng Việt
-                      _buildInputField(
-                        controller: _viwordController,
-                        label: 'Nghĩa Tiếng Việt *',
-                        hint: 'Ví dụ: Kiên cường, Sự đổi mới, Sự kiên trì...',
-                        icon: Icons.translate_outlined,
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return 'Vui lòng nhập nghĩa tiếng Việt';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
+                          // 3. Phiên âm IPA
+                          _buildInputField(
+                            controller: _transcriptionController,
+                            label: 'Phiên âm IPA (Tùy chọn)',
+                            hint: 'Ví dụ: /rɪˈzɪliənt/',
+                            icon: Icons.record_voice_over_outlined,
+                          ),
+                          const SizedBox(height: AppSpace.s16),
 
-                      // 3. Phiên âm IPA
-                      _buildInputField(
-                        controller: _transcriptionController,
-                        label: 'Phiên âm IPA (Tùy chọn)',
-                        hint: 'Ví dụ: /rɪˈzɪliənt/',
-                        icon: Icons.record_voice_over_outlined,
-                      ),
-                      const SizedBox(height: 16),
+                          // 4. Định nghĩa Tiếng Anh
+                          _buildInputField(
+                            controller: _descriptionController,
+                            label: 'Định nghĩa Tiếng Anh (Tùy chọn)',
+                            hint:
+                                'Ví dụ: able to withstand or recover quickly from difficult conditions',
+                            icon: Icons.description_outlined,
+                            maxLines: 2,
+                          ),
+                          const SizedBox(height: AppSpace.s16),
 
-                      // 4. Định nghĩa Tiếng Anh
-                      _buildInputField(
-                        controller: _descriptionController,
-                        label: 'Định nghĩa Tiếng Anh (Tùy chọn)',
-                        hint: 'Ví dụ: able to withstand or recover quickly from difficult conditions',
-                        icon: Icons.description_outlined,
-                        maxLines: 2,
-                      ),
-                      const SizedBox(height: 16),
+                          // 5. Định nghĩa Tiếng Việt
+                          _buildInputField(
+                            controller: _videscriptionController,
+                            label: 'Giải thích Tiếng Việt (Tùy chọn)',
+                            hint:
+                                'Ví dụ: có khả năng phục hồi nhanh chóng sau khó khăn',
+                            icon: Icons.format_align_left_outlined,
+                            maxLines: 2,
+                          ),
+                          const SizedBox(height: AppSpace.s16),
 
-                      // 5. Định nghĩa Tiếng Việt
-                      _buildInputField(
-                        controller: _videscriptionController,
-                        label: 'Giải thích Tiếng Việt (Tùy chọn)',
-                        hint: 'Ví dụ: có khả năng phục hồi nhanh chóng sau khó khăn',
-                        icon: Icons.format_align_left_outlined,
-                        maxLines: 2,
-                      ),
-                      const SizedBox(height: 16),
+                          // 6. Ví dụ câu
+                          _buildInputField(
+                            controller: _exampleController,
+                            label: 'Ví dụ câu (Tùy chọn)',
+                            hint:
+                                'Ví dụ: She is resilient in the face of adversity.',
+                            icon: Icons.chat_bubble_outline,
+                            maxLines: 2,
+                          ),
+                          const SizedBox(height: 28),
 
-                      // 6. Ví dụ câu
-                      _buildInputField(
-                        controller: _exampleController,
-                        label: 'Ví dụ câu (Tùy chọn)',
-                        hint: 'Ví dụ: She is resilient in the face of adversity.',
-                        icon: Icons.chat_bubble_outline,
-                        maxLines: 2,
-                      ),
-                      const SizedBox(height: 28),
-
-                      // Submit Button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: _isSubmitting ? null : _submitForm,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.brandPrimary,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                          // Submit Button
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(
+                                minHeight: AppDimensions.buttonMinHeight,
+                                minWidth: double.infinity),
+                            child: ElevatedButton(
+                              onPressed: _isSubmitting ? null : _submitForm,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.brandPrimary,
+                                foregroundColor: AppTheme.surface,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.button),
+                                ),
+                              ),
+                              child: _isSubmitting
+                                  ? const SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: AppTheme.surface,
+                                      ),
+                                    )
+                                  : Text(
+                                      'Lưu từ vựng',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium!
+                                          .copyWith(
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                    ),
                             ),
                           ),
-                          child: _isSubmitting
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text(
-                                  'Lưu từ vựng',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            ),
+                )),
     );
   }
 
@@ -407,36 +464,43 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.brandTextPrimary,
-          ),
+          style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppTheme.brandTextPrimary,
+              ),
         ),
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,
           maxLines: maxLines,
           validator: validator,
-          style: const TextStyle(fontSize: 14, color: AppTheme.brandTextPrimary),
+          style: Theme.of(context)
+              .textTheme
+              .bodyMedium!
+              .copyWith(color: AppTheme.brandTextPrimary),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: AppTheme.brandTextMuted, fontSize: 13),
-            prefixIcon: Icon(icon, color: AppTheme.brandTextMuted, size: 20),
+            hintStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  color: AppTheme.brandTextMuted,
+                ),
+            prefixIcon: Icon(icon,
+                color: AppTheme.brandTextMuted, size: AppDimensions.iconSmall),
             filled: true,
             fillColor: AppTheme.brandSurface,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.input),
               borderSide: const BorderSide(color: AppTheme.brandBorder),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.input),
               borderSide: const BorderSide(color: AppTheme.brandBorder),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppTheme.brandPrimary, width: 1.5),
+              borderRadius: BorderRadius.circular(AppRadius.input),
+              borderSide:
+                  const BorderSide(color: AppTheme.brandPrimary, width: 1.5),
             ),
           ),
         ),

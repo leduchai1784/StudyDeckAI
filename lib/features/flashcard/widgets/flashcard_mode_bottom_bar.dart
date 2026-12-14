@@ -3,14 +3,14 @@ import '../../../app/theme.dart';
 
 /// Enum định nghĩa các chế độ luyện tập flashcard
 enum FlashcardStudyMode {
-  flipCard,       // Lật thẻ (SRS)
-  typing,         // Gõ từ
-  quiz,           // Quiz trắc nghiệm
-  listening,      // Luyện nghe
-  cloze,          // Điền vào chỗ trống
-  pronunciation,  // Luyện phát âm AI
-  cardBlast,      // Card Blast phản xạ tốc độ
-  mixed,          // Tổng hợp (mỗi thẻ một chế độ ngẫu nhiên, trừ lật thẻ)
+  flipCard, // Lật thẻ (SRS)
+  typing, // Gõ từ
+  quiz, // Quiz trắc nghiệm
+  listening, // Luyện nghe
+  cloze, // Điền vào chỗ trống
+  pronunciation, // Luyện phát âm AI
+  cardBlast, // Card Blast phản xạ tốc độ
+  mixed, // Tổng hợp (mỗi thẻ một chế độ ngẫu nhiên, trừ lật thẻ)
 }
 
 extension FlashcardStudyModeExt on FlashcardStudyMode {
@@ -178,32 +178,26 @@ class FlashcardModeBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveColor = currentMode.color;
     final effectiveIcon = currentMode.icon;
-    final labelText = (currentMode == FlashcardStudyMode.mixed && currentSubMode != null)
-        ? 'Đang học: Tổng hợp • ${_getSubModeName(currentSubMode!)}'
-        : 'Đang học: ${currentMode.shortLabel}';
+    final labelText =
+        (currentMode == FlashcardStudyMode.mixed && currentSubMode != null)
+            ? 'Đang học: Tổng hợp • ${_getSubModeName(currentSubMode!)}'
+            : 'Đang học: ${currentMode.shortLabel}';
 
     return InkWell(
       onTap: onChangeMode,
-      borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
+      borderRadius: BorderRadius.circular(AppRadius.card), // 12px
       child: Container(
         width: double.infinity,
-        height: 68,
+        constraints: const BoxConstraints(minHeight: 68),
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: AppTheme.brandSurface,
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(
             color: effectiveColor.withValues(alpha: 0.25),
             width: 1.2,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: effectiveColor.withValues(alpha: 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -218,11 +212,11 @@ class FlashcardModeBottomBar extends StatelessWidget {
               ),
               child: Icon(
                 effectiveIcon,
-                color: Colors.white,
-                size: 22,
+                color: AppTheme.surface,
+                size: AppDimensions.iconMedium,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.s12),
 
             // Thông tin chế độ
             Expanded(
@@ -231,32 +225,26 @@ class FlashcardModeBottomBar extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  Text(
                     'Chế độ luyện tập',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.brandTextPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandTextPrimary,
+                        ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     labelText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: effectiveColor,
-                    ),
+                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: effectiveColor,
+                        ),
                   ),
                 ],
               ),
             ),
 
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.s8),
 
             // Nút "Đổi chế độ ^"
             Container(
@@ -266,21 +254,20 @@ class FlashcardModeBottomBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppTheme.radiusSm), // 8px
                 border: Border.all(color: AppTheme.brandBorder),
               ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Wrap(
+                runSpacing: AppSpace.s8,
                 children: [
                   Text(
                     'Đổi chế độ',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.brandTextPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.brandTextPrimary,
+                        ),
                   ),
-                  SizedBox(width: 4),
-                  Icon(
+                  const SizedBox(width: AppSpace.s4),
+                  const Icon(
                     Icons.keyboard_arrow_up_rounded,
-                    size: 16,
+                    size: AppDimensions.iconExtraSmall,
                     color: AppTheme.brandTextSecondary,
                   ),
                 ],

@@ -67,13 +67,43 @@ Source/license: [bundled OFL](assets/fonts/be_vietnam_pro/OFL.txt), [upstream OF
 
 ## Shared library and usage
 
+### Component dimensions (logical pixels)
+
+The existing AppTheme now also owns `AppDimensions`; AppSpace, AppRadius,
+LearningArea, palette, typography and Material 3 remain unchanged. These values
+are never multiplied by viewport size or devicePixelRatio.
+
+| Role | Dimension |
+|---|---|
+| Icons, extra small / small / medium / large / extra large | 16 / 20 / 24 / 28 / 32dp |
+| Icon containers, small / medium / large / extra large | 32 / 40 / 48 / 56dp |
+| Avatars, small / medium / large / profile | 32 / 40 / 48 / 80dp (diameter) |
+| Header logo / Welcome logo | 32 / 48dp |
+| Button / input minimum height | 52dp; content can grow |
+| Interactive / icon-button minimum target | 48dp |
+| Shared card padding / grid gap | 16 / 16dp |
+| Navigation minimum height | 80dp; label space grows for user text scaling |
+
+Breakpoints stay in the existing shared responsive utility: compact below 360,
+mobile 360–599, tablet 600–1023, expanded from 1024dp. `ResponsiveContent` is a
+constraint fragment for retained Scaffolds, using the same 960dp page and 640dp
+reading bounds as LearningPage; it is not another page/theme framework. Welcome
+fills the available safe viewport and scrolls when content is taller, with a
+flexible gap before its CTA. Feature cards use the existing StitchBentoCard and
+grow naturally with text. Text sizing comes from the inherited TextTheme.
+
+Content-height LearningGrid replaces text-card aspect ratios; question-number
+tiles retain a bounded grid with accessible minimum geometry. Canvas animation,
+recording pulses, waveform/media proportions and explicit reading font controls
+remain content-specific geometry. [Sizing audit](docs/UI_SIZING_AUDIT.md).
+
 | Component | Implementation / responsibilities |
 |---|---|
 | CustomButton (existing, extended) | nullable callback, loading lock, optional icon, secondary/destructive variants, wrapped labels, semantics |
 | StitchBentoCard (existing, extended) | semantic module/feature card, theme typography, optional status, optional actual action |
 | LearningPage | Scaffold/AppBar/SafeArea, responsive bounded scroll, keyboard dismiss, optional real refresh; back button for retained detail entry |
 | LearningSection | heading semantics and optional supporting copy/action |
-| LearningGrid | adaptive Wrap, no fixed aspect ratio; compact stats variant |
+| LearningGrid | adaptive columns with equal content-driven sibling heights per row; 16dp horizontal/vertical gaps; compact stats variant. Bento cards inside grids use zero margin so gaps are owned by the grid. |
 | LearningHero | single solid brand feature/goal card with text contrast |
 | LearningStat | actual value plus explicit label, no generated statistics |
 | LearningStatePanel | initial/loading/refreshing/empty/offline/error/unauthorized/expired/unavailable/permission denied; retry only with real callback |

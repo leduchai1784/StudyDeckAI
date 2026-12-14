@@ -57,7 +57,8 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: statusBorder.withValues(alpha: 0.6), width: 1.2),
+        border:
+            Border.all(color: statusBorder.withValues(alpha: 0.6), width: 1.2),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -78,48 +79,54 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    runSpacing: AppSpace.s8,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: statusBg,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: statusBorder),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                        child: Wrap(
+                          runSpacing: AppSpace.s8,
                           children: [
-                            Icon(statusIcon, color: statusColor, size: 14),
-                            const SizedBox(width: 4),
+                            Icon(statusIcon,
+                                color: statusColor,
+                                size: AppDimensions.iconExtraSmall),
+                            const SizedBox(width: AppSpace.s4),
                             Text(
                               'Câu ${widget.question.number}: $statusLabel',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                                color: statusColor,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: statusColor,
+                                  ),
                             ),
                           ],
                         ),
                       ),
-                      const Spacer(),
                       Icon(
-                        _isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                        _isExpanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
                         color: const Color(0xFF94A3B8),
-                        size: 22,
+                        size: AppDimensions.iconMedium,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.s8),
                   Text(
                     widget.question.prompt,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.brandTextPrimary,
-                      height: 1.35,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.brandTextPrimary,
+                          height: 1.35,
+                        ),
                   ),
                   const SizedBox(height: 10),
                   // Answers comparison
@@ -127,7 +134,8 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                     children: [
                       Expanded(
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF8FAFC),
                             borderRadius: BorderRadius.circular(6),
@@ -136,25 +144,35 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Đáp án của bạn:', style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                              Text('Đáp án của bạn:',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall!
+                                      .copyWith(
+                                          color: const Color(0xFF64748B))),
                               Text(
                                 isAnswered ? widget.userAnswer : '(Trống)',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: isCorrect
-                                      ? const Color(0xFF16A34A)
-                                      : (isAnswered ? const Color(0xFFDC2626) : const Color(0xFF94A3B8)),
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall!
+                                    .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: isCorrect
+                                          ? const Color(0xFF16A34A)
+                                          : (isAnswered
+                                              ? const Color(0xFFDC2626)
+                                              : const Color(0xFF94A3B8)),
+                                    ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpace.s8),
                       Expanded(
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(6),
@@ -163,14 +181,21 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Đáp án chuẩn:', style: TextStyle(fontSize: 10.5, color: Color(0xFF15803D))),
+                              Text('Đáp án chuẩn:',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall!
+                                      .copyWith(
+                                          color: const Color(0xFF15803D))),
                               Text(
                                 widget.question.correctAnswer,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF16A34A),
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall!
+                                    .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF16A34A),
+                                    ),
                               ),
                             ],
                           ),
@@ -190,19 +215,19 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
               padding: const EdgeInsets.all(14),
               decoration: const BoxDecoration(
                 color: Color(0xFFFAFAFC),
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(12)),
+                borderRadius:
+                    BorderRadius.vertical(bottom: Radius.circular(12)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'GIẢI THÍCH CHI TIẾT',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
-                      color: AppTheme.brandPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                          color: AppTheme.brandPrimary,
+                        ),
                   ),
                   const SizedBox(height: 10),
 
@@ -214,7 +239,7 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                     badgeColor: const Color(0xFFB45309),
                     content: widget.question.explanation.questionKeyword,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.s8),
 
                   // STEP 2: LOCATION
                   _buildExplanationStep(
@@ -225,7 +250,7 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                     content: widget.question.explanation.passageLocation,
                     isQuote: true,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.s8),
 
                   // STEP 3: PARAPHRASE & LOGIC
                   _buildExplanationStep(
@@ -255,7 +280,8 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          runSpacing: AppSpace.s8,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -265,16 +291,15 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
               ),
               child: Text(
                 'Bước $stepNumber: $badge',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: badgeColor,
-                ),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: badgeColor,
+                    ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.s4),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(9),
@@ -285,12 +310,11 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
           ),
           child: Text(
             content,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: const Color(0xFF334155),
-              fontStyle: isQuote ? FontStyle.italic : FontStyle.normal,
-              height: 1.45,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  color: const Color(0xFF334155),
+                  fontStyle: isQuote ? FontStyle.italic : FontStyle.normal,
+                  height: 1.45,
+                ),
           ),
         ),
       ],

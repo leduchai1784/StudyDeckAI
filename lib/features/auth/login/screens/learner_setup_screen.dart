@@ -1,3 +1,4 @@
+import '../../../../app/theme.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../services/auth_service.dart';
@@ -20,7 +21,8 @@ class LearnerSetupScreen extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(
+                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
               child: ListenableBuilder(
                 listenable: setup,
                 builder: (context, _) => Column(
@@ -30,9 +32,9 @@ class LearnerSetupScreen extends StatelessWidget {
                         Text(setup.failure.title,
                             style: theme.textTheme.titleLarge,
                             textAlign: TextAlign.center),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpace.s8),
                         Text(setup.error, textAlign: TextAlign.center),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.s16),
                         ElevatedButton(
                             onPressed:
                                 setup.failure.kind == SetupErrorKind.session
@@ -51,12 +53,12 @@ class LearnerSetupScreen extends StatelessWidget {
                         Text('Lưu kết quả khảo sát?',
                             style: theme.textTheme.titleLarge,
                             textAlign: TextAlign.center),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpace.s8),
                         Text(
                           'Lưu kết quả khảo sát trên thiết bị vào tài khoản ${AuthService().currentSupabaseUser?.email ?? ''}?',
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.s16),
                         ElevatedButton(
                           onPressed: () =>
                               setup.resolveGuestDraft(useDraft: true),
@@ -75,12 +77,12 @@ class LearnerSetupScreen extends StatelessWidget {
                         Text('Tài khoản đã có lộ trình',
                             style: theme.textTheme.titleLarge,
                             textAlign: TextAlign.center),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpace.s8),
                         const Text(
                           'Bạn có thể giữ lộ trình hiện tại hoặc dùng kết quả khảo sát mới để cập nhật mục tiêu và thời gian học.',
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.s16),
                         ElevatedButton(
                           onPressed: () =>
                               setup.resolveConflict(replace: false),
@@ -96,7 +98,7 @@ class LearnerSetupScreen extends StatelessWidget {
                       ],
                     _ => [
                         const CircularProgressIndicator(),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: AppSpace.s16),
                         Text(setup.loadingMessage, textAlign: TextAlign.center),
                       ],
                   },

@@ -36,14 +36,15 @@
       "classification": "KEEP",
       "source_dependencies": [
         "../../../../services/auth_service.dart",
-        "../../../../services/learner_setup.dart"
+        "../../../../services/learner_setup.dart",
+        "../../../../services/setup_error.dart"
       ],
       "constructor_callers": [
         "lib/app/routes/user_routes.dart"
       ],
       "hardcoded_colors": 0,
       "text_styles": 0,
-      "fixed_heights": 6
+      "fixed_heights": 7
     },
     {
       "screen": "LoginScreen",

@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../ai_tutor/services/ai_error.dart';
 import 'dart:async';
 import 'dart:io';
@@ -202,29 +203,36 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Row(
+        title: Wrap(
+          runSpacing: AppSpace.s8,
           children: [
-            Icon(Icons.mic_off_rounded, color: Color(0xFFEF4444), size: 24),
-            SizedBox(width: 8),
+            const Icon(Icons.mic_off_rounded,
+                color: Color(0xFFEF4444), size: AppDimensions.iconMedium),
+            const SizedBox(width: AppSpace.s8),
             Text(
               'Cần Quyền Microphone',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
-              ),
+              style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextPrimary,
+                  ),
             ),
           ],
         ),
-        content: const Text(
+        content: Text(
           'StudyDeck AI cần quyền Microphone để thu và phân tích phát âm câu nói của bạn. Vui lòng cấp quyền trong phần Cài đặt thiết bị để tiếp tục bài học.',
-          style: TextStyle(fontSize: 13, color: Color(0xFF475569), height: 1.4),
+          style: Theme.of(context)
+              .textTheme
+              .bodyMedium!
+              .copyWith(color: const Color(0xFF475569), height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Để sau',
-                style: TextStyle(color: Color(0xFF64748B))),
+            child: Text('Để sau',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium!
+                    .copyWith(color: const Color(0xFF64748B))),
           ),
           ElevatedButton(
             onPressed: () {
@@ -235,7 +243,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
               backgroundColor: AppTheme.brandPrimary,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.button),
               ),
             ),
             child: const Text('Thử lại'),
@@ -339,21 +347,22 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Row(
               children: [
-                Icon(Icons.info_outline_rounded, color: Colors.white, size: 20),
-                SizedBox(width: 8),
+                const Icon(Icons.info_outline_rounded,
+                    color: Colors.white, size: AppDimensions.iconSmall),
+                const SizedBox(width: AppSpace.s8),
                 Expanded(
                   child: Text(
                     'Thời gian ghi âm quá ngắn (< 1.5s). Vui lòng nhấn Micro và đọc trọn vẹn cả câu nhé!',
-                    style: TextStyle(fontSize: 12.5),
+                    style: Theme.of(context).textTheme.bodyMedium!,
                   ),
                 ),
               ],
             ),
-            backgroundColor: Color(0xFF64748B),
-            duration: Duration(seconds: 2),
+            backgroundColor: const Color(0xFF64748B),
+            duration: const Duration(seconds: 2),
           ),
         );
       }
@@ -436,17 +445,18 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Row(
+        title: Wrap(
+          runSpacing: AppSpace.s8,
           children: [
-            Icon(Icons.stars_rounded, color: Color(0xFFF59E0B), size: 28),
-            SizedBox(width: 8),
+            const Icon(Icons.stars_rounded,
+                color: Color(0xFFF59E0B), size: AppDimensions.iconLarge),
+            const SizedBox(width: AppSpace.s8),
             Text(
               'Hoàn Thành Bài Luyện!',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
-              ),
+              style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextPrimary,
+                  ),
             ),
           ],
         ),
@@ -456,9 +466,12 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
           children: [
             Text(
               'Bạn đã hoàn thành xuất sắc ${widget.exercise.sentences.length} câu Shadowing cho chủ đề "${widget.exercise.title}".',
-              style: const TextStyle(fontSize: 13.5, color: Color(0xFF475569)),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium!
+                  .copyWith(color: const Color(0xFF475569)),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -466,19 +479,18 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: const Color(0xFF86EFAC)),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.check_circle_rounded,
-                      color: Color(0xFF16A34A), size: 20),
-                  SizedBox(width: 8),
+                  const Icon(Icons.check_circle_rounded,
+                      color: Color(0xFF16A34A), size: AppDimensions.iconSmall),
+                  const SizedBox(width: AppSpace.s8),
                   Expanded(
                     child: Text(
                       'Ngữ điệu tự nhiên • Độ chuẩn xác trung bình ~90%',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF166534),
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF166534),
+                          ),
                     ),
                   ),
                 ],
@@ -508,7 +520,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
               backgroundColor: AppTheme.brandPrimary,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+                  borderRadius: BorderRadius.circular(AppRadius.button)),
             ),
             child: const Text('Hoàn tất'),
           ),
@@ -530,11 +542,10 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         leading: const AppBackButton(),
         title: Text(
           widget.exercise.title,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.brandTextPrimary,
-          ),
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.brandTextPrimary,
+              ),
         ),
         actions: [
           Container(
@@ -548,16 +559,16 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
             ),
             child: Text(
               'Câu ${_currentIndex + 1} / $totalSentences',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandPrimary,
-              ),
+              style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandPrimary,
+                  ),
             ),
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ResponsiveContent(
+          child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -594,7 +605,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Row Header: Loa người bản xứ + Tốc độ nói
-                  Row(
+                  Wrap(
+                    runSpacing: AppSpace.s8,
                     children: [
                       // Accent tag: Tap to toggle between US and UK
                       GestureDetector(
@@ -617,30 +629,33 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                             color: const Color(0xFFEEF2FF),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                          child: Wrap(
+                            runSpacing: AppSpace.s8,
                             children: [
                               const Icon(Icons.volume_up_rounded,
-                                  size: 14, color: AppTheme.brandPrimary),
-                              const SizedBox(width: 4),
+                                  size: AppDimensions.iconExtraSmall,
+                                  color: AppTheme.brandPrimary),
+                              const SizedBox(width: AppSpace.s4),
                               Text(
                                 _selectedAccent == 'en-GB'
                                     ? 'GIỌNG ANH (UK)'
                                     : 'GIỌNG MỸ (US)',
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandPrimary,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium!
+                                    .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.brandPrimary,
+                                    ),
                               ),
                               const SizedBox(width: 3),
                               const Icon(Icons.sync_rounded,
-                                  size: 11, color: AppTheme.brandPrimary),
+                                  size: AppDimensions.iconExtraSmall,
+                                  color: AppTheme.brandPrimary),
                             ],
                           ),
                         ),
                       ),
-                      const Spacer(),
 
                       // Nút ẩn/hiện dịch
                       GestureDetector(
@@ -661,7 +676,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                             _showTranslation
                                 ? Icons.translate_rounded
                                 : Icons.g_translate_rounded,
-                            size: 14,
+                            size: AppDimensions.iconExtraSmall,
                             color: const Color(0xFF475569),
                           ),
                         ),
@@ -686,27 +701,28 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                             _speechRate == 0.44
                                 ? 'Tốc độ: 1.0x'
                                 : 'Tốc độ: 0.75x (Chậm)',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF475569),
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF475569),
+                                ),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.s12),
 
                   // Câu Tiếng Anh
                   Text(
                     sentence.englishText,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.brandTextPrimary,
-                      height: 1.45,
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.brandTextPrimary,
+                          height: 1.45,
+                        ),
                   ),
                   const SizedBox(height: 6),
 
@@ -733,23 +749,26 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                       child: Row(
                         children: [
                           const Icon(Icons.translate_rounded,
-                              size: 14, color: Color(0xFF64748B)),
+                              size: AppDimensions.iconExtraSmall,
+                              color: Color(0xFF64748B)),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               sentence.vietnameseTranslation,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                color: Color(0xFF334155),
-                                fontStyle: FontStyle.italic,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium!
+                                  .copyWith(
+                                    color: const Color(0xFF334155),
+                                    fontStyle: FontStyle.italic,
+                                  ),
                             ),
                           ),
                         ],
                       ),
                     ),
                   ],
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.s12),
 
                   // Nút Bấm Phát Lại Giọng Bản Xứ (Click để nghe hoặc bấm lại để dừng)
                   OutlinedButton.icon(
@@ -759,22 +778,22 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                       _isPlayingNative
                           ? Icons.stop_rounded
                           : Icons.play_arrow_rounded,
-                      size: 18,
+                      size: AppDimensions.iconSmall,
                       color: AppTheme.brandPrimary,
                     ),
                     label: Text(
                       _isPlayingNative ? 'Dừng phát' : 'Nghe lại câu mẫu',
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.brandPrimary,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.brandPrimary,
+                          ),
                     ),
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: Color(0xFFC7D2FE)),
                       backgroundColor: const Color(0xFFF5F3FF),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
+                          borderRadius:
+                              BorderRadius.circular(AppRadius.button)),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 8),
                     ),
@@ -782,7 +801,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
 
             // 2. Khu Vực Thu Âm Giọng Nói (Microphone Recording Section)
             Container(
@@ -812,15 +831,14 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                         : (_evaluationResult != null
                             ? 'Đã ghi âm xong! Xem kết quả đối chiếu bên dưới.'
                             : 'Nhấn nút Micro để bắt đầu ghi âm Shadowing'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: _isRecording
-                          ? const Color(0xFFDC2626)
-                          : const Color(0xFF475569),
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: _isRecording
+                              ? const Color(0xFFDC2626)
+                              : const Color(0xFF475569),
+                        ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.s16),
 
                   // Micro Button
                   GestureDetector(
@@ -857,31 +875,29 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.s12),
 
                   if (_isRecording)
                     Text(
                       '00:0${_recordSeconds < 10 ? '0$_recordSeconds' : _recordSeconds}',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFDC2626),
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFFDC2626),
+                          ),
                     )
                   else
                     Text(
                       _evaluationResult != null
                           ? 'Bấm Micro nếu muốn ghi âm lại câu này'
                           : 'Nói to, rõ ràng và bắt chước ngữ điệu ngắt nghỉ',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFF94A3B8),
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                            color: const Color(0xFF94A3B8),
+                          ),
                     ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
 
             // 3. Kết Quả Phân Tích & Đối Chiếu Giọng Kép (Word Analysis & Dual Playback)
             if (_isAnalyzing)
@@ -893,13 +909,17 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
-                child: const Column(
+                child: Column(
                   children: [
-                    CircularProgressIndicator(color: AppTheme.brandPrimary),
-                    SizedBox(height: 12),
+                    const CircularProgressIndicator(
+                        color: AppTheme.brandPrimary),
+                    const SizedBox(height: AppSpace.s12),
                     Text(
                       'AI đang phân tích độ chuẩn phát âm & ngữ điệu...',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium!
+                          .copyWith(color: const Color(0xFF64748B)),
                     ),
                   ],
                 ),
@@ -925,29 +945,29 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                     children: [
                       const Icon(Icons.mic_off_rounded,
                           color: Color(0xFFD97706), size: 36),
-                      const SizedBox(height: 8),
-                      const Text(
+                      const SizedBox(height: AppSpace.s8),
+                      Text(
                         'Không phát hiện giọng đọc tiếng Anh',
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF92400E),
-                        ),
+                        style:
+                            Theme.of(context).textTheme.titleMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF92400E),
+                                ),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         _evaluationResult!.aiFeedback,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: Color(0xFF78350F),
-                          height: 1.4,
-                        ),
+                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                              color: const Color(0xFF78350F),
+                              height: 1.4,
+                            ),
                       ),
                       const SizedBox(height: 14),
                       ElevatedButton.icon(
                         onPressed: _startRecording,
-                        icon: const Icon(Icons.mic_rounded, size: 16),
+                        icon: const Icon(Icons.mic_rounded,
+                            size: AppDimensions.iconExtraSmall),
                         label: const Text('Thử ghi âm lại'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFFD97706),
@@ -956,7 +976,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 10),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button),
                           ),
                         ),
                       ),
@@ -983,24 +1004,23 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                     children: [
                       const Icon(Icons.warning_amber_rounded,
                           color: Color(0xFFDC2626), size: 36),
-                      const SizedBox(height: 8),
-                      const Text(
+                      const SizedBox(height: AppSpace.s8),
+                      Text(
                         'Nội dung thu âm chưa khớp câu mẫu',
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF991B1B),
-                        ),
+                        style:
+                            Theme.of(context).textTheme.titleMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF991B1B),
+                                ),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         _evaluationResult!.aiFeedback,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: Color(0xFF7F1D1D),
-                          height: 1.4,
-                        ),
+                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                              color: const Color(0xFF7F1D1D),
+                              height: 1.4,
+                            ),
                       ),
                       const SizedBox(height: 14),
                       Row(
@@ -1012,7 +1032,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                 _playNativeAudio();
                               },
                               icon: const Icon(Icons.slow_motion_video_rounded,
-                                  size: 16),
+                                  size: AppDimensions.iconExtraSmall),
                               label: const Text('Nghe chậm 0.75x'),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: const Color(0xFF991B1B),
@@ -1021,7 +1041,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 9),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.button),
                                 ),
                               ),
                             ),
@@ -1030,7 +1051,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                           Expanded(
                             child: ElevatedButton.icon(
                               onPressed: _startRecording,
-                              icon: const Icon(Icons.mic_rounded, size: 16),
+                              icon: const Icon(Icons.mic_rounded,
+                                  size: AppDimensions.iconExtraSmall),
                               label: const Text('Ghi âm lại'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFDC2626),
@@ -1039,7 +1061,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 9),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.button),
                                 ),
                               ),
                             ),
@@ -1086,19 +1109,22 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                               color: const Color(0xFFDCFCE7),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: Wrap(
+                              runSpacing: AppSpace.s8,
                               children: [
                                 const Icon(Icons.check_circle_rounded,
-                                    size: 16, color: Color(0xFF16A34A)),
+                                    size: AppDimensions.iconExtraSmall,
+                                    color: Color(0xFF16A34A)),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Phát âm: ${_evaluationResult!.accuracyScore.toStringAsFixed(0)}%',
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF15803D),
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall!
+                                      .copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFF15803D),
+                                      ),
                                 ),
                               ],
                             ),
@@ -1112,19 +1138,22 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                               color: const Color(0xFFFEF3C7),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: Wrap(
+                              runSpacing: AppSpace.s8,
                               children: [
                                 const Icon(Icons.format_list_bulleted_rounded,
-                                    size: 16, color: Color(0xFFD97706)),
+                                    size: AppDimensions.iconExtraSmall,
+                                    color: Color(0xFFD97706)),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Đầy đủ: ${_evaluationResult!.completenessScore.toStringAsFixed(0)}%',
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFFB45309),
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall!
+                                      .copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFFB45309),
+                                      ),
                                 ),
                               ],
                             ),
@@ -1138,19 +1167,22 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                               color: AppTheme.tintIndigoBg,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: Wrap(
+                              runSpacing: AppSpace.s8,
                               children: [
                                 const Icon(Icons.waves_rounded,
-                                    size: 16, color: AppTheme.brandPrimary),
+                                    size: AppDimensions.iconExtraSmall,
+                                    color: AppTheme.brandPrimary),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Ngữ điệu: ${_evaluationResult!.fluencyScore.toStringAsFixed(0)}%',
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandPrimary,
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall!
+                                      .copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.brandPrimary,
+                                      ),
                                 ),
                               ],
                             ),
@@ -1160,29 +1192,31 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                       const SizedBox(height: 14),
 
                       // Chi Tiết So Khớp Từng Từ
-                      Row(
+                      Wrap(
+                        runSpacing: AppSpace.s8,
                         children: [
-                          const Text(
+                          Text(
                             'CHI TIẾT PHÁT ÂM TỪNG TỪ:',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF64748B),
-                              letterSpacing: 0.5,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF64748B),
+                                  letterSpacing: 0.5,
+                                ),
                           ),
-                          const Spacer(),
                           Text(
                             '(Chạm từ để xem hướng dẫn)',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              color: Colors.blueGrey.shade400,
-                              fontStyle: FontStyle.italic,
-                            ),
+                            style:
+                                Theme.of(context).textTheme.bodySmall!.copyWith(
+                                      color: Colors.blueGrey.shade400,
+                                      fontStyle: FontStyle.italic,
+                                    ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.s8),
 
                       // Word Chips (Interactive)
                       Wrap(
@@ -1240,11 +1274,13 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                               ),
                               child: Text(
                                 fb.word,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                  color: textColor,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall!
+                                    .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: textColor,
+                                    ),
                               ),
                             ),
                           );
@@ -1264,17 +1300,20 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
+                              Wrap(
+                                runSpacing: AppSpace.s8,
                                 children: [
                                   Text(
                                     _selectedWordFeedback!.word,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppTheme.brandTextPrimary,
-                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall!
+                                        .copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: AppTheme.brandTextPrimary,
+                                        ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: AppSpace.s8),
                                   if (_selectedWordFeedback!.phonetic != null &&
                                       _selectedWordFeedback!
                                           .phonetic!.isNotEmpty)
@@ -1285,7 +1324,6 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                         color: const Color(0xFF64748B),
                                       ),
                                     ),
-                                  const Spacer(),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 7, vertical: 2),
@@ -1304,16 +1342,20 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                                   ShadowingWordStatus.correct)
                                           ? 'Phát âm chuẩn'
                                           : 'Cần sửa âm',
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: (_selectedWordFeedback!
-                                                    .isMatched ||
-                                                _selectedWordFeedback!.status ==
-                                                    ShadowingWordStatus.correct)
-                                            ? const Color(0xFF15803D)
-                                            : const Color(0xFFDC2626),
-                                      ),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium!
+                                          .copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: (_selectedWordFeedback!
+                                                        .isMatched ||
+                                                    _selectedWordFeedback!
+                                                            .status ==
+                                                        ShadowingWordStatus
+                                                            .correct)
+                                                ? const Color(0xFF15803D)
+                                                : const Color(0xFFDC2626),
+                                          ),
                                     ),
                                   ),
                                 ],
@@ -1325,16 +1367,19 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     const Icon(Icons.tips_and_updates_rounded,
-                                        size: 15, color: Color(0xFFF59E0B)),
+                                        size: AppDimensions.iconExtraSmall,
+                                        color: Color(0xFFF59E0B)),
                                     const SizedBox(width: 6),
                                     Expanded(
                                       child: Text(
                                         _selectedWordFeedback!.tip!,
-                                        style: const TextStyle(
-                                          fontSize: 11.5,
-                                          color: Color(0xFF334155),
-                                          fontWeight: FontWeight.w500,
-                                        ),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelMedium!
+                                            .copyWith(
+                                              color: const Color(0xFF334155),
+                                              fontWeight: FontWeight.w500,
+                                            ),
                                       ),
                                     ),
                                   ],
@@ -1344,7 +1389,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.s12),
 
                       // Nhận xét từ AI Tutor
                       Container(
@@ -1357,16 +1402,19 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Icon(Icons.auto_awesome_rounded,
-                                size: 16, color: AppTheme.brandPrimary),
-                            const SizedBox(width: 8),
+                                size: AppDimensions.iconExtraSmall,
+                                color: AppTheme.brandPrimary),
+                            const SizedBox(width: AppSpace.s8),
                             Expanded(
                               child: Text(
                                 _evaluationResult!.aiFeedback,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF334155),
-                                  height: 1.35,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall!
+                                    .copyWith(
+                                      color: const Color(0xFF334155),
+                                      height: 1.35,
+                                    ),
                               ),
                             ),
                           ],
@@ -1374,7 +1422,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                       ),
                       const SizedBox(height: 14),
                       const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.s12),
 
                       // Thanh Đối Chiếu Âm Thanh Kép (Dual Audio Playback)
                       Row(
@@ -1389,16 +1437,18 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                 _isPlayingNative
                                     ? Icons.stop_rounded
                                     : Icons.volume_up_rounded,
-                                size: 16,
+                                size: AppDimensions.iconExtraSmall,
                                 color: const Color(0xFF475569),
                               ),
                               label: Text(
                                 _isPlayingNative ? 'Dừng phát' : 'Giọng Bản Xứ',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF475569),
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium!
+                                    .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF475569),
+                                    ),
                               ),
                               style: OutlinedButton.styleFrom(
                                 padding:
@@ -1406,7 +1456,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                 side:
                                     const BorderSide(color: Color(0xFFCBD5E1)),
                                 shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8)),
+                                    borderRadius: BorderRadius.circular(
+                                        AppRadius.button)),
                               ),
                             ),
                           ),
@@ -1422,18 +1473,20 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                 _isPlayingUser
                                     ? Icons.stop_rounded
                                     : Icons.play_arrow_rounded,
-                                size: 18,
+                                size: AppDimensions.iconSmall,
                                 color: Colors.white,
                               ),
                               label: Text(
                                 _isPlayingUser
                                     ? 'Đang phát...'
                                     : 'Giọng Của Bạn',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium!
+                                    .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF0D9488),
@@ -1441,7 +1494,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 9),
                                 shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8)),
+                                    borderRadius: BorderRadius.circular(
+                                        AppRadius.button)),
                               ),
                             ),
                           ),
@@ -1450,7 +1504,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                     ],
                   ),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
 
               // Action Buttons: Luyện lại & Sang câu tiếp
               Row(
@@ -1462,19 +1516,19 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         side: const BorderSide(color: Color(0xFFCBD5E1)),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Luyện lại câu này',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF475569),
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF475569),
+                            ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpace.s12),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: _nextSentence,
@@ -1483,27 +1537,27 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
                       ),
                       child: Text(
                         _currentIndex < totalSentences - 1
                             ? 'Câu tiếp theo'
                             : 'Hoàn tất bài luyện',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
                       ),
                     ),
                   ),
                 ],
               ),
             ],
-            const SizedBox(height: 32),
+            const SizedBox(height: AppSpace.s32),
           ],
         ),
-      ),
+      )),
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../../../shared/widgets/learning_ui.dart';
 import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import 'flashcard_mode_bottom_bar.dart';
@@ -32,7 +33,8 @@ class FlashcardStudyModesModal extends StatefulWidget {
   }
 
   @override
-  State<FlashcardStudyModesModal> createState() => _FlashcardStudyModesModalState();
+  State<FlashcardStudyModesModal> createState() =>
+      _FlashcardStudyModesModalState();
 }
 
 class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
@@ -50,7 +52,8 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
       decoration: const BoxDecoration(
         color: AppTheme.brandSurface,
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(16), // Chuẩn THEME_STANDARDS: Modal 16px
+          top: Radius.circular(
+              AppRadius.hero), // Chuẩn THEME_STANDARDS: Modal 16px
         ),
       ),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -71,64 +74,46 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.s8),
 
               // 2. Header: Tiêu đề + Nút đóng
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Wrap(
+                runSpacing: AppSpace.s8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.start,
                 children: [
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Chế độ luyện tập',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextPrimary,
-                          letterSpacing: -0.3,
-                        ),
+                        style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.brandTextPrimary,
+                              letterSpacing: -0.3,
+                            ),
                       ),
-                      SizedBox(height: 1),
+                      const SizedBox(height: 1),
                       Text(
                         'Chọn phương pháp học bạn muốn',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: AppTheme.brandTextSecondary,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                              color: AppTheme.brandTextSecondary,
+                            ),
                       ),
                     ],
                   ),
-                  InkWell(
-                    onTap: () => Navigator.of(context).pop(),
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF1F5F9), // Slate 100
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.close_rounded,
-                        size: 15,
-                        color: AppTheme.brandTextSecondary,
-                      ),
-                    ),
-                  ),
+                  IconButton(
+                      tooltip: 'Đóng',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded,
+                          size: AppDimensions.iconSmall)),
                 ],
               ),
               const SizedBox(height: 10),
 
               // 3. Grid 2 cột: 8 chế độ học đồng đều, gọn gàng và cân đối màn hình
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 6,
-                childAspectRatio: 1.62,
+              LearningGrid(
+                compact: true,
                 children: FlashcardStudyMode.values.map((mode) {
                   final isSelected = _selectedMode == mode;
                   return _buildModeGridItem(mode, isSelected);
@@ -139,7 +124,6 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
               // 4. Primary Button ở đáy
               SizedBox(
                 width: double.infinity,
-                height: 46,
                 child: ElevatedButton(
                   onPressed: () {
                     widget.onSelectMode(_selectedMode);
@@ -147,10 +131,12 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.brandPrimary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    foregroundColor: AppTheme.surface,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppTheme.radiusSm), // 8px
+                      borderRadius:
+                          BorderRadius.circular(AppRadius.button), // 8px
                     ),
                     elevation: 0,
                     alignment: Alignment.center,
@@ -158,11 +144,10 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                   child: Text(
                     'Bắt đầu với ${_selectedMode.title}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.bold,
-                      height: 1.2,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          height: 1.2,
+                        ),
                   ),
                 ),
               ),
@@ -212,16 +197,16 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  width: 26,
-                  height: 26,
+                  width: AppDimensions.iconContainerSmall,
+                  height: AppDimensions.iconContainerSmall,
                   decoration: BoxDecoration(
                     color: mode.color,
                     borderRadius: BorderRadius.circular(AppTheme.radiusXs),
                   ),
                   child: Icon(
                     mode.icon,
-                    color: Colors.white,
-                    size: 14.5,
+                    color: AppTheme.surface,
+                    size: AppDimensions.iconExtraSmall,
                   ),
                 ),
                 if (isSelected)
@@ -234,13 +219,14 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                     ),
                     child: const Icon(
                       Icons.check,
-                      size: 11,
-                      color: Colors.white,
+                      size: AppDimensions.iconExtraSmall,
+                      color: AppTheme.surface,
                     ),
                   ),
               ],
             ),
 
+            const SizedBox(height: AppSpace.s12),
             // Tiêu đề & mô tả
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,36 +234,30 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
               children: [
                 Text(
                   mode.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.brandTextPrimary,
+                      ),
                 ),
                 const SizedBox(height: 1),
                 Text(
                   mode.subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    color: AppTheme.brandTextSecondary,
-                    height: 1.15,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                        color: AppTheme.brandTextSecondary,
+                        height: 1.15,
+                      ),
                 ),
               ],
             ),
 
+            const SizedBox(height: AppSpace.s8),
             // Badge trạng thái ở đáy thẻ
             Text(
               mode.badgeText,
-              style: TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
-                color: isSelected ? mode.color : AppTheme.brandTextMuted,
-              ),
+              style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: isSelected ? mode.color : AppTheme.brandTextMuted,
+                  ),
             ),
           ],
         ),
@@ -285,4 +265,3 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
     );
   }
 }
-

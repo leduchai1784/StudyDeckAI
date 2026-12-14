@@ -3,11 +3,67 @@ from pathlib import Path
 from collections import Counter
 import json
 import re
+import argparse
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def consistency_inventory(baseline_ref):
+    """Comparable source syntax counts; classifications require contextual review."""
+    patterns = {
+        'colors': r'Color\(0x|Colors\.', 'text_styles': r'TextStyle\(',
+        'google_fonts': r'GoogleFonts\.', 'insets': r'EdgeInsets\.',
+        'circular_radius': r'BorderRadius\.circular\(', 'shadows': r'BoxShadow\(',
+        'button_style': r'ButtonStyle\(|(?:ElevatedButton|OutlinedButton)\.styleFrom\(',
+        'input_decoration': r'InputDecoration\(', 'box_decoration': r'BoxDecoration\(',
+        'scaffold': r'\bScaffold\(', 'app_bar': r'\bAppBar\(',
+        'bottom_sheet': r'\b(?:showModalBottomSheet|showBottomSheet|BottomSheet)\b',
+        'dialog': r'\b(?:showDialog|AlertDialog|Dialog)\b', 'snackbar': r'\bSnackBar\(',
+    }
+    shared = r'\b(?:CustomButton|StitchBentoCard|LearningPage|LearningSection|LearningGrid|LearningHero|LearningStat|LearningStatePanel|SurveyStepLayout|SurveyProgressHeader|AppBackButton|StudyDeckHeaderBadge|LoginScreen|LoginSheetPage)\('
+    def metrics(text):
+        return {name: len(re.findall(pattern, text)) for name, pattern in patterns.items()}
+    files = []
+    for path in sorted((ROOT/'lib').rglob('*.dart')):
+        name = path.relative_to(ROOT).as_posix()
+        if not (name.startswith('lib/features/') and ('/screens/' in name or '/widgets/' in name)
+                or name.startswith('lib/shared/widgets/')):
+            continue
+        before = subprocess.run(['git', 'show', f'{baseline_ref}:{name}'], cwd=ROOT,
+                                capture_output=True).stdout.decode('utf-8')
+        after = path.read_text(encoding='utf-8')
+        overrides = []
+        for match in re.finditer(r'(?:const\s+)?Color\(0x[\dA-Fa-f]+\)|Colors\.\w+(?:\[\d+\])?', after):
+            expression = match[0]
+            around = after[max(0,match.start()-90):match.end()+70]
+            valid = ('transparent' in expression or 'card_blast' in name or
+                     'Colors.black' in expression and ('alpha:' in around or 'BoxShadow' in around))
+            overrides.append({'line':after.count('\n',0,match.start())+1,'expression':expression,
+                              'classification':'CONTENT_OR_COMPOSITING_OVERRIDE' if valid else 'REVIEW_REQUIRED'})
+        files.append({'source':name,'screen_file':path.name.endswith('screen.dart'),
+                      'before':metrics(before),'after':metrics(after),
+                      'shared_components_before':len(re.findall(shared,before)),
+                      'shared_components_after':len(re.findall(shared,after)),
+                      'presentation_changed':before!=after,'remaining_color_expressions':overrides,
+                      'runtime_verified':False,'status':'REVIEW_REQUIRED'})
+    result = {'baseline_ref':baseline_ref,'scope':'feature screens/widgets and shared widgets only; same lexical expressions before/after',
+              'screen_files':sum(f['screen_file'] for f in files),
+              'before':{key:sum(f['before'][key] for f in files) for key in patterns},
+              'after':{key:sum(f['after'][key] for f in files) for key in patterns},'files':files,
+              'note':'Syntax counts are not unique styles or proof of conformance. Review-required literals and runtime states must be resolved in the human ledger; baseline does not include AppTheme.'}
+    (ROOT/'docs/ui_consistency_inventory.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    print(json.dumps({k:result[k] for k in ['screen_files','before','after']}))
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--consistency', action='store_true')
+    parser.add_argument('--baseline-ref', default='63fb01d')
+    args = parser.parse_args()
+    if args.consistency:
+        consistency_inventory(args.baseline_ref)
+        return
     source = (ROOT / "lib/app/routes/user_routes.dart").read_text(encoding="utf-8")
     matches = list(re.finditer(r"path: '([^']+)'", source))
     entries = {}

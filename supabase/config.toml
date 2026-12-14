@@ -5,3 +5,7 @@ enabled = false
 
 [auth]
 additional_redirect_urls = ["studydeckai://login-callback"]
+
+[functions.ai-gateway]
+# Handler verifies the session online with Auth /user before accessing Gemini.
+verify_jwt = false

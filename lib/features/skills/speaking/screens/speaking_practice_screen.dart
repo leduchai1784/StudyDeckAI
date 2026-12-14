@@ -1,3 +1,5 @@
+import '../../../../shared/widgets/learning_ui.dart';
+import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../ai_tutor/services/ai_error.dart';
 import '../../../ai_tutor/services/ai_evaluation_parser.dart';
 import 'dart:async';
@@ -259,8 +261,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               content: Row(
                 children: [
                   const Icon(Icons.check_circle_rounded,
-                      color: Colors.white, size: 20),
-                  const SizedBox(width: 8),
+                      color: Colors.white, size: AppDimensions.iconSmall),
+                  const SizedBox(width: AppSpace.s8),
                   Expanded(child: Text('Đã tải lên tệp âm thanh: $fileName')),
                 ],
               ),
@@ -331,8 +333,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           const SnackBar(
             content: Row(
               children: [
-                Icon(Icons.mic_off_rounded, color: Colors.white, size: 20),
-                SizedBox(width: 8),
+                Icon(Icons.mic_off_rounded,
+                    color: Colors.white, size: AppDimensions.iconSmall),
+                SizedBox(width: AppSpace.s8),
                 Expanded(
                   child: Text(
                       'Vui lòng ghi âm giọng nói hoặc chọn câu trả lời mẫu trước khi nộp!'),
@@ -442,16 +445,16 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           children: [
             Text(
               widget.topic.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  fontSize: 15,
+              style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppTheme.brandTextPrimary),
             ),
             Text(
               'Câu ${_currentIndex + 1}/$totalQ • ${currentQ.part.label}',
-              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall!
+                  .copyWith(color: const Color(0xFF64748B)),
             ),
           ],
         ),
@@ -464,7 +467,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ResponsiveContent(
+          child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -487,20 +491,24 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   if (_currentIndex > 0) ...[
                     OutlinedButton.icon(
                       onPressed: _isEvaluating ? null : _prevQuestion,
-                      icon: const Icon(Icons.arrow_back_rounded, size: 15),
-                      label: const Text('Câu trước',
-                          style: TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w600)),
+                      icon: const Icon(Icons.arrow_back_rounded,
+                          size: AppDimensions.iconExtraSmall),
+                      label: Text('Câu trước',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium!
+                              .copyWith(fontWeight: FontWeight.w600)),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF475569),
                         side: const BorderSide(color: Color(0xFFCBD5E1)),
                         padding: const EdgeInsets.symmetric(
                             vertical: 13, horizontal: 10),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.s8),
                   ],
                   Expanded(
                     child: ElevatedButton.icon(
@@ -513,16 +521,16 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                                   strokeWidth: 2, color: Colors.white),
                             )
                           : const Icon(Icons.psychology_rounded,
-                              size: 20, color: Colors.white),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          _isEvaluating
-                              ? 'AI đang chấm điểm...'
-                              : 'Chấm Điểm AI 🤖',
-                          style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.bold),
-                        ),
+                              size: AppDimensions.iconSmall,
+                              color: Colors.white),
+                      label: Text(
+                        _isEvaluating
+                            ? 'AI đang chấm điểm...'
+                            : 'Chấm Điểm AI 🤖',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleSmall!
+                            .copyWith(fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.brandPrimary,
@@ -530,24 +538,27 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                         padding: const EdgeInsets.symmetric(
                             vertical: 13, horizontal: 10),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
                         elevation: 0,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.s8),
                   OutlinedButton.icon(
                     onPressed: _isEvaluating ? null : _nextQuestion,
                     icon: Icon(
                       _currentIndex < totalQ - 1
                           ? Icons.arrow_forward_rounded
                           : Icons.check_circle_outline_rounded,
-                      size: 15,
+                      size: AppDimensions.iconExtraSmall,
                     ),
                     label: Text(
                       _currentIndex < totalQ - 1 ? 'Câu tiếp' : 'Xong',
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelMedium!
+                          .copyWith(fontWeight: FontWeight.w600),
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF475569),
@@ -555,7 +566,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                       padding: const EdgeInsets.symmetric(
                           vertical: 13, horizontal: 10),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
+                          borderRadius:
+                              BorderRadius.circular(AppRadius.button)),
                     ),
                   ),
                 ],
@@ -563,40 +575,43 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
 
             // 4. AI Evaluation Report Result Card
             if (_evaluationResult != null) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
               _buildEvaluationReport(_evaluationResult!),
               const SizedBox(height: 14),
               Row(
                 children: [
                   OutlinedButton.icon(
                     onPressed: _retryCurrentQuestion,
-                    icon: const Icon(Icons.refresh_rounded, size: 16),
-                    label: const Text('Luyện lại',
-                        style: TextStyle(
-                            fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    icon: const Icon(Icons.refresh_rounded,
+                        size: AppDimensions.iconExtraSmall),
+                    label: Text('Luyện lại',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleSmall!
+                            .copyWith(fontWeight: FontWeight.w600)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF475569),
                       side: const BorderSide(color: Color(0xFFCBD5E1)),
                       padding: const EdgeInsets.symmetric(
                           vertical: 13, horizontal: 12),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
+                          borderRadius:
+                              BorderRadius.circular(AppRadius.button)),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.s8),
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: _nextQuestion,
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          _currentIndex < totalQ - 1
-                              ? 'Chuyển sang câu hỏi tiếp theo'
-                              : 'Hoàn thành bài luyện nói',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 13.5),
-                        ),
+                      icon: const Icon(Icons.arrow_forward_rounded,
+                          size: AppDimensions.iconSmall),
+                      label: Text(
+                        _currentIndex < totalQ - 1
+                            ? 'Chuyển sang câu hỏi tiếp theo'
+                            : 'Hoàn thành bài luyện nói',
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF10B981),
@@ -604,7 +619,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                         padding: const EdgeInsets.symmetric(
                             vertical: 13, horizontal: 10),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
                         elevation: 0,
                       ),
                     ),
@@ -612,10 +628,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 ],
               ),
             ],
-            const SizedBox(height: 40),
+            const SizedBox(height: AppSpace.s40),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -631,17 +647,19 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 14),
+            icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                size: AppDimensions.iconExtraSmall),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
             onPressed: _currentIndex > 0 ? _prevQuestion : null,
             tooltip: 'Câu trước',
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpace.s4),
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
+              child: Wrap(
+                runSpacing: AppSpace.s8,
                 children: List.generate(totalQ, (i) {
                   final isCurrent = i == _currentIndex;
                   return InkWell(
@@ -664,14 +682,13 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                       ),
                       child: Text(
                         'Câu ${i + 1}',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight:
-                              isCurrent ? FontWeight.w700 : FontWeight.w500,
-                          color: isCurrent
-                              ? Colors.white
-                              : const Color(0xFF475569),
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                              fontWeight:
+                                  isCurrent ? FontWeight.w700 : FontWeight.w500,
+                              color: isCurrent
+                                  ? Colors.white
+                                  : const Color(0xFF475569),
+                            ),
                       ),
                     ),
                   );
@@ -679,9 +696,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               ),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppSpace.s4),
           IconButton(
-            icon: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
+            icon: const Icon(Icons.arrow_forward_ios_rounded,
+                size: AppDimensions.iconExtraSmall),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
             onPressed: _currentIndex < totalQ - 1 ? _nextQuestion : null,
@@ -711,7 +729,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            runSpacing: AppSpace.s8,
             children: [
               Container(
                 padding:
@@ -720,23 +739,22 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   color: const Color(0xFFEEF2FF),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
-                    Icon(Icons.mic_none_rounded,
-                        size: 13, color: AppTheme.brandPrimary),
-                    SizedBox(width: 4),
+                    const Icon(Icons.mic_none_rounded,
+                        size: AppDimensions.iconExtraSmall,
+                        color: AppTheme.brandPrimary),
+                    const SizedBox(width: AppSpace.s4),
                     Text(
                       'IELTS Examiner (UK)',
-                      style: TextStyle(
-                          fontSize: 11,
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
                           color: AppTheme.brandPrimary),
                     ),
                   ],
                 ),
               ),
-              const Spacer(),
               InkWell(
                 onTap: _playExaminerQuestion,
                 borderRadius: BorderRadius.circular(6),
@@ -754,8 +772,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                           : const Color(0xFFE2E8F0),
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Wrap(
+                    runSpacing: AppSpace.s8,
                     children: [
                       Icon(
                         _isSpeaking
@@ -764,18 +782,18 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                         color: _isSpeaking
                             ? AppTheme.brandPrimary
                             : const Color(0xFF475569),
-                        size: 15,
+                        size: AppDimensions.iconExtraSmall,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.s4),
                       Text(
                         _isSpeaking ? 'Đang đọc...' : 'Nghe câu hỏi',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: _isSpeaking
-                              ? AppTheme.brandPrimary
-                              : const Color(0xFF475569),
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: _isSpeaking
+                                      ? AppTheme.brandPrimary
+                                      : const Color(0xFF475569),
+                                ),
                       ),
                     ],
                   ),
@@ -783,15 +801,14 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           Text(
             q.questionText,
-            style: const TextStyle(
-              fontSize: 16.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF0F172A),
-              height: 1.4,
-            ),
+            style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF0F172A),
+                  height: 1.4,
+                ),
           ),
           if (q.cueCardPrompts != null && q.cueCardPrompts!.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -804,41 +821,43 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('You should say:',
-                      style: TextStyle(
-                          fontSize: 11,
+                  Text('You should say:',
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF92400E))),
+                          color: const Color(0xFF92400E))),
                   const SizedBox(height: 3),
                   ...q.cueCardPrompts!.map((p) => Text('• $p',
-                      style: const TextStyle(
-                          fontSize: 11.5, color: Color(0xFF78350F)))),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall!
+                          .copyWith(color: const Color(0xFF78350F)))),
                 ],
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           InkWell(
             onTap: () => _showHintsModal(q),
             borderRadius: BorderRadius.circular(6),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Wrap(
+                runSpacing: AppSpace.s8,
                 children: [
-                  Icon(Icons.lightbulb_outline_rounded,
-                      size: 14, color: Color(0xFFD97706)),
-                  SizedBox(width: 5),
+                  const Icon(Icons.lightbulb_outline_rounded,
+                      size: AppDimensions.iconExtraSmall,
+                      color: Color(0xFFD97706)),
+                  const SizedBox(width: 5),
                   Text(
                     'Xem gợi ý dàn ý A.R.E.A & từ vựng',
-                    style: TextStyle(
-                        fontSize: 12,
+                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFFD97706)),
+                        color: const Color(0xFFD97706)),
                   ),
-                  SizedBox(width: 2),
-                  Icon(Icons.chevron_right_rounded,
-                      size: 16, color: Color(0xFFD97706)),
+                  const SizedBox(width: 2),
+                  const Icon(Icons.chevron_right_rounded,
+                      size: AppDimensions.iconExtraSmall,
+                      color: Color(0xFFD97706)),
                 ],
               ),
             ),
@@ -876,17 +895,17 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   ),
                 ),
               ),
-              const Row(
+              Wrap(
+                runSpacing: AppSpace.s8,
                 children: [
-                  Icon(Icons.lightbulb_rounded,
-                      size: 18, color: Color(0xFFD97706)),
-                  SizedBox(width: 6),
+                  const Icon(Icons.lightbulb_rounded,
+                      size: AppDimensions.iconSmall, color: Color(0xFFD97706)),
+                  const SizedBox(width: 6),
                   Text(
                     'Gợi ý dàn ý A.R.E.A',
-                    style: TextStyle(
-                        fontSize: 15,
+                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E293B)),
+                        color: const Color(0xFF1E293B)),
                   ),
                 ],
               ),
@@ -896,29 +915,32 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('• ',
-                            style: TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFFD97706),
-                                fontWeight: FontWeight.bold)),
+                        Text('• ',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall!
+                                .copyWith(
+                                    color: const Color(0xFFD97706),
+                                    fontWeight: FontWeight.bold)),
                         Expanded(
                           child: Text(h,
-                              style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: Color(0xFF334155),
-                                  height: 1.35)),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium!
+                                  .copyWith(
+                                      color: const Color(0xFF334155),
+                                      height: 1.35)),
                         ),
                       ],
                     ),
                   )),
               if (q.usefulVocab.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                const Text(
+                const SizedBox(height: AppSpace.s12),
+                Text(
                   'Từ vựng gợi ý:',
-                  style: TextStyle(
-                      fontSize: 13,
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E293B)),
+                      color: const Color(0xFF1E293B)),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -934,10 +956,12 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                             ),
                             child: Text(
                               '${v.word}: ${v.meaning}',
-                              style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: AppTheme.brandPrimary,
-                                  fontWeight: FontWeight.w500),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium!
+                                  .copyWith(
+                                      color: AppTheme.brandPrimary,
+                                      fontWeight: FontWeight.w500),
                             ),
                           ))
                       .toList(),
@@ -972,8 +996,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       child: Column(
         children: [
           // Row: Circular Mic & Upload Audio Button
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            runSpacing: AppSpace.s8,
+            alignment: WrapAlignment.center,
             children: [
               // Circular Mic
               GestureDetector(
@@ -1001,7 +1026,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   child: Icon(
                     _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
                     color: Colors.white,
-                    size: 28,
+                    size: AppDimensions.iconLarge,
                   ),
                 ),
               ),
@@ -1011,14 +1036,14 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               OutlinedButton.icon(
                 onPressed: _isRecording ? null : _pickAudioFile,
                 icon: const Icon(Icons.file_upload_outlined,
-                    size: 18, color: AppTheme.brandPrimary),
-                label: const Text(
+                    size: AppDimensions.iconSmall,
+                    color: AppTheme.brandPrimary),
+                label: Text(
                   'Tải file ghi âm (.mp3/.m4a)',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.brandPrimary,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.brandPrimary,
+                      ),
                 ),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Color(0xFFC7D2FE), width: 1.2),
@@ -1026,7 +1051,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8)),
+                      borderRadius: BorderRadius.circular(AppRadius.button)),
                 ),
               ),
             ],
@@ -1038,19 +1063,18 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 : (_userAudioPath != null
                     ? 'Đã có bản ghi âm • Có thể bấm nghe lại bên dưới'
                     : 'Chạm micro để ghi âm hoặc tải tệp âm thanh có sẵn'),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: _isRecording
-                  ? const Color(0xFFDC2626)
-                  : const Color(0xFF475569),
-            ),
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: _isRecording
+                      ? const Color(0xFFDC2626)
+                      : const Color(0xFF475569),
+                ),
           ),
 
           // User Audio Player Widget (Hiển thị nghe lại bản ghi âm của người đọc)
           _buildUserAudioPlayer(),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // Speech-to-text Transcription Banner
           if (_isTranscribingAudio) ...[
@@ -1061,19 +1085,19 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 color: const Color(0xFFEEF2FF),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Row(
+              child: Wrap(
+                runSpacing: AppSpace.s8,
                 children: [
-                  SizedBox(
+                  const SizedBox(
                     width: 14,
                     height: 14,
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: AppTheme.brandPrimary),
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.s8),
                   Text(
                     'AI đang nhận diện giọng nói sang văn bản...',
-                    style: TextStyle(
-                        fontSize: 11.5,
+                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         color: AppTheme.brandPrimary,
                         fontWeight: FontWeight.w500),
                   ),
@@ -1121,19 +1145,18 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.mic_none_rounded,
-                    color: Color(0xFF94A3B8), size: 18),
-                SizedBox(width: 8),
+                const Icon(Icons.mic_none_rounded,
+                    color: Color(0xFF94A3B8), size: AppDimensions.iconSmall),
+                const SizedBox(width: AppSpace.s8),
                 Expanded(
                   child: Text(
                     'Ghi âm giọng nói, hoặc chạm nút mẫu demo bên dưới để chấm điểm thử với AI:',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF64748B),
-                      height: 1.35,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          color: const Color(0xFF64748B),
+                          height: 1.35,
+                        ),
                   ),
                 ),
               ],
@@ -1145,22 +1168,22 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               children: [
                 ActionChip(
                   avatar: const Icon(Icons.bolt_rounded,
-                      size: 14, color: Color(0xFFD97706)),
-                  label: const Text('Thử câu mẫu Band 6.0',
-                      style: TextStyle(
-                          fontSize: 11.5,
+                      size: AppDimensions.iconExtraSmall,
+                      color: Color(0xFFD97706)),
+                  label: Text('Thử câu mẫu Band 6.0',
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF92400E))),
+                          color: const Color(0xFF92400E))),
                   backgroundColor: const Color(0xFFFEF3C7),
                   side: const BorderSide(color: Color(0xFFFDE68A)),
                   onPressed: _pasteDemoAnswerBand6,
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.auto_awesome_rounded,
-                      size: 14, color: AppTheme.brandPrimary),
-                  label: const Text('Thử câu mẫu Band 8.5',
-                      style: TextStyle(
-                          fontSize: 11.5,
+                      size: AppDimensions.iconExtraSmall,
+                      color: AppTheme.brandPrimary),
+                  label: Text('Thử câu mẫu Band 8.5',
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
                           color: AppTheme.brandPrimary)),
                   backgroundColor: const Color(0xFFEEF2FF),
@@ -1169,10 +1192,13 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.edit_note_rounded,
-                      size: 14, color: Color(0xFF475569)),
-                  label: const Text('Tự gõ câu trả lời',
-                      style:
-                          TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                      size: AppDimensions.iconExtraSmall,
+                      color: Color(0xFF475569)),
+                  label: Text('Tự gõ câu trả lời',
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall!
+                          .copyWith(color: const Color(0xFF475569))),
                   backgroundColor: Colors.white,
                   side: const BorderSide(color: Color(0xFFCBD5E1)),
                   onPressed: () {
@@ -1210,16 +1236,15 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           Row(
             children: [
               const Icon(Icons.record_voice_over_rounded,
-                  color: AppTheme.brandPrimary, size: 17),
+                  color: AppTheme.brandPrimary, size: AppDimensions.iconSmall),
               const SizedBox(width: 7),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Văn bản nhận diện từ giọng nói:',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF334155),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF334155),
+                      ),
                 ),
               ),
               InkWell(
@@ -1243,28 +1268,28 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                           : const Color(0xFFC7D2FE),
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Wrap(
+                    runSpacing: AppSpace.s8,
                     children: [
                       Icon(
                         _isEditingTranscript
                             ? Icons.check_rounded
                             : Icons.edit_outlined,
-                        size: 13,
+                        size: AppDimensions.iconExtraSmall,
                         color: _isEditingTranscript
                             ? const Color(0xFF059669)
                             : AppTheme.brandPrimary,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.s4),
                       Text(
                         _isEditingTranscript ? 'Xong' : 'Sửa từ mic nghe nhầm',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: _isEditingTranscript
-                              ? const Color(0xFF059669)
-                              : AppTheme.brandPrimary,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: _isEditingTranscript
+                                      ? const Color(0xFF059669)
+                                      : AppTheme.brandPrimary,
+                                ),
                       ),
                     ],
                   ),
@@ -1278,13 +1303,18 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               controller: _inputController,
               maxLines: 4,
               autofocus: true,
-              style: const TextStyle(
-                  fontSize: 13, height: 1.4, color: Color(0xFF1E293B)),
-              decoration: const InputDecoration(
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium!
+                  .copyWith(height: 1.4, color: const Color(0xFF1E293B)),
+              decoration: InputDecoration(
                 hintText:
                     'Sửa lại các từ bị nhận diện nhầm do phát âm hoặc tạp âm...',
-                hintStyle: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                contentPadding: EdgeInsets.all(8),
+                hintStyle: Theme.of(context)
+                    .textTheme
+                    .bodySmall!
+                    .copyWith(color: const Color(0xFF94A3B8)),
+                contentPadding: const EdgeInsets.all(8),
                 border: InputBorder.none,
               ),
             )
@@ -1295,25 +1325,29 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   : (_isTranscribingAudio
                       ? 'Đang nhận diện giọng nói...'
                       : 'Chưa có nội dung nhận diện.'),
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.45,
-                fontStyle: FontStyle.italic,
-                color:
-                    hasText ? const Color(0xFF1E293B) : const Color(0xFF94A3B8),
-              ),
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                    height: 1.45,
+                    fontStyle: FontStyle.italic,
+                    color: hasText
+                        ? const Color(0xFF1E293B)
+                        : const Color(0xFF94A3B8),
+                  ),
             ),
           if (!_isEditingTranscript && hasText) ...[
-            const SizedBox(height: 8),
-            const Row(
+            const SizedBox(height: AppSpace.s8),
+            Row(
               children: [
-                Icon(Icons.info_outline_rounded,
-                    size: 12, color: Color(0xFF94A3B8)),
-                SizedBox(width: 4),
+                const Icon(Icons.info_outline_rounded,
+                    size: AppDimensions.iconExtraSmall,
+                    color: Color(0xFF94A3B8)),
+                const SizedBox(width: AppSpace.s4),
                 Expanded(
                   child: Text(
                     'Đoạn văn tự động trích xuất từ giọng nói. Bấm "Sửa từ mic nghe nhầm" nếu cần chỉnh lại từ.',
-                    style: TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall!
+                        .copyWith(color: const Color(0xFF94A3B8)),
                   ),
                 ),
               ],
@@ -1347,23 +1381,21 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           Row(
             children: [
               const Icon(Icons.volume_up_rounded,
-                  color: Color(0xFF16A34A), size: 17),
+                  color: Color(0xFF16A34A), size: AppDimensions.iconSmall),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   _userAudioFileName ?? 'Bản ghi âm câu trả lời',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF166534),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF166534),
+                      ),
                 ),
               ),
               IconButton(
                 icon: const Icon(Icons.close_rounded,
-                    size: 16, color: Color(0xFFEF4444)),
+                    size: AppDimensions.iconExtraSmall,
+                    color: Color(0xFFEF4444)),
                 tooltip: 'Xóa bản ghi âm',
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
@@ -1371,7 +1403,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.s4),
           Row(
             children: [
               InkWell(
@@ -1389,7 +1421,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                         ? Icons.pause_rounded
                         : Icons.play_arrow_rounded,
                     color: Colors.white,
-                    size: 18,
+                    size: AppDimensions.iconSmall,
                   ),
                 ),
               ),
@@ -1425,10 +1457,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               ),
               Text(
                 '$posMin:$posSec / $durMin:$durSec',
-                style: const TextStyle(
-                    fontSize: 11,
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF475569)),
+                    color: const Color(0xFF475569)),
               ),
             ],
           ),
@@ -1457,7 +1488,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header: Overall Band
-          Row(
+          Wrap(
+            runSpacing: AppSpace.s8,
             children: [
               Container(
                 padding:
@@ -1466,41 +1498,35 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   color: const Color(0xFFECFDF5),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Row(
+                child: Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
                     const Icon(Icons.verified_rounded,
-                        size: 16, color: Color(0xFF059669)),
-                    const SizedBox(width: 4),
+                        size: AppDimensions.iconExtraSmall,
+                        color: Color(0xFF059669)),
+                    const SizedBox(width: AppSpace.s4),
                     Text(
                       'Band ${result.overallBand.toStringAsFixed(1)}',
-                      style: const TextStyle(
-                          fontSize: 15,
+                      style: Theme.of(context).textTheme.titleMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF065F46)),
+                          color: const Color(0xFF065F46)),
                     ),
                   ],
                 ),
               ),
-              const Spacer(),
-              const Text(
+              Text(
                 'Ước tính AI • Tham khảo',
-                style: TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF64748B),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                    color: const Color(0xFF64748B),
                     fontWeight: FontWeight.w500),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // 4 Criteria Breakdown (2x2 Grid)
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 2.3,
+          LearningGrid(
+            compact: true,
             children: result.criteria.map((c) {
               return Container(
                 padding:
@@ -1521,22 +1547,26 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                       ),
                       child: Text(
                         c.score.toStringAsFixed(1),
-                        style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white),
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelMedium!
+                            .copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.s8),
                     Expanded(
                       child: Text(
                         c.criterionVi,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF1E293B)),
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelMedium!
+                            .copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF1E293B)),
                       ),
                     ),
                   ],
@@ -1544,7 +1574,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               );
             }).toList(),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // AI Feedback summary
           Container(
@@ -1558,15 +1588,16 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
-                    Icon(Icons.rate_review_outlined,
-                        size: 15, color: AppTheme.brandPrimary),
-                    SizedBox(width: 6),
+                    const Icon(Icons.rate_review_outlined,
+                        size: AppDimensions.iconExtraSmall,
+                        color: AppTheme.brandPrimary),
+                    const SizedBox(width: 6),
                     Text(
                       'Nhận xét chi tiết từ Giám khảo AI:',
-                      style: TextStyle(
-                          fontSize: 12,
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
                           color: AppTheme.brandPrimary),
                     ),
@@ -1575,8 +1606,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 const SizedBox(height: 6),
                 Text(
                   result.generalFeedback,
-                  style: const TextStyle(
-                      fontSize: 12.5, color: Color(0xFF334155), height: 1.45),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium!
+                      .copyWith(color: const Color(0xFF334155), height: 1.45),
                 ),
               ],
             ),
@@ -1597,24 +1630,24 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: const Color(0xFFBBF7D0)),
                 ),
-                child: Row(
+                child: Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
                     const Icon(Icons.auto_awesome_rounded,
-                        size: 14, color: Color(0xFF16A34A)),
+                        size: AppDimensions.iconExtraSmall,
+                        color: Color(0xFF16A34A)),
                     const SizedBox(width: 6),
-                    const Text(
+                    Text(
                       'Câu trả lời mẫu nâng cấp Band 8.0+',
-                      style: TextStyle(
-                          fontSize: 12,
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF166534)),
+                          color: const Color(0xFF166534)),
                     ),
-                    const Spacer(),
                     Icon(
                       _showUpgradedAnswer
                           ? Icons.keyboard_arrow_up_rounded
                           : Icons.keyboard_arrow_down_rounded,
-                      size: 18,
+                      size: AppDimensions.iconSmall,
                       color: const Color(0xFF166534),
                     ),
                   ],
@@ -1631,8 +1664,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 ),
                 child: Text(
                   result.upgradedAnswer,
-                  style: const TextStyle(
-                      fontSize: 12.5, color: Color(0xFF15803D), height: 1.4),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium!
+                      .copyWith(color: const Color(0xFF15803D), height: 1.4),
                 ),
               ),
             ],

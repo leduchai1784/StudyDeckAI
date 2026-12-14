@@ -1,3 +1,4 @@
+import '../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -98,14 +99,16 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
 
     final rng = Random();
     final shuffledWords = List<EduWord>.from(words)..shuffle(rng);
-    final quizCards = shuffledWords.take(min(15, shuffledWords.length)).toList();
+    final quizCards =
+        shuffledWords.take(min(15, shuffledWords.length)).toList();
 
     final List<_QuizQuestion> questions = [];
     for (final card in quizCards) {
       final correctAnswer = card.viword;
       final Set<String> distractorSet = {correctAnswer};
 
-      final otherMeanings = allMeanings.where((m) => m != correctAnswer).toList()..shuffle(rng);
+      final otherMeanings =
+          allMeanings.where((m) => m != correctAnswer).toList()..shuffle(rng);
       for (final m in otherMeanings) {
         distractorSet.add(m);
         if (distractorSet.length == 4) break;
@@ -219,21 +222,22 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
         ),
         title: Text(
           'Kiểm tra: ${widget.deckTitle}',
-          style: const TextStyle(
-            color: AppTheme.brandTextPrimary,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                color: AppTheme.brandTextPrimary,
+                fontWeight: FontWeight.bold,
+              ),
         ),
         centerTitle: false,
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _questions.isEmpty
-              ? const Center(child: Text('Không đủ từ vựng để tạo bài kiểm tra.'))
-              : _isQuizFinished
-                  ? _buildQuizResultView()
-                  : _buildQuizActiveView(),
+      body: ResponsiveContent(
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : _questions.isEmpty
+                  ? const Center(
+                      child: Text('Không đủ từ vựng để tạo bài kiểm tra.'))
+                  : _isQuizFinished
+                      ? _buildQuizResultView()
+                      : _buildQuizActiveView()),
     );
   }
 
@@ -249,38 +253,38 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Top Progress Bar
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              runSpacing: AppSpace.s8,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
                   'Câu ${_currentIndex + 1} / ${_questions.length}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.brandPrimary,
+                      ),
                 ),
                 Text(
                   'Đúng: $_correctAnswers',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.brandSuccess,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.brandSuccess,
+                      ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             ClipRRect(
               borderRadius: BorderRadius.circular(2),
               child: LinearProgressIndicator(
                 value: progressVal,
                 minHeight: 6,
                 backgroundColor: AppTheme.brandBorder,
-                valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
+                valueColor:
+                    const AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.s24),
 
             // Question Word Card
             Container(
@@ -288,19 +292,18 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
               padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
               decoration: BoxDecoration(
                 color: AppTheme.brandSurface,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.card),
                 border: Border.all(color: AppTheme.brandBorder),
               ),
               child: Column(
                 children: [
                   Text(
                     currentQ.word.title,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.brandTextPrimary,
-                      letterSpacing: -0.5,
-                    ),
+                    style: Theme.of(context).textTheme.headlineLarge!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandTextPrimary,
+                          letterSpacing: -0.5,
+                        ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 6),
@@ -309,28 +312,33 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                       currentQ.word.transcription,
                       style: AppTheme.ipaStyle(fontSize: 16),
                     ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.s12),
                   InkWell(
                     onTap: () => _ttsService.speak(currentQ.word.title),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: AppTheme.chipIndigoBg,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.card),
                       ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Wrap(
+                        runSpacing: AppSpace.s8,
                         children: [
-                          Icon(Icons.volume_up_rounded, color: AppTheme.chipIndigoText, size: 18),
-                          SizedBox(width: 6),
+                          const Icon(Icons.volume_up_rounded,
+                              color: AppTheme.chipIndigoText,
+                              size: AppDimensions.iconSmall),
+                          const SizedBox(width: 6),
                           Text(
                             'Phát âm',
-                            style: TextStyle(
-                              color: AppTheme.chipIndigoText,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  color: AppTheme.chipIndigoText,
+                                  fontWeight: FontWeight.bold,
+                                ),
                           ),
                         ],
                       ),
@@ -339,16 +347,15 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.s24),
 
-            const Text(
+            Text(
               'CHỌN NGHĨA TIẾNG VIỆT ĐÚNG',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextSecondary,
-                letterSpacing: 0.6,
-              ),
+              style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextSecondary,
+                    letterSpacing: 0.6,
+                  ),
             ),
             const SizedBox(height: 10),
 
@@ -372,12 +379,16 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                       bgColor = AppTheme.tintGreenBg;
                       borderColor = AppTheme.brandSuccess;
                       textColor = AppTheme.tintGreenText;
-                      trailingIcon = const Icon(Icons.check_circle, color: AppTheme.brandSuccess, size: 20);
+                      trailingIcon = const Icon(Icons.check_circle,
+                          color: AppTheme.brandSuccess,
+                          size: AppDimensions.iconSmall);
                     } else if (isSelected) {
                       bgColor = AppTheme.brandError.withValues(alpha: 0.1);
                       borderColor = AppTheme.brandError;
                       textColor = AppTheme.brandError;
-                      trailingIcon = const Icon(Icons.cancel, color: AppTheme.brandError, size: 20);
+                      trailingIcon = const Icon(Icons.cancel,
+                          color: AppTheme.brandError,
+                          size: AppDimensions.iconSmall);
                     }
                   } else if (isSelected) {
                     bgColor = AppTheme.chipIndigoBg;
@@ -389,13 +400,16 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                     onTap: () => _selectAnswer(index),
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 14),
                       decoration: BoxDecoration(
                         color: bgColor,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.card),
                         border: Border.all(
                           color: borderColor,
-                          width: isSelected || (_hasAnswered && isCorrect) ? 1.6 : 1.0,
+                          width: isSelected || (_hasAnswered && isCorrect)
+                              ? 1.6
+                              : 1.0,
                         ),
                       ),
                       child: Row(
@@ -404,28 +418,39 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                             width: 28,
                             height: 28,
                             decoration: BoxDecoration(
-                              color: isSelected && !_hasAnswered ? AppTheme.brandPrimary : AppTheme.brandBackground,
-                              borderRadius: BorderRadius.circular(6),
+                              color: isSelected && !_hasAnswered
+                                  ? AppTheme.brandPrimary
+                                  : AppTheme.brandBackground,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.small),
                             ),
                             alignment: Alignment.center,
                             child: Text(
                               String.fromCharCode(65 + index), // A, B, C, D
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                                color: isSelected && !_hasAnswered ? Colors.white : AppTheme.brandTextSecondary,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: isSelected && !_hasAnswered
+                                        ? AppTheme.surface
+                                        : AppTheme.brandTextSecondary,
+                                  ),
                             ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Text(
                               optionText,
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                color: textColor,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyLarge!
+                                  .copyWith(
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.w500,
+                                    color: textColor,
+                                  ),
                             ),
                           ),
                           if (trailingIcon != null) trailingIcon,
@@ -444,14 +469,19 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                   onPressed: _goToNextQuestion,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.brandPrimary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppTheme.surface,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.button)),
                   ),
                   child: Text(
-                    _currentIndex + 1 < _questions.length ? 'Câu tiếp theo' : 'Xem kết quả kiểm tra',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    _currentIndex + 1 < _questions.length
+                        ? 'Câu tiếp theo'
+                        : 'Xem kết quả kiểm tra',
+                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
                 ),
               ),
@@ -470,7 +500,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.all(
+              AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -478,12 +509,16 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                 width: 76,
                 height: 76,
                 decoration: BoxDecoration(
-                  color: isPass ? AppTheme.tintGreenBg : AppTheme.brandAccentLight,
+                  color:
+                      isPass ? AppTheme.tintGreenBg : AppTheme.brandAccentLight,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  isPass ? Icons.emoji_events_rounded : Icons.psychology_outlined,
-                  color: isPass ? AppTheme.tintGreenText : AppTheme.tintAmberText,
+                  isPass
+                      ? Icons.emoji_events_rounded
+                      : Icons.psychology_outlined,
+                  color:
+                      isPass ? AppTheme.tintGreenText : AppTheme.tintAmberText,
                   size: 40,
                 ),
               ),
@@ -491,11 +526,10 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
 
               Text(
                 isPass ? 'Xuất sắc! 🎉' : 'Hoàn thành bài kiểm tra! 💪',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
-                ),
+                style: Theme.of(context).textTheme.headlineSmall!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.brandTextPrimary,
+                    ),
               ),
               const SizedBox(height: 6),
               Text(
@@ -503,63 +537,90 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                     ? 'Bạn đã ghi nhớ rất tốt từ vựng của bộ thẻ này.'
                     : 'Hãy ôn tập thêm các từ chưa nhớ để củng cố trí nhớ nhé.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13.5, color: AppTheme.brandTextSecondary),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium!
+                    .copyWith(color: AppTheme.brandTextSecondary),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.s24),
 
               // Score Card
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
                 decoration: BoxDecoration(
                   color: AppTheme.brandSurface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                   border: Border.all(color: AppTheme.brandBorder),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                child: Wrap(
+                  runSpacing: AppSpace.s8,
+                  alignment: WrapAlignment.spaceAround,
                   children: [
                     Column(
                       children: [
                         Text(
                           '${score.toInt()}',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: isPass ? AppTheme.tintGreenText : AppTheme.tintAmberText,
-                          ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineLarge!
+                              .copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: isPass
+                                    ? AppTheme.tintGreenText
+                                    : AppTheme.tintAmberText,
+                              ),
                         ),
                         const SizedBox(height: 2),
-                        const Text('Điểm số / 100', style: TextStyle(fontSize: 11, color: AppTheme.brandTextMuted)),
+                        Text('Điểm số / 100',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall!
+                                .copyWith(color: AppTheme.brandTextMuted)),
                       ],
                     ),
-                    Container(height: 36, width: 1, color: AppTheme.brandBorder),
+                    Container(
+                        height: 36, width: 1, color: AppTheme.brandBorder),
                     Column(
                       children: [
                         Text(
                           '$_correctAnswers / $total',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.brandSuccess,
-                          ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineMedium!
+                              .copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.brandSuccess,
+                              ),
                         ),
                         const SizedBox(height: 2),
-                        const Text('Câu đúng', style: TextStyle(fontSize: 11, color: AppTheme.brandTextMuted)),
+                        Text('Câu đúng',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall!
+                                .copyWith(color: AppTheme.brandTextMuted)),
                       ],
                     ),
-                    Container(height: 36, width: 1, color: AppTheme.brandBorder),
+                    Container(
+                        height: 36, width: 1, color: AppTheme.brandBorder),
                     Column(
                       children: [
                         Text(
                           '${total - _correctAnswers}',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.brandError,
-                          ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineMedium!
+                              .copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.brandError,
+                              ),
                         ),
                         const SizedBox(height: 2),
-                        const Text('Câu sai', style: TextStyle(fontSize: 11, color: AppTheme.brandTextMuted)),
+                        Text('Câu sai',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall!
+                                .copyWith(color: AppTheme.brandTextMuted)),
                       ],
                     ),
                   ],
@@ -572,20 +633,23 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: _generateQuiz,
-                  icon: const Icon(Icons.refresh_rounded, size: 20, color: Colors.white),
-                  label: const Text(
+                  icon: const Icon(Icons.refresh_rounded,
+                      size: AppDimensions.iconSmall, color: AppTheme.surface),
+                  label: Text(
                     'Làm lại bài kiểm tra',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                        fontWeight: FontWeight.bold, color: AppTheme.surface),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.brandPrimary,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.button)),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.s12),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
@@ -594,7 +658,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     side: const BorderSide(color: AppTheme.brandBorder),
                     foregroundColor: AppTheme.brandTextPrimary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.button)),
                   ),
                   child: const Text('Quay về bộ thẻ'),
                 ),

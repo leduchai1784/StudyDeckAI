@@ -1,5 +1,33 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+## Owner-approved Gemini chat enablement — 2026-12-14
+
+Supersedes connection-only chat-disabled status below. Owner explicitly requested chat and separately approved the quota migration. Shared private quota/RPC applied; existing `ai-gateway` version 4 uses the server-only secret and Gemini 3.5 Flash-Lite. Real authenticated generateContent HTTP 200 with actual reply. Flutter chat enabled; debug APK built/installed and composer opened. Flutter UI send/reply completion remains unverified. Local checks: PostgreSQL 13, Deno 10, Flutter 31 PASS; two inherited analyze infos. Other AI operations and main phase acceptance unchanged. [Scope and evidence](GEMINI_CHAT_ENABLEMENT.md).
+
+## Gemini key connected and checked in app — 2026-12-14
+
+Supersedes the earlier unavailable-MCP/key status below. MCP OAuth/function access verified; initial Cloud function list empty. One `ai-gateway` deployed with server-only `GEMINI_API_KEY`, online Auth validation and metadata-only real Gemini request. Authenticated HTTP 200; missing/invalid sessions HTTP 401. Debug APK built/installed, AI-tab button tapped on emulator, actual **Kết nối Gemini thành công.** visually verified. This verifies API/key connectivity only, not generation/chat. Per-isolate quota is not durable; business AI remains disabled. No database/migration/RLS change or phase acceptance. [Evidence and exact limits](GEMINI_CONNECTION_CHECK.md).
+
+## Owner-requested Supabase/API-key connectivity check — 2026-12-14
+
+Read-only live public Auth settings returned HTTP 200 using the Flutter-configured publishable key against sxrbxlsuuqidjrpgzxwb; Google provider flag true. Anonymous onboarding zero-row probe returned HTTP 401; no signed-in data/session/RLS acceptance is inferred. Probe: `scratch/check_supabase_connectivity.tmp.py` (local scratch, no credentials/output bodies printed). Dashboard secrets and provider-key validity remain UNVERIFIED: no Supabase management tool/CLI was available. `GeminiAiTutorService()` still constructs `AiGateway.disabled()`; `backend/gateway.py` reads process variable `GATEWAY_PROVIDER_KEY`, has no provider adapter and returns unavailable. Supabase Edge Function secrets do not establish configuration in this separate Python process. No provider request, application change, Cloud mutation or phase acceptance/advance occurred.
+
+## Login/consent and Start flow follow-up — 2026-12-14
+
+Owner clarified that Login/terms and the Start/survey/summary branch needed further alignment. Implemented consistent declaration rows and touch geometry, inherited Google button minimum, content-measured equal-height survey choices, aligned progress metadata and summary heading/inset rhythm. Existing survey persistence, consent conditions and authentication/navigation callbacks retained. Entry matrix and existing Login/UI tests: 162 PASS. Latest complete regression/device/restoration results are in the [checkpoint](UI_SIZING_CHECKPOINT.md), with scope in the [report](UI_SIZING_REPORT.md). Earlier headings below refer to earlier source revisions; overall global acceptance remains PARTIAL.
+
+## UI sibling symmetry follow-up — 2026-12-14
+
+LearningGrid now equalizes neighboring card heights using each row's content, preserves adaptive columns and a partial last row, and keeps 16dp row/column spacing. Home/Learning/AI Bento grids remove duplicate bottom margin. Current source inventory: 81 changed files from the original sizing baseline. Focused tests 763 PASS; full suite 1194 PASS; analyze clean. Earlier 1161-test/screenshot results below describe the previous sizing revision. See [report](UI_SIZING_REPORT.md) and [checkpoint](UI_SIZING_CHECKPOINT.md) for latest runtime/restoration evidence and unchanged acceptance limits.
+
+## Owner-requested global UI sizing
+
+Global sizing repair is implemented in the existing theme/shared components and retained feature screens; current source scope is 78 changed files relative to the task baseline, with inherited edits preserved. AppDimensions, Welcome viewport-fill/scroll, inherited typography, bounded 960/640 layouts, content-height grids and accessible controls are in place. No palette/font/API/database/auth/routing/state change. Final current-source full suite **1161 PASS**, analyze clean; two refreshed emulator harnesses PASS with 29 matched Pixel 7 pairs and 29 Pixel 9/150% captures. Keyboard/SafeArea and final DeckList spacing cases are included. [Checkpoint](UI_SIZING_CHECKPOINT.md) and [report](UI_SIZING_REPORT.md) own artifact restoration and scoped limitations. Phase acceptance remains unchanged; physical/native/backend acceptance is not inferred.
+
+## UI continuation checkpoint — 2026-12-13
+
+Owner reaffirmed direct continuation of the inherited presentation task. Preserved Grammar/Flashcard edits and completed the next catalog/four-skill-hub batch: canonical tokens, shared cards, wrapped metadata/search results and accessible accent controls. Full Flutter suite 258 PASS; after the final advanced-Grammar correction the 60-case catalog/hub matrix PASS, final analyze clean. Emulator fixture harness PASS with 29 after screenshots; normal-entry APK rebuilt, installed and started. Main Phase 2 and all phase acceptance states unchanged; broader legacy UI/native/backend review remains PARTIAL. [Evidence and limits](UI_CONSISTENCY_REPORT.md).
+
 ## Owner-requested security/data-contract remediation - 2026-12-13
 
 Dataset Phase 3.6 remediation is implemented/local-verified within its reported scope; it does not add/open a main roadmap phase or change owner acceptance. [Report](dataset-integration/PHASE_3_6_REMEDIATION_REPORT.md), [regressions](dataset-integration/REGRESSION_TEST_RESULTS.md), [Dots handover](dataset-integration/HANDOVER_TO_DOTS.md). Pending security/typed-ID migrations were tested locally only, original answer/score exploits denied locally; upstream RAG validator changes await Dots and staging remains unverified. Offline pilot CONDITIONAL GO recommendation, staging/production NO GO. Existing task IDs/statuses retained; no bulk schema, Cloud apply, import, AI engine or dataset edit.

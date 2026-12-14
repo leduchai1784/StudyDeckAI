@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../app/theme.dart';
 
 class MobileScaffold extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -29,7 +30,8 @@ class MobileScaffold extends StatelessWidget {
         child: Scaffold(
           body: navigationShell,
           bottomNavigationBar: NavigationBar(
-            height: 80 + 24 * (scale - 1).clamp(0, 2),
+            height: AppDimensions.navigationMinHeight +
+                24 * (scale - 1).clamp(0, 2),
             selectedIndex: navigationShell.currentIndex,
             onDestinationSelected: _onItemTapped,
             destinations: const [
@@ -44,8 +46,10 @@ class MobileScaffold extends StatelessWidget {
                 label: 'Học tập',
               ),
               NavigationDestination(
-                icon: Icon(Icons.psychology_outlined, size: 26),
-                selectedIcon: Icon(Icons.psychology, size: 26),
+                icon: Icon(Icons.psychology_outlined,
+                    size: AppDimensions.iconMedium),
+                selectedIcon:
+                    Icon(Icons.psychology, size: AppDimensions.iconMedium),
                 label: 'AI',
               ),
               NavigationDestination(

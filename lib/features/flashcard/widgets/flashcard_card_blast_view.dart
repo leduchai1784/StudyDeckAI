@@ -1,3 +1,4 @@
+import '../../../app/theme.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -102,7 +103,8 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
   // Vị trí các ngôi sao cố định trong không gian
   final List<Offset> _stars = List.generate(
     65,
-    (index) => Offset(Random(index * 7).nextDouble(), Random(index * 13).nextDouble()),
+    (index) =>
+        Offset(Random(index * 7).nextDouble(), Random(index * 13).nextDouble()),
   );
 
   @override
@@ -263,7 +265,8 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
       return;
     }
 
-    final dt = ((elapsed - _lastElapsed).inMicroseconds / 1000000.0).clamp(0.0, 0.05);
+    final dt =
+        ((elapsed - _lastElapsed).inMicroseconds / 1000000.0).clamp(0.0, 0.05);
     _lastElapsed = elapsed;
 
     setState(() {
@@ -282,7 +285,8 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
 
       if (_waveQueue.isNotEmpty &&
           _spawnTimer >= spawnInterval &&
-          _targets.where((t) => !t.isBlasting && !t.isCrashed).length < maxActiveAllowed) {
+          _targets.where((t) => !t.isBlasting && !t.isCrashed).length <
+              maxActiveAllowed) {
         _spawnTarget(waveSpeed);
         _spawnTimer = 0.0;
       }
@@ -390,7 +394,11 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
   }
 
   void _blastTarget(_FallingTarget target) {
-    if (_gameState != _CosmicGameState.playing || target.isBlasting || target.isCrashed) return;
+    if (_gameState != _CosmicGameState.playing ||
+        target.isBlasting ||
+        target.isCrashed) {
+      return;
+    }
 
     // BẮN NỔ TRÚNG MỤC TIÊU!
     setState(() {
@@ -466,7 +474,8 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
     if (_gameState != _CosmicGameState.playing) return;
     HapticFeedback.lightImpact();
     if (_textController.text.isNotEmpty) {
-      _textController.text = _textController.text.substring(0, _textController.text.length - 1);
+      _textController.text =
+          _textController.text.substring(0, _textController.text.length - 1);
     }
   }
 
@@ -564,10 +573,12 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                             final arenaHeight = constraints.maxHeight;
                             final arenaWidth = constraints.maxWidth;
                             const dangerLineYRatio = 0.82;
-                            final dangerLinePixel = arenaHeight * dangerLineYRatio;
+                            final dangerLinePixel =
+                                arenaHeight * dangerLineYRatio;
 
                             // Điểm xuất phát của đạn từ mũi tên lửa
-                            _laserOrigin = Offset(arenaWidth / 2, dangerLinePixel - 42);
+                            _laserOrigin =
+                                Offset(arenaWidth / 2, dangerLinePixel - 42);
 
                             return Stack(
                               clipBehavior: Clip.none,
@@ -580,7 +591,8 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                                   child: CustomPaint(
                                     size: Size(arenaWidth, 2),
                                     painter: _DashedLinePainter(
-                                      color: const Color(0xFFE11D48).withValues(alpha: 0.7),
+                                      color: const Color(0xFFE11D48)
+                                          .withValues(alpha: 0.7),
                                       dashWidth: 7,
                                       dashSpace: 5,
                                     ),
@@ -589,11 +601,14 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
 
                                 // Các mục tiêu thiên thạch rơi
                                 ..._targets.map((target) {
-                                  return _buildTargetWidget(target, arenaWidth, dangerLinePixel);
+                                  return _buildTargetWidget(
+                                      target, arenaWidth, dangerLinePixel);
                                 }),
 
                                 // Đạn tên lửa bắn thẳng vào mục tiêu từ vựng
-                                if (_laserOpacity > 0.0 && _laserOrigin != null && _laserDestination != null)
+                                if (_laserOpacity > 0.0 &&
+                                    _laserOrigin != null &&
+                                    _laserDestination != null)
                                   Positioned.fill(
                                     child: CustomPaint(
                                       painter: _RocketBulletPainter(
@@ -648,21 +663,28 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.stars_rounded, color: Color(0xFFFBBF24), size: 48),
-                                    const SizedBox(height: 8),
+                                    const Icon(Icons.stars_rounded,
+                                        color: Color(0xFFFBBF24), size: 48),
+                                    const SizedBox(height: AppSpace.s8),
                                     Text(
                                       'CẤP ĐỘ $_wave HOÀN THÀNH!',
-                                      style: const TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                        letterSpacing: 1.2,
-                                      ),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge!
+                                          .copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: AppTheme.surface,
+                                            letterSpacing: 1.2,
+                                          ),
                                     ),
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: AppSpace.s4),
                                     Text(
                                       '+${250 * _wave} Điểm thưởng',
-                                      style: const TextStyle(fontSize: 14, color: Color(0xFFFDE68A)),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium!
+                                          .copyWith(
+                                              color: const Color(0xFFFDE68A)),
                                     ),
                                   ],
                                 ),
@@ -675,7 +697,8 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                 ),
 
                 // 3. Bàn phím phụ chỉ gồm chữ cái và phím xóa đặt gọn gàng ở đáy
-                if (_gameState == _CosmicGameState.playing || _gameState == _CosmicGameState.waveCleared)
+                if (_gameState == _CosmicGameState.playing ||
+                    _gameState == _CosmicGameState.waveCleared)
                   _buildCompactKeypad(),
               ],
             ),
@@ -707,7 +730,9 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
           children: [
             // Hàng 1: Q W E R T Y U I O P (10 phím, flex 2 mỗi phím = 20)
             Row(
-              children: row1.map((letter) => _buildKeyButton(letter, flex: 2)).toList(),
+              children: row1
+                  .map((letter) => _buildKeyButton(letter, flex: 2))
+                  .toList(),
             ),
             const SizedBox(height: 5),
 
@@ -758,14 +783,14 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
             onTap: () => _onKeyTapped(letter),
             borderRadius: BorderRadius.circular(7),
             splashColor: const Color(0xFFF59E0B).withValues(alpha: 0.35),
-            highlightColor: const Color(0xFF1E293B),
+            highlightColor: AppTheme.onSurface,
             child: Ink(
               height: 45,
               decoration: BoxDecoration(
                 color: const Color(0xFF131D38),
                 borderRadius: BorderRadius.circular(7),
                 border: Border.all(
-                  color: const Color(0xFF1E293B),
+                  color: AppTheme.onSurface,
                   width: 1.0,
                 ),
                 boxShadow: const [
@@ -779,11 +804,10 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
               child: Center(
                 child: Text(
                   letter,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.surface,
+                      ),
                 ),
               ),
             ),
@@ -809,14 +833,14 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
             onTap: onTap,
             borderRadius: BorderRadius.circular(7),
             splashColor: const Color(0xFFEF4444).withValues(alpha: 0.3),
-            highlightColor: const Color(0xFF1E293B),
+            highlightColor: AppTheme.onSurface,
             child: Ink(
               height: 45,
               decoration: BoxDecoration(
                 color: const Color(0xFF0C142B),
                 borderRadius: BorderRadius.circular(7),
                 border: Border.all(
-                  color: const Color(0xFF1E293B),
+                  color: AppTheme.onSurface,
                   width: 1.0,
                 ),
                 boxShadow: const [
@@ -830,8 +854,8 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
               child: Center(
                 child: Icon(
                   icon,
-                  size: 18,
-                  color: const Color(0xFF94A3B8),
+                  size: AppDimensions.iconSmall,
+                  color: AppTheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -850,149 +874,154 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isNarrow = constraints.maxWidth < 420;
-          return FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.center,
-            child: SizedBox(
-              width: max(constraints.maxWidth, 390.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          return Wrap(
+            spacing: AppSpace.s16,
+            runSpacing: AppSpace.s8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              // Bên trái: ĐIỂM, CẤP, CHUỖI
+              Wrap(
+                spacing: AppSpace.s4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  // Bên trái: ĐIỂM, CẤP, CHUỖI
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildHudStat('ĐIỂM', '$_score', const Color(0xFFFBBF24)),
-                      const SizedBox(width: 14),
-                      _buildHudStat('CẤP', '$_wave', const Color(0xFF60A5FA)),
-                      const SizedBox(width: 14),
-                      _buildHudStat(
-                        'CHUỖI',
-                        '$_combo',
-                        Colors.white,
-                        subtitle: isNarrow ? null : 'liên tục',
-                      ),
-                    ],
-                  ),
-
-                  // Bên phải: Tốc độ, Pause, Trái tim, Nút Thoát
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Chip tốc độ
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF131D38),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFF1E293B)),
-                        ),
-                        child: Text(
-                          isNarrow ? 'TỐC ĐỘ $_wave' : 'BÌNH THƯỜNG - TỐC ĐỘ $_wave',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF93C5FD),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-
-                      // Nút Pause ||
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            if (_gameState == _CosmicGameState.playing) {
-                              _gameState = _CosmicGameState.paused;
-                            } else if (_gameState == _CosmicGameState.paused) {
-                              _gameState = _CosmicGameState.playing;
-                            }
-                          });
-                        },
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF131D38),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            _gameState == _CosmicGameState.paused ? Icons.play_arrow_rounded : Icons.pause,
-                            size: 16,
-                            color: const Color(0xFF94A3B8),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-
-                      // 3 Trái tim sinh mạng
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: List.generate(3, (index) {
-                          final isAlive = index < _lives;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 2),
-                            child: Icon(
-                              Icons.favorite_rounded,
-                              color: isAlive ? const Color(0xFFEF4444) : const Color(0xFF334155),
-                              size: 16,
-                            ),
-                          );
-                        }),
-                      ),
-                      const SizedBox(width: 6),
-
-                      // Nút Thoát / Back ←
-                      GestureDetector(
-                        onTap: () {
-                          if (widget.onExit != null) {
-                            widget.onExit!();
-                          } else if (widget.onChangeMode != null) {
-                            widget.onChangeMode!();
-                          } else {
-                            Navigator.of(context).maybePop();
-                          }
-                        },
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF131D38),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.arrow_back,
-                            size: 16,
-                            color: Color(0xFF94A3B8),
-                          ),
-                        ),
-                      ),
-                    ],
+                  _buildHudStat('ĐIỂM', '$_score', const Color(0xFFFBBF24)),
+                  const SizedBox(width: 14),
+                  _buildHudStat('CẤP', '$_wave', const Color(0xFF60A5FA)),
+                  const SizedBox(width: 14),
+                  _buildHudStat(
+                    'CHUỖI',
+                    '$_combo',
+                    AppTheme.surface,
+                    subtitle: isNarrow ? null : 'liên tục',
                   ),
                 ],
               ),
-            ),
+
+              // Bên phải: Tốc độ, Pause, Trái tim, Nút Thoát
+              Wrap(
+                spacing: AppSpace.s4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  // Chip tốc độ
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF131D38),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppTheme.onSurface),
+                    ),
+                    child: Text(
+                      isNarrow
+                          ? 'TỐC ĐỘ $_wave'
+                          : 'BÌNH THƯỜNG - TỐC ĐỘ $_wave',
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF93C5FD),
+                          ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+
+                  // Nút Pause ||
+                  GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        if (_gameState == _CosmicGameState.playing) {
+                          _gameState = _CosmicGameState.paused;
+                        } else if (_gameState == _CosmicGameState.paused) {
+                          _gameState = _CosmicGameState.playing;
+                        }
+                      });
+                    },
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF131D38),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        _gameState == _CosmicGameState.paused
+                            ? Icons.play_arrow_rounded
+                            : Icons.pause,
+                        size: AppDimensions.iconExtraSmall,
+                        color: AppTheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+
+                  // 3 Trái tim sinh mạng
+                  Wrap(
+                    spacing: AppSpace.s4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: List.generate(3, (index) {
+                      final isAlive = index < _lives;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 2),
+                        child: Icon(
+                          Icons.favorite_rounded,
+                          color: isAlive
+                              ? const Color(0xFFEF4444)
+                              : AppTheme.onSurface,
+                          size: AppDimensions.iconExtraSmall,
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(width: 6),
+
+                  // Nút Thoát / Back ←
+                  GestureDetector(
+                    onTap: () {
+                      if (widget.onExit != null) {
+                        widget.onExit!();
+                      } else if (widget.onChangeMode != null) {
+                        widget.onChangeMode!();
+                      } else {
+                        Navigator.of(context).maybePop();
+                      }
+                    },
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF131D38),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.arrow_back,
+                        size: AppDimensions.iconExtraSmall,
+                        color: AppTheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           );
         },
       ),
     );
   }
 
-  Widget _buildHudStat(String label, String value, Color color, {String? subtitle}) {
+  Widget _buildHudStat(String label, String value, Color color,
+      {String? subtitle}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF94A3B8),
-            letterSpacing: 0.5,
-          ),
+          style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.onSurfaceVariant,
+                letterSpacing: 0.5,
+              ),
         ),
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -1001,20 +1030,18 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
           children: [
             Text(
               value,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
+              style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: color,
+                  ),
             ),
             if (subtitle != null) ...[
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpace.s4),
               Text(
                 subtitle,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: Color(0xFF94A3B8),
-                ),
+                style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                      color: AppTheme.onSurfaceVariant,
+                    ),
               ),
             ],
           ],
@@ -1023,12 +1050,15 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
     );
   }
 
-  Widget _buildTargetWidget(_FallingTarget target, double arenaWidth, double dangerLinePixel) {
+  Widget _buildTargetWidget(
+      _FallingTarget target, double arenaWidth, double dangerLinePixel) {
     // Kích thước tối đa của thẻ để không bao giờ tràn khỏi màn hình
     final cardMaxWidth = min(220.0, arenaWidth * 0.62);
     final maxX = max(10.0, arenaWidth - cardMaxWidth - 10.0);
-    final targetX = (target.xPercent * (arenaWidth - cardMaxWidth)).clamp(10.0, maxX);
-    final targetY = (target.y * dangerLinePixel).clamp(0.0, dangerLinePixel + 30);
+    final targetX =
+        (target.xPercent * (arenaWidth - cardMaxWidth)).clamp(10.0, maxX);
+    final targetY =
+        (target.y * dangerLinePixel).clamp(0.0, dangerLinePixel + 30);
 
     // Lưu điểm đến cho laser khi bắn trúng
     if (target.isBlasting) {
@@ -1048,7 +1078,8 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
     if (_typedText.isNotEmpty) {
       if (englishTitle.startsWith(_typedText)) {
         matchedLettersCount = _typedText.length;
-      } else if (englishTitle.length > 1 && englishTitle.substring(1).startsWith(_typedText)) {
+      } else if (englishTitle.length > 1 &&
+          englishTitle.substring(1).startsWith(_typedText)) {
         matchedLettersCount = 1 + _typedText.length;
       }
     }
@@ -1061,162 +1092,173 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
         child: Opacity(
           opacity: (1.0 - target.blastProgress).clamp(0.0, 1.0),
           child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Tam giác neon chỉ hướng rơi phía trên
-                CustomPaint(
-                  size: const Size(18, 12),
-                  painter: _NeonConePainter(
-                    color: const Color(0xFFE11D48).withValues(alpha: 0.8),
-                  ),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Tam giác neon chỉ hướng rơi phía trên
+              CustomPaint(
+                size: const Size(18, 12),
+                painter: _NeonConePainter(
+                  color: const Color(0xFFE11D48).withValues(alpha: 0.8),
                 ),
+              ),
 
-                // Capsule hình bầu dục viền đỏ phát sáng
-                Container(
-                  constraints: BoxConstraints(maxWidth: cardMaxWidth),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF280E1B), // Dark crimson inside
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFFE11D48), width: 1.8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFE11D48).withValues(alpha: 0.6),
-                        blurRadius: 14,
-                        spreadRadius: 2,
-                      ),
-                    ],
-                  ),
-                  child: Text(
-                    vietnameseMeaning,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+              // Capsule hình bầu dục viền đỏ phát sáng
+              Container(
+                constraints: BoxConstraints(maxWidth: cardMaxWidth),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF280E1B), // Dark crimson inside
+                  borderRadius: BorderRadius.circular(24),
+                  border:
+                      Border.all(color: const Color(0xFFE11D48), width: 1.8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFE11D48).withValues(alpha: 0.6),
+                      blurRadius: 14,
+                      spreadRadius: 2,
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 5),
+                child: Text(
+                  vietnameseMeaning,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.surface,
+                      ),
+                ),
+              ),
+              const SizedBox(height: 5),
 
-                // Dãy ô chữ cái (FittedBox để không bao giờ tràn chữ dài)
-                AnimatedBuilder(
-                  animation: _inputShakeController,
-                  builder: (context, child) {
-                    final offset = _inputShakeController.isAnimating
-                        ? sin(_inputShakeController.value * pi * 4) * 4
-                        : 0.0;
-                    return Transform.translate(
-                      offset: Offset(offset, 0),
-                      child: child,
-                    );
-                  },
-                  child: Container(
-                    constraints: BoxConstraints(maxWidth: cardMaxWidth),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Ô đầu tiên màu cam chứa chữ cái gợi ý đầu tiên
-                          Container(
-                            width: 17,
+              // Dãy ô chữ cái (FittedBox để không bao giờ tràn chữ dài)
+              AnimatedBuilder(
+                animation: _inputShakeController,
+                builder: (context, child) {
+                  final offset = _inputShakeController.isAnimating
+                      ? sin(_inputShakeController.value * pi * 4) * 4
+                      : 0.0;
+                  return Transform.translate(
+                    offset: Offset(offset, 0),
+                    child: child,
+                  );
+                },
+                child: Container(
+                  constraints: BoxConstraints(maxWidth: cardMaxWidth),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Ô đầu tiên màu cam chứa chữ cái gợi ý đầu tiên
+                        Container(
+                          width: 17,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            color: matchedLettersCount >= 1
+                                ? const Color(0xFFF59E0B)
+                                : const Color(0xFFF97316),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: matchedLettersCount >= 1
+                                  ? const Color(0xFFFDE047)
+                                  : const Color(0xFFFB923C),
+                              width: 1.2,
+                            ),
+                            boxShadow: matchedLettersCount >= 1
+                                ? [
+                                    BoxShadow(
+                                      color: const Color(0xFFF59E0B)
+                                          .withValues(alpha: 0.6),
+                                      blurRadius: 6,
+                                      spreadRadius: 1,
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            firstLetter,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.surface,
+                                ),
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+
+                        // Các ô vuông còn lại (sáng lên khi người chơi gõ đúng các chữ tiếp theo)
+                        ...List.generate(max(0, letterCount - 1), (i) {
+                          final slotIndex = i + 1;
+                          final isFilled = slotIndex < matchedLettersCount;
+                          final charAtSlot = slotIndex < englishTitle.length
+                              ? englishTitle[slotIndex]
+                              : '';
+
+                          return Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                            width: 15,
                             height: 20,
                             decoration: BoxDecoration(
-                              color: matchedLettersCount >= 1
+                              color: isFilled
                                   ? const Color(0xFFF59E0B)
-                                  : const Color(0xFFF97316),
+                                  : AppTheme.onSurface.withValues(alpha: 0.85),
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(
-                                color: matchedLettersCount >= 1
+                                color: isFilled
                                     ? const Color(0xFFFDE047)
-                                    : const Color(0xFFFB923C),
-                                width: 1.2,
+                                    : AppTheme.onSurface,
+                                width: 1.0,
                               ),
-                              boxShadow: matchedLettersCount >= 1
+                              boxShadow: isFilled
                                   ? [
                                       BoxShadow(
-                                        color: const Color(0xFFF59E0B).withValues(alpha: 0.6),
-                                        blurRadius: 6,
-                                        spreadRadius: 1,
+                                        color: const Color(0xFFF59E0B)
+                                            .withValues(alpha: 0.5),
+                                        blurRadius: 5,
+                                        spreadRadius: 0.5,
                                       ),
                                     ]
                                   : null,
                             ),
                             alignment: Alignment.center,
-                            child: Text(
-                              firstLetter,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-
-                          // Các ô vuông còn lại (sáng lên khi người chơi gõ đúng các chữ tiếp theo)
-                          ...List.generate(max(0, letterCount - 1), (i) {
-                            final slotIndex = i + 1;
-                            final isFilled = slotIndex < matchedLettersCount;
-                            final charAtSlot = slotIndex < englishTitle.length ? englishTitle[slotIndex] : '';
-
-                            return Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                              width: 15,
-                              height: 20,
-                              decoration: BoxDecoration(
-                                color: isFilled
-                                    ? const Color(0xFFF59E0B)
-                                    : const Color(0xFF0F172A).withValues(alpha: 0.85),
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(
-                                  color: isFilled ? const Color(0xFFFDE047) : const Color(0xFF334155),
-                                  width: 1.0,
-                                ),
-                                boxShadow: isFilled
-                                    ? [
-                                        BoxShadow(
-                                          color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
-                                          blurRadius: 5,
-                                          spreadRadius: 0.5,
+                            child: isFilled
+                                ? Text(
+                                    charAtSlot,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium!
+                                        .copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: AppTheme.surface,
                                         ),
-                                      ]
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: isFilled
-                                  ? Text(
-                                      charAtSlot,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : Container(
-                                      width: 3.5,
-                                      height: 3.5,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFF475569),
-                                        shape: BoxShape.circle,
-                                      ),
+                                  )
+                                : Container(
+                                    width: 3.5,
+                                    height: 3.5,
+                                    decoration: const BoxDecoration(
+                                      color: AppTheme.onSurfaceVariant,
+                                      shape: BoxShape.circle,
                                     ),
-                            );
-                          }),
-                        ],
-                      ),
+                                  ),
+                          );
+                        }),
+                      ],
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-      );
+      ),
+    );
   }
 
   Widget _buildGameOverOverlay() {
@@ -1232,7 +1274,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
               constraints: const BoxConstraints(maxWidth: 380),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
+                color: AppTheme.onSurface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: const Color(0xFFEF4444).withValues(alpha: 0.5),
@@ -1249,52 +1291,72 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.heart_broken_rounded, color: Color(0xFFEF4444), size: 48),
-                  const SizedBox(height: 8),
-                  const Text(
+                  const Icon(Icons.heart_broken_rounded,
+                      color: Color(0xFFEF4444), size: 48),
+                  const SizedBox(height: AppSpace.s8),
+                  Text(
                     'HẾT MẠNG! (GAME OVER)',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                        fontWeight: FontWeight.bold, color: AppTheme.surface),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Điểm: $_score PTS  •  Nổ: $_blastedCount  •  Lỡ: $_missedCount\nChuỗi kỷ lục: x$_maxCombo',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: Color(0xFFCBD5E1), height: 1.4),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall!
+                        .copyWith(color: AppTheme.outlineVariant, height: 1.4),
                   ),
                   const SizedBox(height: 14),
-
                   if (_failedWords.isNotEmpty) ...[
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.05),
+                        color: AppTheme.surface.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.25)),
+                        border: Border.all(
+                            color: const Color(0xFFEF4444)
+                                .withValues(alpha: 0.25)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Các từ đã rơi qua vạch (cần ôn lại):',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFFCA5A5)),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFFFCA5A5)),
                           ),
                           const SizedBox(height: 6),
                           Wrap(
                             spacing: 6,
                             runSpacing: 4,
                             children: _failedWords.take(6).map((w) {
-                              final meaning = w.viword.isNotEmpty ? w.viword : w.description;
+                              final meaning = w.viword.isNotEmpty
+                                  ? w.viword
+                                  : w.description;
                               return Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEF4444).withValues(alpha: 0.25),
+                                  color: const Color(0xFFEF4444)
+                                      .withValues(alpha: 0.25),
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.4)),
+                                  border: Border.all(
+                                      color: const Color(0xFFEF4444)
+                                          .withValues(alpha: 0.4)),
                                 ),
                                 child: Text(
                                   '${w.title}: $meaning',
-                                  style: const TextStyle(fontSize: 11, color: Colors.white),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall!
+                                      .copyWith(color: AppTheme.surface),
                                 ),
                               );
                             }).toList(),
@@ -1304,7 +1366,6 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                     ),
                     const SizedBox(height: 14),
                   ],
-
                   Wrap(
                     spacing: 12,
                     runSpacing: 8,
@@ -1312,22 +1373,34 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                     children: [
                       OutlinedButton.icon(
                         onPressed: _resetGame,
-                        icon: const Icon(Icons.refresh_rounded, size: 16, color: Colors.white),
-                        label: const Text('Chơi lại', style: TextStyle(color: Colors.white, fontSize: 13)),
+                        icon: const Icon(Icons.refresh_rounded,
+                            size: AppDimensions.iconExtraSmall,
+                            color: AppTheme.surface),
+                        label: Text('Chơi lại',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium!
+                                .copyWith(
+                                  color: AppTheme.surface,
+                                )),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Colors.white54),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
                         ),
                       ),
                       if (widget.onChangeMode != null)
                         ElevatedButton.icon(
                           onPressed: widget.onChangeMode,
-                          icon: const Icon(Icons.swap_horiz_rounded, size: 16),
-                          label: const Text('Đổi chế độ', style: TextStyle(fontSize: 13)),
+                          icon: const Icon(Icons.swap_horiz_rounded,
+                              size: AppDimensions.iconExtraSmall),
+                          label: Text('Đổi chế độ',
+                              style: Theme.of(context).textTheme.bodyMedium!),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF3F86E0),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            foregroundColor: AppTheme.surface,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 8),
                           ),
                         ),
                     ],
@@ -1354,7 +1427,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
               constraints: const BoxConstraints(maxWidth: 380),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
+                color: AppTheme.onSurface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
@@ -1371,30 +1444,38 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.emoji_events_rounded, color: Color(0xFFF59E0B), size: 50),
-                  const SizedBox(height: 8),
-                  const Text(
+                  const Icon(Icons.emoji_events_rounded,
+                      color: Color(0xFFF59E0B), size: 50),
+                  const SizedBox(height: AppSpace.s8),
+                  Text(
                     'CHIẾN THẮNG XUẤT SẮC! 🏆',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                        fontWeight: FontWeight.bold, color: AppTheme.surface),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Bạn đã hoàn thành tất cả $_blastedCount từ vựng!',
-                    style: const TextStyle(fontSize: 13, color: Color(0xFFCBD5E1)),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium!
+                        .copyWith(color: AppTheme.outlineVariant),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.s12),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
+                      color: AppTheme.surface.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       'Tổng điểm: $_score PTS  •  Chuỗi kỷ lục: x$_maxCombo',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFFDE68A)),
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFFFDE68A)),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.s16),
                   Wrap(
                     spacing: 12,
                     runSpacing: 8,
@@ -1402,22 +1483,34 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                     children: [
                       OutlinedButton.icon(
                         onPressed: _resetGame,
-                        icon: const Icon(Icons.refresh_rounded, size: 16, color: Colors.white),
-                        label: const Text('Chơi lại', style: TextStyle(color: Colors.white, fontSize: 13)),
+                        icon: const Icon(Icons.refresh_rounded,
+                            size: AppDimensions.iconExtraSmall,
+                            color: AppTheme.surface),
+                        label: Text('Chơi lại',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium!
+                                .copyWith(
+                                  color: AppTheme.surface,
+                                )),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Colors.white54),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
                         ),
                       ),
                       if (widget.onChangeMode != null)
                         ElevatedButton.icon(
                           onPressed: widget.onChangeMode,
-                          icon: const Icon(Icons.check_circle_outline, size: 16),
-                          label: const Text('Đổi chế độ', style: TextStyle(fontSize: 13)),
+                          icon: const Icon(Icons.check_circle_outline,
+                              size: AppDimensions.iconExtraSmall),
+                          label: Text('Đổi chế độ',
+                              style: Theme.of(context).textTheme.bodyMedium!),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF10B981),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            foregroundColor: AppTheme.surface,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 8),
                           ),
                         ),
                     ],
@@ -1444,20 +1537,22 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
               constraints: const BoxConstraints(maxWidth: 340),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
+                color: AppTheme.onSurface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF334155)),
+                border: Border.all(color: AppTheme.onSurface),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.pause_circle_outline_rounded, color: Colors.white, size: 46),
-                  const SizedBox(height: 8),
-                  const Text(
+                  const Icon(Icons.pause_circle_outline_rounded,
+                      color: AppTheme.surface, size: 46),
+                  const SizedBox(height: AppSpace.s8),
+                  Text(
                     'ĐANG TẠM DỪNG',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                        fontWeight: FontWeight.bold, color: AppTheme.surface),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.s16),
                   Wrap(
                     spacing: 12,
                     runSpacing: 8,
@@ -1470,21 +1565,31 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                           });
                           _focusNode.requestFocus();
                         },
-                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                        label: const Text('Tiếp tục', style: TextStyle(fontSize: 13)),
+                        icon: const Icon(Icons.play_arrow_rounded,
+                            size: AppDimensions.iconSmall),
+                        label: Text('Tiếp tục',
+                            style: Theme.of(context).textTheme.bodyMedium!),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF3F86E0),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          foregroundColor: AppTheme.surface,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
                         ),
                       ),
                       OutlinedButton(
                         onPressed: _resetGame,
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Colors.white54),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
                         ),
-                        child: const Text('Chơi lại', style: TextStyle(color: Colors.white, fontSize: 13)),
+                        child: Text('Chơi lại',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium!
+                                .copyWith(
+                                  color: AppTheme.surface,
+                                )),
                       ),
                     ],
                   ),
@@ -1512,7 +1617,7 @@ class _StarfieldPainter extends CustomPainter {
       final star = stars[i];
       final pos = Offset(star.dx * size.width, star.dy * size.height);
       final radius = (i % 3 == 0) ? 1.6 : (i % 2 == 0 ? 1.2 : 0.8);
-      paint.color = Colors.white.withValues(alpha: (0.3 + (i % 5) * 0.15));
+      paint.color = AppTheme.surface.withValues(alpha: (0.3 + (i % 5) * 0.15));
       canvas.drawCircle(pos, radius, paint);
     }
   }
@@ -1631,7 +1736,7 @@ class _RocketBulletPainter extends CustomPainter {
     // Thân viên đạn tên lửa (hình con nhộng / elip dài)
     final bulletBody = Paint()
       ..shader = const LinearGradient(
-        colors: [Color(0xFFFFFFFF), Color(0xFFFBBF24), Color(0xFFEF4444)],
+        colors: [AppTheme.surface, Color(0xFFFBBF24), Color(0xFFEF4444)],
       ).createShader(const Rect.fromLTWH(-10, -4, 20, 8));
     canvas.drawRRect(
       RRect.fromRectAndRadius(
@@ -1642,7 +1747,7 @@ class _RocketBulletPainter extends CustomPainter {
     );
 
     // Lõi trắng sáng của đầu đạn
-    final bulletCore = Paint()..color = Colors.white;
+    final bulletCore = Paint()..color = AppTheme.surface;
     canvas.drawCircle(const Offset(4, 0), 2.5, bulletCore);
 
     canvas.restore();
@@ -1651,7 +1756,8 @@ class _RocketBulletPainter extends CustomPainter {
     if (progress >= 0.7) {
       final impactProgress = ((progress - 0.7) / 0.3).clamp(0.0, 1.0);
       final impactPaint = Paint()
-        ..color = const Color(0xFFF59E0B).withValues(alpha: (1.0 - impactProgress) * opacity)
+        ..color = const Color(0xFFF59E0B)
+            .withValues(alpha: (1.0 - impactProgress) * opacity)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0;
       canvas.drawCircle(end, impactProgress * 22, impactPaint);
@@ -1714,7 +1820,8 @@ class _RocketCannonPainter extends CustomPainter {
       ..lineTo(cx - 24, 52)
       ..lineTo(cx - 10, 50)
       ..close();
-    final finPaint = Paint()..color = const Color(0xFFE11D48); // Đỏ thắm phi thuyền
+    final finPaint = Paint()
+      ..color = const Color(0xFFE11D48); // Đỏ thắm phi thuyền
     canvas.drawPath(leftFin, finPaint);
 
     final rightFin = Path()
@@ -1737,7 +1844,7 @@ class _RocketCannonPainter extends CustomPainter {
       Rect.fromLTWH(cx - 7, 49, 14, 6),
       const Radius.circular(2),
     );
-    final nozzlePaint = Paint()..color = const Color(0xFF334155);
+    final nozzlePaint = Paint()..color = AppTheme.onSurface;
     canvas.drawRRect(nozzleRect, nozzlePaint);
 
     // 4. Thân tên lửa (Fuselage) hình khí động học
@@ -1753,16 +1860,16 @@ class _RocketCannonPainter extends CustomPainter {
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
         colors: [
-          Color(0xFFE2E8F0),
-          Color(0xFFFFFFFF),
-          Color(0xFFCBD5E1),
+          AppTheme.outlineVariant,
+          AppTheme.surface,
+          AppTheme.outlineVariant,
         ],
       ).createShader(Rect.fromLTWH(cx - 14, 4, 28, 46));
     canvas.drawPath(bodyPath, bodyPaint);
 
     // Viền thân tên lửa
     final bodyBorder = Paint()
-      ..color = const Color(0xFF64748B)
+      ..color = AppTheme.onSurfaceVariant
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     canvas.drawPath(bodyPath, bodyBorder);
@@ -1783,7 +1890,7 @@ class _RocketCannonPainter extends CustomPainter {
 
     // 6. Cửa sổ buồng lái phi hành gia (Cockpit window kính vòm xanh)
     final windowCenter = Offset(cx, 28);
-    final windowOuter = Paint()..color = const Color(0xFF0F172A);
+    final windowOuter = Paint()..color = AppTheme.onSurface;
     canvas.drawCircle(windowCenter, 6.5, windowOuter);
 
     final windowInner = Paint()
@@ -1794,7 +1901,8 @@ class _RocketCannonPainter extends CustomPainter {
     canvas.drawCircle(windowCenter, 5.5, windowInner);
 
     // Đốm sáng phản chiếu trên kính buồng lái
-    final glintPaint = Paint()..color = Colors.white.withValues(alpha: 0.85);
+    final glintPaint = Paint()
+      ..color = AppTheme.surface.withValues(alpha: 0.85);
     canvas.drawCircle(Offset(cx - 1.8, 26.2), 1.6, glintPaint);
 
     // 7. Sọc trang trí công nghệ màu cam trên thân

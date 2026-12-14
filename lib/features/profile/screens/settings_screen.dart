@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../services/auth_service.dart';
-import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/studydeck_policy.dart';
 import '../../../shared/widgets/learning_ui.dart';
 
@@ -22,16 +21,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Đăng Xuất',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text('Đăng Xuất',
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall!
+                .copyWith(fontWeight: FontWeight.bold)),
         content: const Text(
             'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản StudyDeck AI?'),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        scrollable: true,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.hero)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Hủy',
-                style: TextStyle(color: AppTheme.brandTextMuted)),
+            child: Text('Hủy',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium!
+                    .copyWith(color: AppTheme.brandTextMuted)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
@@ -39,10 +46,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               backgroundColor: AppTheme.brandError,
               elevation: 0,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+                  borderRadius: BorderRadius.circular(AppRadius.button)),
             ),
-            child: const Text('Đăng Xuất',
-                style: TextStyle(
+            child: Text('Đăng Xuất',
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
                     color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
@@ -68,176 +75,183 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  void _showSupportModal() {
+  // Current pubspec.yaml version; a release build can supply APP_VERSION.
+  static const _appVersion =
+      String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0+1');
+
+  void _showPrivacyAndData() {
     showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        builder: (context) => SafeArea(
-            child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpace.s24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const LearningStatePanel(
-                      kind: LearningStateKind.unavailable,
-                      title: 'Hỗ trợ & trợ giúp',
-                      message:
-                          'Kênh hỗ trợ chưa được xác nhận. Thông tin liên hệ sẽ được cập nhật khi sẵn sàng.'),
-                  const SizedBox(height: AppSpace.s16),
-                  TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Đóng')),
-                ]))));
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+              AppSpace.s20, 0, AppSpace.s20, AppSpace.s20),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Quyền riêng tư & dữ liệu',
+                    style: Theme.of(sheetContext).textTheme.titleLarge),
+                const SizedBox(height: AppSpace.s16),
+                _group([
+                  _row(Icons.privacy_tip_outlined, 'Chính sách bảo mật',
+                      onTap: () => StudyDeckPolicy.privacy.show(sheetContext)),
+                  _row(Icons.storage_outlined, 'Quản lý dữ liệu',
+                      status: 'Chưa hỗ trợ'),
+                  _row(Icons.person_remove_outlined, 'Xóa tài khoản',
+                      status: 'Chưa hỗ trợ', destructive: true),
+                ]),
+                const SizedBox(height: AppSpace.s12),
+                TextButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    child: const Text('Đóng')),
+              ]),
+        ),
+      ),
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        title: const Text('Cài Đặt Tài Khoản',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-        backgroundColor: AppTheme.brandSurface,
-        foregroundColor: AppTheme.brandTextPrimary,
-        elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: AppTheme.brandBorder, height: 1),
+  Widget build(BuildContext context) => LearningPage(
+        title: 'Cài đặt',
+        showBackButton: true,
+        children: [
+          _heading('Tài khoản', first: true),
+          _group([
+            _row(Icons.person_outline_rounded, 'Thông tin hồ sơ',
+                onTap: () => context.push('/edit-profile')),
+            _row(Icons.shield_outlined, 'Quyền riêng tư & dữ liệu',
+                onTap: _showPrivacyAndData),
+          ]),
+          _heading('Tùy chọn học tập'),
+          _group([
+            _row(Icons.flag_outlined, 'Mục tiêu & trình độ',
+                onTap: () => context.go('/profile')),
+            _row(Icons.schedule_outlined, 'Thời gian học mỗi ngày',
+                status: 'Chưa hỗ trợ chỉnh'),
+            _row(Icons.notifications_none_rounded, 'Nhắc nhở học tập',
+                status: 'Chưa hỗ trợ'),
+          ]),
+          _heading('Ứng dụng'),
+          _group([
+            _row(Icons.language_outlined, 'Ngôn ngữ giao diện',
+                status: 'Tiếng Việt · cố định'),
+            _row(Icons.light_mode_outlined, 'Giao diện',
+                status: 'Sáng · cố định'),
+            _row(Icons.volume_up_outlined, 'Âm thanh học tập',
+                status: 'Chưa hỗ trợ chỉnh'),
+          ]),
+          _heading('Hỗ trợ & pháp lý'),
+          _group([
+            _row(Icons.help_outline_rounded, 'Trợ giúp & góp ý',
+                status: 'Chưa hỗ trợ'),
+            _row(Icons.article_outlined, 'Điều khoản sử dụng',
+                onTap: () => StudyDeckPolicy.terms.show(context)),
+            _row(Icons.privacy_tip_outlined, 'Chính sách bảo mật',
+                onTap: () => StudyDeckPolicy.privacy.show(context)),
+          ]),
+          const SizedBox(height: AppSpace.s20),
+          _group([
+            _row(Icons.logout_rounded,
+                _isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất',
+                onTap: _isSigningOut ? null : _handleSignOut,
+                destructive: true,
+                showChevron: false),
+          ]),
+          const SizedBox(height: AppSpace.s16),
+          Text('StudyDeck AI · Phiên bản $_appVersion',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall),
+        ],
+      );
+
+  Widget _heading(String title, {bool first = false}) => Padding(
+        padding:
+            EdgeInsets.only(top: first ? 0 : AppSpace.s20, bottom: AppSpace.s8),
+        child: Semantics(
+          header: true,
+          child: Text(title, style: Theme.of(context).textTheme.titleSmall),
         ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 500),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // NHÓM 1: TÀI KHOẢN
-                  _buildSectionHeader('TÀI KHOẢN'),
-                  const SizedBox(height: 10),
-                  _buildMenuItem(
-                    icon: Icons.edit_note,
-                    title: 'Thông Tin Hồ Sơ',
-                    onTap: () => context.push('/edit-profile'),
-                  ),
-                  const SizedBox(height: 24),
+      );
 
-                  // NHÓM 2: ỨNG DỤNG & HỖ TRỢ
-                  _buildSectionHeader('CÀI ĐẶT ỨNG DỤNG & HỖ TRỢ'),
-                  const SizedBox(height: 10),
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.brandSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.brandBorder),
-                    ),
-                    child: const ListTile(
-                      leading: Icon(Icons.notifications_active_outlined,
-                          color: AppTheme.brandTextPrimary),
-                      title: Text('Thông Báo Học Tập',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                              color: AppTheme.brandTextPrimary)),
-                      subtitle: Text(
-                          'Nhắc học trên thiết bị chưa được triển khai.'),
-                      trailing: Tooltip(
-                          message: 'Chưa khả dụng',
-                          child: Icon(Icons.notifications_off_outlined)),
-                    ),
-                  ),
-                  _buildMenuItem(
-                    icon: Icons.headset_mic_outlined,
-                    title: 'Hỗ Trợ & Trợ Giúp',
-                    onTap: _showSupportModal,
-                  ),
-                  _buildMenuItem(
-                    icon: Icons.gavel_outlined,
-                    title: 'Điều Khoản Sử Dụng',
-                    onTap: () => StudyDeckPolicy.terms.show(context),
-                  ),
-                  _buildMenuItem(
-                    icon: Icons.privacy_tip_outlined,
-                    title: 'Chính Sách Bảo Mật',
-                    onTap: () => StudyDeckPolicy.privacy.show(context),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // NHÓM 3: PHIÊN ĐĂNG NHẬP
-                  _buildSectionHeader('PHIÊN ĐĂNG NHẬP'),
-                  const SizedBox(height: 10),
-                  _buildMenuItem(
-                    icon: Icons.logout,
-                    title: _isSigningOut
-                        ? 'Đang đăng xuất…'
-                        : 'Đăng Xuất Tài Khoản',
-                    titleColor: AppTheme.brandError,
-                    iconColor: AppTheme.brandError,
-                    onTap: _isSigningOut ? null : _handleSignOut,
-                  ),
-                  const SizedBox(height: 20),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.bold,
-        color: AppTheme.brandTextMuted,
-        letterSpacing: 0.8,
-      ),
-    );
-  }
-
-  Widget _buildMenuItem({
-    required IconData icon,
-    required String title,
-    String? subtitle,
-    required VoidCallback? onTap,
-    Color? titleColor,
-    Color? iconColor,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: AppTheme.brandSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppTheme.brandBorder),
-        ),
+  Widget _group(List<Widget> rows) => Card(
         clipBehavior: Clip.antiAlias,
-        child: ListTile(
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                  height: 1,
+                  indent: AppSpace.s16 + AppDimensions.iconSmall + AppSpace.s12,
+                  endIndent: AppSpace.s16),
+            rows[i],
+          ],
+        ]),
+      );
+
+  Widget _row(IconData icon, String title,
+          {String? status,
+          VoidCallback? onTap,
+          bool destructive = false,
+          bool showChevron = true}) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final type = Theme.of(context).textTheme;
+        final inline = constraints.maxWidth >= 340 &&
+            MediaQuery.textScalerOf(context).scale(14) <= 17;
+        final foreground =
+            destructive ? AppTheme.brandError : AppTheme.brandTextPrimary;
+        return InkWell(
           onTap: onTap,
-          leading: Icon(icon, color: iconColor ?? AppTheme.brandTextPrimary),
-          title: Text(
-            title,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: titleColor ?? AppTheme.brandTextPrimary,
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(minHeight: AppDimensions.touchTarget),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.s16, vertical: AppSpace.s12),
+              child: Row(children: [
+                Icon(icon,
+                    size: AppDimensions.iconSmall,
+                    color:
+                        destructive ? AppTheme.brandError : AppTheme.primary),
+                const SizedBox(width: AppSpace.s12),
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(title,
+                            style: type.bodyMedium!.copyWith(
+                                color: foreground,
+                                fontWeight: destructive
+                                    ? FontWeight.w600
+                                    : FontWeight.w400)),
+                        if (status != null && !inline) ...[
+                          const SizedBox(height: AppSpace.s4),
+                          Text(status, style: type.bodySmall),
+                        ],
+                      ]),
+                ),
+                if (status != null && inline) ...[
+                  const SizedBox(width: AppSpace.s12),
+                  ConstrainedBox(
+                    constraints:
+                        BoxConstraints(maxWidth: constraints.maxWidth * .38),
+                    child: Text(status,
+                        textAlign: TextAlign.end, style: type.bodySmall),
+                  ),
+                ],
+                if (onTap != null && showChevron) ...[
+                  const SizedBox(width: AppSpace.s8),
+                  const Icon(Icons.chevron_right_rounded,
+                      size: AppDimensions.iconSmall,
+                      color: AppTheme.brandTextSecondary),
+                ],
+              ]),
             ),
           ),
-          subtitle: subtitle != null
-              ? Text(
-                  subtitle,
-                  style: const TextStyle(
-                      fontSize: 12, color: AppTheme.brandTextSecondary),
-                )
-              : null,
-          trailing: const Icon(Icons.chevron_right,
-              size: 20, color: AppTheme.brandTextMuted),
-        ),
-      ),
-    );
-  }
+        );
+      });
 }

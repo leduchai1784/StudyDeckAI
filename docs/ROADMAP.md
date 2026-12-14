@@ -1,5 +1,9 @@
 # StudyDeck AI — Roadmap đã duyệt, triển khai từng phase
 
+## Bounded owner-authorized chat integration — 2026-12-14
+
+Owner explicitly requested enabling existing chat and separately approved its private quota migration. Chat transport/real Gemini generation are integrated; this exception does not accept Phase 2 or open general later-phase work. Other AI business operations stay unavailable. [Actual scope and acceptance limits](GEMINI_CHAT_ENABLEMENT.md).
+
 ## Owner-requested security/data-contract remediation - 2026-12-13
 
 Dataset Phase 3.6 remediation is implemented/local-verified within its reported scope; it does not add/open a main roadmap phase or change owner acceptance. [Report](dataset-integration/PHASE_3_6_REMEDIATION_REPORT.md), [regressions](dataset-integration/REGRESSION_TEST_RESULTS.md), [Dots handover](dataset-integration/HANDOVER_TO_DOTS.md). Pending security/typed-ID migrations were tested locally only, original answer/score exploits denied locally; upstream RAG validator changes await Dots and staging remains unverified. Offline pilot CONDITIONAL GO recommendation, staging/production NO GO. Existing task IDs/statuses retained; no bulk schema, Cloud apply, import, AI engine or dataset edit.

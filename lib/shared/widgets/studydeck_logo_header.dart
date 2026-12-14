@@ -6,7 +6,7 @@ class StudyDeckHeaderBadge extends StatelessWidget {
 
   const StudyDeckHeaderBadge({
     super.key,
-    this.iconSize = 26.0,
+    this.iconSize = AppDimensions.logo,
   });
 
   @override
@@ -25,19 +25,20 @@ class StudyDeckHeaderBadge extends StatelessWidget {
               color: AppTheme.brandPrimary,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.style, color: Colors.white, size: 16),
+            child: const Icon(Icons.style,
+                color: Colors.white, size: AppDimensions.iconExtraSmall),
           ),
         ),
-        const SizedBox(width: 8),
-        const Text(
+        const SizedBox(width: AppSpace.s8),
+        Flexible(
+            child: Text(
           'StudyDeck',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.brandTextPrimary,
-            letterSpacing: -0.5,
-          ),
-        ),
+          style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.brandTextPrimary,
+                letterSpacing: -0.5,
+              ),
+        )),
         const SizedBox(width: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -45,13 +46,12 @@ class StudyDeckHeaderBadge extends StatelessWidget {
             color: AppTheme.brandAccent,
             borderRadius: BorderRadius.circular(4),
           ),
-          child: const Text(
+          child: Text(
             'AI',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.brandTextPrimary,
-            ),
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.brandTextPrimary,
+                ),
           ),
         ),
       ],

@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -76,7 +77,8 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
     _correctCount = correct;
     _incorrectCount = incorrect;
     _unansweredCount = unanswered;
-    _bandScore = ListeningTest.calculateBandScore(correct, widget.test.totalQuestions);
+    _bandScore =
+        ListeningTest.calculateBandScore(correct, widget.test.totalQuestions);
 
     for (final type in typeTotal.keys) {
       _typeStats[type] = (
@@ -169,7 +171,8 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
     }
   }
 
-  List<ListeningQuestion> _getFilteredQuestions(List<ListeningQuestion> questions) {
+  List<ListeningQuestion> _getFilteredQuestions(
+      List<ListeningQuestion> questions) {
     switch (_currentFilter) {
       case QuestionFilter.all:
         return questions;
@@ -193,7 +196,8 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
 
   @override
   Widget build(BuildContext context) {
-    final allQuestions = widget.test.sections.expand((sec) => sec.questions).toList();
+    final allQuestions =
+        widget.test.sections.expand((sec) => sec.questions).toList();
     final filteredQuestions = _getFilteredQuestions(allQuestions);
 
     return Scaffold(
@@ -206,23 +210,26 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'BÁO CÁO KẾT QUẢ',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1E293B),
-                letterSpacing: 0.5,
-              ),
+              style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1E293B),
+                    letterSpacing: 0.5,
+                  ),
             ),
             Text(
               widget.test.title,
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall!
+                  .copyWith(color: const Color(0xFF64748B)),
             ),
           ],
         ),
       ),
-      body: Column(
+      body: ResponsiveContent(
+          child: Column(
         children: [
           // Tab bar on top
           Container(
@@ -233,7 +240,9 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
               indicatorWeight: 3,
               labelColor: AppTheme.brandPrimary,
               unselectedLabelColor: const Color(0xFF64748B),
-              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              labelStyle: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
               tabs: const [
                 Tab(text: 'Bài giải chi tiết'),
                 Tab(text: 'Toàn bộ Script'),
@@ -256,7 +265,7 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
 
                     // 2. Section "DẠNG BẠN ĐANG YẾU"
                     _buildWeakTypeAnalysisCard(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.s16),
 
                     // 3. Filter Row for Questions
                     _buildQuestionFilterChips(allQuestions.length),
@@ -267,9 +276,12 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                       Container(
                         padding: const EdgeInsets.symmetric(vertical: 36),
                         alignment: Alignment.center,
-                        child: const Text(
+                        child: Text(
                           'Không có câu hỏi nào theo bộ lọc này.',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium!
+                              .copyWith(color: const Color(0xFF94A3B8)),
                         ),
                       )
                     else
@@ -281,7 +293,8 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                 ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
                   itemCount: widget.test.sections.length,
-                  itemBuilder: (ctx, idx) => _buildTranscriptCard(widget.test.sections[idx]),
+                  itemBuilder: (ctx, idx) =>
+                      _buildTranscriptCard(widget.test.sections[idx]),
                 ),
               ],
             ),
@@ -290,16 +303,19 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
           // Bottom Action Bar
           _buildBottomActionBar(),
         ],
-      ),
+      )),
     );
   }
 
   // 1. Overall Score Card
   Widget _buildOverallScoreCard() {
     final totalQ = widget.test.totalQuestions;
-    final correctPct = totalQ > 0 ? (_correctCount / totalQ * 100).toStringAsFixed(1) : '0';
-    final incorrectPct = totalQ > 0 ? (_incorrectCount / totalQ * 100).toStringAsFixed(1) : '0';
-    final unansweredPct = totalQ > 0 ? (_unansweredCount / totalQ * 100).toStringAsFixed(1) : '0';
+    final correctPct =
+        totalQ > 0 ? (_correctCount / totalQ * 100).toStringAsFixed(1) : '0';
+    final incorrectPct =
+        totalQ > 0 ? (_incorrectCount / totalQ * 100).toStringAsFixed(1) : '0';
+    final unansweredPct =
+        totalQ > 0 ? (_unansweredCount / totalQ * 100).toStringAsFixed(1) : '0';
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -322,17 +338,17 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.auto_awesome, size: 18, color: Color(0xFFF59E0B)),
-              const SizedBox(width: 8),
+              const Icon(Icons.auto_awesome,
+                  size: AppDimensions.iconSmall, color: Color(0xFFF59E0B)),
+              const SizedBox(width: AppSpace.s8),
               Expanded(
                 child: Text(
                   _getEncouragementMessage(),
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF334155),
-                    fontStyle: FontStyle.italic,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF334155),
+                        fontStyle: FontStyle.italic,
+                      ),
                 ),
               ),
             ],
@@ -347,7 +363,7 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
               // Band Score Badge
               Container(
                 width: 84,
-                height: 84,
+                constraints: const BoxConstraints(minHeight: 84),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [Color(0xFF4F46E5), Color(0xFF3B82F6)],
@@ -366,24 +382,23 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       'BAND IELTS',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.8,
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.8,
+                          ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _bandScore.toStringAsFixed(1),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        height: 1.1,
-                      ),
+                      style:
+                          Theme.of(context).textTheme.headlineLarge!.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                height: 1.1,
+                              ),
                     ),
                   ],
                 ),
@@ -405,7 +420,7 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                             icon: Icons.check_circle_rounded,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpace.s8),
                         Expanded(
                           child: _buildMetricTile(
                             label: 'câu sai',
@@ -417,7 +432,7 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.s8),
                     Row(
                       children: [
                         Expanded(
@@ -429,7 +444,7 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                             icon: Icons.remove_circle_outline_rounded,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpace.s8),
                         Expanded(
                           child: _buildMetricTile(
                             label: 'thời gian',
@@ -470,14 +485,15 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
         children: [
           Row(
             children: [
-              Icon(icon, size: 12, color: color),
-              const SizedBox(width: 4),
+              Icon(icon, size: AppDimensions.iconExtraSmall, color: color),
+              const SizedBox(width: AppSpace.s4),
               Expanded(
                 child: Text(
                   label,
-                  style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w600),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelMedium!
+                      .copyWith(color: color, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -489,12 +505,18 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
             children: [
               Text(
                 value,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: color),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall!
+                    .copyWith(fontWeight: FontWeight.bold, color: color),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: AppSpace.s4),
               Text(
                 subValue,
-                style: TextStyle(fontSize: 10, color: color.withValues(alpha: 0.8)),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall!
+                    .copyWith(color: color.withValues(alpha: 0.8)),
               ),
             ],
           ),
@@ -522,7 +544,8 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            runSpacing: AppSpace.s8,
             children: [
               Container(
                 padding: const EdgeInsets.all(6),
@@ -530,21 +553,22 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                   color: const Color(0xFFEEF2FF),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Icon(Icons.analytics_outlined, size: 16, color: Color(0xFF4F46E5)),
+                child: const Icon(Icons.analytics_outlined,
+                    size: AppDimensions.iconExtraSmall,
+                    color: Color(0xFF4F46E5)),
               ),
-              const SizedBox(width: 8),
-              const Text(
+              const SizedBox(width: AppSpace.s8),
+              Text(
                 'DẠNG BẠN ĐANG YẾU',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1E293B),
-                  letterSpacing: 0.5,
-                ),
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF1E293B),
+                      letterSpacing: 0.5,
+                    ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // Types breakdown list
           ..._typeStats.entries.map((entry) {
@@ -559,24 +583,25 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    runSpacing: AppSpace.s8,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       Text(
                         _getTypeTitle(type),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF334155),
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF334155),
+                            ),
                       ),
                       Text(
                         '$correct/$total',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: isWeak ? const Color(0xFFEF4444) : const Color(0xFF10B981),
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: isWeak
+                                  ? const Color(0xFFEF4444)
+                                  : const Color(0xFF10B981),
+                            ),
                       ),
                     ],
                   ),
@@ -588,16 +613,21 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                       minHeight: 6,
                       backgroundColor: const Color(0xFFE2E8F0),
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        isWeak ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+                        isWeak
+                            ? const Color(0xFFEF4444)
+                            : const Color(0xFF10B981),
                       ),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Bạn đúng $correct/$total ở dạng này — ${isWeak ? 'thấp hơn mặt bằng chung của bài.' : 'vững vàng, tiếp tục phát huy!'}',
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall!
+                        .copyWith(color: const Color(0xFF64748B)),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.s4),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(8),
@@ -608,7 +638,8 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                     ),
                     child: Text(
                       _getTypeStrategy(type),
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), height: 1.35),
+                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          color: const Color(0xFF475569), height: 1.35),
                     ),
                   ),
                 ],
@@ -628,12 +659,15 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline, size: 16, color: Color(0xFFD97706)),
-                  const SizedBox(width: 8),
+                  const Icon(Icons.info_outline,
+                      size: AppDimensions.iconExtraSmall,
+                      color: Color(0xFFD97706)),
+                  const SizedBox(width: AppSpace.s8),
                   Expanded(
                     child: Text(
                       'Bạn bỏ trống $_unansweredCount câu. Lần sau đến những phút cuối hãy điền hết những câu còn trống rồi mới quay lại câu khó — câu trống chắc chắn 0 điểm, câu đoán thì không!',
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFFB45309), height: 1.4),
+                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          color: const Color(0xFFB45309), height: 1.4),
                     ),
                   ),
                 ],
@@ -651,12 +685,17 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
       child: Row(
         children: [
           _buildFilterChip('Tất cả ($totalCount)', QuestionFilter.all),
-          const SizedBox(width: 8),
-          _buildFilterChip('Câu sai ($_incorrectCount)', QuestionFilter.incorrect, color: const Color(0xFFEF4444)),
-          const SizedBox(width: 8),
-          _buildFilterChip('Chưa làm ($_unansweredCount)', QuestionFilter.unanswered, color: const Color(0xFF64748B)),
-          const SizedBox(width: 8),
-          _buildFilterChip('Câu đúng ($_correctCount)', QuestionFilter.correct, color: const Color(0xFF10B981)),
+          const SizedBox(width: AppSpace.s8),
+          _buildFilterChip(
+              'Câu sai ($_incorrectCount)', QuestionFilter.incorrect,
+              color: const Color(0xFFEF4444)),
+          const SizedBox(width: AppSpace.s8),
+          _buildFilterChip(
+              'Chưa làm ($_unansweredCount)', QuestionFilter.unanswered,
+              color: const Color(0xFF64748B)),
+          const SizedBox(width: AppSpace.s8),
+          _buildFilterChip('Câu đúng ($_correctCount)', QuestionFilter.correct,
+              color: const Color(0xFF10B981)),
         ],
       ),
     );
@@ -680,11 +719,10 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
-          ),
+          style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: isSelected ? Colors.white : const Color(0xFF475569),
+              ),
         ),
       ),
     );
@@ -706,7 +744,9 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
         border: Border.all(
           color: isCorrect
               ? const Color(0xFFA7F3D0)
-              : (isUnanswered ? const Color(0xFFE2E8F0) : const Color(0xFFFECACA)),
+              : (isUnanswered
+                  ? const Color(0xFFE2E8F0)
+                  : const Color(0xFFFECACA)),
           width: 1.2,
         ),
         boxShadow: [
@@ -726,21 +766,22 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
             children: [
               Container(
                 width: 32,
-                height: 32,
+                constraints: const BoxConstraints(minHeight: 32),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: isCorrect
                       ? const Color(0xFF10B981)
-                      : (isUnanswered ? const Color(0xFF94A3B8) : const Color(0xFFEF4444)),
+                      : (isUnanswered
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFFEF4444)),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'Q${q.questionNumber}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -750,24 +791,26 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                   children: [
                     Text(
                       q.questionText,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1E293B),
-                        height: 1.35,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF1E293B),
+                            height: 1.35,
+                          ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       _getTypeTitle(q.type),
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall!
+                          .copyWith(color: const Color(0xFF64748B)),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // User Answer vs Correct Answer
           Container(
@@ -783,9 +826,12 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Câu bạn chọn/điền:',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall!
+                            .copyWith(color: const Color(0xFF64748B)),
                       ),
                       const SizedBox(height: 3),
                       Row(
@@ -793,23 +839,31 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                           Icon(
                             isCorrect
                                 ? Icons.check_circle_rounded
-                                : (isUnanswered ? Icons.remove_circle_outline_rounded : Icons.cancel_rounded),
-                            size: 14,
+                                : (isUnanswered
+                                    ? Icons.remove_circle_outline_rounded
+                                    : Icons.cancel_rounded),
+                            size: AppDimensions.iconExtraSmall,
                             color: isCorrect
                                 ? const Color(0xFF059669)
-                                : (isUnanswered ? const Color(0xFF94A3B8) : const Color(0xFFDC2626)),
+                                : (isUnanswered
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFFDC2626)),
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: AppSpace.s4),
                           Expanded(
                             child: Text(
                               isUnanswered ? '(Chưa trả lời)' : userAns,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: isCorrect
-                                    ? const Color(0xFF059669)
-                                    : (isUnanswered ? const Color(0xFF94A3B8) : const Color(0xFFDC2626)),
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: isCorrect
+                                        ? const Color(0xFF059669)
+                                        : (isUnanswered
+                                            ? const Color(0xFF94A3B8)
+                                            : const Color(0xFFDC2626)),
+                                  ),
                             ),
                           ),
                         ],
@@ -818,23 +872,25 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                   ),
                 ),
                 Container(height: 30, width: 1, color: const Color(0xFFCBD5E1)),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Đáp án chuẩn IELTS:',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall!
+                            .copyWith(color: const Color(0xFF64748B)),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         q.correctAnswer,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF059669),
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF059669),
+                            ),
                       ),
                     ],
                   ),
@@ -842,7 +898,7 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // 3-Step Explanation
           Container(
@@ -855,24 +911,29 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
-                    Icon(Icons.lightbulb_outline_rounded, size: 16, color: Color(0xFF2563EB)),
-                    SizedBox(width: 6),
+                    const Icon(Icons.lightbulb_outline_rounded,
+                        size: AppDimensions.iconExtraSmall,
+                        color: Color(0xFF2563EB)),
+                    const SizedBox(width: 6),
                     Text(
                       'Phân tích & Lời giải 3 bước:',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E40AF),
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF1E40AF),
+                          ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
                   q.explanation,
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF1E3A8A), height: 1.45),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall!
+                      .copyWith(color: const Color(0xFF1E3A8A), height: 1.45),
                 ),
               ],
             ),
@@ -885,24 +946,27 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
             child: OutlinedButton.icon(
               onPressed: () => _replayEvidenceAudio(q),
               icon: Icon(
-                isPlaying ? Icons.stop_rounded : Icons.play_circle_outline_rounded,
-                size: 18,
+                isPlaying
+                    ? Icons.stop_rounded
+                    : Icons.play_circle_outline_rounded,
+                size: AppDimensions.iconSmall,
                 color: const Color(0xFF4F46E5),
               ),
               label: Text(
                 isPlaying
                     ? 'Đang phát bằng chứng...'
                     : 'Nghe lại đoạn audio chứa đáp án (~${q.audioTimestampSeconds}s)',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF4F46E5),
-                ),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF4F46E5),
+                    ),
               ),
               style: OutlinedButton.styleFrom(
-                backgroundColor: isPlaying ? const Color(0xFFEEF2FF) : Colors.transparent,
+                backgroundColor:
+                    isPlaying ? const Color(0xFFEEF2FF) : Colors.transparent,
                 side: const BorderSide(color: Color(0xFFC7D2FE)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button)),
                 padding: const EdgeInsets.symmetric(vertical: 9),
               ),
             ),
@@ -969,30 +1033,30 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                 ),
                 child: Text(
                   'PART ${sec.partNumber}',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF4F46E5),
-                    letterSpacing: 0.5,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF4F46E5),
+                        letterSpacing: 0.5,
+                      ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.s8),
               Expanded(
                 child: Text(
                   sec.sectionTitle.replaceAll(RegExp(r'^Part \d+:\s*'), ''),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: Color(0xFF1E293B),
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF1E293B),
+                      ),
                 ),
               ),
               IconButton(
                 icon: Icon(
-                  isPlaying ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded,
+                  isPlaying
+                      ? Icons.stop_circle_rounded
+                      : Icons.play_circle_fill_rounded,
                   color: const Color(0xFF4F46E5),
-                  size: 26,
+                  size: AppDimensions.iconLarge,
                 ),
                 tooltip: isPlaying ? 'Dừng đọc' : 'Nghe toàn bộ Part này (TTS)',
                 onPressed: () => _replaySectionAudio(sec),
@@ -1001,15 +1065,14 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
           ),
           const SizedBox(height: 10),
           const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           SelectableText(
             transcriptText,
-            style: const TextStyle(
-              fontSize: 13,
-              height: 1.65,
-              color: Color(0xFF334155),
-              letterSpacing: 0.15,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  height: 1.65,
+                  color: const Color(0xFF334155),
+                  letterSpacing: 0.15,
+                ),
           ),
         ],
       ),
@@ -1040,18 +1103,20 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
               flex: 1,
               child: OutlinedButton.icon(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back_rounded, size: 16, color: Color(0xFF475569)),
-                label: const Text(
+                icon: const Icon(Icons.arrow_back_rounded,
+                    size: AppDimensions.iconExtraSmall,
+                    color: Color(0xFF475569)),
+                label: Text(
                   'Danh sách đề',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF475569),
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF475569),
+                      ),
                 ),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Color(0xFFCBD5E1)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.button)),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
               ),
@@ -1073,18 +1138,19 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                     ),
                   );
                 },
-                icon: const Icon(Icons.refresh_rounded, size: 16, color: Colors.white),
-                label: const Text(
+                icon: const Icon(Icons.refresh_rounded,
+                    size: AppDimensions.iconExtraSmall, color: Colors.white),
+                label: Text(
                   'Làm lại đề này (Luyện tập)',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.brandPrimary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.button)),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   elevation: 0,
                 ),

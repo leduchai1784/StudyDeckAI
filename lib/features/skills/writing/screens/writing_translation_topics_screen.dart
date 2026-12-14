@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -66,100 +67,110 @@ class _WritingTranslationTopicsScreenState
           children: [
             Text(
               meta.title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
-              ),
+              style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextPrimary,
+                  ),
             ),
             Text(
               meta.subtitle,
-              style: const TextStyle(
-                fontSize: 11.5,
-                color: Color(0xFF64748B),
-                fontWeight: FontWeight.w500,
-              ),
+              style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                    color: const Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
+                  ),
             ),
           ],
         ),
       ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppTheme.brandPrimary),
-            )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Topic List Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: ResponsiveContent(
+          child: _isLoading
+              ? const Center(
+                  child:
+                      CircularProgressIndicator(color: AppTheme.brandPrimary),
+                )
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${_exercises.length} CHỦ ĐỀ LUYỆN TẬP',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF64748B),
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                      const Text(
-                        'Chạm chủ đề để bắt đầu',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-
-                  // 3. Exercises List
-                  if (_exercises.isEmpty)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppTheme.brandBorder),
-                      ),
-                      child: const Column(
+                      // Topic List Header
+                      Wrap(
+                        runSpacing: AppSpace.s8,
+                        alignment: WrapAlignment.spaceBetween,
                         children: [
-                          Icon(Icons.inbox_rounded, size: 36, color: Color(0xFF94A3B8)),
-                          SizedBox(height: 8),
                           Text(
-                            'Đang cập nhật bài học cho phần này...',
-                            style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                            '${_exercises.length} CHỦ ĐỀ LUYỆN TẬP',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF64748B),
+                                  letterSpacing: 0.6,
+                                ),
+                          ),
+                          Text(
+                            'Chạm chủ đề để bắt đầu',
+                            style:
+                                Theme.of(context).textTheme.bodySmall!.copyWith(
+                                      color: const Color(0xFF94A3B8),
+                                    ),
                           ),
                         ],
                       ),
-                    )
-                  else
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _exercises.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, idx) {
-                        final ex = _exercises[idx];
-                        final completed = _completedCounts[ex.exerciseId] ?? 0;
-                        final totalSentences = ex.sentences.length;
+                      const SizedBox(height: 10),
 
-                        return _buildExerciseCard(
-                          exercise: ex,
-                          index: idx + 1,
-                          completedSentences: completed,
-                          totalSentences: totalSentences,
-                          stepNum: meta.step,
-                        );
-                      },
-                    ),
-                ],
-              ),
-            ),
+                      // 3. Exercises List
+                      if (_exercises.isEmpty)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 36, horizontal: 16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.brandBorder),
+                          ),
+                          child: Column(
+                            children: [
+                              const Icon(Icons.inbox_rounded,
+                                  size: 36, color: Color(0xFF94A3B8)),
+                              const SizedBox(height: AppSpace.s8),
+                              Text(
+                                'Đang cập nhật bài học cho phần này...',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium!
+                                    .copyWith(color: const Color(0xFF64748B)),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: _exercises.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: AppSpace.s12),
+                          itemBuilder: (context, idx) {
+                            final ex = _exercises[idx];
+                            final completed =
+                                _completedCounts[ex.exerciseId] ?? 0;
+                            final totalSentences = ex.sentences.length;
+
+                            return _buildExerciseCard(
+                              exercise: ex,
+                              index: idx + 1,
+                              completedSentences: completed,
+                              totalSentences: totalSentences,
+                              stepNum: meta.step,
+                            );
+                          },
+                        ),
+                    ],
+                  ),
+                )),
     );
   }
 
@@ -170,7 +181,8 @@ class _WritingTranslationTopicsScreenState
     required int totalSentences,
     required int stepNum,
   }) {
-    final isFullyDone = completedSentences > 0 && completedSentences >= totalSentences;
+    final isFullyDone =
+        completedSentences > 0 && completedSentences >= totalSentences;
 
     return Container(
       decoration: BoxDecoration(
@@ -195,7 +207,8 @@ class _WritingTranslationTopicsScreenState
             await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => WritingTranslationPracticeScreen(exercise: exercise),
+                builder: (context) =>
+                    WritingTranslationPracticeScreen(exercise: exercise),
               ),
             );
             // Reload progress when returning from practice
@@ -209,7 +222,7 @@ class _WritingTranslationTopicsScreenState
                 // Index badge
                 Container(
                   width: 38,
-                  height: 38,
+                  constraints: const BoxConstraints(minHeight: 38),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: isFullyDone
@@ -219,16 +232,15 @@ class _WritingTranslationTopicsScreenState
                   ),
                   child: Text(
                     '$index',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: isFullyDone
-                          ? const Color(0xFF16A34A)
-                          : AppTheme.brandPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: isFullyDone
+                              ? const Color(0xFF16A34A)
+                              : AppTheme.brandPrimary,
+                        ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.s12),
 
                 // Content
                 Expanded(
@@ -238,18 +250,19 @@ class _WritingTranslationTopicsScreenState
                     children: [
                       Text(
                         exercise.title,
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextPrimary,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.titleMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandTextPrimary,
+                                ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.s4),
                       Row(
                         children: [
                           Flexible(
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF1F5F9),
                                 borderRadius: BorderRadius.circular(4),
@@ -258,13 +271,13 @@ class _WritingTranslationTopicsScreenState
                                 stepNum == 5
                                     ? 'BƯỚC 5 • DỊCH ESSAY THEO ĐOẠN'
                                     : 'BƯỚC $stepNum • NHẤN TỪ ĐỂ XEM GỢI Ý',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF475569),
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium!
+                                    .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF475569),
+                                    ),
                               ),
                             ),
                           ),
@@ -279,26 +292,28 @@ class _WritingTranslationTopicsScreenState
                             isFullyDone
                                 ? Icons.check_circle_rounded
                                 : Icons.edit_note_rounded,
-                            size: 14,
+                            size: AppDimensions.iconExtraSmall,
                             color: isFullyDone
                                 ? const Color(0xFF16A34A)
                                 : const Color(0xFF64748B),
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: AppSpace.s4),
                           Expanded(
                             child: Text(
                               completedSentences > 0
                                   ? 'Đã làm $completedSentences / $totalSentences ${stepNum == 5 ? 'đoạn' : 'câu'}'
                                   : '$totalSentences ${stepNum == 5 ? 'đoạn essay' : 'câu dịch'}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: isFullyDone
-                                    ? const Color(0xFF16A34A)
-                                    : const Color(0xFF64748B),
-                                fontWeight: isFullyDone ? FontWeight.bold : FontWeight.normal,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall!
+                                  .copyWith(
+                                    color: isFullyDone
+                                        ? const Color(0xFF16A34A)
+                                        : const Color(0xFF64748B),
+                                    fontWeight: isFullyDone
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                  ),
                             ),
                           ),
                         ],
@@ -310,26 +325,27 @@ class _WritingTranslationTopicsScreenState
 
                 // Action button chip
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEEF2FF),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Wrap(
+                    runSpacing: AppSpace.s8,
                     children: [
                       Text(
                         'Thử ngay',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandPrimary,
+                                ),
                       ),
-                      SizedBox(width: 2),
-                      Icon(
+                      const SizedBox(width: 2),
+                      const Icon(
                         Icons.chevron_right_rounded,
-                        size: 14,
+                        size: AppDimensions.iconExtraSmall,
                         color: AppTheme.brandPrimary,
                       ),
                     ],

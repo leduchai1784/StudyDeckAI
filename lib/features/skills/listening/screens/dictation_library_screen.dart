@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../data/listening_mock_data.dart';
@@ -16,7 +17,8 @@ class DictationLibraryScreen extends StatefulWidget {
 class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   int _selectedTabIndex = 0;
   String _searchQuery = '';
-  String _selectedSort = 'recommended'; // recommended, shortest, band_asc, band_desc
+  String _selectedSort =
+      'recommended'; // recommended, shortest, band_asc, band_desc
   String _selectedSortLabel = 'Gợi ý nhất';
   String? _selectedBandFilter;
 
@@ -94,7 +96,8 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
       ),
       builder: (ctx) {
         final sortOptions = [
@@ -111,15 +114,15 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
                   child: Text(
                     'Sắp xếp danh sách',
-                    style: TextStyle(
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF0F172A),
+                        ),
                   ),
                 ),
                 const Divider(height: 16),
@@ -129,14 +132,19 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                     dense: true,
                     title: Text(
                       opt['label']!,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected ? AppTheme.brandPrimary : const Color(0xFF1E293B),
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: isSelected
+                                ? AppTheme.brandPrimary
+                                : const Color(0xFF1E293B),
+                          ),
                     ),
                     trailing: isSelected
-                        ? const Icon(Icons.check_rounded, color: AppTheme.brandPrimary, size: 20)
+                        ? const Icon(Icons.check_rounded,
+                            color: AppTheme.brandPrimary,
+                            size: AppDimensions.iconSmall)
                         : null,
                     onTap: () {
                       setState(() {
@@ -160,10 +168,17 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
       ),
       builder: (ctx) {
-        final bands = ['Tất cả band', 'Band 4.0 - 5.5', 'Band 5.5 - 7.0', 'Band 6.0 - 7.5', 'Band 6.5 - 8.0'];
+        final bands = [
+          'Tất cả band',
+          'Band 4.0 - 5.5',
+          'Band 5.5 - 7.0',
+          'Band 6.0 - 7.5',
+          'Band 6.5 - 8.0'
+        ];
 
         return SafeArea(
           child: Padding(
@@ -172,16 +187,16 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  runSpacing: AppSpace.s8,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Bộ lọc nâng cao',
-                      style: TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF0F172A),
+                          ),
                     ),
                     TextButton(
                       onPressed: () {
@@ -192,10 +207,12 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                const Text(
+                const SizedBox(height: AppSpace.s12),
+                Text(
                   'Chọn Band điểm mục tiêu',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF64748B)),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -203,7 +220,9 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                   runSpacing: 8,
                   children: bands.map((b) {
                     final isAll = b == 'Tất cả band';
-                    final isSelected = isAll ? (_selectedBandFilter == null) : (_selectedBandFilter == b);
+                    final isSelected = isAll
+                        ? (_selectedBandFilter == null)
+                        : (_selectedBandFilter == b);
                     return ChoiceChip(
                       label: Text(b),
                       selected: isSelected,
@@ -211,11 +230,16 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      labelStyle: TextStyle(
-                        color: isSelected ? Colors.white : const Color(0xFF334155),
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                        fontSize: 12,
-                      ),
+                      labelStyle: Theme.of(context)
+                          .textTheme
+                          .bodySmall!
+                          .copyWith(
+                            color: isSelected
+                                ? Colors.white
+                                : const Color(0xFF334155),
+                            fontWeight:
+                                isSelected ? FontWeight.bold : FontWeight.w500,
+                          ),
                       onSelected: (_) {
                         setState(() {
                           _selectedBandFilter = isAll ? null : b;
@@ -243,18 +267,18 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
           elevation: 0.5,
           leading: const AppBackButton(),
           centerTitle: true,
-          title: const Text(
+          title: Text(
             'Chép Chính Tả',
-            style: TextStyle(
-              fontSize: 17.5,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF0F172A),
-            ),
+            style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF0F172A),
+                ),
           ),
         ),
-        body: const Center(
+        body: const ResponsiveContent(
+            child: Center(
           child: CircularProgressIndicator(),
-        ),
+        )),
       );
     }
 
@@ -263,12 +287,15 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
 
     // Filter by Category
     if (selectedKey != 'all') {
-      displayed = _allExercises.where((e) => e.category == selectedKey).toList();
+      displayed =
+          _allExercises.where((e) => e.category == selectedKey).toList();
     }
 
     // Filter by Band if set
     if (_selectedBandFilter != null) {
-      displayed = displayed.where((e) => e.bandLevel.contains(_selectedBandFilter!)).toList();
+      displayed = displayed
+          .where((e) => e.bandLevel.contains(_selectedBandFilter!))
+          .toList();
     }
 
     // Filter by Search Query
@@ -294,13 +321,12 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
         elevation: 0.5,
         leading: const AppBackButton(),
         centerTitle: true,
-        title: const Text(
+        title: Text(
           'Chép Chính Tả',
-          style: TextStyle(
-            fontSize: 17.5,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF0F172A),
-          ),
+          style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFF0F172A),
+              ),
         ),
         actions: [
           Padding(
@@ -317,7 +343,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                 padding: EdgeInsets.zero,
                 icon: const Icon(
                   Icons.filter_alt_outlined,
-                  size: 19,
+                  size: AppDimensions.iconSmall,
                   color: Color(0xFF475569),
                 ),
                 onPressed: _showFilterBottomSheet,
@@ -326,14 +352,16 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ResponsiveContent(
+          child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. Search Bar with Mic & Search Icon (Form vuông bo 8px)
             Container(
-              height: 46,
+              constraints:
+                  const BoxConstraints(minHeight: AppDimensions.inputMinHeight),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(8),
@@ -341,23 +369,29 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
               ),
               child: TextField(
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F172A)),
-                decoration: const InputDecoration(
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium!
+                    .copyWith(color: const Color(0xFF0F172A)),
+                decoration: InputDecoration(
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   hintText: 'Tìm theo chủ đề, band điểm...',
-                  hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                  prefixIcon: Icon(
+                  hintStyle: Theme.of(context)
+                      .textTheme
+                      .bodyMedium!
+                      .copyWith(color: const Color(0xFF94A3B8)),
+                  prefixIcon: const Icon(
                     Icons.search_rounded,
                     color: Color(0xFF6366F1),
-                    size: 21,
+                    size: AppDimensions.iconMedium,
                   ),
-                  suffixIcon: Icon(
+                  suffixIcon: const Icon(
                     Icons.mic_none_rounded,
                     color: Color(0xFF94A3B8),
-                    size: 20,
+                    size: AppDimensions.iconSmall,
                   ),
                 ),
               ),
@@ -367,7 +401,8 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
             // 2. Category Tabs (Form vuông bo 8px)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
+              child: Wrap(
+                runSpacing: AppSpace.s8,
                 children: List.generate(_categories.length, (idx) {
                   final isSelected = _selectedTabIndex == idx;
                   final item = _categories[idx];
@@ -376,21 +411,29 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                     child: GestureDetector(
                       onTap: () => setState(() => _selectedTabIndex = idx),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7.5),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 7.5),
                         decoration: BoxDecoration(
-                          color: isSelected ? AppTheme.brandPrimary : Colors.white,
+                          color:
+                              isSelected ? AppTheme.brandPrimary : Colors.white,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: isSelected ? AppTheme.brandPrimary : const Color(0xFFE2E8F0),
+                            color: isSelected
+                                ? AppTheme.brandPrimary
+                                : const Color(0xFFE2E8F0),
                           ),
                         ),
                         child: Text(
                           item['label']!,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                            color: isSelected ? Colors.white : const Color(0xFF475569),
-                          ),
+                          style:
+                              Theme.of(context).textTheme.bodyMedium!.copyWith(
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.w600,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : const Color(0xFF475569),
+                                  ),
                         ),
                       ),
                     ),
@@ -401,53 +444,55 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
             const SizedBox(height: 18),
 
             // 3. Section Title & Sort Indicator
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              runSpacing: AppSpace.s8,
+              alignment: WrapAlignment.spaceBetween,
               children: [
-                Row(
+                Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
-                    const Text(
+                    Text(
                       'Danh sách bài học',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F172A),
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF0F172A),
+                          ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.s8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
                         color: const Color(0xFFEEF2FF),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         '${displayed.length}',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandPrimary,
+                                ),
                       ),
                     ),
                   ],
                 ),
                 GestureDetector(
                   onTap: _showSortBottomSheet,
-                  child: Row(
+                  child: Wrap(
+                    runSpacing: AppSpace.s8,
                     children: [
                       Text(
                         _selectedSortLabel,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF64748B),
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF64748B),
+                            ),
                       ),
                       const SizedBox(width: 2),
                       const Icon(
                         Icons.keyboard_arrow_down_rounded,
-                        size: 18,
+                        size: AppDimensions.iconSmall,
                         color: Color(0xFF64748B),
                       ),
                     ],
@@ -455,20 +500,24 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
 
             // 4. Exercise Cards List (Form vuông bo 12px)
             if (displayed.isEmpty)
               Container(
                 padding: const EdgeInsets.all(36),
                 alignment: Alignment.center,
-                child: const Column(
+                child: Column(
                   children: [
-                    Icon(Icons.search_off_rounded, size: 40, color: Color(0xFF94A3B8)),
-                    SizedBox(height: 8),
+                    const Icon(Icons.search_off_rounded,
+                        size: 40, color: Color(0xFF94A3B8)),
+                    const SizedBox(height: AppSpace.s8),
                     Text(
                       'Không tìm thấy bài nghe phù hợp',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium!
+                          .copyWith(color: const Color(0xFF64748B)),
                     ),
                   ],
                 ),
@@ -478,16 +527,17 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: displayed.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                separatorBuilder: (_, __) =>
+                    const SizedBox(height: AppSpace.s12),
                 itemBuilder: (context, index) {
                   final item = displayed[index];
                   return _buildExerciseCard(item);
                 },
               ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.s24),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -551,7 +601,8 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => ListeningDictationScreen(exercise: exercise),
+                builder: (context) =>
+                    ListeningDictationScreen(exercise: exercise),
               ),
             );
           },
@@ -561,85 +612,100 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Top Row: Badges & Stats
-                Row(
+                Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
                         color: badgeColor,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         categoryName,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                          color: badgeTextColor,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: badgeTextColor,
+                                ),
                       ),
                     ),
                     const SizedBox(width: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2.5),
                       decoration: BoxDecoration(
                         color: exercise.difficultyTier == 'Dễ'
                             ? const Color(0xFFECFDF5)
-                            : (exercise.difficultyTier == 'Vừa' ? const Color(0xFFFFFBEB) : const Color(0xFFFEF2F2)),
+                            : (exercise.difficultyTier == 'Vừa'
+                                ? const Color(0xFFFFFBEB)
+                                : const Color(0xFFFEF2F2)),
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
                           color: exercise.difficultyTier == 'Dễ'
                               ? const Color(0xFFA7F3D0)
-                              : (exercise.difficultyTier == 'Vừa' ? const Color(0xFFFDE68A) : const Color(0xFFFECACA)),
+                              : (exercise.difficultyTier == 'Vừa'
+                                  ? const Color(0xFFFDE68A)
+                                  : const Color(0xFFFECACA)),
                           width: 0.8,
                         ),
                       ),
                       child: Text(
                         exercise.difficultyTier,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: exercise.difficultyTier == 'Dễ'
-                              ? const Color(0xFF059669)
-                              : (exercise.difficultyTier == 'Vừa' ? const Color(0xFFD97706) : const Color(0xFFDC2626)),
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: exercise.difficultyTier == 'Dễ'
+                                      ? const Color(0xFF059669)
+                                      : (exercise.difficultyTier == 'Vừa'
+                                          ? const Color(0xFFD97706)
+                                          : const Color(0xFFDC2626)),
+                                ),
                       ),
                     ),
                     const SizedBox(width: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         exercise.bandLevel,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF475569),
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF475569),
+                                ),
                       ),
                     ),
-                    const Spacer(),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: const Color(0xFFCBD5E1), width: 0.6),
+                        border: Border.all(
+                            color: const Color(0xFFCBD5E1), width: 0.6),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Wrap(
+                        runSpacing: AppSpace.s8,
                         children: [
-                          const Icon(Icons.timer_outlined, size: 12, color: Color(0xFF475569)),
-                          const SizedBox(width: 4),
+                          const Icon(Icons.timer_outlined,
+                              size: AppDimensions.iconExtraSmall,
+                              color: Color(0xFF475569)),
+                          const SizedBox(width: AppSpace.s4),
                           Text(
                             '~${exercise.durationMinutes}p · ${exercise.totalSentences} câu',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF334155),
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF334155),
+                                ),
                           ),
                         ],
                       ),
@@ -651,72 +717,83 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                 // Title
                 Text(
                   displayTitle,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
-                    letterSpacing: -0.2,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF0F172A),
+                        letterSpacing: -0.2,
+                      ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.s12),
 
                 // Bottom Row: Hashtag & "Luyện tập" Button (Form vuông bo 8px)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  runSpacing: AppSpace.s8,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Wrap(
+                        runSpacing: AppSpace.s8,
                         children: [
-                          const Text(
+                          Text(
                             '# ',
-                            style: TextStyle(
-                              color: Color(0xFF6366F1),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  color: const Color(0xFF6366F1),
+                                  fontWeight: FontWeight.bold,
+                                ),
                           ),
                           Text(
                             tagText,
-                            style: const TextStyle(
-                              color: Color(0xFF475569),
-                              fontWeight: FontWeight.w500,
-                              fontSize: 11.5,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  color: const Color(0xFF475569),
+                                  fontWeight: FontWeight.w500,
+                                ),
                           ),
                         ],
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 7),
                       decoration: BoxDecoration(
                         color: AppTheme.brandPrimary,
                         borderRadius: BorderRadius.circular(8),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.brandPrimary.withValues(alpha: 0.25),
+                            color:
+                                AppTheme.brandPrimary.withValues(alpha: 0.25),
                             blurRadius: 4,
                             offset: const Offset(0, 1),
                           ),
                         ],
                       ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Wrap(
+                        runSpacing: AppSpace.s8,
                         children: [
-                          Icon(Icons.play_arrow_rounded, size: 16, color: Colors.white),
-                          SizedBox(width: 4),
+                          const Icon(Icons.play_arrow_rounded,
+                              size: AppDimensions.iconExtraSmall,
+                              color: Colors.white),
+                          const SizedBox(width: AppSpace.s4),
                           Text(
                             'Luyện tập',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
                           ),
                         ],
                       ),

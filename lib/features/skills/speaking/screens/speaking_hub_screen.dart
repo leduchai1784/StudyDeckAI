@@ -1,3 +1,5 @@
+import '../../../../shared/responsive/responsive_builder.dart';
+import '../../../../shared/widgets/stitch_bento_card.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import 'speaking_shadowing_library_screen.dart';
@@ -17,58 +19,58 @@ class SpeakingHubScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppTheme.brandBackground,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0.5,
+        backgroundColor: AppTheme.surface,
+        elevation: 0,
         leading: const AppBackButton(),
-        title: const Text(
+        title: Text(
           'IELTS Speaking Lab',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.brandTextPrimary,
-          ),
+          style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.brandTextPrimary,
+              ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      body: ResponsiveContent(
+          child: SingleChildScrollView(
+        padding: EdgeInsets.all(
+            AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. Section Title: Kho Đề Thi IELTS
-            const Text(
+            Text(
               'KHO ĐỀ THI IELTS (3 PHẦN THI)',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextSecondary,
-                letterSpacing: 0.8,
-              ),
+              style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextSecondary,
+                    letterSpacing: 0.8,
+                  ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
 
             // 1. Part 1 Bắt Buộc Tile
             _buildActionTile(
-              context: context,
               icon: Icons.push_pin_rounded,
-              iconBgColor: const Color(0xFFFEF3C7),
-              iconColor: const Color(0xFFD97706),
+              iconBgColor: AppTheme.tintAmberBg,
+              iconColor: AppTheme.tintAmberText,
               title: 'Part 1: Bắt Buộc',
               subtitle: 'Where you live & Work/Study (21 câu)',
               tagText: '2 đề',
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const SpeakingPart1CompulsoryScreen()),
+                  MaterialPageRoute(
+                      builder: (context) =>
+                          const SpeakingPart1CompulsoryScreen()),
                 );
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
 
             // 2. Part 2 Chủ Đề Tile
             _buildActionTile(
-              context: context,
               icon: Icons.record_voice_over_rounded,
-              iconBgColor: const Color(0xFFEFF6FF),
+              iconBgColor: AppTheme.tintIndigoBg,
               iconColor: const Color(0xFF2563EB),
               title: 'Part 2: Dự Đoán',
               subtitle: 'Chủ đề thi thật mới nhất (196 câu)',
@@ -76,65 +78,64 @@ class SpeakingHubScreen extends StatelessWidget {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const SpeakingPart1TopicsScreen()),
+                  MaterialPageRoute(
+                      builder: (context) => const SpeakingPart1TopicsScreen()),
                 );
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
 
             // 3. Part 3 Tile
             _buildActionTile(
-              context: context,
               icon: Icons.timer_outlined,
               iconBgColor: const Color(0xFFEDE9FE),
-              iconColor: const Color(0xFF7C3AED),
+              iconColor: AppTheme.tintPurpleText,
               title: 'Part 3: Thảo Luận',
               subtitle: 'Cue Card 2 phút & câu hỏi thảo luận',
               tagText: '66 đề',
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const SpeakingPart23Screen()),
+                  MaterialPageRoute(
+                      builder: (context) => const SpeakingPart23Screen()),
                 );
               },
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.s24),
 
             // 2. Section Title: Chế độ luyện tập
-            const Text(
+            Text(
               'CHẾ ĐỘ LUYỆN TẬP',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextSecondary,
-                letterSpacing: 0.8,
-              ),
+              style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextSecondary,
+                    letterSpacing: 0.8,
+                  ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
 
             // Action Tiles List
             _buildActionTile(
-              context: context,
               icon: Icons.casino_rounded,
-              iconBgColor: const Color(0xFFEEF2FF),
-              iconColor: const Color(0xFF4F46E5),
+              iconBgColor: AppTheme.primaryContainer,
+              iconColor: AppTheme.primary,
               title: 'Vòng Quay Bốc Bài',
               subtitle: 'Rút thẻ ngẫu nhiên, phản xạ tức thì',
               tagText: 'Phản xạ',
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const SpeakingRouletteScreen()),
+                  MaterialPageRoute(
+                      builder: (context) => const SpeakingRouletteScreen()),
                 );
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
 
             _buildActionTile(
-              context: context,
               icon: Icons.psychology_rounded,
               iconBgColor: const Color(0xFFECFDF5),
-              iconColor: const Color(0xFF059669),
+              iconColor: AppTheme.tintGreenText,
               title: 'Giám Khảo AI',
               subtitle: 'Phỏng vấn 1-1 và chấm 4 tiêu chí',
               tagText: 'Chấm thi',
@@ -151,32 +152,32 @@ class SpeakingHubScreen extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
 
             _buildActionTile(
-              context: context,
               icon: Icons.graphic_eq_rounded,
-              iconBgColor: const Color(0xFFFFFBEB),
-              iconColor: const Color(0xFFD97706),
+              iconBgColor: AppTheme.tintAmberBg,
+              iconColor: AppTheme.tintAmberText,
               title: 'Luyện Shadowing',
               subtitle: 'Nhại giọng theo audio người bản xứ',
               tagText: 'Ngữ điệu',
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const SpeakingShadowingLibraryScreen()),
+                  MaterialPageRoute(
+                      builder: (context) =>
+                          const SpeakingShadowingLibraryScreen()),
                 );
               },
             ),
             const SizedBox(height: 36),
           ],
         ),
-      ),
+      )),
     );
   }
 
   Widget _buildActionTile({
-    required BuildContext context,
     required IconData icon,
     required Color iconBgColor,
     required Color iconColor,
@@ -185,105 +186,15 @@ class SpeakingHubScreen extends StatelessWidget {
     required String tagText,
     required VoidCallback onTap,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Icon Box
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: iconBgColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: iconColor, size: 24),
-                ),
-                const SizedBox(width: 14),
-
-                // Content
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.brandTextPrimary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              tagText,
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF475569),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-
-                // Arrow indicator
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 14,
-                  color: Color(0xFF94A3B8),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return StitchBentoCard(
+      icon: icon,
+      title: title,
+      description: subtitle,
+      iconBackgroundColor: iconBgColor,
+      iconColor: iconColor,
+      status: tagText,
+      showArrow: true,
+      onTap: onTap,
     );
   }
 }

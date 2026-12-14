@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app/theme.dart';
 
 class CustomButton extends StatelessWidget {
   final String label;
@@ -26,9 +27,10 @@ class CustomButton extends StatelessWidget {
         children: [
           if (loading)
             const SizedBox.square(
-                dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                dimension: AppDimensions.iconSmall,
+                child: CircularProgressIndicator(strokeWidth: 2))
           else if (icon != null)
-            Icon(icon, size: 20),
+            Icon(icon, size: AppDimensions.iconSmall),
           Text(label, textAlign: TextAlign.center),
         ]);
     final callback = loading ? null : onPressed;

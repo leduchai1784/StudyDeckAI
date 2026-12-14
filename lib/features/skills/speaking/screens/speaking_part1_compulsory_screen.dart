@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../app/theme.dart';
@@ -10,10 +11,12 @@ class SpeakingPart1CompulsoryScreen extends StatefulWidget {
   const SpeakingPart1CompulsoryScreen({super.key});
 
   @override
-  State<SpeakingPart1CompulsoryScreen> createState() => _SpeakingPart1CompulsoryScreenState();
+  State<SpeakingPart1CompulsoryScreen> createState() =>
+      _SpeakingPart1CompulsoryScreenState();
 }
 
-class _SpeakingPart1CompulsoryScreenState extends State<SpeakingPart1CompulsoryScreen> {
+class _SpeakingPart1CompulsoryScreenState
+    extends State<SpeakingPart1CompulsoryScreen> {
   List<SpeakingTopic> _topics = [];
   bool _isLoading = true;
   final Set<String> _expandedTopicIds = {};
@@ -49,7 +52,8 @@ class _SpeakingPart1CompulsoryScreenState extends State<SpeakingPart1CompulsoryS
     Clipboard.setData(ClipboardData(text: buffer.toString()));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Đã sao chép câu hỏi chủ đề "${topic.title}" vào bộ nhớ tạm'),
+        content:
+            Text('Đã sao chép câu hỏi chủ đề "${topic.title}" vào bộ nhớ tạm'),
         duration: const Duration(seconds: 2),
         backgroundColor: const Color(0xFF1E293B),
         behavior: SnackBarBehavior.floating,
@@ -65,47 +69,52 @@ class _SpeakingPart1CompulsoryScreenState extends State<SpeakingPart1CompulsoryS
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: const AppBackButton(),
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Part 1: Bắt Buộc',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
-              ),
+              style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextPrimary,
+                  ),
             ),
             Text(
               '2 chủ đề cố định mọi phòng thi IELTS · 21 câu hỏi',
-              style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall!
+                  .copyWith(color: const Color(0xFF64748B)),
             ),
           ],
         ),
       ),
-      body: _isLoading && _topics.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Danh sách 2 Card Bắt Buộc
-                  ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _topics.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 14),
-                    itemBuilder: (context, index) {
-                      final topic = _topics[index];
-                      final isExpanded = _expandedTopicIds.contains(topic.id);
-                      return _buildTopicCard(topic, isExpanded);
-                    },
+      body: ResponsiveContent(
+          child: _isLoading && _topics.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : SingleChildScrollView(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Danh sách 2 Card Bắt Buộc
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: _topics.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 14),
+                        itemBuilder: (context, index) {
+                          final topic = _topics[index];
+                          final isExpanded =
+                              _expandedTopicIds.contains(topic.id);
+                          return _buildTopicCard(topic, isExpanded);
+                        },
+                      ),
+                      const SizedBox(height: AppSpace.s40),
+                    ],
                   ),
-                  const SizedBox(height: 40),
-                ],
-              ),
-            ),
+                )),
     );
   }
 
@@ -147,27 +156,31 @@ class _SpeakingPart1CompulsoryScreenState extends State<SpeakingPart1CompulsoryS
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Tầng 1: Top Badges
-                    Row(
+                    Wrap(
+                      runSpacing: AppSpace.s8,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(
                             color: const Color(0xFFEEF2FF),
                             borderRadius: BorderRadius.circular(4),
                             border: Border.all(color: const Color(0xFFC7D2FE)),
                           ),
-                          child: const Text(
+                          child: Text(
                             '📌 BẮT BUỘC THI',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.brandPrimary,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.brandPrimary,
+                                ),
                           ),
                         ),
-                        const Spacer(),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF8FAFC),
                             borderRadius: BorderRadius.circular(4),
@@ -175,11 +188,13 @@ class _SpeakingPart1CompulsoryScreenState extends State<SpeakingPart1CompulsoryS
                           ),
                           child: Text(
                             '${topic.questions.length} câu hỏi',
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF475569),
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF475569),
+                                ),
                           ),
                         ),
                       ],
@@ -193,29 +208,27 @@ class _SpeakingPart1CompulsoryScreenState extends State<SpeakingPart1CompulsoryS
                         topic.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                          height: 1.3,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.titleMedium!.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF0F172A),
+                                  height: 1.3,
+                                ),
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       topic.titleVi,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF64748B),
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF64748B),
+                          ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.s12),
 
                     // Tầng 3: Action Buttons Bar
-                    Row(
+                    Wrap(
+                      runSpacing: AppSpace.s8,
                       children: [
                         ElevatedButton.icon(
                           onPressed: () {
@@ -229,66 +242,87 @@ class _SpeakingPart1CompulsoryScreenState extends State<SpeakingPart1CompulsoryS
                               ),
                             );
                           },
-                          icon: const Icon(Icons.play_arrow_rounded, size: 15, color: Colors.white),
-                          label: const Text(
+                          icon: const Icon(Icons.play_arrow_rounded,
+                              size: AppDimensions.iconExtraSmall,
+                              color: Colors.white),
+                          label: Text(
                             'Luyện tập',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.brandPrimary,
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 7),
+                            minimumSize: const Size(AppDimensions.touchTarget,
+                                AppDimensions.buttonMinHeight),
+                            tapTargetSize: MaterialTapTargetSize.padded,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.button),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpace.s8),
                         OutlinedButton.icon(
                           onPressed: () => _copyTopicQuestions(topic),
-                          icon: const Icon(Icons.copy_rounded, size: 13, color: Color(0xFF64748B)),
-                          label: const Text(
+                          icon: const Icon(Icons.copy_rounded,
+                              size: AppDimensions.iconExtraSmall,
+                              color: Color(0xFF64748B)),
+                          label: Text(
                             'Sao chép',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF475569),
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF475569),
+                                ),
                           ),
                           style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 6),
+                            minimumSize: const Size(AppDimensions.touchTarget,
+                                AppDimensions.buttonMinHeight),
+                            tapTargetSize: MaterialTapTargetSize.padded,
                             side: const BorderSide(color: Color(0xFFCBD5E1)),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.button),
                             ),
                           ),
                         ),
-                        const Spacer(),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
+                        Wrap(
+                          runSpacing: AppSpace.s8,
                           children: [
                             Text(
                               isExpanded ? 'Thu gọn' : 'Chi tiết',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: isExpanded ? AppTheme.brandPrimary : const Color(0xFF64748B),
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium!
+                                  .copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: isExpanded
+                                        ? AppTheme.brandPrimary
+                                        : const Color(0xFF64748B),
+                                  ),
                             ),
                             const SizedBox(width: 2),
                             Icon(
-                              isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                              size: 18,
-                              color: isExpanded ? AppTheme.brandPrimary : const Color(0xFF64748B),
+                              isExpanded
+                                  ? Icons.keyboard_arrow_up_rounded
+                                  : Icons.keyboard_arrow_down_rounded,
+                              size: AppDimensions.iconSmall,
+                              color: isExpanded
+                                  ? AppTheme.brandPrimary
+                                  : const Color(0xFF64748B),
                             ),
                           ],
                         ),
@@ -326,7 +360,8 @@ class _SpeakingPart1CompulsoryScreenState extends State<SpeakingPart1CompulsoryS
                       },
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
@@ -335,29 +370,33 @@ class _SpeakingPart1CompulsoryScreenState extends State<SpeakingPart1CompulsoryS
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Q. ',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.brandPrimary,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.brandPrimary,
+                                  ),
                             ),
                             Expanded(
                               child: Text(
                                 q.questionText,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: Color(0xFF1E293B),
-                                  height: 1.35,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall!
+                                    .copyWith(
+                                      fontWeight: FontWeight.w500,
+                                      color: const Color(0xFF1E293B),
+                                      height: 1.35,
+                                    ),
                               ),
                             ),
                             const SizedBox(width: 6),
                             const Icon(
                               Icons.mic_none_rounded,
-                              size: 15,
+                              size: AppDimensions.iconExtraSmall,
                               color: Color(0xFF94A3B8),
                             ),
                           ],

@@ -1,5 +1,59 @@
 # Changelog
 
+## Owner-requested Git snapshot — 2026-12-14
+
+- Preserve existing UI, Gemini gateway, quota migration source, tests and evidence for the requested commit/push. No new deployment, Cloud migration or phase acceptance is authorized by this snapshot.
+- Staged-file secret-pattern scan found no matches; `git diff --cached --check` passed. Local reference images under `test/anh/` are excluded.
+- Current analyzer reports two `curly_braces_in_flow_control_structures` infos. `flutter test --no-pub --reporter compact`: 1153 PASS, 103 FAIL, including outdated text finders in catalog/entry/AI UI tests; historical PASS counts below do not establish acceptance of this snapshot. Full local log: `scratch/git-push-flutter-test.log` (ignored).
+
+## Owner-approved Gemini chat enabled — 2026-12-14
+
+- Reused `ai-gateway`, added validated chat generation and authenticated Flutter transport. Provider key stays server-only; non-chat operations remain unavailable.
+- Applied exactly the separately approved quota migration: private metadata table, consent/identity checks, atomic shared caps and duplicate protection. Existing data/policies unchanged.
+- Real Flash-Lite generation HTTP 200; debug APK installed and enabled composer opened. Local checks 13 PostgreSQL/10 Deno/31 Flutter PASS; two inherited analyzer infos. [Evidence and limits](GEMINI_CHAT_ENABLEMENT.md).
+
+## Gemini connection checked from app — 2026-12-14
+
+- Reauthenticated MCP and confirmed empty initial Edge Function list. Deployed one authenticated `ai-gateway` for real Gemini metadata connectivity using the Supabase secret; HTTP 200, missing/invalid sessions 401.
+- Added AI-tab connection check and safe SDK call; debug APK built/installed and actual success message verified on emulator. Existing AI business gateway remains disabled. No key in client/logs, migration/database/RLS change or phase advance.
+- Deno type check PASS; analyze reports two inherited info diagnostics. [Scope, checks and remaining limitations](GEMINI_CONNECTION_CHECK.md).
+
+## Supabase/API-key connectivity audit — 2026-12-14
+
+- Read project context, governance, manifests and Supabase/AI gateway configuration; preserved inherited edits.
+- Live read-only public Auth settings: HTTP 200, Google enabled. Anonymous onboarding zero-row query: HTTP 401. An initial probe selecting `id` returned 400; corrected to `select=*&limit=0` to avoid assuming a schema column. No records retrieved.
+- Dashboard secret presence/provider validity unverified; Flutter AI remains disabled and backend has no provider transport. No AI request, Cloud write, deployment or application change. Updated current state and existing-task evidence; no acceptance/phase change.
+
+## Login/consent and Start flow sizing — 2026-12-14
+
+- Login uses aligned checkbox/text rows, compact policy-link padding with retained 48dp touch targets, responsive page padding and inherited 52dp Google button height. Age-text tapping and existing consent/OAuth conditions remain intact.
+- Survey choices share the minimum height measured from their actual text at current width/system scale; consistent top icon/text alignment, full-width progress metadata, 24dp header gap and matching summary headline role.
+- Added 32 entry sizing cases across eight viewports/four scales. Focused 162 tests passed; updated runtime harness captures every survey step and both policy sheets. Latest full-suite/analyze/device results: [checkpoint](UI_SIZING_CHECKPOINT.md).
+
+## Sibling card symmetry — 2026-12-14
+
+- LearningGrid stretches cards within each row to the tallest natural content height; retains responsive columns, 16dp gaps and normal widths in incomplete rows.
+- Home/Learning/AI Bento grid instances use zero card margin so horizontal and vertical gaps match. Standalone list cards retain their spacing.
+- Added 33 alignment, spacing and long-text regression cases. Focused suite 763 PASS; full suite 1194 PASS; analyze clean. Runtime evidence and APK restoration: [checkpoint](UI_SIZING_CHECKPOINT.md).
+
+## Global UI sizing repair
+
+- Extended existing theme with logical-pixel AppDimensions; reused spacing/radius/palette/fonts and existing breakpoints. Standardized card/icon/button/input/logo/avatar/navigation sizing, inherited typography and retained page-width bounds.
+- Welcome fills the available safe viewport and scrolls naturally, retaining login/onboarding actions. Removed fitting-based text shrinking from ordinary controls; text cards and metadata/actions grow/wrap. Fixed policy-sheet header/footer overflow without changing policy/auth behavior.
+- Added/expanded viewport/DPR/text-scale, legacy, dialog/policy and keyboard matrices. Final current-source full suite **1161 PASS**, analyze clean; both refreshed emulator harnesses PASS. Source-aligned screenshots and restoration are tracked in the [checkpoint](UI_SIZING_CHECKPOINT.md). No commit, push, provider/Cloud mutation or deployment.
+
+## 2026-12-13 — Direct UI continuation: catalog and four skill hubs
+
+- Continued the inherited work directly at the owner's request, preserving all existing edits. Standardized catalog typography/palette, wrapped grammar/count/band metadata, reused a subtopic summary and removed decorative card shadows.
+- Reused `StitchBentoCard` in Listening/Reading/Speaking/Writing hubs; moved accent controls/counts out of fixed toolbars and made matching/empty Reading search results responsive. Writing copy states AI assessment is unavailable.
+- Full Flutter suite 258 PASS; final catalog/hub matrix 60 PASS after the final advanced-Grammar correction; analyze clean. Emulator fixture harness PASS with 29 after screenshots; normal APK rebuilt/installed/started. No phase acceptance or Cloud change. [Evidence](UI_CONSISTENCY_REPORT.md).
+
+## 2026-12-13 — Left-pane continuation verification
+
+- Read the actual Codex pane stopped by credit exhaustion; preserved existing UI edits and reference images.
+- Fixed 9 informational Flashcard lints. Responsive matrix: 20 PASS; full Flutter suite before lint cleanup: 198 PASS; final analyze clean.
+- UI remains PARTIAL; scope clarification requested against Phase 2 governance. Details: [checkpoint](UI_CONSISTENCY_REPORT.md). No Cloud mutation or publication.
+
 ## 2026-12-13 — Main source snapshot authorized
 
 - Owner authorized committing/pushing the current source, migrations, tests and documentation to main. This does not apply pending Cloud migrations or authorize deployment.

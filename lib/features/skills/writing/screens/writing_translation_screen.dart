@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../data/writing_mock_data.dart';
@@ -8,7 +9,8 @@ class WritingTranslationScreen extends StatefulWidget {
   const WritingTranslationScreen({super.key});
 
   @override
-  State<WritingTranslationScreen> createState() => _WritingTranslationScreenState();
+  State<WritingTranslationScreen> createState() =>
+      _WritingTranslationScreenState();
 }
 
 class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
@@ -34,7 +36,8 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
   @override
   Widget build(BuildContext context) {
     const allItems = WritingMockData.translationItems;
-    final displayedItems = allItems.where((item) => item.step == _selectedStep).toList();
+    final displayedItems =
+        allItems.where((item) => item.step == _selectedStep).toList();
 
     return Scaffold(
       backgroundColor: AppTheme.brandBackground,
@@ -42,16 +45,16 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: const AppBackButton(),
-        title: const Text(
+        title: Text(
           'Tập Dịch IELTS',
-          style: TextStyle(
-            fontSize: 16.5,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.brandTextPrimary,
-          ),
+          style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.brandTextPrimary,
+              ),
         ),
       ),
-      body: SingleChildScrollView(
+      body: ResponsiveContent(
+          child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,7 +98,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -121,11 +124,12 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
         alignment: Alignment.center,
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? AppTheme.brandPrimary : const Color(0xFF64748B),
-          ),
+          style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                color: isSelected
+                    ? AppTheme.brandPrimary
+                    : const Color(0xFF64748B),
+              ),
         ),
       ),
     );
@@ -153,17 +157,21 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header: Category tag
-          Row(
+          Wrap(
+            runSpacing: AppSpace.s8,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
                   'Câu $index • ${item.category}',
-                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF475569)),
                 ),
               ),
             ],
@@ -173,12 +181,11 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
           // Vietnamese sentence prompt
           Text(
             item.vietnameseSentence,
-            style: const TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF0F172A),
-              height: 1.35,
-            ),
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF0F172A),
+                  height: 1.35,
+                ),
           ),
           const SizedBox(height: 10),
 
@@ -192,11 +199,17 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
             child: TextField(
               controller: controller,
               maxLines: 2,
-              style: const TextStyle(fontSize: 13, height: 1.35),
-              decoration: const InputDecoration(
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium!
+                  .copyWith(height: 1.35),
+              decoration: InputDecoration(
                 hintText: 'Nhập bản dịch tiếng Anh của bạn tại đây...',
-                hintStyle: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-                contentPadding: EdgeInsets.all(10),
+                hintStyle: Theme.of(context)
+                    .textTheme
+                    .bodySmall!
+                    .copyWith(color: const Color(0xFF94A3B8)),
+                contentPadding: const EdgeInsets.all(10),
                 border: InputBorder.none,
               ),
             ),
@@ -204,7 +217,8 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
           const SizedBox(height: 10),
 
           // Action button: Check answer
-          Row(
+          Wrap(
+            runSpacing: AppSpace.s8,
             children: [
               OutlinedButton.icon(
                 onPressed: () {
@@ -213,18 +227,22 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
                   });
                 },
                 icon: Icon(
-                  isRevealed ? Icons.visibility_off_outlined : Icons.check_circle_outline_rounded,
-                  size: 15,
+                  isRevealed
+                      ? Icons.visibility_off_outlined
+                      : Icons.check_circle_outline_rounded,
+                  size: AppDimensions.iconExtraSmall,
                 ),
                 label: Text(
                   isRevealed ? 'Ẩn đáp án' : 'Xem đáp án mẫu & Phân tích',
-                  style: const TextStyle(fontSize: 12),
+                  style: Theme.of(context).textTheme.bodySmall!,
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppTheme.brandPrimary,
                   side: const BorderSide(color: AppTheme.brandPrimary),
-                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.button)),
                 ),
               ),
             ],
@@ -232,7 +250,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
 
           // Answer Reveal box
           if (isRevealed) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -243,42 +261,59 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     '✅ Bản dịch mẫu Band 8.0+:',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF166534)),
+                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF166534)),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.s4),
                   Text(
                     item.englishSample,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF14532D), height: 1.35),
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF14532D),
+                        height: 1.35),
                   ),
                   if (item.keyCollocations.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    const Text(
+                    const SizedBox(height: AppSpace.s8),
+                    Text(
                       '🔑 Collocations then chốt:',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF166534)),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF166534)),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.s4),
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
                       children: item.keyCollocations.map((c) {
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(4),
                             border: Border.all(color: const Color(0xFF86EFAC)),
                           ),
-                          child: Text(c, style: const TextStyle(fontSize: 11, color: Color(0xFF166534), fontWeight: FontWeight.w500)),
+                          child: Text(c,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium!
+                                  .copyWith(
+                                      color: const Color(0xFF166534),
+                                      fontWeight: FontWeight.w500)),
                         );
                       }).toList(),
                     ),
                   ],
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.s8),
                   Text(
                     '💡 ${item.explanation}',
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), height: 1.35),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall!
+                        .copyWith(color: const Color(0xFF475569), height: 1.35),
                   ),
                 ],
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shared/responsive/breakpoints.dart';
 
 class AppTheme {
   // ============================================================
@@ -70,6 +71,11 @@ class AppTheme {
   static const Color chipIndigoBg = Color(0xFFEEEDFE);
   static const Color chipIndigoText = Color(0xFF4F46E5);
 
+  // Accessible answer/status roles reuse the existing semantic palette.
+  static const Color success = tintGreenText;
+  static const Color successContainer = tintGreenBg;
+  static const Color errorContainer = Color(0xFFFEE2E2);
+
   // Standard Border Radius Tokens (design-system.md section 3)
   static const double radiusXs = 6.0; // Badge nhỏ, tag
   static const double radiusSm = 8.0; // Nút bấm, icon-chip nhỏ
@@ -93,6 +99,38 @@ class AppTheme {
       fontWeight: fontWeight,
       color: color ?? onSurfaceVariant,
       letterSpacing: letterSpacing ?? 0.5,
+    );
+  }
+
+  /// One canonical TextTheme, also used by context-free presentation helpers.
+  static final TextTheme textTheme = _buildTextTheme();
+
+  static TextTheme _buildTextTheme() {
+    TextStyle text(double size, FontWeight weight, {Color color = onSurface}) =>
+        TextStyle(
+            fontFamily: 'BeVietnamPro',
+            fontSize: size,
+            fontWeight: weight,
+            height: 1.5,
+            color: color);
+    return const TextTheme().copyWith(
+      displayLarge:
+          text(36, FontWeight.w700).copyWith(height: 1.2, letterSpacing: -1),
+      displayMedium:
+          text(32, FontWeight.w700).copyWith(height: 1.25, letterSpacing: -0.8),
+      displaySmall: text(28, FontWeight.w700).copyWith(height: 1.25),
+      headlineLarge: text(28, FontWeight.w700),
+      headlineMedium: text(24, FontWeight.w700),
+      headlineSmall: text(22, FontWeight.w700),
+      titleLarge: text(20, FontWeight.w600),
+      titleMedium: text(16, FontWeight.w600),
+      titleSmall: text(14, FontWeight.w600),
+      bodyLarge: text(16, FontWeight.w400),
+      bodyMedium: text(14, FontWeight.w400, color: onSurfaceVariant),
+      bodySmall: text(12, FontWeight.w400, color: onSurfaceVariant),
+      labelLarge: text(14, FontWeight.w600),
+      labelMedium: text(12, FontWeight.w600),
+      labelSmall: text(12, FontWeight.w500, color: onSurfaceVariant),
     );
   }
 
@@ -121,36 +159,12 @@ class AppTheme {
         colorScheme: scheme,
         fontFamily: 'BeVietnamPro',
         scaffoldBackgroundColor: background);
-    TextStyle text(double size, FontWeight weight, {Color color = onSurface}) =>
-        TextStyle(
-            fontFamily: 'BeVietnamPro',
-            fontSize: size,
-            fontWeight: weight,
-            height: 1.5,
-            color: color);
-    final type = base.textTheme.copyWith(
-      displayLarge:
-          text(36, FontWeight.w700).copyWith(height: 1.2, letterSpacing: -1),
-      displayMedium:
-          text(32, FontWeight.w700).copyWith(height: 1.25, letterSpacing: -0.8),
-      displaySmall: text(28, FontWeight.w700).copyWith(height: 1.25),
-      headlineLarge: text(28, FontWeight.w700),
-      headlineMedium: text(24, FontWeight.w700),
-      headlineSmall: text(22, FontWeight.w700),
-      titleLarge: text(20, FontWeight.w600),
-      titleMedium: text(16, FontWeight.w600),
-      titleSmall: text(14, FontWeight.w600),
-      bodyLarge: text(16, FontWeight.w400),
-      bodyMedium: text(14, FontWeight.w400, color: onSurfaceVariant),
-      bodySmall: text(12, FontWeight.w400, color: onSurfaceVariant),
-      labelLarge: text(14, FontWeight.w600),
-      labelMedium: text(12, FontWeight.w600),
-      labelSmall: text(12, FontWeight.w500, color: onSurfaceVariant),
-    );
+    final type = textTheme;
     final buttonShape = RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.button));
     final buttonStyle = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(48, 52)),
+      minimumSize: const WidgetStatePropertyAll(
+          Size(AppDimensions.touchTarget, AppDimensions.buttonMinHeight)),
       padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
       shape: WidgetStatePropertyAll(buttonShape),
@@ -174,10 +188,13 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(style: buttonStyle),
       textButtonTheme: TextButtonThemeData(
           style: buttonStyle.copyWith(
-              minimumSize: const WidgetStatePropertyAll(Size(48, 48)))),
+              minimumSize: const WidgetStatePropertyAll(
+                  Size.square(AppDimensions.touchTarget)))),
       iconButtonTheme: const IconButtonThemeData(
           style: ButtonStyle(
-        minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+        minimumSize:
+            WidgetStatePropertyAll(Size.square(AppDimensions.touchTarget)),
+        iconSize: WidgetStatePropertyAll(AppDimensions.iconMedium),
         tapTargetSize: MaterialTapTargetSize.padded,
       )),
       cardTheme: CardThemeData(
@@ -188,6 +205,8 @@ class AppTheme {
               borderRadius: BorderRadius.circular(AppRadius.card),
               side: const BorderSide(color: brandBorder))),
       inputDecorationTheme: InputDecorationTheme(
+          constraints:
+              const BoxConstraints(minHeight: AppDimensions.inputMinHeight),
           filled: true,
           fillColor: surface,
           contentPadding: const EdgeInsets.all(16),
@@ -228,7 +247,7 @@ class AppTheme {
               color: states.contains(WidgetState.selected)
                   ? primary
                   : onSurfaceVariant,
-              size: 24)),
+              size: AppDimensions.iconMedium)),
           labelTextStyle: WidgetStateProperty.resolveWith((states) =>
               type.labelMedium!.copyWith(
                   color: states.contains(WidgetState.selected)
@@ -244,8 +263,8 @@ class AppTheme {
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.input))),
       actionIconTheme: ActionIconThemeData(
-          backButtonIconBuilder: (_) =>
-              const Icon(Icons.chevron_left_rounded, size: 26)),
+          backButtonIconBuilder: (_) => const Icon(Icons.chevron_left_rounded,
+              size: AppDimensions.iconLarge)),
     );
   }
 
@@ -264,7 +283,30 @@ abstract final class AppSpace {
       s32 = 32,
       s40 = 40;
   static const double pageWidth = 960, readingWidth = 640;
-  static double pagePadding(double width) => width >= 600 ? s24 : s20;
+  static double pagePadding(double width) =>
+      width >= Breakpoints.mobileMax ? s24 : s20;
+}
+
+/// Logical-pixel component geometry; never multiply these by devicePixelRatio.
+abstract final class AppDimensions {
+  static const double iconExtraSmall = 16,
+      iconSmall = 20,
+      iconMedium = 24,
+      iconLarge = 28,
+      iconExtraLarge = 32;
+  static const double iconContainerSmall = 32,
+      iconContainerMedium = 40,
+      iconContainerLarge = 48,
+      iconContainerExtraLarge = 56;
+  static const double avatarSmall = 32,
+      avatarMedium = 40,
+      avatarLarge = 48,
+      avatarProfile = 80;
+  static const double logo = 32, welcomeLogo = 48;
+  static const double touchTarget = 48,
+      buttonMinHeight = 52,
+      inputMinHeight = 52;
+  static const double navigationMinHeight = 80, cardPadding = 16, gridGap = 16;
 }
 
 abstract final class AppRadius {

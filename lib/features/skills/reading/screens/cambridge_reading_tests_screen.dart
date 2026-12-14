@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme.dart';
@@ -96,11 +97,10 @@ class _CambridgeReadingTestsScreenState
         leading: const AppBackButton(),
         title: Text(
           'Cambridge IELTS ${widget.volume}',
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.brandTextPrimary,
-          ),
+          style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.brandTextPrimary,
+              ),
         ),
         actions: [
           Container(
@@ -111,74 +111,84 @@ class _CambridgeReadingTestsScreenState
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: themeColor.withValues(alpha: 0.2)),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Wrap(
+              runSpacing: AppSpace.s8,
               children: [
-                Icon(Icons.menu_book_rounded, size: 14, color: themeColor),
+                Icon(Icons.menu_book_rounded,
+                    size: AppDimensions.iconExtraSmall, color: themeColor),
                 const SizedBox(width: 5),
                 Text(
                   '${widget.tests.length} Bài Test',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: themeColor,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: themeColor,
+                      ),
                 ),
               ],
             ),
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppTheme.brandPrimary),
-            )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Header danh sách đề thi
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: ResponsiveContent(
+          reading: true,
+          child: _isLoading
+              ? const Center(
+                  child:
+                      CircularProgressIndicator(color: AppTheme.brandPrimary),
+                )
+              : SingleChildScrollView(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      // Header danh sách đề thi
+                      Wrap(
+                        runSpacing: AppSpace.s8,
+                        alignment: WrapAlignment.spaceBetween,
                         children: [
-                          Icon(
-                            Icons.menu_book_rounded,
-                            size: 17,
-                            color: AppTheme.brandPrimary,
+                          Wrap(
+                            runSpacing: AppSpace.s8,
+                            children: [
+                              const Icon(
+                                Icons.menu_book_rounded,
+                                size: AppDimensions.iconSmall,
+                                color: AppTheme.brandPrimary,
+                              ),
+                              const SizedBox(width: AppSpace.s8),
+                              Text(
+                                'CÁC BÀI TEST TRONG BỘ',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall!
+                                    .copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF475569),
+                                      letterSpacing: 0.6,
+                                    ),
+                              ),
+                            ],
                           ),
-                          SizedBox(width: 8),
                           Text(
-                            'CÁC BÀI TEST TRONG BỘ',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF475569),
-                              letterSpacing: 0.6,
-                            ),
+                            '${widget.tests.length} đề khả dụng',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  color: const Color(0xFF64748B),
+                                ),
                           ),
                         ],
                       ),
-                      Text(
-                        '${widget.tests.length} đề khả dụng',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
+                      const SizedBox(height: AppSpace.s12),
+
+                      // Danh sách các bài test
+                      ...widget.tests.map((test) => _buildTestCard(test)),
+                      const SizedBox(height: AppSpace.s24),
                     ],
                   ),
-                  const SizedBox(height: 12),
-
-                  // Danh sách các bài test
-                  ...widget.tests.map((test) => _buildTestCard(test)),
-                  const SizedBox(height: 24),
-                ],
-              ),
-            ),
+                )),
     );
   }
 
@@ -209,7 +219,8 @@ class _CambridgeReadingTestsScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header badges
-          Row(
+          Wrap(
+            runSpacing: AppSpace.s8,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -217,13 +228,12 @@ class _CambridgeReadingTestsScreenState
                   color: const Color(0xFFE8F8F0),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: const Text(
+                child: Text(
                   'THI THẬT',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF059669),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF059669),
+                      ),
                 ),
               ),
               const SizedBox(width: 6),
@@ -235,11 +245,10 @@ class _CambridgeReadingTestsScreenState
                 ),
                 child: Text(
                   test.bookSeries.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.brandPrimary,
+                      ),
                 ),
               ),
               const SizedBox(width: 6),
@@ -251,14 +260,12 @@ class _CambridgeReadingTestsScreenState
                 ),
                 child: Text(
                   test.bandTarget,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF475569),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF475569),
+                      ),
                 ),
               ),
-              const Spacer(),
               if (isCompleted)
                 Container(
                   padding:
@@ -267,22 +274,22 @@ class _CambridgeReadingTestsScreenState
                     color: const Color(0xFFDCFCE7),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Wrap(
+                    runSpacing: AppSpace.s8,
                     children: [
                       const Icon(
                         Icons.check_circle_rounded,
-                        size: 13,
+                        size: AppDimensions.iconExtraSmall,
                         color: Color(0xFF16A34A),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.s4),
                       Text(
                         'Band ${result.bandScore.toStringAsFixed(1)}',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF15803D),
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF15803D),
+                                ),
                       ),
                     ],
                   ),
@@ -294,13 +301,12 @@ class _CambridgeReadingTestsScreenState
           // Title
           Text(
             test.title,
-            style: const TextStyle(
-              fontSize: 15.5,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.brandTextPrimary,
-            ),
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.brandTextPrimary,
+                ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
 
           // Passages preview
           Column(
@@ -313,21 +319,17 @@ class _CambridgeReadingTestsScreenState
                   children: [
                     Text(
                       'Part ${p.partNumber}: ',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF64748B),
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF64748B),
+                          ),
                     ),
                     Expanded(
                       child: Text(
                         p.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF475569),
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                              color: const Color(0xFF475569),
+                            ),
                       ),
                     ),
                   ],
@@ -335,29 +337,35 @@ class _CambridgeReadingTestsScreenState
               );
             }),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // Bottom Stats & Action Button
-          Row(
+          Wrap(
+            runSpacing: AppSpace.s8,
             children: [
               const Icon(Icons.help_outline_rounded,
-                  size: 14, color: Color(0xFF94A3B8)),
-              const SizedBox(width: 4),
+                  size: AppDimensions.iconExtraSmall, color: Color(0xFF94A3B8)),
+              const SizedBox(width: AppSpace.s4),
               Text(
                 '${test.totalQuestions} câu',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall!
+                    .copyWith(color: const Color(0xFF64748B)),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.s12),
               const Icon(Icons.timer_outlined,
-                  size: 14, color: Color(0xFF94A3B8)),
-              const SizedBox(width: 4),
+                  size: AppDimensions.iconExtraSmall, color: Color(0xFF94A3B8)),
+              const SizedBox(width: AppSpace.s4),
               Text(
                 '${test.durationMinutes} phút',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall!
+                    .copyWith(color: const Color(0xFF64748B)),
               ),
-              const Spacer(),
               ElevatedButton.icon(
                 onPressed: () async {
                   await context.push(
@@ -370,7 +378,7 @@ class _CambridgeReadingTestsScreenState
                   isCompleted
                       ? Icons.refresh_rounded
                       : Icons.play_arrow_rounded,
-                  size: 16,
+                  size: AppDimensions.iconExtraSmall,
                 ),
                 label: Text(isCompleted ? 'Làm lại' : 'Làm bài ngay'),
                 style: ElevatedButton.styleFrom(
@@ -380,7 +388,7 @@ class _CambridgeReadingTestsScreenState
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.button),
                   ),
                 ),
               ),

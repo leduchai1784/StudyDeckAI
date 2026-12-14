@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../ai_tutor/services/ai_error.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -69,177 +70,187 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: const AppBackButton(),
-        title: const Text(
+        title: Text(
           'Kết Quả & Lời Giải Chi Tiết',
-          style: TextStyle(
-            fontSize: 16.5,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.brandTextPrimary,
-          ),
+          style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.brandTextPrimary,
+              ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. Hero Score Banner
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppTheme.brandPrimary,
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.brandPrimary.withValues(alpha: 0.25),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    widget.test.title,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFFE0E7FF),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  if (widget.test.bookSeries != 'StudyDeck')
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        const Text(
-                          'Band ',
-                          style: TextStyle(
-                              fontSize: 22,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          widget.result.bandScore.toStringAsFixed(1),
-                          style: const TextStyle(
-                            fontSize: 40,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  const SizedBox(height: 12),
-                  // Quick stats pill row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _buildMiniPill(
-                          label: 'Đúng',
-                          value: '$correctCount/$totalCount',
-                          color: const Color(0xFF86EFAC)),
-                      _buildMiniPill(
-                          label: 'Sai',
-                          value: '$incorrectCount',
-                          color: const Color(0xFFFCA5A5)),
-                      _buildMiniPill(
-                          label: 'Bỏ qua',
-                          value: '$skippedCount',
-                          color: const Color(0xFFFDE68A)),
-                      _buildMiniPill(
-                          label: 'Thời gian',
-                          value: _formatDuration(widget.result.durationSeconds),
-                          color: Colors.white),
+      body: ResponsiveContent(
+          reading: true,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 1. Hero Score Banner
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: AppTheme.brandPrimary,
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.brandPrimary.withValues(alpha: 0.25),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
                     ],
                   ),
+                  child: Column(
+                    children: [
+                      Text(
+                        widget.test.title,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              color: const Color(0xFFE0E7FF),
+                              fontWeight: FontWeight.w500,
+                            ),
+                      ),
+                      const SizedBox(height: 10),
+                      if (widget.test.bookSeries != 'StudyDeck')
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              'Band ',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineSmall!
+                                  .copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold),
+                            ),
+                            Text(
+                              widget.result.bandScore.toStringAsFixed(1),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .displayLarge!
+                                  .copyWith(
+                                    fontSize: 40,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      const SizedBox(height: AppSpace.s12),
+                      // Quick stats pill row
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _buildMiniPill(
+                              label: 'Đúng',
+                              value: '$correctCount/$totalCount',
+                              color: const Color(0xFF86EFAC)),
+                          _buildMiniPill(
+                              label: 'Sai',
+                              value: '$incorrectCount',
+                              color: const Color(0xFFFCA5A5)),
+                          _buildMiniPill(
+                              label: 'Bỏ qua',
+                              value: '$skippedCount',
+                              color: const Color(0xFFFDE68A)),
+                          _buildMiniPill(
+                              label: 'Thời gian',
+                              value: _formatDuration(
+                                  widget.result.durationSeconds),
+                              color: Colors.white),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                // 2. AI In-Depth Diagnostic Section
+                if (widget.test.bookSeries != 'StudyDeck') ...[
+                  _buildAiDiagnosticSection(),
+                  const SizedBox(height: 18),
                 ],
-              ),
-            ),
-            const SizedBox(height: 18),
 
-            // 2. AI In-Depth Diagnostic Section
-            if (widget.test.bookSeries != 'StudyDeck') ...[
-              _buildAiDiagnosticSection(),
-              const SizedBox(height: 18),
-            ],
+                // 3. Filter Chips
+                Row(
+                  children: [
+                    _buildFilterButton(0, 'Tất cả (${allQuestions.length})'),
+                    const SizedBox(width: AppSpace.s8),
+                    _buildFilterButton(
+                        1, 'Cần xem lại (${incorrectCount + skippedCount})'),
+                    const SizedBox(width: AppSpace.s8),
+                    _buildFilterButton(2, 'Đúng ($correctCount)'),
+                  ],
+                ),
+                const SizedBox(height: 14),
 
-            // 3. Filter Chips
-            Row(
-              children: [
-                _buildFilterButton(0, 'Tất cả (${allQuestions.length})'),
-                const SizedBox(width: 8),
-                _buildFilterButton(
-                    1, 'Cần xem lại (${incorrectCount + skippedCount})'),
-                const SizedBox(width: 8),
-                _buildFilterButton(2, 'Đúng ($correctCount)'),
+                // 3. Questions Detailed Explanation List
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: displayedQuestions.length,
+                  itemBuilder: (context, index) {
+                    final q = displayedQuestions[index];
+                    final userAns = widget.result.userAnswers[q.number] ?? '';
+                    return ReadingExplanationCard(
+                      question: q,
+                      userAnswer: userAns,
+                      initiallyExpanded: index == 0,
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSpace.s20),
+
+                // 4. Action Buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          context.pushReplacement(
+                            '/reading/practice',
+                            extra: {'test': widget.test},
+                          );
+                        },
+                        icon: const Icon(Icons.refresh_rounded,
+                            size: AppDimensions.iconSmall),
+                        label: const Text('Làm lại đề này'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.brandPrimary,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          side: const BorderSide(color: AppTheme.brandPrimary),
+                          shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.button)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.s12),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => context.pop(),
+                        icon: const Icon(Icons.list_alt_rounded,
+                            size: AppDimensions.iconSmall),
+                        label: const Text('Danh sách đề'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.brandPrimary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.button)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 30),
               ],
             ),
-            const SizedBox(height: 14),
-
-            // 3. Questions Detailed Explanation List
-            ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: displayedQuestions.length,
-              itemBuilder: (context, index) {
-                final q = displayedQuestions[index];
-                final userAns = widget.result.userAnswers[q.number] ?? '';
-                return ReadingExplanationCard(
-                  question: q,
-                  userAnswer: userAns,
-                  initiallyExpanded: index == 0,
-                );
-              },
-            ),
-            const SizedBox(height: 20),
-
-            // 4. Action Buttons
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      context.pushReplacement(
-                        '/reading/practice',
-                        extra: {'test': widget.test},
-                      );
-                    },
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('Làm lại đề này'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.brandPrimary,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      side: const BorderSide(color: AppTheme.brandPrimary),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () => context.pop(),
-                    icon: const Icon(Icons.list_alt_rounded, size: 18),
-                    label: const Text('Danh sách đề'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.brandPrimary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 30),
-          ],
-        ),
-      ),
+          )),
     );
   }
 
@@ -254,11 +265,16 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
       child: Column(
         children: [
           Text(label,
-              style: const TextStyle(fontSize: 10.5, color: Color(0xFFDAD7FF))),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall!
+                  .copyWith(color: const Color(0xFFDAD7FF))),
           Text(
             value,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.bold, color: color),
+            style: Theme.of(context)
+                .textTheme
+                .labelMedium!
+                .copyWith(fontWeight: FontWeight.bold, color: color),
           ),
         ],
       ),
@@ -281,11 +297,10 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
-          ),
+          style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                color: isSelected ? Colors.white : const Color(0xFF475569),
+              ),
         ),
       ),
     );
@@ -363,32 +378,36 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(Icons.psychology_rounded,
-                      color: Color(0xFF16A34A), size: 22),
+                      color: Color(0xFF16A34A), size: AppDimensions.iconMedium),
                 ),
-                const SizedBox(width: 12),
-                const Expanded(
+                const SizedBox(width: AppSpace.s12),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'AI Báo Cáo Chuyên Sâu',
-                        style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF14532D)),
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium!
+                            .copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF14532D)),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Chẩn đoán bẫy nhận thức, phân loại dạng bài & đối chiếu paraphrase',
-                        style:
-                            TextStyle(fontSize: 11.5, color: Color(0xFF166534)),
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall!
+                            .copyWith(color: const Color(0xFF166534)),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             ElevatedButton.icon(
               onPressed: _isLoadingAiAnalysis ? null : _generateAiAnalysis,
               icon: _isLoadingAiAnalysis
@@ -398,20 +417,22 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: Colors.white),
                     )
-                  : const Icon(Icons.auto_awesome_rounded, size: 16),
+                  : const Icon(Icons.auto_awesome_rounded,
+                      size: AppDimensions.iconExtraSmall),
               label: Text(
                 _isLoadingAiAnalysis
                     ? 'Đang phân tích bài thi...'
                     : 'Tạo Báo Cáo Phân Tích Với AI',
-                style:
-                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF16A34A),
                 foregroundColor: Colors.white,
                 minimumSize: const Size(double.infinity, 42),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8)),
+                    borderRadius: BorderRadius.circular(AppRadius.button)),
                 elevation: 0,
               ),
             ),
@@ -448,22 +469,21 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(Icons.auto_awesome_rounded,
-                    color: Color(0xFF16A34A), size: 18),
+                    color: Color(0xFF16A34A), size: AppDimensions.iconSmall),
               ),
-              const SizedBox(width: 8),
-              const Expanded(
+              const SizedBox(width: AppSpace.s8),
+              Expanded(
                 child: Text(
                   'Báo Cáo Phân Tích Chuyên Sâu (AI)',
-                  style: TextStyle(
-                      fontSize: 15,
+                  style: Theme.of(context).textTheme.titleMedium!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF14532D)),
+                      color: const Color(0xFF14532D)),
                 ),
               ),
               IconButton(
                 tooltip: 'Phân tích lại',
                 icon: const Icon(Icons.refresh_rounded,
-                    size: 20, color: Color(0xFF16A34A)),
+                    size: AppDimensions.iconSmall, color: Color(0xFF16A34A)),
                 onPressed: _isLoadingAiAnalysis ? null : _generateAiAnalysis,
               ),
             ],
@@ -480,22 +500,22 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
             ),
             child: Text(
               diag.overallAssessment,
-              style: const TextStyle(
-                  fontSize: 13, height: 1.45, color: Color(0xFF334155)),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium!
+                  .copyWith(height: 1.45, color: const Color(0xFF334155)),
             ),
           ),
           const SizedBox(height: 14),
 
           // Tỉ lệ chính xác theo dạng câu hỏi
           if (diag.accuracyByType.isNotEmpty) ...[
-            const Text(
+            Text(
               'Hiệu suất theo dạng bài:',
-              style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: Color(0xFF0F172A)),
+              style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                  fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -515,26 +535,28 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                           : const Color(0xFFFDE68A),
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Wrap(
+                    runSpacing: AppSpace.s8,
                     children: [
                       Text(
                         item.type,
-                        style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF1E293B)),
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelMedium!
+                            .copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF1E293B)),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         '${item.correct}/${item.total} (${item.percentage}%)',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                          color: isStrong
-                              ? const Color(0xFF059669)
-                              : const Color(0xFFD97706),
-                        ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: isStrong
+                                      ? const Color(0xFF059669)
+                                      : const Color(0xFFD97706),
+                                ),
                       ),
                     ],
                   ),
@@ -546,21 +568,22 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
 
           // Bẫy nhận thức
           if (diag.cognitivePitfalls.isNotEmpty) ...[
-            const Row(
+            Wrap(
+              runSpacing: AppSpace.s8,
               children: [
-                Icon(Icons.warning_amber_rounded,
-                    size: 16, color: Color(0xFFD97706)),
-                SizedBox(width: 6),
+                const Icon(Icons.warning_amber_rounded,
+                    size: AppDimensions.iconExtraSmall,
+                    color: Color(0xFFD97706)),
+                const SizedBox(width: 6),
                 Text(
                   'Bẫy nhận thức & Điểm mù suy luận:',
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: Color(0xFF92400E)),
+                      color: const Color(0xFF92400E)),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -575,17 +598,22 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('• ',
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFFD97706))),
+                        Text('• ',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall!
+                                .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFFD97706))),
                         Expanded(
                           child: Text(
                             pitfall,
-                            style: const TextStyle(
-                                fontSize: 12.5,
-                                height: 1.4,
-                                color: Color(0xFF78350F)),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium!
+                                .copyWith(
+                                    height: 1.4,
+                                    color: const Color(0xFF78350F)),
                           ),
                         ),
                       ],
@@ -599,21 +627,22 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
 
           // Đối chiếu Paraphrase giá trị
           if (diag.valuableParaphrasesItems.isNotEmpty) ...[
-            const Row(
+            Wrap(
+              runSpacing: AppSpace.s8,
               children: [
-                Icon(Icons.compare_arrows_rounded,
-                    size: 16, color: Color(0xFF2563EB)),
-                SizedBox(width: 6),
+                const Icon(Icons.compare_arrows_rounded,
+                    size: AppDimensions.iconExtraSmall,
+                    color: Color(0xFF2563EB)),
+                const SizedBox(width: 6),
                 Text(
                   'Cặp Paraphrase cốt lõi trong đề:',
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: Color(0xFF1E3A8A)),
+                      color: const Color(0xFF1E3A8A)),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             ...diag.valuableParaphrasesItems.map((pair) {
               return Container(
                 margin: const EdgeInsets.only(bottom: 6),
@@ -631,10 +660,12 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                         Expanded(
                           child: Text(
                             '❓ Câu hỏi: "${pair.questionSnippet}"',
-                            style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF0F172A)),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF0F172A)),
                           ),
                         ),
                       ],
@@ -645,10 +676,12 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                         Expanded(
                           child: Text(
                             '📖 Bài đọc: "${pair.passageSnippet}"',
-                            style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF059669)),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF059669)),
                           ),
                         ),
                       ],
@@ -657,10 +690,9 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                       const SizedBox(height: 3),
                       Text(
                         '💡 Ý nghĩa: ${pair.meaning}',
-                        style: const TextStyle(
-                            fontSize: 11,
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
                             fontStyle: FontStyle.italic,
-                            color: Color(0xFF64748B)),
+                            color: const Color(0xFF64748B)),
                       ),
                     ],
                   ],
@@ -672,14 +704,12 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
 
           // Lời khuyên hành động
           if (diag.actionableAdvice.isNotEmpty) ...[
-            const Text(
+            Text(
               'Chiến thuật cải thiện cho bài thi tiếp theo:',
-              style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: Color(0xFF0F172A)),
+              style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                  fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -695,13 +725,16 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Icon(Icons.check_circle_rounded,
-                            size: 15, color: Color(0xFF059669)),
+                            size: AppDimensions.iconExtraSmall,
+                            color: Color(0xFF059669)),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             advice,
-                            style: const TextStyle(
-                                fontSize: 12.5, color: Color(0xFF065F46)),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium!
+                                .copyWith(color: const Color(0xFF065F46)),
                           ),
                         ),
                       ],

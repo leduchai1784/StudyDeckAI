@@ -25,7 +25,9 @@ class ReadingQuestionItem extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isAnswered ? AppTheme.brandPrimary.withValues(alpha: 0.4) : const Color(0xFFE2E8F0),
+          color: isAnswered
+              ? AppTheme.brandPrimary.withValues(alpha: 0.4)
+              : const Color(0xFFE2E8F0),
           width: isAnswered ? 1.4 : 1.0,
         ),
       ),
@@ -39,33 +41,34 @@ class ReadingQuestionItem extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isAnswered ? AppTheme.brandPrimary : const Color(0xFFF1F5F9),
+                  color: isAnswered
+                      ? AppTheme.brandPrimary
+                      : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   'Câu ${question.number}',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                    color: isAnswered ? Colors.white : const Color(0xFF64748B),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color:
+                            isAnswered ? Colors.white : const Color(0xFF64748B),
+                      ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   question.prompt,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.brandTextPrimary,
-                    height: 1.4,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.brandTextPrimary,
+                        height: 1.4,
+                      ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // Render Question Inputs
           _buildInputWidget(context),
@@ -77,24 +80,24 @@ class ReadingQuestionItem extends StatelessWidget {
   Widget _buildInputWidget(BuildContext context) {
     switch (question.type) {
       case ReadingQuestionType.trueFalseNotGiven:
-        return _buildChoiceRow(['TRUE', 'FALSE', 'NOT GIVEN']);
+        return _buildChoiceRow(context, ['TRUE', 'FALSE', 'NOT GIVEN']);
       case ReadingQuestionType.yesNoNotGiven:
-        return _buildChoiceRow(['YES', 'NO', 'NOT GIVEN']);
+        return _buildChoiceRow(context, ['YES', 'NO', 'NOT GIVEN']);
       case ReadingQuestionType.multipleChoice:
-        return _buildMultipleChoiceList();
+        return _buildMultipleChoiceList(context);
       case ReadingQuestionType.matchingHeadings:
       case ReadingQuestionType.sentenceCompletion:
         if (question.options != null && question.options!.isNotEmpty) {
-          return _buildMultipleChoiceList();
+          return _buildMultipleChoiceList(context);
         }
-        return _buildTextInput();
+        return _buildTextInput(context);
       case ReadingQuestionType.noteCompletion:
-        return _buildTextInput();
+        return _buildTextInput(context);
     }
   }
 
   // Row of Chips for TRUE/FALSE/NOT GIVEN
-  Widget _buildChoiceRow(List<String> options) {
+  Widget _buildChoiceRow(BuildContext context, List<String> options) {
     return Row(
       children: options.map((opt) {
         final isSelected = currentAnswer.toUpperCase() == opt.toUpperCase();
@@ -109,20 +112,24 @@ class ReadingQuestionItem extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isSelected ? AppTheme.brandPrimary : const Color(0xFFF8FAFC),
+                  color: isSelected
+                      ? AppTheme.brandPrimary
+                      : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: isSelected ? AppTheme.brandPrimary : const Color(0xFFCBD5E1),
+                    color: isSelected
+                        ? AppTheme.brandPrimary
+                        : const Color(0xFFCBD5E1),
                     width: isSelected ? 1.5 : 1.0,
                   ),
                 ),
                 child: Text(
                   opt,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                    color: isSelected ? Colors.white : const Color(0xFF475569),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color:
+                            isSelected ? Colors.white : const Color(0xFF475569),
+                      ),
                 ),
               ),
             ),
@@ -133,13 +140,15 @@ class ReadingQuestionItem extends StatelessWidget {
   }
 
   // Vertical list of Multiple Choice options (A, B, C, D)
-  Widget _buildMultipleChoiceList() {
+  Widget _buildMultipleChoiceList(BuildContext context) {
     final opts = question.options ?? [];
     return Column(
       children: opts.map((opt) {
         // Extract letter prefix if present (e.g. "A. It has already...")
-        final letter = opt.isNotEmpty ? opt.split('.').first.trim().toUpperCase() : '';
-        final isSelected = currentAnswer.toUpperCase() == letter || currentAnswer.toUpperCase() == opt.toUpperCase();
+        final letter =
+            opt.isNotEmpty ? opt.split('.').first.trim().toUpperCase() : '';
+        final isSelected = currentAnswer.toUpperCase() == letter ||
+            currentAnswer.toUpperCase() == opt.toUpperCase();
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 6),
@@ -149,10 +158,14 @@ class ReadingQuestionItem extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: isSelected ? AppTheme.chipIndigoBg : const Color(0xFFF8FAFC),
+                color: isSelected
+                    ? AppTheme.chipIndigoBg
+                    : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: isSelected ? AppTheme.brandPrimary : const Color(0xFFE2E8F0),
+                  color: isSelected
+                      ? AppTheme.brandPrimary
+                      : const Color(0xFFE2E8F0),
                   width: isSelected ? 1.5 : 1.0,
                 ),
               ),
@@ -166,27 +179,33 @@ class ReadingQuestionItem extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: isSelected ? AppTheme.brandPrimary : Colors.white,
                       border: Border.all(
-                        color: isSelected ? AppTheme.brandPrimary : const Color(0xFF94A3B8),
+                        color: isSelected
+                            ? AppTheme.brandPrimary
+                            : const Color(0xFF94A3B8),
                       ),
                     ),
                     child: Text(
                       letter,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: isSelected ? Colors.white : const Color(0xFF475569),
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: isSelected
+                                ? Colors.white
+                                : const Color(0xFF475569),
+                          ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       opt,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isSelected ? AppTheme.brandPrimary : const Color(0xFF334155),
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                            color: isSelected
+                                ? AppTheme.brandPrimary
+                                : const Color(0xFF334155),
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.normal,
+                          ),
                     ),
                   ),
                 ],
@@ -199,33 +218,41 @@ class ReadingQuestionItem extends StatelessWidget {
   }
 
   // Text Input for Fill in the Blanks / Note Completion
-  Widget _buildTextInput() {
+  Widget _buildTextInput(BuildContext context) {
     return TextFormField(
       initialValue: currentAnswer,
       onChanged: onAnswerChanged,
       decoration: InputDecoration(
         hintText: 'Nhập câu trả lời...',
-        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        hintStyle: Theme.of(context)
+            .textTheme
+            .bodyMedium!
+            .copyWith(color: const Color(0xFF94A3B8)),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         filled: true,
         fillColor: const Color(0xFFF8FAFC),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.input),
           borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.input),
           borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.input),
           borderSide: const BorderSide(color: AppTheme.brandPrimary),
         ),
         suffixIcon: currentAnswer.isNotEmpty
-            ? const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 18)
+            ? const Icon(Icons.check_circle_rounded,
+                color: Color(0xFF10B981), size: AppDimensions.iconSmall)
             : null,
       ),
-      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+      style: Theme.of(context)
+          .textTheme
+          .titleSmall!
+          .copyWith(fontWeight: FontWeight.w600),
     );
   }
 }

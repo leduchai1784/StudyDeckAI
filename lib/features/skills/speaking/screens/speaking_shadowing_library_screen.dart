@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -39,13 +40,12 @@ class _SpeakingShadowingLibraryScreenState
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: const AppBackButton(),
-        title: const Text(
+        title: Text(
           'Luyện Ngữ Điệu Shadowing',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.brandTextPrimary,
-          ),
+          style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.brandTextPrimary,
+              ),
         ),
         actions: [
           Container(
@@ -57,25 +57,27 @@ class _SpeakingShadowingLibraryScreenState
               border: Border.all(
                   color: AppTheme.brandPrimary.withValues(alpha: 0.2)),
             ),
-            child: Row(
+            child: Wrap(
+              runSpacing: AppSpace.s8,
               children: [
                 const Icon(Icons.record_voice_over_rounded,
-                    size: 14, color: AppTheme.brandPrimary),
+                    size: AppDimensions.iconExtraSmall,
+                    color: AppTheme.brandPrimary),
                 const SizedBox(width: 5),
                 Text(
                   '${allExercises.length} Chủ đề',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.brandPrimary,
+                      ),
                 ),
               ],
             ),
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ResponsiveContent(
+          child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,7 +85,8 @@ class _SpeakingShadowingLibraryScreenState
             // Filter Chips
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
+              child: Wrap(
+                runSpacing: AppSpace.s8,
                 children: List.generate(_filters.length, (idx) {
                   final isSelected = _selectedFilterIndex == idx;
                   return Padding(
@@ -95,13 +98,15 @@ class _SpeakingShadowingLibraryScreenState
                           setState(() => _selectedFilterIndex = idx),
                       selectedColor: AppTheme.brandPrimary,
                       backgroundColor: Colors.white,
-                      labelStyle: TextStyle(
-                        fontSize: 12,
-                        fontWeight:
-                            isSelected ? FontWeight.bold : FontWeight.normal,
-                        color:
-                            isSelected ? Colors.white : const Color(0xFF475569),
-                      ),
+                      labelStyle:
+                          Theme.of(context).textTheme.bodySmall!.copyWith(
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                color: isSelected
+                                    ? Colors.white
+                                    : const Color(0xFF475569),
+                              ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                         side: BorderSide(
@@ -116,31 +121,34 @@ class _SpeakingShadowingLibraryScreenState
                 }),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
 
             // Section Title
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              runSpacing: AppSpace.s8,
+              alignment: WrapAlignment.spaceBetween,
               children: [
-                const Row(
+                Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
-                    Text('🎙️', style: TextStyle(fontSize: 15)),
-                    SizedBox(width: 6),
+                    Text('🎙️', style: Theme.of(context).textTheme.bodyLarge!),
+                    const SizedBox(width: 6),
                     Text(
                       'BÀI TẬP SHADOWING',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF475569),
-                        letterSpacing: 0.6,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF475569),
+                            letterSpacing: 0.6,
+                          ),
                     ),
                   ],
                 ),
                 Text(
                   '${displayed.length} bài tập',
-                  style:
-                      const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall!
+                      .copyWith(color: const Color(0xFF64748B)),
                 ),
               ],
             ),
@@ -151,7 +159,7 @@ class _SpeakingShadowingLibraryScreenState
             const SizedBox(height: 28),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -177,7 +185,8 @@ class _SpeakingShadowingLibraryScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Tags
-          Row(
+          Wrap(
+            runSpacing: AppSpace.s8,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -189,13 +198,12 @@ class _SpeakingShadowingLibraryScreenState
                 ),
                 child: Text(
                   isIelts ? 'IELTS SPEAKING' : 'HỘI THOẠI',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: isIelts
-                        ? AppTheme.brandPrimary
-                        : const Color(0xFF16A34A),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: isIelts
+                            ? AppTheme.brandPrimary
+                            : const Color(0xFF16A34A),
+                      ),
                 ),
               ),
               const SizedBox(width: 6),
@@ -207,17 +215,18 @@ class _SpeakingShadowingLibraryScreenState
                 ),
                 child: Text(
                   exercise.bandTarget,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF475569),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF475569),
+                      ),
                 ),
               ),
-              const Spacer(),
               Text(
                 '${exercise.sentences.length} câu luyện',
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall!
+                    .copyWith(color: const Color(0xFF64748B)),
               ),
             ],
           ),
@@ -226,38 +235,39 @@ class _SpeakingShadowingLibraryScreenState
           // Title
           Text(
             exercise.title,
-            style: const TextStyle(
-              fontSize: 15.5,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.brandTextPrimary,
-            ),
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.brandTextPrimary,
+                ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.s4),
 
           // Description
           Text(
             exercise.description,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Color(0xFF64748B),
-              height: 1.35,
-            ),
+            style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                  color: const Color(0xFF64748B),
+                  height: 1.35,
+                ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // Bottom Action
-          Row(
+          Wrap(
+            runSpacing: AppSpace.s8,
             children: [
               const Icon(Icons.mic_none_rounded,
-                  size: 14, color: Color(0xFF94A3B8)),
-              const SizedBox(width: 4),
-              const Text(
+                  size: AppDimensions.iconExtraSmall, color: Color(0xFF94A3B8)),
+              const SizedBox(width: AppSpace.s4),
+              Text(
                 'Ghi âm giọng nói thực tế',
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall!
+                    .copyWith(color: const Color(0xFF64748B)),
               ),
-              const Spacer(),
               ElevatedButton.icon(
                 onPressed: () {
                   Navigator.push(
@@ -268,7 +278,8 @@ class _SpeakingShadowingLibraryScreenState
                     ),
                   );
                 },
-                icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                icon: const Icon(Icons.play_arrow_rounded,
+                    size: AppDimensions.iconExtraSmall),
                 label: const Text('Bắt đầu'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.brandPrimary,
@@ -277,7 +288,7 @@ class _SpeakingShadowingLibraryScreenState
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8)),
+                      borderRadius: BorderRadius.circular(AppRadius.button)),
                 ),
               ),
             ],

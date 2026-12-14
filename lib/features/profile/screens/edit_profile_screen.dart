@@ -8,7 +8,8 @@ import '../../../services/user_service.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../shared/utils/date_formatter.dart';
 import '../widgets/avatar_editor_dialog.dart';
-import '../../../shared/widgets/app_back_button.dart';
+import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/custom_button.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -23,15 +24,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
   final _dobController = TextEditingController();
-  final _pobController = TextEditingController();
-  final _provinceController = TextEditingController();
-  final _websiteController = TextEditingController();
-  final _introController = TextEditingController();
 
   String? _avatarUrl;
-  int _gender = 0; // 0: Nam, 1: Nữ
   bool _isLoading = true;
   bool _isSaving = false;
   bool _isUpdatingAvatar = false;
@@ -81,26 +76,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (profile.email != null && profile.email!.isNotEmpty) {
         _emailController.text = profile.email!;
       }
-      if (profile.phone != null) {
-        _phoneController.text = profile.phone!;
-      }
       if (profile.displayDob.isNotEmpty) {
         _dobController.text = profile.displayDob;
-      }
-      if (profile.pob != null) {
-        _pobController.text = profile.pob!;
-      }
-      if (profile.province != null) {
-        _provinceController.text = profile.province!;
-      }
-      if (profile.website != null) {
-        _websiteController.text = profile.website!;
-      }
-      if (profile.intro != null) {
-        _introController.text = profile.intro!;
-      }
-      if (profile.gender != null) {
-        _gender = profile.gender!;
       }
       if (profile.avatar != null && profile.avatar!.isNotEmpty) {
         _avatarUrl = profile.avatar;
@@ -195,7 +172,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       context: context,
       backgroundColor: AppTheme.brandSurface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
       ),
       builder: (context) => Container(
         padding: const EdgeInsets.all(20),
@@ -212,20 +190,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            const Text(
+            const SizedBox(height: AppSpace.s16),
+            Text(
               'Thay Đổi Ảnh Đại Diện',
-              style: TextStyle(
-                  fontSize: 16,
+              style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppTheme.brandTextPrimary),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             ListTile(
               leading: const Icon(Icons.camera_alt_outlined,
                   color: AppTheme.brandPrimary),
-              title: const Text('Chụp ảnh mới bằng Camera',
-                  style: TextStyle(
+              title: Text('Chụp ảnh mới bằng Camera',
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       color: AppTheme.brandTextPrimary,
                       fontWeight: FontWeight.w600)),
               shape: RoundedRectangleBorder(
@@ -238,12 +215,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 _pickAndUploadAvatar(ImageSource.camera);
               },
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined,
                   color: AppTheme.brandPrimary),
-              title: const Text('Chọn ảnh từ Thư viện ảnh',
-                  style: TextStyle(
+              title: Text('Chọn ảnh từ Thư viện ảnh',
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       color: AppTheme.brandTextPrimary,
                       fontWeight: FontWeight.w600)),
               shape: RoundedRectangleBorder(
@@ -293,13 +270,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final res = await _userService.updateUserInfo(
       firstname: firstname,
       lastname: lastname,
-      phone: _phoneController.text.trim(),
-      gender: _gender,
       dob: DateFormatter.toApiDate(_dobController.text.trim()),
-      pob: _pobController.text.trim(),
-      province: _provinceController.text.trim(),
-      website: _websiteController.text.trim(),
-      intro: _introController.text.trim(),
     );
 
     if (!mounted) return;
@@ -332,414 +303,151 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _phoneController.dispose();
     _dobController.dispose();
-    _pobController.dispose();
-    _provinceController.dispose();
-    _websiteController.dispose();
-    _introController.dispose();
     super.dispose();
   }
 
   InputDecoration _buildInputDecoration({
     required String hintText,
-    required IconData prefixIcon,
+    IconData? trailingIcon,
     bool readOnly = false,
-  }) {
-    return InputDecoration(
-      hintText: hintText,
-      hintStyle: const TextStyle(color: AppTheme.brandTextMuted),
-      prefixIcon: Icon(prefixIcon, color: AppTheme.brandTextMuted),
-      filled: true,
-      fillColor: readOnly ? AppTheme.brandBackground : AppTheme.brandSurface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppTheme.brandBorder),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppTheme.brandBorder),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppTheme.brandPrimary, width: 1.5),
-      ),
-    );
-  }
+  }) =>
+      InputDecoration(
+        hintText: hintText,
+        suffixIcon: trailingIcon == null
+            ? null
+            : Icon(trailingIcon,
+                size: AppDimensions.iconSmall,
+                color: AppTheme.brandTextSecondary),
+        filled: true,
+        fillColor: readOnly ? AppTheme.brandBackground : AppTheme.brandSurface,
+        contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.s16, vertical: AppSpace.s12),
+      );
+
+  Widget _label(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpace.s8),
+        child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+      );
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        title: const Text('Chỉnh Sửa Hồ Sơ Cá Nhân',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-        backgroundColor: AppTheme.brandSurface,
-        foregroundColor: AppTheme.brandTextPrimary,
-        elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: AppTheme.brandBorder, height: 1),
-        ),
-      ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppTheme.brandPrimary))
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 500),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    final type = Theme.of(context).textTheme;
+    final image = AvatarHelper.imageProvider(_avatarUrl);
+    final avatarBusy = _isSaving || _isUpdatingAvatar;
+    return LearningPage(
+      title: 'Chỉnh sửa hồ sơ',
+      showBackButton: true,
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: _isLoading
+                ? const LearningStatePanel(kind: LearningStateKind.loading)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Avatar Picker Widget
                       Center(
-                        child: Stack(
-                          children: [
-                            InkWell(
-                              onTap: _showAvatarPickerModal,
-                              borderRadius: BorderRadius.circular(50),
-                              child: CircleAvatar(
-                                radius: 50,
-                                backgroundColor: AppTheme.chipIndigoBg,
-                                backgroundImage:
-                                    AvatarHelper.imageProvider(_avatarUrl),
+                        child: Semantics(
+                          button: true,
+                          label: 'Đổi ảnh đại diện',
+                          child: InkWell(
+                            onTap: avatarBusy ? null : _showAvatarPickerModal,
+                            customBorder: const CircleBorder(),
+                            child: Stack(children: [
+                              CircleAvatar(
+                                radius: AppDimensions.avatarProfile / 2,
+                                backgroundColor: AppTheme.primaryContainer,
+                                backgroundImage: image,
                                 onBackgroundImageError:
-                                    AvatarHelper.imageProvider(_avatarUrl) !=
-                                            null
-                                        ? (_, __) {}
-                                        : null,
-                                child: AvatarHelper.imageProvider(_avatarUrl) ==
-                                        null
-                                    ? const Icon(Icons.person,
-                                        size: 54, color: AppTheme.brandPrimary)
+                                    image == null ? null : (_, __) {},
+                                child: image == null
+                                    ? const Icon(Icons.person_outline_rounded,
+                                        size: AppDimensions.iconExtraLarge,
+                                        color: AppTheme.primary)
                                     : null,
                               ),
-                            ),
-                            if (_isUpdatingAvatar)
-                              Positioned.fill(
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
                                 child: Container(
+                                  padding: const EdgeInsets.all(AppSpace.s4),
                                   decoration: const BoxDecoration(
-                                    color: Colors.black45,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Center(
-                                    child: CircularProgressIndicator(
-                                        color: Colors.white),
-                                  ),
+                                      color: AppTheme.primary,
+                                      shape: BoxShape.circle),
+                                  child: const Icon(Icons.camera_alt_outlined,
+                                      color: AppTheme.onPrimary,
+                                      size: AppDimensions.iconSmall),
                                 ),
                               ),
-                            Positioned(
-                              bottom: 0,
-                              right: 0,
-                              child: InkWell(
-                                onTap: _showAvatarPickerModal,
-                                child: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: const BoxDecoration(
-                                    color: AppTheme.brandPrimary,
-                                    shape: BoxShape.circle,
+                              if (_isUpdatingAvatar)
+                                const Positioned.fill(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                        color: Colors.black45,
+                                        shape: BoxShape.circle),
+                                    child: Center(
+                                        child: CircularProgressIndicator(
+                                            color: AppTheme.onPrimary)),
                                   ),
-                                  child: const Icon(Icons.camera_alt,
-                                      color: Colors.white, size: 18),
                                 ),
-                              ),
-                            ),
-                          ],
+                            ]),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 20),
-
-                      // Họ và tên
-                      const Text('Họ và tên',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandTextPrimary)),
-                      const SizedBox(height: 6),
+                      Center(
+                        child: TextButton(
+                            onPressed:
+                                avatarBusy ? null : _showAvatarPickerModal,
+                            child: const Text('Đổi ảnh đại diện')),
+                      ),
+                      const SizedBox(height: AppSpace.s12),
+                      _label('Họ và tên'),
                       TextField(
                         controller: _nameController,
-                        style:
-                            const TextStyle(color: AppTheme.brandTextPrimary),
+                        style: type.bodyMedium!
+                            .copyWith(color: AppTheme.brandTextPrimary),
+                        keyboardType: TextInputType.name,
+                        textInputAction: TextInputAction.next,
                         decoration: _buildInputDecoration(
-                            hintText: 'Nhập họ và tên đầy đủ',
-                            prefixIcon: Icons.person_outline),
+                            hintText: 'Nhập họ và tên đầy đủ'),
                       ),
-                      const SizedBox(height: 16),
-
-                      // Email (Tài khoản) - Read only
-                      const Text('Email tài khoản',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandTextPrimary)),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpace.s16),
+                      _label('Email tài khoản'),
                       TextField(
                         controller: _emailController,
                         readOnly: true,
-                        style:
-                            const TextStyle(color: AppTheme.brandTextSecondary),
+                        style: type.bodyMedium,
                         decoration: _buildInputDecoration(
-                            hintText: 'Email đăng ký',
-                            prefixIcon: Icons.email_outlined,
+                            hintText: 'Email đăng nhập',
+                            trailingIcon: Icons.lock_outline_rounded,
                             readOnly: true),
                       ),
-                      const SizedBox(height: 16),
-
-                      const Text('Số điện thoại',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandTextPrimary)),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _phoneController,
-                        keyboardType: TextInputType.phone,
-                        style:
-                            const TextStyle(color: AppTheme.brandTextPrimary),
-                        decoration: _buildInputDecoration(
-                            hintText: 'Nhập số điện thoại',
-                            prefixIcon: Icons.phone_outlined),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Giới tính (Ô tích chọn Nam / Nữ)
-                      const Text('Giới tính',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandTextPrimary)),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => setState(() => _gender = 0),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 12),
-                                decoration: BoxDecoration(
-                                  color: _gender == 0
-                                      ? AppTheme.chipIndigoBg
-                                      : AppTheme.brandSurface,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: _gender == 0
-                                        ? AppTheme.brandPrimary
-                                        : AppTheme.brandBorder,
-                                    width: _gender == 0 ? 1.5 : 1,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 20,
-                                      height: 20,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: _gender == 0
-                                              ? AppTheme.brandPrimary
-                                              : AppTheme.brandBorder,
-                                          width: _gender == 0 ? 6 : 2,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    const Text(
-                                      'Nam',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
-                                        color: AppTheme.brandTextPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => setState(() => _gender = 1),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 12),
-                                decoration: BoxDecoration(
-                                  color: _gender == 1
-                                      ? AppTheme.chipIndigoBg
-                                      : AppTheme.brandSurface,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: _gender == 1
-                                        ? AppTheme.brandPrimary
-                                        : AppTheme.brandBorder,
-                                    width: _gender == 1 ? 1.5 : 1,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 20,
-                                      height: 20,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: _gender == 1
-                                              ? AppTheme.brandPrimary
-                                              : AppTheme.brandBorder,
-                                          width: _gender == 1 ? 6 : 2,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    const Text(
-                                      'Nữ',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
-                                        color: AppTheme.brandTextPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Ngày sinh formatted dd/mm/yyyy (Ngày / Tháng / Năm)
-                      const Text('Ngày sinh (Ngày/Tháng/Năm)',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandTextPrimary)),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpace.s8),
+                      Text('Email được quản lý bởi tài khoản đăng nhập.',
+                          style: type.bodySmall),
+                      const SizedBox(height: AppSpace.s16),
+                      _label('Ngày sinh'),
                       TextField(
                         controller: _dobController,
                         keyboardType: TextInputType.datetime,
-                        style:
-                            const TextStyle(color: AppTheme.brandTextPrimary),
+                        textInputAction: TextInputAction.done,
+                        style: type.bodyMedium!
+                            .copyWith(color: AppTheme.brandTextPrimary),
                         decoration: _buildInputDecoration(
-                            hintText: '17/08/2004',
-                            prefixIcon: Icons.calendar_today_outlined),
+                            hintText: 'dd/mm/yyyy',
+                            trailingIcon: Icons.calendar_today_outlined),
                       ),
-                      const SizedBox(height: 16),
-
-                      const Text('Quê quán / Nơi sinh (POB)',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandTextPrimary)),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _pobController,
-                        style:
-                            const TextStyle(color: AppTheme.brandTextPrimary),
-                        decoration: _buildInputDecoration(
-                            hintText: 'Quê quán',
-                            prefixIcon: Icons.location_city_outlined),
-                      ),
-                      const SizedBox(height: 16),
-
-                      const Text('Tỉnh / Thành phố',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandTextPrimary)),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _provinceController,
-                        style:
-                            const TextStyle(color: AppTheme.brandTextPrimary),
-                        decoration: _buildInputDecoration(
-                            hintText: 'Tỉnh/Thành phố',
-                            prefixIcon: Icons.map_outlined),
-                      ),
-                      const SizedBox(height: 16),
-
-                      const Text('Website / Link cá nhân',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandTextPrimary)),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _websiteController,
-                        style:
-                            const TextStyle(color: AppTheme.brandTextPrimary),
-                        decoration: _buildInputDecoration(
-                            hintText: 'https://...',
-                            prefixIcon: Icons.link_outlined),
-                      ),
-                      const SizedBox(height: 16),
-
-                      const Text('Giới thiệu bản thân (Intro)',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandTextPrimary)),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _introController,
-                        maxLines: 3,
-                        style:
-                            const TextStyle(color: AppTheme.brandTextPrimary),
-                        decoration: InputDecoration(
-                          hintText: 'Mô tả ngắn về bạn...',
-                          hintStyle:
-                              const TextStyle(color: AppTheme.brandTextMuted),
-                          filled: true,
-                          fillColor: AppTheme.brandSurface,
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(
-                                  color: AppTheme.brandBorder)),
-                          enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(
-                                  color: AppTheme.brandBorder)),
-                          focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(
-                                  color: AppTheme.brandPrimary, width: 1.5)),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _isSaving ? null : _handleSave,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.brandPrimary,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8)),
-                          ),
-                          child: _isSaving
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                      color: Colors.white, strokeWidth: 2.5),
-                                )
-                              : const Text('Lưu Thay Đổi',
-                                  style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white)),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: AppSpace.s24),
+                      CustomButton(
+                          label: 'Lưu thay đổi',
+                          loading: _isSaving,
+                          onPressed: avatarBusy ? null : _handleSave),
                     ],
                   ),
-                ),
-              ),
-            ),
+          ),
+        ),
+      ],
     );
   }
 }

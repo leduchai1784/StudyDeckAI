@@ -246,7 +246,8 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
       if (mounted) {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lỗi xử lý ảnh: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Lỗi xử lý ảnh: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -281,7 +282,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
             ),
             child: Icon(
               icon,
-              size: 22,
+              size: AppDimensions.iconMedium,
               color: const Color(0xFF334155),
             ),
           ),
@@ -304,44 +305,46 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                runSpacing: AppSpace.s8,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Chỉnh Sửa Ảnh Đại Diện',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.brandTextPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandTextPrimary,
+                        ),
                   ),
                   TextButton(
                     onPressed: _reset,
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       minimumSize: const Size(50, 30),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      tapTargetSize: MaterialTapTargetSize.padded,
                     ),
-                    child: const Text(
+                    child: Text(
                       'Đặt lại',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.brandPrimary,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.brandPrimary,
+                          ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              const Align(
+              const SizedBox(height: AppSpace.s4),
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Kéo để căn chỉnh, thu phóng hoặc xoay ảnh phù hợp.',
-                  style: TextStyle(fontSize: 12.5, color: AppTheme.brandTextSecondary),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium!
+                      .copyWith(color: AppTheme.brandTextSecondary),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
 
               // Interactive Image Viewport with Circular Mask bounded to image
               ClipRRect(
@@ -351,7 +354,9 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                   height: _cropSize,
                   color: const Color(0xFF0F172A),
                   child: _isLoadingImage
-                      ? const Center(child: CircularProgressIndicator(color: AppTheme.brandPrimary))
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                              color: AppTheme.brandPrimary))
                       : GestureDetector(
                           onScaleStart: (details) {
                             _baseScale = _scale;
@@ -360,8 +365,12 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                           },
                           onScaleUpdate: (details) {
                             setState(() {
-                              _scale = (_baseScale * details.scale).clamp(_minScale, _minScale * 3.5);
-                              _offset = _clampOffset(_baseOffset + (details.localFocalPoint - _focalPoint), _scale);
+                              _scale = (_baseScale * details.scale)
+                                  .clamp(_minScale, _minScale * 3.5);
+                              _offset = _clampOffset(
+                                  _baseOffset +
+                                      (details.localFocalPoint - _focalPoint),
+                                  _scale);
                             });
                           },
                           child: Stack(
@@ -385,7 +394,8 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                               // 2. Circular Vignette & Grid Overlay
                               IgnorePointer(
                                 child: CustomPaint(
-                                  painter: _AvatarCropOverlayPainter(cropSize: _cropSize),
+                                  painter: _AvatarCropOverlayPainter(
+                                      cropSize: _cropSize),
                                 ),
                               ),
                             ],
@@ -404,25 +414,25 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                     tooltip: 'Phóng to (+)',
                     onTap: _zoomIn,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.s8),
                   _buildToolbarButton(
                     icon: Icons.zoom_out,
                     tooltip: 'Thu nhỏ (-)',
                     onTap: _zoomOut,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.s8),
                   _buildToolbarButton(
                     icon: Icons.rotate_left,
                     tooltip: 'Xoay trái 90°',
                     onTap: _rotateLeft,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.s8),
                   _buildToolbarButton(
                     icon: Icons.rotate_right,
                     tooltip: 'Xoay phải 90°',
                     onTap: _rotateRight,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.s8),
                   _buildToolbarButton(
                     icon: Icons.sync_rounded,
                     tooltip: 'Lật ngang (Flip)',
@@ -437,23 +447,26 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(false),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => Navigator.of(context).pop(false),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         side: const BorderSide(color: AppTheme.brandBorder),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Hủy',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextSecondary,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.brandTextSecondary,
+                            ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpace.s12),
                   Expanded(
                     flex: 2,
                     child: ElevatedButton(
@@ -463,26 +476,34 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
                       ),
                       child: _isSubmitting
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                  color: Colors.white, strokeWidth: 2),
                             )
-                          : const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                          : Wrap(
+                              runSpacing: AppSpace.s8,
+                              alignment: WrapAlignment.center,
                               children: [
-                                Icon(Icons.check_rounded, size: 18, color: Colors.white),
-                                SizedBox(width: 6),
+                                const Icon(Icons.check_rounded,
+                                    size: AppDimensions.iconSmall,
+                                    color: Colors.white),
+                                const SizedBox(width: 6),
                                 Text(
                                   'Xác Nhận & Đổi',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall!
+                                      .copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
                                 ),
                               ],
                             ),
@@ -572,9 +593,12 @@ class _AvatarCropOverlayPainter extends CustomPainter {
     final radius = cropSize / 2;
 
     // 1. Semi-transparent dark vignette outside circle
-    final backgroundPath = Path()..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
-    final circlePath = Path()..addOval(Rect.fromCircle(center: center, radius: radius));
-    final dimPath = Path.combine(PathOperation.difference, backgroundPath, circlePath);
+    final backgroundPath = Path()
+      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
+    final circlePath = Path()
+      ..addOval(Rect.fromCircle(center: center, radius: radius));
+    final dimPath =
+        Path.combine(PathOperation.difference, backgroundPath, circlePath);
 
     canvas.drawPath(
       dimPath,

@@ -10,9 +10,7 @@ import '../../../models/user_profile.dart';
 import '../../../services/user_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/utils/avatar_helper.dart';
-import '../../../shared/widgets/confirm_sign_out.dart';
 import '../../../shared/widgets/learning_ui.dart';
-import '../../../shared/widgets/custom_button.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -119,39 +117,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) => LearningPage(
-      title: 'Cá nhân',
-      onRefresh: _load,
-      actions: [
-        IconButton(
-            tooltip: 'Cài đặt',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => context.push('/settings'))
-      ],
-      children: _loading
-          ? [
-              LearningStatePanel(
-                  kind: _data == null
-                      ? LearningStateKind.loading
-                      : LearningStateKind.refreshing)
-            ]
-          : _error
-              ? [
-                  LearningStatePanel(
-                      kind: LearningStateKind.error, onRetry: _load)
-                ]
-              : _data == null
-                  ? [const LearningStatePanel(kind: LearningStateKind.empty)]
-                  : [
-                      ProfileFoundation(
-                          data: _data!,
-                          saving: _saving,
-                          onTargetChanged: _setBand,
-                          onEdit: () async {
-                            await context.push('/edit-profile');
-                            if (mounted) _load();
-                          },
-                          onLogout: () => confirmSignOut(context))
-                    ]);
+          title: 'Cá nhân',
+          showAppBar: false,
+          onRefresh: _load,
+          children: [
+            Row(children: [
+              Expanded(
+                  child: Text('Cá nhân',
+                      style: Theme.of(context).textTheme.headlineSmall)),
+              IconButton(
+                  tooltip: 'Cài đặt',
+                  color: AppTheme.brandTextPrimary,
+                  icon: const Icon(Icons.settings_outlined),
+                  onPressed: () => context.push('/settings')),
+            ]),
+            const SizedBox(height: AppSpace.s16),
+            ...(_loading
+                ? [
+                    LearningStatePanel(
+                        kind: _data == null
+                            ? LearningStateKind.loading
+                            : LearningStateKind.refreshing)
+                  ]
+                : _error
+                    ? [
+                        LearningStatePanel(
+                            kind: LearningStateKind.error, onRetry: _load)
+                      ]
+                    : _data == null
+                        ? [
+                            const LearningStatePanel(
+                                kind: LearningStateKind.empty)
+                          ]
+                        : [
+                            ProfileFoundation(
+                                data: _data!,
+                                saving: _saving,
+                                onTargetChanged: _setBand,
+                                onEdit: () async {
+                                  await context.push('/edit-profile');
+                                  if (mounted) _load();
+                                })
+                          ]),
+          ]);
 }
 
 class ProfileSnapshot {
@@ -186,137 +194,261 @@ class ProfileFoundation extends StatelessWidget {
       required this.data,
       this.onTargetChanged,
       this.onEdit,
-      this.onLogout,
       this.saving = false});
   final ProfileSnapshot data;
   final ValueChanged<double>? onTargetChanged;
-  final VoidCallback? onEdit, onLogout;
+  final VoidCallback? onEdit;
   final bool saving;
   @override
   Widget build(BuildContext context) {
-    final bands = {
-      for (double band = 5; band <= 9; band += .5) band,
-      data.targetBand
-    }.toList()
-      ..sort();
+    final type = Theme.of(context).textTheme;
     final image = AvatarHelper.imageProvider(data.user.avatar);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Card(
-          child: Padding(
-              padding: const EdgeInsets.all(AppSpace.s24),
-              child: Column(children: [
-                CircleAvatar(
-                    radius: 32,
-                    backgroundColor: AppTheme.primaryContainer,
-                    backgroundImage: image,
-                    child: image == null
-                        ? const Icon(Icons.person_outline,
-                            color: AppTheme.primary)
-                        : null),
-                const SizedBox(height: AppSpace.s16),
-                Text(data.user.fullName,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                    textAlign: TextAlign.center),
-                if (data.user.email?.isNotEmpty == true)
-                  Text(data.user.email!, textAlign: TextAlign.center),
-                const SizedBox(height: AppSpace.s16),
-                CustomButton(
-                    label: 'Sửa hồ sơ',
-                    secondary: true,
-                    onPressed: onEdit,
-                    icon: Icons.edit_outlined),
-              ]))),
-      const LearningSection('Mục tiêu học tập'),
-      Card(
-          child: Padding(
-              padding: const EdgeInsets.all(AppSpace.s20),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s16),
+          child: Row(children: [
+            CircleAvatar(
+                radius: AppDimensions.iconContainerExtraLarge / 2,
+                backgroundColor: AppTheme.primaryContainer,
+                backgroundImage: image,
+                child: image == null
+                    ? const Icon(Icons.person_outline, color: AppTheme.primary)
+                    : null),
+            const SizedBox(width: AppSpace.s12),
+            Expanded(
               child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    DropdownButtonFormField<double>(
-                        initialValue: data.targetBand,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                            labelText: 'Mục tiêu IELTS trên thiết bị'),
-                        items: [
-                          for (final band in bands)
-                            DropdownMenuItem(
-                                value: band,
-                                child: Text('Band ${band.toStringAsFixed(1)}'))
-                        ],
-                        onChanged: saving || onTargetChanged == null
-                            ? null
-                            : (value) {
-                                if (value != null) onTargetChanged!(value);
-                              }),
-                    const SizedBox(height: AppSpace.s12),
-                    const Text(
-                        'Đây là mục tiêu tự chọn, không phải điểm đánh giá. Chưa có kết quả placement được xác minh.'),
-                    if (saving) const LinearProgressIndicator(),
-                  ]))),
-      const LearningSection('Dấu chân học tập'),
+                    Text(data.user.fullName, style: type.titleMedium),
+                    if (data.user.email?.isNotEmpty == true) ...[
+                      const SizedBox(height: AppSpace.s4),
+                      Text(data.user.email!, style: type.bodySmall),
+                    ],
+                  ]),
+            ),
+            const SizedBox(width: AppSpace.s4),
+            IconButton(
+                tooltip: 'Sửa hồ sơ',
+                onPressed: onEdit,
+                color: AppTheme.primary,
+                icon: const Icon(Icons.edit_outlined,
+                    size: AppDimensions.iconSmall)),
+          ]),
+        ),
+      ),
+      _section(context, 'Mục tiêu học tập'),
+      Card(
+        color: AppTheme.primaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s16),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Mục tiêu IELTS tự chọn',
+                          style: type.bodySmall!
+                              .copyWith(color: AppTheme.primary)),
+                      const SizedBox(height: AppSpace.s4),
+                      Text('Band ${data.targetBand.toStringAsFixed(1)}',
+                          style: type.titleLarge),
+                    ]),
+              ),
+              IconButton(
+                  tooltip: 'Chỉnh sửa mục tiêu',
+                  onPressed: saving || onTargetChanged == null
+                      ? null
+                      : () => _showTargetPicker(context),
+                  color: AppTheme.primary,
+                  icon: const Icon(Icons.edit_outlined,
+                      size: AppDimensions.iconSmall)),
+            ]),
+            if (saving) ...[
+              const SizedBox(height: AppSpace.s8),
+              const LinearProgressIndicator(),
+            ],
+          ]),
+        ),
+      ),
+      const SizedBox(height: AppSpace.s8),
+      Text('Trình độ thực tế: chưa có đánh giá được xác minh.',
+          style: type.bodySmall),
+      _section(context, 'Thống kê học tập'),
       LearningGrid(compact: true, children: [
-        LearningStat(
-            label: 'Chuỗi ngày học',
-            value: '${data.streak}',
-            icon: Icons.local_fire_department_outlined),
-        LearningStat(
-            label: 'Ngày có hoạt động đã lưu',
-            value: '${data.activityDays}',
-            icon: Icons.calendar_today_outlined),
-        LearningStat(
-            label: 'Từ yêu thích',
-            value: '${data.favoriteCount}',
-            icon: Icons.bookmark_outline),
-        LearningStat(
-            label: 'Bộ thẻ hoàn thành',
-            value: '${data.completedDecks}',
-            icon: Icons.task_alt),
+        _stat(context, 'Chuỗi ngày học', data.streak,
+            Icons.local_fire_department_outlined),
+        _stat(context, 'Ngày hoạt động', data.activityDays,
+            Icons.calendar_today_outlined),
+        _stat(context, 'Từ yêu thích', data.favoriteCount,
+            Icons.favorite_border_rounded),
+        _stat(context, 'Bộ thẻ hoàn tất', data.completedDecks,
+            Icons.task_alt_rounded),
       ]),
       if (data.studyDates.isNotEmpty)
-        TextButton.icon(
-            icon: const Icon(Icons.calendar_month_outlined),
-            label: const Text('Xem ngày học đã lưu'),
-            onPressed: () => _showStudyDates(context)),
-      const LearningSection('Lịch sử Quiz bộ A1'),
-      if (data.history.isEmpty)
-        const LearningStatePanel(
-            kind: LearningStateKind.empty,
-            title: 'Chưa có lần luyện Quiz A1',
-            message: 'Kết quả thật sẽ xuất hiện sau khi bạn luyện tập.')
-      else ...[
-        for (final quiz in data.history)
-          Card(
-              child: ListTile(
-            leading: const Icon(Icons.fact_check_outlined),
-            title:
-                Text('${quiz.correctAnswers}/${quiz.totalQuestions} câu đúng'),
-            subtitle: Text(
-                quiz.completedAt.toLocal().toIso8601String().split('T').first),
-          ))
-      ],
-      const LearningSection('Nội dung của bạn'),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+              icon: const Icon(Icons.calendar_month_outlined,
+                  size: AppDimensions.iconSmall),
+              label: const Text('Xem ngày học đã lưu'),
+              onPressed: () => _showStudyDates(context)),
+        ),
+      _section(context, 'Thư viện cá nhân'),
       Card(
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          _libraryItem(context, Icons.style_outlined, 'Bộ thẻ cá nhân',
+              onTap: () => context.push('/personal-decks')),
+          _libraryDivider(),
+          _libraryItem(
+              context, Icons.favorite_border_rounded, 'Từ vựng yêu thích',
+              count: data.favoriteCount),
+          _libraryDivider(),
+          _libraryItem(context, Icons.route_outlined, 'Lộ trình & học liệu',
+              onTap: () => context.go('/learning')),
+        ]),
+      ),
+      _section(context, 'Lịch sử học tập'),
+      if (data.history.isEmpty)
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.history_rounded,
+              size: AppDimensions.iconSmall,
+              color: AppTheme.brandTextSecondary),
+          const SizedBox(width: AppSpace.s8),
+          Expanded(
+              child: Text('Chưa có kết quả luyện Quiz A1.',
+                  style: type.bodySmall)),
+        ])
+      else
+        Card(
           child: Column(children: [
-        ListTile(
-            leading: const Icon(Icons.style_outlined),
-            title: const Text('Bộ thẻ cá nhân'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/personal-decks')),
-        const Divider(height: 1),
-        ListTile(
-            leading: const Icon(Icons.menu_book_outlined),
-            title: const Text('Lộ trình & học liệu'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.go('/learning')),
-      ])),
-      const SizedBox(height: AppSpace.s24),
-      CustomButton(
-          label: 'Đăng xuất',
-          destructive: true,
-          onPressed: onLogout,
-          icon: Icons.logout),
+            for (var i = 0; i < data.history.length; i++) ...[
+              if (i > 0) _libraryDivider(),
+              ListTile(
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+                leading: const Icon(Icons.fact_check_outlined,
+                    color: AppTheme.primary, size: AppDimensions.iconSmall),
+                title: Text('Quiz A1', style: type.titleSmall),
+                subtitle: Text(
+                    data.history[i].completedAt
+                        .toLocal()
+                        .toIso8601String()
+                        .split('T')
+                        .first,
+                    style: type.bodySmall),
+                trailing: Text(
+                    '${data.history[i].correctAnswers}/${data.history[i].totalQuestions}',
+                    style: type.titleSmall),
+              ),
+            ],
+          ]),
+        ),
     ]);
+  }
+
+  Widget _section(BuildContext context, String title) => Padding(
+        padding: const EdgeInsets.only(top: AppSpace.s20, bottom: AppSpace.s8),
+        child: Semantics(
+            header: true,
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+      );
+
+  Widget _stat(BuildContext context, String label, int value, IconData icon) {
+    final type = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.s12),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpace.s8),
+            decoration: BoxDecoration(
+                color: AppTheme.primaryContainer,
+                borderRadius: BorderRadius.circular(AppRadius.small)),
+            child: Icon(icon,
+                color: AppTheme.primary, size: AppDimensions.iconSmall),
+          ),
+          const SizedBox(width: AppSpace.s8),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('$value', style: type.titleLarge),
+              Text(label, style: type.bodySmall),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _libraryDivider() =>
+      const Divider(height: 1, indent: AppSpace.s16, endIndent: AppSpace.s16);
+
+  Widget _libraryItem(BuildContext context, IconData icon, String title,
+          {VoidCallback? onTap, int? count}) =>
+      ListTile(
+        dense: true,
+        minTileHeight: AppDimensions.touchTarget,
+        minLeadingWidth: AppDimensions.iconSmall,
+        minVerticalPadding: AppSpace.s8,
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+        leading:
+            Icon(icon, size: AppDimensions.iconSmall, color: AppTheme.primary),
+        title: Text(title,
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium!
+                .copyWith(color: AppTheme.brandTextPrimary)),
+        trailing: onTap != null
+            ? const Icon(Icons.chevron_right_rounded,
+                size: AppDimensions.iconSmall,
+                color: AppTheme.brandTextSecondary)
+            : Text('$count', style: Theme.of(context).textTheme.labelMedium),
+        onTap: onTap,
+      );
+
+  Future<void> _showTargetPicker(BuildContext context) async {
+    final bands = {
+      for (double band = 5; band <= 9; band += .5) band,
+      data.targetBand,
+    }.toList()
+      ..sort();
+    final selected = await showModalBottomSheet<double>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpace.s16, 0, AppSpace.s16, AppSpace.s16),
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Mục tiêu IELTS',
+                          style: Theme.of(context).textTheme.titleLarge),
+                      const SizedBox(height: AppSpace.s4),
+                      Text('Mục tiêu tự chọn, không phải điểm đánh giá.',
+                          style: Theme.of(context).textTheme.bodySmall),
+                      const SizedBox(height: AppSpace.s12),
+                      for (final band in bands)
+                        ListTile(
+                          title: Text('Band ${band.toStringAsFixed(1)}'),
+                          selected: band == data.targetBand,
+                          trailing: band == data.targetBand
+                              ? const Icon(Icons.check_rounded,
+                                  color: AppTheme.primary)
+                              : null,
+                          onTap: () => Navigator.pop(context, band),
+                        ),
+                    ]),
+              ),
+            ));
+    if (context.mounted && selected != null && selected != data.targetBand) {
+      onTargetChanged?.call(selected);
+    }
   }
 
   void _showStudyDates(BuildContext context) {

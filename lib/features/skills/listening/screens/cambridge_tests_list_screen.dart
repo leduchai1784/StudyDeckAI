@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -71,7 +72,9 @@ class CambridgeTestsListScreen extends StatelessWidget {
       case 'cam20_test1':
         return 'Part 1 - 4 • Gợi ý nhà hàng & Xưởng gốm Adelman';
       default:
-        return test.subtitle.isNotEmpty ? test.subtitle : 'Part 1 - 4 • Đầy đủ 40 câu hỏi tiêu chuẩn';
+        return test.subtitle.isNotEmpty
+            ? test.subtitle
+            : 'Part 1 - 4 • Đầy đủ 40 câu hỏi tiêu chuẩn';
     }
   }
 
@@ -113,11 +116,10 @@ class CambridgeTestsListScreen extends StatelessWidget {
         leading: const AppBackButton(),
         title: Text(
           'Cambridge IELTS $volume',
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.brandTextPrimary,
-          ),
+          style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.brandTextPrimary,
+              ),
         ),
         actions: [
           Container(
@@ -128,70 +130,71 @@ class CambridgeTestsListScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: themeColor.withValues(alpha: 0.2)),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Wrap(
+              runSpacing: AppSpace.s8,
               children: [
-                Icon(Icons.assignment_outlined, size: 14, color: themeColor),
+                Icon(Icons.assignment_outlined,
+                    size: AppDimensions.iconExtraSmall, color: themeColor),
                 const SizedBox(width: 5),
                 Text(
                   '${tests.length} Bài Test',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: themeColor,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: themeColor,
+                      ),
                 ),
               ],
             ),
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: ResponsiveContent(
+          child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header danh sách đề thi
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              runSpacing: AppSpace.s8,
+              alignment: WrapAlignment.spaceBetween,
               children: [
-                const Row(
+                Wrap(
+                  runSpacing: AppSpace.s8,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.headphones_rounded,
-                      size: 18,
+                      size: AppDimensions.iconSmall,
                       color: AppTheme.brandPrimary,
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.s8),
                     Text(
                       'CÁC BÀI TEST TRONG BỘ',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF475569),
-                        letterSpacing: 0.6,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF475569),
+                            letterSpacing: 0.6,
+                          ),
                     ),
                   ],
                 ),
                 Text(
                   '${tests.length} đề khả dụng',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF64748B),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF64748B),
+                      ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
 
             // Danh sách các bài test
             ...tests.map((test) => _buildTestCard(context, test)),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.s24),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -218,7 +221,8 @@ class CambridgeTestsListScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header: Tags & View stats
-          Row(
+          Wrap(
+            runSpacing: AppSpace.s8,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -226,16 +230,15 @@ class CambridgeTestsListScreen extends StatelessWidget {
                   color: const Color(0xFFE8F8F0),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: const Text(
+                child: Text(
                   'THI THẬT',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF059669),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF059669),
+                      ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.s8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
@@ -244,23 +247,21 @@ class CambridgeTestsListScreen extends StatelessWidget {
                 ),
                 child: Text(
                   test.bandTarget,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF4F46E5),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF4F46E5),
+                      ),
                 ),
               ),
-              const Spacer(),
-              const Icon(Icons.volume_up_outlined, size: 14, color: Color(0xFF64748B)),
-              const SizedBox(width: 4),
+              const Icon(Icons.volume_up_outlined,
+                  size: AppDimensions.iconExtraSmall, color: Color(0xFF64748B)),
+              const SizedBox(width: AppSpace.s4),
               Text(
                 viewCount,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF64748B),
-                ),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF64748B),
+                    ),
               ),
             ],
           ),
@@ -269,24 +270,20 @@ class CambridgeTestsListScreen extends StatelessWidget {
           // Title
           Text(
             test.title,
-            style: const TextStyle(
-              fontSize: 16.5,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.brandTextPrimary,
-            ),
+            style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.brandTextPrimary,
+                ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.s4),
 
           // Subtitle
           Text(
             formattedSubtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Color(0xFF64748B),
-              height: 1.3,
-            ),
+            style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                  color: const Color(0xFF64748B),
+                  height: 1.3,
+                ),
           ),
           const SizedBox(height: 14),
 
@@ -309,23 +306,23 @@ class CambridgeTestsListScreen extends StatelessWidget {
                   },
                   icon: const Icon(
                     Icons.format_list_bulleted_rounded,
-                    size: 16,
+                    size: AppDimensions.iconExtraSmall,
                     color: AppTheme.brandPrimary,
                   ),
-                  label: const Text(
+                  label: Text(
                     'Luyện tập',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: AppTheme.brandPrimary,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandPrimary,
+                        ),
                   ),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     backgroundColor: const Color(0xFFF8FAFC),
-                    side: const BorderSide(color: Color(0xFFC7D2FE), width: 1.0),
+                    side:
+                        const BorderSide(color: Color(0xFFC7D2FE), width: 1.0),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.button),
                     ),
                     elevation: 0,
                   ),
@@ -349,16 +346,15 @@ class CambridgeTestsListScreen extends StatelessWidget {
                   },
                   icon: const Icon(
                     Icons.access_time_rounded,
-                    size: 16,
+                    size: AppDimensions.iconExtraSmall,
                     color: Colors.white,
                   ),
-                  label: const Text(
+                  label: Text(
                     'Thi thật (30p)',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: Colors.white,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.brandPrimary,
@@ -366,7 +362,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.button),
                     ),
                   ),
                 ),

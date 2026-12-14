@@ -11,7 +11,7 @@ import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.
 void main() {
   setUp(() => UserScope.instance.selectForTesting('owner-a'));
   testWidgets(
-      'Unavailable production AI preserves input, exposes retry and stores no success',
+      'Unavailable backend preserves input, exposes retry and stores no success',
       (tester) async {
     GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues(
@@ -28,6 +28,7 @@ void main() {
     await tester.pumpAndSettle();
     final input = find.byType(TextField);
     await tester.enterText(input, 'My original question');
+    await tester.pump();
     final submit = find.byKey(const ValueKey('ai-chat-submit'));
     await tester.tap(submit);
     await tester.pumpAndSettle();

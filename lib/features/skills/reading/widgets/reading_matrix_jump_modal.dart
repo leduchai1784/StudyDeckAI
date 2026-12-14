@@ -30,7 +30,8 @@ class ReadingMatrixJumpModal extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -47,19 +48,19 @@ class ReadingMatrixJumpModal extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // Title & Status
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            runSpacing: AppSpace.s8,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Danh Sách Câu Hỏi',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
-                ),
+                style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.brandTextPrimary,
+                    ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -71,27 +72,31 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                 ),
                 child: Text(
                   'Đã làm: $answeredCount/$totalQuestions',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: answeredCount == totalQuestions
-                        ? const Color(0xFF15803D)
-                        : const Color(0xFF475569),
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: answeredCount == totalQuestions
+                            ? const Color(0xFF15803D)
+                            : const Color(0xFF475569),
+                      ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
 
           // Legend
-          Row(
+          Wrap(
+            spacing: AppSpace.s12,
+            runSpacing: AppSpace.s8,
             children: [
-              _buildLegend(color: const Color(0xFF10B981), label: 'Đã làm'),
+              _buildLegend(context,
+                  color: const Color(0xFF10B981), label: 'Đã làm'),
               const SizedBox(width: 14),
-              _buildLegend(color: const Color(0xFFE2E8F0), label: 'Chưa làm'),
+              _buildLegend(context,
+                  color: const Color(0xFFE2E8F0), label: 'Chưa làm'),
               const SizedBox(width: 14),
-              _buildLegend(color: AppTheme.brandPrimary, label: 'Đang xem'),
+              _buildLegend(context,
+                  color: AppTheme.brandPrimary, label: 'Đang xem'),
             ],
           ),
           const SizedBox(height: 14),
@@ -128,8 +133,9 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                     },
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      width: 44,
-                      height: 40,
+                      width: AppDimensions.touchTarget,
+                      constraints: const BoxConstraints(
+                          minHeight: AppDimensions.touchTarget),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: bg,
@@ -138,11 +144,10 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                       ),
                       child: Text(
                         '$qNum',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: text,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: text,
+                            ),
                       ),
                     ),
                   );
@@ -160,7 +165,8 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                 Navigator.pop(context);
                 onSubmit();
               },
-              icon: const Icon(Icons.check_circle_outline, size: 18),
+              icon: const Icon(Icons.check_circle_outline,
+                  size: AppDimensions.iconSmall),
               label: Text(
                 answeredCount == totalQuestions
                     ? 'Nộp bài ngay'
@@ -171,7 +177,7 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.button),
                 ),
               ),
             ),
@@ -181,8 +187,10 @@ class ReadingMatrixJumpModal extends StatelessWidget {
     );
   }
 
-  Widget _buildLegend({required Color color, required String label}) {
-    return Row(
+  Widget _buildLegend(BuildContext context,
+      {required Color color, required String label}) {
+    return Wrap(
+      runSpacing: AppSpace.s8,
       children: [
         Container(
           width: 10,
@@ -192,7 +200,10 @@ class ReadingMatrixJumpModal extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           label,
-          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          style: Theme.of(context)
+              .textTheme
+              .bodySmall!
+              .copyWith(color: const Color(0xFF64748B)),
         ),
       ],
     );

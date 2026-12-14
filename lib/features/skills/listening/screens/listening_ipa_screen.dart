@@ -1,3 +1,5 @@
+import '../../../../shared/widgets/learning_ui.dart';
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -166,9 +168,13 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   Widget _buildOverviewHub() {
     List<IpaMinimalPairCategory> filteredList = _allCategories;
     if (_categoryFilterIndex == 1) {
-      filteredList = _allCategories.where((c) => c.soundType == IpaSoundType.vowel).toList();
+      filteredList = _allCategories
+          .where((c) => c.soundType == IpaSoundType.vowel)
+          .toList();
     } else if (_categoryFilterIndex == 2) {
-      filteredList = _allCategories.where((c) => c.soundType == IpaSoundType.consonant).toList();
+      filteredList = _allCategories
+          .where((c) => c.soundType == IpaSoundType.consonant)
+          .toList();
     }
 
     return Scaffold(
@@ -178,49 +184,41 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: const AppBackButton(),
-        title: const Text(
+        title: Text(
           'Luyện Tai Phân Biệt Âm',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+              fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
         ),
       ),
-      body: SingleChildScrollView(
+      body: ResponsiveContent(
+          child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Category Filter Tabs
             _buildCategoryFilterTabs(),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
 
             // Pairs Count Label
             Text(
               '${filteredList.length} cặp âm phân biệt',
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF64748B),
-                letterSpacing: 0.3,
-              ),
+              style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF64748B),
+                    letterSpacing: 0.3,
+                  ),
             ),
             const SizedBox(height: 10),
 
             // 2-Column Responsive Grid of Minimal Pair Cards
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: filteredList.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 1.15,
-              ),
-              itemBuilder: (ctx, idx) => _buildPairCard(filteredList[idx]),
-            ),
-            const SizedBox(height: 24),
+            LearningGrid(compact: true, children: [
+              for (final pair in filteredList) _buildPairCard(pair),
+            ]),
+            const SizedBox(height: AppSpace.s24),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -233,7 +231,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Row(
+      child: Wrap(
+        runSpacing: AppSpace.s8,
         children: tabs.asMap().entries.map((entry) {
           final idx = entry.key;
           final label = entry.value;
@@ -247,15 +246,18 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
               decoration: BoxDecoration(
                 color: isSelected ? AppTheme.brandPrimary : Colors.white,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: isSelected ? AppTheme.brandPrimary : const Color(0xFFE2E8F0)),
+                border: Border.all(
+                    color: isSelected
+                        ? AppTheme.brandPrimary
+                        : const Color(0xFFE2E8F0)),
               ),
               child: Text(
                 label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : const Color(0xFF475569),
-                ),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color:
+                          isSelected ? Colors.white : const Color(0xFF475569),
+                    ),
               ),
             ),
           );
@@ -295,35 +297,38 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
               ),
               child: Text(
                 pair.soundPairTitle,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF713F12),
-                ),
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF713F12),
+                    ),
               ),
             ),
 
             // Word pair title (e.g. bad / bed)
             Text(
               pair.wordPairLabel,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
-              ),
+              style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF0F172A),
+                  ),
             ),
 
             // Footer
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              runSpacing: AppSpace.s8,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
                   '${pair.questions.length} CÂU →',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF64748B)),
                 ),
                 Icon(
-                  pair.soundType == IpaSoundType.vowel ? Icons.music_note_rounded : Icons.record_voice_over_outlined,
-                  size: 14,
+                  pair.soundType == IpaSoundType.vowel
+                      ? Icons.music_note_rounded
+                      : Icons.record_voice_over_outlined,
+                  size: AppDimensions.iconExtraSmall,
                   color: const Color(0xFF94A3B8),
                 ),
               ],
@@ -352,11 +357,13 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         leading: AppBackButton(onPressed: _backToOverview),
         title: Text(
           _activePair!.soundPairTitle,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+              fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
         ),
         centerTitle: true,
       ),
-      body: Column(
+      body: ResponsiveContent(
+          child: Column(
         children: [
           // Progress Header
           Container(
@@ -364,29 +371,28 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Column(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  runSpacing: AppSpace.s8,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
                     Text(
                       'CÂU ${_currentQuestionIndex + 1} / $totalQ',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
-                        letterSpacing: 0.5,
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF475569),
+                            letterSpacing: 0.5,
+                          ),
                     ),
                     Text(
                       'Đúng: $_correctCount',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF16A34A),
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF16A34A),
+                          ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.s8),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
@@ -403,14 +409,15 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           // Main Practice Area
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(
+                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
               child: Column(
                 children: [
                   const SizedBox(height: 10),
 
                   // Speaker Box
                   _buildSpeakerAudioCard(),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpace.s24),
 
                   // 2 Large Options (Word + IPA)
                   Row(
@@ -423,7 +430,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                           targetWord: q.targetWord,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpace.s12),
                       Expanded(
                         child: _buildChoiceCard(
                           word: q.wordB,
@@ -434,7 +441,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpace.s24),
 
                   // Example Sentence Reference
                   if (isAnswered && q.exampleSentence.isNotEmpty)
@@ -447,16 +454,20 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.format_quote_rounded, size: 18, color: Color(0xFF64748B)),
-                          const SizedBox(width: 8),
+                          const Icon(Icons.format_quote_rounded,
+                              size: AppDimensions.iconSmall,
+                              color: Color(0xFF64748B)),
+                          const SizedBox(width: AppSpace.s8),
                           Expanded(
                             child: Text(
                               q.exampleSentence,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontStyle: FontStyle.italic,
-                                color: Color(0xFF334155),
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium!
+                                  .copyWith(
+                                    fontStyle: FontStyle.italic,
+                                    color: const Color(0xFF334155),
+                                  ),
                             ),
                           ),
                         ],
@@ -470,7 +481,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           // Bottom Action Feedback Bar
           if (isAnswered) _buildBottomFeedbackBar(isCorrect, totalQ),
         ],
-      ),
+      )),
     );
   }
 
@@ -509,21 +520,22 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                 ],
               ),
               child: Icon(
-                _isPlayingAudio ? Icons.graphic_eq_rounded : Icons.volume_up_rounded,
+                _isPlayingAudio
+                    ? Icons.graphic_eq_rounded
+                    : Icons.volume_up_rounded,
                 color: Colors.white,
                 size: 38,
               ),
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'BẤM ĐỂ NGHE · RỒI CHỌN TỪ BẠN NGHE ĐƯỢC',
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF475569),
-              letterSpacing: 0.5,
-            ),
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF475569),
+                  letterSpacing: 0.5,
+                ),
           ),
         ],
       ),
@@ -570,7 +582,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             decoration: BoxDecoration(
               color: bgColor,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: borderColor, width: isAnswered && (isTarget || isSelected) ? 2.0 : 1.0),
+              border: Border.all(
+                  color: borderColor,
+                  width: isAnswered && (isTarget || isSelected) ? 2.0 : 1.0),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.03),
@@ -584,29 +598,30 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
               children: [
                 Text(
                   word,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                  ),
+                  style: Theme.of(context).textTheme.headlineSmall!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   ipa,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: isAnswered && isTarget ? const Color(0xFF15803D) : const Color(0xFF4F46E5),
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: isAnswered && isTarget
+                            ? const Color(0xFF15803D)
+                            : const Color(0xFF4F46E5),
+                      ),
                 ),
                 if (meaning.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.s4),
                   Text(
                     meaning,
                     textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall!
+                        .copyWith(color: const Color(0xFF64748B)),
                   ),
                 ],
               ],
@@ -616,21 +631,26 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
         // Side-by-side Audio Comparison Button (Appears only after answering)
         if (isAnswered) ...[
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            height: 36,
+          const SizedBox(height: AppSpace.s8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+                minHeight: AppDimensions.buttonMinHeight,
+                minWidth: double.infinity),
             child: OutlinedButton.icon(
               onPressed: () => _speakWord(word),
-              icon: const Icon(Icons.volume_up_rounded, size: 15, color: Color(0xFF0F172A)),
-              label: const Text(
+              icon: const Icon(Icons.volume_up_rounded,
+                  size: AppDimensions.iconExtraSmall, color: Color(0xFF0F172A)),
+              label: Text(
                 'Nghe từ này',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF0F172A)),
               ),
               style: OutlinedButton.styleFrom(
                 backgroundColor: Colors.white,
                 side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button)),
                 padding: EdgeInsets.zero,
               ),
             ),
@@ -666,21 +686,27 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
+                  Wrap(
+                    runSpacing: AppSpace.s8,
                     children: [
                       Icon(
-                        isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                        size: 18,
-                        color: isCorrect ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                        isCorrect
+                            ? Icons.check_circle_rounded
+                            : Icons.cancel_rounded,
+                        size: AppDimensions.iconSmall,
+                        color: isCorrect
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFDC2626),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         isCorrect ? 'CHÍNH XÁC!' : 'CHƯA ĐÚNG!',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.bold,
-                          color: isCorrect ? const Color(0xFF166534) : const Color(0xFF991B1B),
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: isCorrect
+                                  ? const Color(0xFF166534)
+                                  : const Color(0xFF991B1B),
+                            ),
                       ),
                     ],
                   ),
@@ -689,12 +715,15 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                     'Từ vừa đọc là "${q.targetWord}". Nghe lại cả hai để so sánh.',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall!
+                        .copyWith(color: const Color(0xFF475569)),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpace.s12),
 
             // Next Question / View Results Button
             ElevatedButton(
@@ -703,12 +732,16 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                 backgroundColor: const Color(0xFF0F172A),
                 foregroundColor: Colors.white,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               ),
               child: Text(
                 isLast ? 'XEM KẾT QUẢ' : 'CÂU TIẾP →',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
               ),
             ),
           ],
@@ -726,9 +759,11 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
     String feedbackText = 'Tuyệt vời! Tai bạn phân biệt âm này rất chuẩn xác.';
     if (percentage < 0.6) {
-      feedbackText = 'Cặp âm này khá thử thách. Hãy bấm nghe lại các câu còn nhầm bên dưới để luyện tai nhé!';
+      feedbackText =
+          'Cặp âm này khá thử thách. Hãy bấm nghe lại các câu còn nhầm bên dưới để luyện tai nhé!';
     } else if (percentage < 0.9) {
-      feedbackText = 'Đã nghe ra phần lớn. Làm lại một lượt nữa để âm ngấm chắc hơn nhé.';
+      feedbackText =
+          'Đã nghe ra phần lớn. Làm lại một lượt nữa để âm ngấm chắc hơn nhé.';
     }
 
     return Scaffold(
@@ -739,11 +774,14 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         leading: AppBackButton(onPressed: _backToOverview),
         title: Text(
           'KẾT QUẢ · ${_activePair!.soundPairTitle.toUpperCase()}',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+              fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: ResponsiveContent(
+          child: SingleChildScrollView(
+        padding: EdgeInsets.all(
+            AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -766,13 +804,12 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                 children: [
                   Text(
                     '$_correctCount / $totalQ',
-                    style: const TextStyle(
-                      fontSize: 36,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
-                    ),
+                    style: Theme.of(context).textTheme.displayLarge!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF0F172A),
+                        ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.s8),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
@@ -780,33 +817,37 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                       minHeight: 8,
                       backgroundColor: const Color(0xFFE2E8F0),
                       valueColor: AlwaysStoppedAnimation(
-                        percentage >= 0.8 ? const Color(0xFF16A34A) : const Color(0xFF4F46E5),
+                        percentage >= 0.8
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFF4F46E5),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.s12),
                   Text(
                     feedbackText,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF475569), height: 1.4),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium!
+                        .copyWith(color: const Color(0xFF475569), height: 1.4),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpace.s20),
 
             // Missed Questions Breakdown (CÂU CÒN NHẦM)
             if (_missedQuestions.isNotEmpty) ...[
-              const Text(
+              Text(
                 'CÂU CÒN NHẦM',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
-                  letterSpacing: 0.5,
-                ),
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF0F172A),
+                      letterSpacing: 0.5,
+                    ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.s8),
               ..._missedQuestions.map((item) {
                 final q = item['question'] as IpaQuestion;
                 final userChoice = item['userChoice'] as String;
@@ -815,7 +856,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(6),
@@ -825,10 +867,12 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                     children: [
                       // Audio replay
                       IconButton(
-                        icon: const Icon(Icons.volume_up_rounded, size: 20, color: Color(0xFF4F46E5)),
+                        icon: const Icon(Icons.volume_up_rounded,
+                            size: AppDimensions.iconSmall,
+                            color: Color(0xFF4F46E5)),
                         onPressed: () => _speakWord(q.targetWord),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpace.s8),
 
                       // Correct Word & IPA
                       Expanded(
@@ -837,19 +881,23 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                           children: [
                             Text(
                               '${q.targetWord}  $correctIpa',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF0F172A),
+                                  ),
                             ),
                             Text(
                               'BẠN CHỌN: ${userChoice.toUpperCase()}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFFDC2626),
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFFDC2626),
+                                  ),
                             ),
                           ],
                         ),
@@ -858,19 +906,24 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                   ),
                 );
               }),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
             ],
 
             // Action Buttons
             ElevatedButton.icon(
               onPressed: () => _startPractice(_activePair!),
-              icon: const Icon(Icons.replay_rounded, size: 18),
-              label: const Text('LÀM LẠI CẶP NÀY', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              icon: const Icon(Icons.replay_rounded,
+                  size: AppDimensions.iconSmall),
+              label: Text('LÀM LẠI CẶP NÀY',
+                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                        fontWeight: FontWeight.bold,
+                      )),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0F172A),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button)),
                 elevation: 0,
               ),
             ),
@@ -880,17 +933,20 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Color(0xFFCBD5E1)),
                 padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button)),
               ),
-              child: const Text(
+              child: Text(
                 'CHỌN CẶP ÂM KHÁC',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF334155)),
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF334155)),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpace.s20),
           ],
         ),
-      ),
+      )),
     );
   }
 }

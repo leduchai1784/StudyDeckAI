@@ -10,6 +10,8 @@ class StitchBentoCard extends StatelessWidget {
   final bool showArrow;
   final VoidCallback? onTap;
   final String? status;
+  final EdgeInsetsGeometry margin;
+  final bool showSurface;
 
   const StitchBentoCard({
     super.key,
@@ -21,24 +23,32 @@ class StitchBentoCard extends StatelessWidget {
     this.showArrow = false,
     this.onTap,
     this.status,
+    this.margin = const EdgeInsets.only(bottom: AppSpace.s12),
+    this.showSurface = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final childContent = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+      padding: showSurface
+          ? const EdgeInsets.all(AppDimensions.cardPadding)
+          : const EdgeInsets.symmetric(vertical: AppSpace.s12),
       child: Row(
         children: [
           Container(
-            width: 46,
-            height: 46,
+            width: showSurface
+                ? AppDimensions.iconContainerLarge
+                : AppDimensions.iconContainerMedium,
+            height: showSurface
+                ? AppDimensions.iconContainerLarge
+                : AppDimensions.iconContainerMedium,
             decoration: BoxDecoration(
               color: iconBackgroundColor,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.small),
             ),
-            child: Icon(icon, color: iconColor, size: 24),
+            child: Icon(icon, color: iconColor, size: AppDimensions.iconMedium),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpace.s12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,7 +57,7 @@ class StitchBentoCard extends StatelessWidget {
                   title,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: AppSpace.s4),
                 Text(
                   description,
                   style: Theme.of(context).textTheme.bodyMedium,
@@ -62,7 +72,7 @@ class StitchBentoCard extends StatelessWidget {
           if (showArrow)
             const Icon(
               Icons.arrow_forward_ios,
-              size: 14,
+              size: AppDimensions.iconExtraSmall,
               color: AppTheme.brandTextMuted,
             ),
         ],
@@ -73,12 +83,14 @@ class StitchBentoCard extends StatelessWidget {
         button: onTap != null,
         container: true,
         child: Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: AppTheme.brandBorder),
-          ),
+          margin: margin,
+          decoration: showSurface
+              ? BoxDecoration(
+                  color: AppTheme.brandSurface,
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  border: Border.all(color: AppTheme.brandBorder),
+                )
+              : null,
           child: onTap != null
               ? Material(
                   color: Colors.transparent,

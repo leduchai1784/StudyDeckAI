@@ -1,3 +1,4 @@
+import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
@@ -6,7 +7,8 @@ import '../../grammar/data/grammar_lessons_repository.dart';
 import '../../grammar/models/grammar_lesson_model.dart';
 
 class CourseListScreen extends StatefulWidget {
-  const CourseListScreen({super.key, this.showAppBar = true, this.active = true});
+  const CourseListScreen(
+      {super.key, this.showAppBar = true, this.active = true});
 
   final bool showAppBar;
   final bool active;
@@ -25,63 +27,71 @@ class _CourseListScreenState extends State<CourseListScreen> {
   bool _isLoading = true;
   String _searchQuery = '';
   int _selectedTabIndex = 0; // 0: Toàn Tập (6 Phần Lớn), 1: Nâng Cao Theo Band
-  int? _selectedPart; // null: Màn chính 6 thẻ lớn (Level 1), 1..6: Chi tiết phần đã chọn (Level 2)
-  final Set<String> _expandedLessonIds = {}; // ID các bài học mở rộng xem mục nhỏ
+  int?
+      _selectedPart; // null: Màn chính 6 thẻ lớn (Level 1), 1..6: Chi tiết phần đã chọn (Level 2)
+  final Set<String> _expandedLessonIds =
+      {}; // ID các bài học mở rộng xem mục nhỏ
 
   static const List<Map<String, dynamic>> _partHeaders = [
     {
       'partNumber': 1,
       'badge': '01',
       'title': 'Từ Loại & Cấu Tạo Từ',
-      'subtitle': 'Danh từ, đại từ, từ hạn định và quy tắc cấu tạo từ loại trong IELTS',
-      'badgeBg': Color(0xFFEFF6FF),
-      'badgeColor': Color(0xFF1D4ED8),
-      'badgeBorder': Color(0xFFBFDBFE),
+      'subtitle':
+          'Danh từ, đại từ, từ hạn định và quy tắc cấu tạo từ loại trong IELTS',
+      'badgeBg': AppTheme.tintIndigoBg,
+      'badgeColor': AppTheme.tintIndigoText,
+      'badgeBorder': AppTheme.tintIndigoBg,
     },
     {
       'partNumber': 2,
       'badge': '02',
       'title': 'Động Từ & Thì',
-      'subtitle': 'Hệ thống 12 thì, câu bị động, động từ khiếm khuyết, hoà hợp chủ vị',
-      'badgeBg': Color(0xFFF0FDF4),
-      'badgeColor': Color(0xFF15803D),
-      'badgeBorder': Color(0xFFBBF7D0),
+      'subtitle':
+          'Hệ thống 12 thì, câu bị động, động từ khiếm khuyết, hoà hợp chủ vị',
+      'badgeBg': AppTheme.successContainer,
+      'badgeColor': AppTheme.success,
+      'badgeBorder': AppTheme.successContainer,
     },
     {
       'partNumber': 3,
       'badge': '03',
       'title': 'Mệnh Đề & Cấu Trúc Câu',
-      'subtitle': 'Mệnh đề quan hệ, câu điều kiện, phân từ, câu tường thuật học thuật',
-      'badgeBg': Color(0xFFFAF5FF),
-      'badgeColor': Color(0xFF7E22CE),
-      'badgeBorder': Color(0xFFE9D5FF),
+      'subtitle':
+          'Mệnh đề quan hệ, câu điều kiện, phân từ, câu tường thuật học thuật',
+      'badgeBg': AppTheme.tintPurpleBg,
+      'badgeColor': AppTheme.tintPurpleText,
+      'badgeBorder': AppTheme.tintPurpleBg,
     },
     {
       'partNumber': 4,
       'badge': '04',
       'title': 'Cấu Trúc Câu & Nhấn Mạnh',
-      'subtitle': 'So sánh hơn/nhất, câu hỏi, câu chẻ, cấu trúc song song, biến đổi câu',
-      'badgeBg': Color(0xFFFFFBEB),
-      'badgeColor': Color(0xFFB45309),
-      'badgeBorder': Color(0xFFFDE68A),
+      'subtitle':
+          'So sánh hơn/nhất, câu hỏi, câu chẻ, cấu trúc song song, biến đổi câu',
+      'badgeBg': AppTheme.tintAmberBg,
+      'badgeColor': AppTheme.tintAmberText,
+      'badgeBorder': AppTheme.tintAmberBg,
     },
     {
       'partNumber': 5,
       'badge': '05',
       'title': 'Liên Kết & Trình Bày',
-      'subtitle': 'Từ nối, discourse markers và quy tắc dấu câu trong IELTS Writing',
-      'badgeBg': Color(0xFFECFDF5),
-      'badgeColor': Color(0xFF047857),
-      'badgeBorder': Color(0xFFA7F3D0),
+      'subtitle':
+          'Từ nối, discourse markers và quy tắc dấu câu trong IELTS Writing',
+      'badgeBg': AppTheme.successContainer,
+      'badgeColor': AppTheme.success,
+      'badgeBorder': AppTheme.successContainer,
     },
     {
       'partNumber': 6,
       'badge': '06',
       'title': 'Ôn Tập Cho IELTS',
-      'subtitle': 'Cấu trúc ăn điểm Band 7.5+ và tổng hợp các lỗi ngữ pháp hay mất điểm',
-      'badgeBg': Color(0xFFFFF1F2),
-      'badgeColor': Color(0xFFBE123C),
-      'badgeBorder': Color(0xFFFECDD3),
+      'subtitle':
+          'Cấu trúc ăn điểm Band 7.5+ và tổng hợp các lỗi ngữ pháp hay mất điểm',
+      'badgeBg': AppTheme.errorContainer,
+      'badgeColor': AppTheme.error,
+      'badgeBorder': AppTheme.errorContainer,
     },
   ];
 
@@ -99,8 +109,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
   static String _normalizeText(String text) {
     var str = text.toLowerCase().trim();
-    const withDia = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
-    const withoutDia = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
+    const withDia =
+        'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
+    const withoutDia =
+        'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
     for (int i = 0; i < withDia.length; i++) {
       str = str.replaceAll(withDia[i], withoutDia[i]);
     }
@@ -110,7 +122,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
   bool _matchesQuery(GrammarLessonModel l, String rawQ, String normQ) {
     if (rawQ.isEmpty) return true;
     bool hit(String text) =>
-        text.toLowerCase().contains(rawQ) || _normalizeText(text).contains(normQ);
+        text.toLowerCase().contains(rawQ) ||
+        _normalizeText(text).contains(normQ);
 
     return hit(l.title) ||
         hit(l.titleVi) ||
@@ -146,8 +159,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
   Widget build(BuildContext context) {
     final rawQ = _searchQuery.toLowerCase();
     final normQ = _normalizeText(_searchQuery);
-    final refLessons = _allRefLessons.where((l) => _matchesQuery(l, rawQ, normQ)).toList();
-    final advLessons = _allAdvLessons.where((l) => _matchesQuery(l, rawQ, normQ)).toList();
+    final refLessons =
+        _allRefLessons.where((l) => _matchesQuery(l, rawQ, normQ)).toList();
+    final advLessons =
+        _allAdvLessons.where((l) => _matchesQuery(l, rawQ, normQ)).toList();
 
     final activePart = _selectedPart != null
         ? _partHeaders.firstWhere(
@@ -165,36 +180,42 @@ class _CourseListScreenState extends State<CourseListScreen> {
       },
       child: Scaffold(
         backgroundColor: AppTheme.brandBackground,
-        appBar: !widget.showAppBar ? null : AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0.5,
-          leading: _selectedPart != null
-              ? IconButton(
-                  icon: const Icon(Icons.arrow_back_rounded, color: AppTheme.brandTextPrimary),
-                  tooltip: 'Quay lại 6 Phần lớn',
-                  onPressed: () => setState(() => _selectedPart = null),
-                )
-              : null,
-          title: Text(
-            activePart != null
-                ? 'Phần ${activePart['badge']}: ${activePart['title']}'
-                : 'Kho Khóa Học & Lộ Trình',
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: AppTheme.brandTextPrimary,
-              fontSize: 17,
-            ),
-          ),
-        ),
-        body: SafeArea(
+        appBar: !widget.showAppBar
+            ? null
+            : AppBar(
+                backgroundColor: AppTheme.surface,
+                elevation: 0.5,
+                leading: _selectedPart != null
+                    ? IconButton(
+                        icon: const Icon(Icons.arrow_back_rounded,
+                            color: AppTheme.brandTextPrimary),
+                        tooltip: 'Quay lại 6 Phần lớn',
+                        onPressed: () => setState(() => _selectedPart = null),
+                      )
+                    : null,
+                title: Text(
+                  activePart != null
+                      ? 'Phần ${activePart['badge']}: ${activePart['title']}'
+                      : 'Kho Khóa Học & Lộ Trình',
+                  style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.brandTextPrimary,
+                      ),
+                ),
+              ),
+        body: ResponsiveContent(
+            child: SafeArea(
           child: _isLoading
-              ? const Center(child: CircularProgressIndicator(color: AppTheme.brandPrimary))
+              ? const Center(
+                  child:
+                      CircularProgressIndicator(color: AppTheme.brandPrimary))
               : RefreshIndicator(
                   onRefresh: _loadData,
                   color: AppTheme.brandPrimary,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -202,14 +223,23 @@ class _CourseListScreenState extends State<CourseListScreen> {
                           // Ô tìm kiếm ngữ pháp (Chỉ hiện ở Màn chính Level 1)
                           TextField(
                             controller: _searchController,
-                            onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                            onChanged: (val) =>
+                                setState(() => _searchQuery = val.trim()),
                             decoration: InputDecoration(
-                              hintText: 'Tìm kiếm chủ đề ngữ pháp (Word forms, Tenses...)...',
-                              hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                              prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
+                              hintText:
+                                  'Tìm kiếm chủ đề ngữ pháp (Word forms, Tenses...)...',
+                              hintStyle: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium!
+                                  .copyWith(color: AppTheme.onSurfaceVariant),
+                              prefixIcon: const Icon(Icons.search_rounded,
+                                  color: AppTheme.onSurfaceVariant,
+                                  size: AppDimensions.iconSmall),
                               suffixIcon: _searchQuery.isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(Icons.close_rounded, color: Color(0xFF94A3B8), size: 18),
+                                      icon: const Icon(Icons.close_rounded,
+                                          color: AppTheme.onSurfaceVariant,
+                                          size: AppDimensions.iconSmall),
                                       tooltip: 'Xóa từ khóa',
                                       onPressed: () {
                                         _searchController.clear();
@@ -217,20 +247,27 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                       },
                                     )
                                   : null,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
                               filled: true,
-                              fillColor: Colors.white,
+                              fillColor: AppTheme.surface,
                               border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.input),
+                                borderSide: const BorderSide(
+                                    color: AppTheme.outlineVariant),
                               ),
                               enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.input),
+                                borderSide: const BorderSide(
+                                    color: AppTheme.outlineVariant),
                               ),
                               focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(color: AppTheme.brandPrimary),
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.input),
+                                borderSide: const BorderSide(
+                                    color: AppTheme.brandPrimary),
                               ),
                             ),
                           ),
@@ -258,11 +295,14 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
                                 itemCount: advLessons.length,
-                                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: AppSpace.s12),
                                 itemBuilder: (context, index) {
                                   final item = advLessons[index];
-                                  final isCompleted = _completedIds.contains(item.id);
-                                  return _buildAdvancedLessonCard(item, isCompleted);
+                                  final isCompleted =
+                                      _completedIds.contains(item.id);
+                                  return _buildAdvancedLessonCard(
+                                      item, isCompleted);
                                 },
                               ),
                           ],
@@ -270,20 +310,22 @@ class _CourseListScreenState extends State<CourseListScreen> {
                           // Level 2: Đang xem chi tiết một Phần lớn -> Toàn bộ không gian dành cho chuyên đề & mục nhỏ
                           if (!widget.showAppBar) ...[
                             TextButton.icon(
-                              onPressed: () => setState(() => _selectedPart = null),
+                              onPressed: () =>
+                                  setState(() => _selectedPart = null),
                               icon: const Icon(Icons.arrow_back_rounded),
-                              label: Text('Phần ${activePart!['badge']}: ${activePart['title']}'),
+                              label: Text(
+                                  'Phần ${activePart!['badge']}: ${activePart['title']}'),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: AppSpace.s8),
                           ],
                           _buildSelectedPartDetailView(refLessons, activePart!),
                         ],
-                        const SizedBox(height: 32),
+                        const SizedBox(height: AppSpace.s32),
                       ],
                     ),
                   ),
                 ),
-        ),
+        )),
       ),
     );
   }
@@ -294,9 +336,12 @@ class _CourseListScreenState extends State<CourseListScreen> {
       children: _partHeaders.map((part) {
         final pNum = part['partNumber'] as int;
         final partLessons = lessons.where((l) => l.partNumber == pNum).toList();
-        final partTotalQ = partLessons.fold<int>(0, (sum, l) => sum + l.questionCount);
-        final completedCount = partLessons.where((l) => _completedIds.contains(l.id)).length;
-        final isPartCompleted = partLessons.isNotEmpty && completedCount == partLessons.length;
+        final partTotalQ =
+            partLessons.fold<int>(0, (sum, l) => sum + l.questionCount);
+        final completedCount =
+            partLessons.where((l) => _completedIds.contains(l.id)).length;
+        final isPartCompleted =
+            partLessons.isNotEmpty && completedCount == partLessons.length;
 
         final badge = part['badge'] as String;
         final title = part['title'] as String;
@@ -308,29 +353,24 @@ class _CourseListScreenState extends State<CourseListScreen> {
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(AppRadius.card),
             border: Border.all(
-              color: isPartCompleted ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0),
+              color:
+                  isPartCompleted ? AppTheme.success : AppTheme.outlineVariant,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 4,
-                offset: const Offset(0, 1),
-              ),
-            ],
           ),
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.card),
             child: InkWell(
               onTap: () {
                 setState(() => _selectedPart = pNum);
               },
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.card),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -343,79 +383,89 @@ class _CourseListScreenState extends State<CourseListScreen> {
                           height: 36,
                           decoration: BoxDecoration(
                             color: badgeBg,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.small),
                             border: Border.all(color: badgeBorder),
                           ),
                           child: Center(
                             child: Text(
                               badge,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: badgeColor,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: badgeColor,
+                                  ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpace.s12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
+                              Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      title,
-                                      style: const TextStyle(
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppTheme.brandTextPrimary,
-                                        height: 1.25,
-                                      ),
-                                    ),
+                                  Text(
+                                    title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium!
+                                        .copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: AppTheme.brandTextPrimary,
+                                          height: 1.25,
+                                        ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(height: AppSpace.s4),
                                   Text(
                                     '${partLessons.length} chủ đề • $partTotalQ câu hỏi',
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Color(0xFF475569),
-                                      fontWeight: FontWeight.w500,
-                                    ),
+                                    textAlign: TextAlign.start,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium!
+                                        .copyWith(
+                                          color: AppTheme.onSurfaceVariant,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: AppSpace.s4),
                               Text(
                                 subtitle,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF64748B),
-                                  height: 1.35,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall!
+                                    .copyWith(
+                                      color: AppTheme.onSurfaceVariant,
+                                      height: 1.35,
+                                    ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: AppSpace.s4),
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
-                          child: Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Color(0xFF94A3B8)),
+                          child: Icon(Icons.arrow_forward_ios_rounded,
+                              size: AppDimensions.iconExtraSmall,
+                              color: AppTheme.onSurfaceVariant),
                         ),
                       ],
                     ),
                     if (completedCount > 0) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.s8),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(2),
                         child: LinearProgressIndicator(
                           value: completedCount / partLessons.length,
                           minHeight: 3,
-                          backgroundColor: const Color(0xFFE2E8F0),
-                          valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF16A34A)),
+                          backgroundColor: AppTheme.outlineVariant,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                              AppTheme.success),
                         ),
                       ),
                     ],
@@ -430,7 +480,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
   }
 
   // ================= LEVEL 2: CHI TIẾT PHẦN ĐƯỢC CHỌN (HIỆN TIẾP CÁC CHUYÊN ĐỀ & MỤC NHỎ) =================
-  Widget _buildSelectedPartDetailView(List<GrammarLessonModel> lessons, Map<String, dynamic> part) {
+  Widget _buildSelectedPartDetailView(
+      List<GrammarLessonModel> lessons, Map<String, dynamic> part) {
     final pNum = part['partNumber'] as int;
     final partLessons = lessons.where((l) => l.partNumber == pNum).toList();
     if (partLessons.isEmpty) return const SizedBox.shrink();
@@ -439,7 +490,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: partLessons.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      separatorBuilder: (_, __) => const SizedBox(height: AppSpace.s12),
       itemBuilder: (context, index) {
         final item = partLessons[index];
         final isCompleted = _completedIds.contains(item.id);
@@ -457,12 +508,13 @@ class _CourseListScreenState extends State<CourseListScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: lessons.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      separatorBuilder: (_, __) => const SizedBox(height: AppSpace.s12),
       itemBuilder: (context, index) {
         final item = lessons[index];
         final isCompleted = _completedIds.contains(item.id);
         final partNum = item.partNumber ?? 1;
-        final partLessons = _allRefLessons.where((l) => l.partNumber == partNum).toList();
+        final partLessons =
+            _allRefLessons.where((l) => l.partNumber == partNum).toList();
         final posInPart = partLessons.indexWhere((l) => l.id == item.id);
         final lessonCode = '$partNum.${posInPart >= 0 ? posInPart + 1 : 1}';
         return _buildReferenceLessonCard(lessonCode, item, isCompleted);
@@ -471,24 +523,19 @@ class _CourseListScreenState extends State<CourseListScreen> {
   }
 
   // Reference Lesson Card (Hiển thị đầy đủ danh sách các phần mục nhỏ)
-  Widget _buildReferenceLessonCard(String code, GrammarLessonModel item, bool isCompleted) {
-    final subtopicsCount = item.subtopics.isNotEmpty ? item.subtopics.length : 1;
+  Widget _buildReferenceLessonCard(
+      String code, GrammarLessonModel item, bool isCompleted) {
+    final subtopicsCount =
+        item.subtopics.isNotEmpty ? item.subtopics.length : 1;
     final isExpanded = _expandedLessonIds.contains(item.id);
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color: isCompleted ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0),
+          color: isCompleted ? AppTheme.success : AppTheme.outlineVariant,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -504,70 +551,77 @@ class _CourseListScreenState extends State<CourseListScreen> {
                 }
               });
             },
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.card),
             child: Padding(
               padding: const EdgeInsets.all(13),
               child: Row(
                 children: [
                   // Code Box (ví dụ: 1.1, 1.2, 2.1)
                   Container(
-                    width: 38,
-                    height: 38,
+                    constraints:
+                        const BoxConstraints(minWidth: 38, minHeight: 38),
+                    padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: isCompleted ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(8),
+                      color: isCompleted
+                          ? AppTheme.successContainer
+                          : AppTheme.background,
+                      borderRadius: BorderRadius.circular(AppRadius.input),
                     ),
                     child: Center(
                       child: Text(
                         code,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.bold,
-                          color: isCompleted ? const Color(0xFF16A34A) : const Color(0xFF475569),
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: isCompleted
+                                  ? AppTheme.success
+                                  : AppTheme.onSurfaceVariant,
+                            ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpace.s12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.brandTextPrimary,
-                          ),
+                          style:
+                              Theme.of(context).textTheme.titleSmall!.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.brandTextPrimary,
+                                  ),
                         ),
                         const SizedBox(height: 3),
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 1.5),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: AppTheme.background,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 '$subtopicsCount mục nhỏ',
-                                style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.bold),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium!
+                                    .copyWith(
+                                        color: AppTheme.onSurfaceVariant,
+                                        fontWeight: FontWeight.bold),
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                '${item.questionCount} câu hỏi',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
+                            Text(
+                              '${item.questionCount} câu hỏi',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall!
+                                  .copyWith(
+                                    color: AppTheme.onSurfaceVariant,
+                                  ),
                             ),
                           ],
                         ),
@@ -578,31 +632,38 @@ class _CourseListScreenState extends State<CourseListScreen> {
                   if (isCompleted)
                     Container(
                       margin: const EdgeInsets.only(right: 4),
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2.5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
+                        color: AppTheme.successContainer,
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Wrap(
+                        runSpacing: AppSpace.s8,
                         children: [
-                          Icon(Icons.check, size: 11, color: Color(0xFF16A34A)),
-                          SizedBox(width: 3),
+                          const Icon(Icons.check,
+                              size: AppDimensions.iconExtraSmall,
+                              color: AppTheme.success),
+                          const SizedBox(width: 3),
                           Text(
                             'Đã xong',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF16A34A),
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.success,
+                                ),
                           ),
                         ],
                       ),
                     ),
                   Icon(
-                    isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: const Color(0xFF64748B),
+                    isExpanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: AppDimensions.iconSmall,
+                    color: AppTheme.onSurfaceVariant,
                   ),
                 ],
               ),
@@ -611,7 +672,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
           // Danh sách các phần nhỏ (Subtopics)
           if (isExpanded && item.subtopics.isNotEmpty) ...[
-            const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, thickness: 1, color: AppTheme.background),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
               child: Column(
@@ -631,79 +692,29 @@ class _CourseListScreenState extends State<CourseListScreen> {
                         });
                         _loadData();
                       },
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.input),
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
-                          color: isReview ? const Color(0xFFFFFBEB) : const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(8),
+                          color: isReview
+                              ? AppTheme.tintAmberBg
+                              : AppTheme.background,
+                          borderRadius: BorderRadius.circular(AppRadius.input),
                           border: Border.all(
-                            color: isReview ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
+                            color: isReview
+                                ? AppTheme.tintAmberBg
+                                : AppTheme.outlineVariant,
                           ),
                         ),
-                        child: Row(
-                          children: [
-                            if (isReview) ...[
-                              const Icon(Icons.star_rounded, size: 14, color: Color(0xFFD97706)),
-                              const SizedBox(width: 6),
-                            ] else ...[
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEEF2FF),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  'Mục ${subIdx + 1}',
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandPrimary,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            Expanded(
-                              child: Text(
-                                sub.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: isReview ? FontWeight.bold : FontWeight.w600,
-                                  color: isReview ? const Color(0xFFB45309) : const Color(0xFF1E293B),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(
-                                  color: isReview ? const Color(0xFFFDE68A) : const Color(0xFFCBD5E1),
-                                ),
-                              ),
-                              child: Text(
-                                '${sub.questions.length} câu',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: isReview ? const Color(0xFFB45309) : const Color(0xFF475569),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: Color(0xFF94A3B8)),
-                          ],
-                        ),
+                        child: _buildSubtopicSummary(
+                            sub.title, subIdx + 1, sub.questions.length,
+                            isReview: isReview),
                       ),
                     );
                   }),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.s4),
                   // Nút mở toàn bộ bài học
                   SizedBox(
                     width: double.infinity,
@@ -715,14 +726,23 @@ class _CourseListScreenState extends State<CourseListScreen> {
                         });
                         _loadData();
                       },
-                      icon: const Icon(Icons.play_circle_outline_rounded, size: 15),
-                      label: Text('Bắt đầu học chuyên đề này (${item.questionCount} câu)'),
+                      icon: const Icon(Icons.play_circle_outline_rounded,
+                          size: AppDimensions.iconExtraSmall),
+                      label: Text(
+                          'Bắt đầu học chuyên đề này (${item.questionCount} câu)'),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 9),
-                        side: BorderSide(color: AppTheme.brandPrimary.withValues(alpha: 0.3)),
+                        side: BorderSide(
+                            color:
+                                AppTheme.brandPrimary.withValues(alpha: 0.3)),
                         foregroundColor: AppTheme.brandPrimary,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
+                        textStyle: Theme.of(context)
+                            .textTheme
+                            .labelMedium!
+                            .copyWith(fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
@@ -737,23 +757,17 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
   // Advanced Lesson Card (Hiển thị đầy đủ danh sách các phần mục nhỏ)
   Widget _buildAdvancedLessonCard(GrammarLessonModel item, bool isCompleted) {
-    final subtopicsCount = item.subtopics.isNotEmpty ? item.subtopics.length : 1;
+    final subtopicsCount =
+        item.subtopics.isNotEmpty ? item.subtopics.length : 1;
     final isExpanded = _expandedLessonIds.contains(item.id);
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color: isCompleted ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0),
+          color: isCompleted ? AppTheme.success : AppTheme.outlineVariant,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -768,56 +782,60 @@ class _CourseListScreenState extends State<CourseListScreen> {
                 }
               });
             },
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.card),
             child: Padding(
               padding: const EdgeInsets.all(13),
               child: Row(
                 children: [
                   Container(
-                    width: 38,
-                    height: 38,
+                    constraints:
+                        const BoxConstraints(minWidth: 38, minHeight: 38),
+                    padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFDF2F8),
-                      borderRadius: BorderRadius.circular(8),
+                      color: AppTheme.tintPurpleBg,
+                      borderRadius: BorderRadius.circular(AppRadius.input),
                     ),
                     child: const Center(
-                      child: Icon(Icons.auto_awesome_rounded, color: Color(0xFFDB2777), size: 18),
+                      child: Icon(Icons.auto_awesome_rounded,
+                          color: AppTheme.tintPurpleText,
+                          size: AppDimensions.iconSmall),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpace.s12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Text(
-                                item.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextPrimary,
-                                ),
-                              ),
+                            Text(
+                              item.title,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.brandTextPrimary,
+                                  ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(height: AppSpace.s4),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFCE7F3),
+                                color: AppTheme.tintPurpleBg,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 item.bandText,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF9D174D),
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium!
+                                    .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.tintPurpleText,
+                                    ),
                               ),
                             ),
                           ],
@@ -825,16 +843,21 @@ class _CourseListScreenState extends State<CourseListScreen> {
                         const SizedBox(height: 3),
                         Text(
                           '$subtopicsCount nhóm thực hành • ${item.questionCount} câu trắc nghiệm',
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall!
+                              .copyWith(color: AppTheme.onSurfaceVariant),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 6),
                   Icon(
-                    isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: const Color(0xFF64748B),
+                    isExpanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: AppDimensions.iconSmall,
+                    color: AppTheme.onSurfaceVariant,
                   ),
                 ],
               ),
@@ -843,7 +866,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
           // Danh sách các mục nhỏ trong bài học nâng cao
           if (isExpanded && item.subtopics.isNotEmpty) ...[
-            const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, thickness: 1, color: AppTheme.background),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
               child: Column(
@@ -861,70 +884,23 @@ class _CourseListScreenState extends State<CourseListScreen> {
                         });
                         _loadData();
                       },
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.input),
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          color: AppTheme.background,
+                          borderRadius: BorderRadius.circular(AppRadius.input),
+                          border: Border.all(color: AppTheme.outlineVariant),
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFDF2F8),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                '${subIdx + 1}',
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFFDB2777),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                sub.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF1E293B),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: const Color(0xFFCBD5E1)),
-                              ),
-                              child: Text(
-                                '${sub.questions.length} câu',
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF475569),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: Color(0xFF94A3B8)),
-                          ],
-                        ),
+                        child: _buildSubtopicSummary(
+                            sub.title, subIdx + 1, sub.questions.length,
+                            advanced: true),
                       ),
                     );
                   }),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.s4),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
@@ -935,14 +911,23 @@ class _CourseListScreenState extends State<CourseListScreen> {
                         });
                         _loadData();
                       },
-                      icon: const Icon(Icons.play_circle_outline_rounded, size: 15),
-                      label: Text('Bắt đầu học chuyên đề này (${item.questionCount} câu)'),
+                      icon: const Icon(Icons.play_circle_outline_rounded,
+                          size: AppDimensions.iconExtraSmall),
+                      label: Text(
+                          'Bắt đầu học chuyên đề này (${item.questionCount} câu)'),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 9),
-                        side: BorderSide(color: AppTheme.brandPrimary.withValues(alpha: 0.3)),
+                        side: BorderSide(
+                            color:
+                                AppTheme.brandPrimary.withValues(alpha: 0.3)),
                         foregroundColor: AppTheme.brandPrimary,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
+                        textStyle: Theme.of(context)
+                            .textTheme
+                            .labelMedium!
+                            .copyWith(fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
@@ -955,12 +940,58 @@ class _CourseListScreenState extends State<CourseListScreen> {
     );
   }
 
+  Widget _buildSubtopicSummary(String title, int index, int questions,
+      {bool isReview = false, bool advanced = false}) {
+    final foreground = isReview
+        ? AppTheme.tintAmberText
+        : advanced
+            ? AppTheme.tintPurpleText
+            : AppTheme.primary;
+    final background = isReview
+        ? AppTheme.tintAmberBg
+        : advanced
+            ? AppTheme.tintPurpleBg
+            : AppTheme.primaryContainer;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: AppSpace.s4),
+              Wrap(spacing: AppSpace.s8, runSpacing: AppSpace.s4, children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                      color: background,
+                      borderRadius: BorderRadius.circular(AppRadius.small)),
+                  child: Text(isReview ? 'Ôn tập' : 'Mục $index',
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelMedium!
+                          .copyWith(color: foreground)),
+                ),
+                Text('$questions câu',
+                    style: Theme.of(context).textTheme.bodySmall),
+              ]),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpace.s8),
+        const Icon(Icons.chevron_right_rounded,
+            color: AppTheme.onSurfaceVariant),
+      ],
+    );
+  }
+
   // 2-Tab Bar: Toàn Tập (25 Chủ Đề) | Nâng Cao Theo Band
   Widget _buildTabBar() {
     return Container(
       decoration: const BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
+          bottom: BorderSide(color: AppTheme.outlineVariant, width: 1.0),
         ),
       ),
       child: Row(
@@ -999,17 +1030,18 @@ class _CourseListScreenState extends State<CourseListScreen> {
             child: Text(
               title,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? const Color(0xFF4F46E5) : const Color(0xFF64748B),
-              ),
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected
+                        ? AppTheme.primary
+                        : AppTheme.onSurfaceVariant,
+                  ),
             ),
           ),
           Container(
             height: 3,
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFF4F46E5) : Colors.transparent,
+              color: isSelected ? AppTheme.primary : Colors.transparent,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(3),
                 topRight: Radius.circular(3),
@@ -1027,11 +1059,15 @@ class _CourseListScreenState extends State<CourseListScreen> {
       alignment: Alignment.center,
       child: Column(
         children: [
-          const Icon(Icons.search_off_rounded, size: 40, color: Color(0xFF94A3B8)),
-          const SizedBox(height: 8),
+          const Icon(Icons.search_off_rounded,
+              size: 40, color: AppTheme.onSurfaceVariant),
+          const SizedBox(height: AppSpace.s8),
           Text(
             'Không tìm thấy chủ đề nào cho "$_searchQuery"',
-            style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium!
+                .copyWith(color: AppTheme.onSurfaceVariant),
           ),
         ],
       ),

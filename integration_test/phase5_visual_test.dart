@@ -14,9 +14,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/app.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/services/learner_setup.dart';
+import 'package:studydeck_ai/services/eduwords_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  const capturePhase = String.fromEnvironment('UI_CAPTURE_PHASE');
+  const captureSeries = String.fromEnvironment('UI_CAPTURE_SERIES',
+      defaultValue: 'ui-consistency');
+  const captureScale =
+      String.fromEnvironment('UI_CAPTURE_TEXT_SCALE', defaultValue: '1.0');
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const owner = 'phase5-visual-test-user';
   const user = {
@@ -80,17 +86,34 @@ void main() {
   testWidgets(
       'capture Phase 5 UI with a test identity and local-only transport',
       (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue =
+        double.parse(captureScale);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(const StudyDeckApp());
     await tester.pumpAndSettle();
     await binding.convertFlutterSurfaceToImage();
     await tester.pumpAndSettle();
     final output = Directory(
-        '${(await getApplicationDocumentsDirectory()).path}/phase5_screenshots');
+        '${(await getApplicationDocumentsDirectory()).path}/${capturePhase.isEmpty ? 'phase5_screenshots' : '${captureSeries.replaceAll('-', '_')}_$capturePhase'}');
     await output.create(recursive: true);
     Future<void> capture(String name) async {
       await tester.pump();
       final bytes = await binding.takeScreenshot(name);
       await File('${output.path}/$name.png').writeAsBytes(bytes);
+      final view = tester.view;
+      await File('${output.path}/$name.json').writeAsString(jsonEncode({
+        'physical_width': view.physicalSize.width,
+        'physical_height': view.physicalSize.height,
+        'device_pixel_ratio': view.devicePixelRatio,
+        'logical_width': view.physicalSize.width / view.devicePixelRatio,
+        'logical_height': view.physicalSize.height / view.devicePixelRatio,
+        'text_scale':
+            MediaQuery.textScalerOf(tester.element(find.byType(Scaffold).last))
+                    .scale(14) /
+                14,
+        'requested_text_scale': double.parse(captureScale),
+        'identity': 'synthetic test identity; local transport only',
+      }));
     }
 
     GoRouter router() =>
@@ -107,6 +130,9 @@ void main() {
     await capture('onboarding');
     for (var i = 0; i < 4; ++i) {
       await tap('Tiếp tục');
+      if (capturePhase.isNotEmpty && i < 3) {
+        await capture('onboarding_step_${i + 2}');
+      }
     }
     expect(find.text('Kết quả khảo sát của bạn'), findsOneWidget);
     await capture('onboarding_result');
@@ -120,6 +146,14 @@ void main() {
     await tap('Đăng nhập');
     expect(find.text('Chào mừng trở lại!'), findsOneWidget);
     await capture('auth_returning_user');
+    if (capturePhase.isNotEmpty) {
+      await tap('Chính sách bảo mật');
+      await capture('privacy_policy');
+      await tap('Đã hiểu');
+      await tap('Điều khoản sử dụng');
+      await capture('terms_policy');
+      await tap('Đã hiểu');
+    }
     await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
 
@@ -139,6 +173,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(LearnerSetup.instance.status, SetupStatus.ready);
     await capture('home');
+    if (capturePhase.isNotEmpty) {
+      // Same real production router/widgets, synthetic session and local assets.
+      // The capture identity never contains an email or a real account token.
+      Future<void> visit(String name, String path, {Object? extra}) async {
+        router().go(path, extra: extra);
+        await tester.pumpAndSettle();
+        await capture(name);
+        expect(tester.takeException(), isNull, reason: name);
+      }
+
+      await visit('grammar_lesson', '/grammar/lesson',
+          extra: {'lessonId': 'grm_01_word_forms'});
+      await tester.tap(find.textContaining('Luyện tập (').first);
+      await tester.pumpAndSettle();
+      await capture('grammar_exercise');
+      await visit('deck_list', '/flashcards');
+      await visit('deck_detail', '/deck-detail',
+          extra: {'deckId': 'A1', 'deckTitle': 'Từ vựng A1'});
+      final words = await EduwordsService().fetchWordsByLevel();
+      await visit('flashcard_review', '/flashcard-review', extra: {
+        'level': 'A1',
+        'levelTitle': 'Từ vựng A1',
+        'customWords': words['A1']!.take(3).toList(),
+        'mode': 'study',
+      });
+      await visit('learning', '/learning');
+      await visit('learning_ielts', '/learning?tab=ielts');
+      await visit('learning_cefr', '/learning?tab=cefr');
+      await visit('learning_grammar', '/learning?tab=grammar');
+      await visit('listening', '/listening');
+      await visit('speaking', '/speaking');
+      await visit('reading', '/reading');
+      await visit('writing', '/writing');
+      await visit('ai_chat', '/ai-tutor/chat');
+      await visit('profile', '/profile');
+      await visit('settings', '/settings');
+      await visit('personal_decks_empty', '/personal-decks');
+      await visit('documents_unavailable', '/documents');
+      router().go('/');
+      await tester.pumpAndSettle();
+    }
     Future<void> tab(String label) async {
       await tester.tap(find.descendant(
           of: find.byType(NavigationBar), matching: find.text(label)));

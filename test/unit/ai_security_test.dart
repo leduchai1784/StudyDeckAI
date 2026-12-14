@@ -54,10 +54,19 @@ void main() {
         ['A private question', 'A private reply']);
   });
 
-  test('Production transport is disabled even with public environment settings',
+  test('Explicitly disabled transport ignores public environment settings',
       () async {
     await expectLater(
         const AiGateway.disabled().request('chat', {'text': 'Hello'}),
+        throwsA(failure(AiErrorCode.serviceUnavailable)));
+  });
+
+  test('Production chat transport keeps assessment operations unavailable',
+      () async {
+    final service = GeminiAiTutorService();
+    expect(service.isAvailable, isTrue);
+    await expectLater(
+        service.evaluateWriting(prompt: 'A prompt', text: 'An answer'),
         throwsA(failure(AiErrorCode.serviceUnavailable)));
   });
 

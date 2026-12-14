@@ -12,11 +12,12 @@ export 'ai_diagnostics.dart';
 
 class GeminiAiTutorService {
   factory GeminiAiTutorService() =>
-      GeminiAiTutorService._(const AiGateway.disabled());
+      GeminiAiTutorService._(AiGateway.supabaseChat());
   GeminiAiTutorService._(this._gateway);
   GeminiAiTutorService.forTesting(AiGateway gateway) : _gateway = gateway;
 
   final AiGateway _gateway;
+  bool get isAvailable => _gateway.isAvailable;
   final UserScopedStorage _storage = UserScopedStorage();
   static const _storageKey = 'studydeck_ai_tutor_chat_history_v1';
   List<ChatMessageModel> _messages = [];

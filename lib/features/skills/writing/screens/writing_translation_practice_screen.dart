@@ -1,3 +1,4 @@
+import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -190,24 +191,26 @@ class _WritingTranslationPracticeScreenState
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    runSpacing: AppSpace.s8,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       Text(
                         'Danh Sách ${widget.exercise.step == 5 ? 'Đoạn' : 'Câu'} (${widget.exercise.sentences.length} ${widget.exercise.step == 5 ? 'đoạn' : 'câu'})',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextPrimary,
-                        ),
+                        style:
+                            Theme.of(context).textTheme.titleMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandTextPrimary,
+                                ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, size: 20),
+                        icon: const Icon(Icons.close,
+                            size: AppDimensions.iconSmall),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.s12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -240,7 +243,7 @@ class _WritingTranslationPracticeScreenState
                         borderRadius: BorderRadius.circular(8),
                         child: Container(
                           width: 44,
-                          height: 44,
+                          constraints: const BoxConstraints(minHeight: 44),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: bg,
@@ -249,11 +252,13 @@ class _WritingTranslationPracticeScreenState
                           ),
                           child: Text(
                             '${idx + 1}',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: textCol,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: textCol,
+                                ),
                           ),
                         ),
                       );
@@ -273,7 +278,8 @@ class _WritingTranslationPracticeScreenState
     if (widget.exercise.sentences.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(widget.exercise.title)),
-        body: const Center(child: Text('Chưa có câu hỏi cho bài tập này.')),
+        body: const ResponsiveContent(
+            child: Center(child: Text('Chưa có câu hỏi cho bài tập này.'))),
       );
     }
 
@@ -292,21 +298,17 @@ class _WritingTranslationPracticeScreenState
           children: [
             Text(
               widget.exercise.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
-              ),
+              style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandTextPrimary,
+                  ),
             ),
             Text(
               widget.exercise.bandTarget,
-              style: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFF64748B),
-                fontWeight: FontWeight.w500,
-              ),
+              style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                    color: const Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
+                  ),
             ),
           ],
         ),
@@ -314,17 +316,17 @@ class _WritingTranslationPracticeScreenState
           TextButton.icon(
             onPressed: _showSentencePickerBottomSheet,
             icon: const Icon(Icons.grid_view_rounded,
-                size: 16, color: AppTheme.brandPrimary),
+                size: AppDimensions.iconExtraSmall,
+                color: AppTheme.brandPrimary),
             label: Text(
               '${_currentIndex + 1}/$total',
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandPrimary,
-                fontSize: 13,
-              ),
+              style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandPrimary,
+                  ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.s8),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(3),
@@ -337,7 +339,8 @@ class _WritingTranslationPracticeScreenState
           ),
         ),
       ),
-      body: Column(
+      body: ResponsiveContent(
+          child: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
@@ -364,7 +367,8 @@ class _WritingTranslationPracticeScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          runSpacing: AppSpace.s8,
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -377,42 +381,47 @@ class _WritingTranslationPracticeScreenState
                                 widget.exercise.step == 5
                                     ? 'ĐOẠN ${_currentIndex + 1} / $total'
                                     : 'CÂU ${_currentIndex + 1} / $total',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandPrimary,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium!
+                                    .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.brandPrimary,
+                                    ),
                               ),
                             ),
-                            const Spacer(),
                             if (_completedSentenceIndices
                                 .contains(_currentIndex))
-                              const Row(
+                              Wrap(
+                                runSpacing: AppSpace.s8,
                                 children: [
-                                  Icon(Icons.check_circle_rounded,
-                                      color: Color(0xFF16A34A), size: 16),
-                                  SizedBox(width: 4),
+                                  const Icon(Icons.check_circle_rounded,
+                                      color: Color(0xFF16A34A),
+                                      size: AppDimensions.iconExtraSmall),
+                                  const SizedBox(width: AppSpace.s4),
                                   Text(
                                     'Đã hoàn thành',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF16A34A),
-                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium!
+                                        .copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: const Color(0xFF16A34A),
+                                        ),
                                   ),
                                 ],
                               ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.s12),
                         Text(
                           _currentSentence.vi,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
-                            height: 1.4,
-                          ),
+                          style:
+                              Theme.of(context).textTheme.titleMedium!.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF0F172A),
+                                    height: 1.4,
+                                  ),
                         ),
                       ],
                     ),
@@ -431,21 +440,26 @@ class _WritingTranslationPracticeScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          runSpacing: AppSpace.s8,
+                          alignment: WrapAlignment.spaceBetween,
                           children: [
-                            const Row(
+                            Wrap(
+                              runSpacing: AppSpace.s8,
                               children: [
-                                Icon(Icons.touch_app_outlined,
-                                    size: 15, color: Color(0xFF475569)),
-                                SizedBox(width: 6),
+                                const Icon(Icons.touch_app_outlined,
+                                    size: AppDimensions.iconExtraSmall,
+                                    color: Color(0xFF475569)),
+                                const SizedBox(width: 6),
                                 Text(
                                   'Chạm vào từ để xem gợi ý:',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF475569),
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium!
+                                      .copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF475569),
+                                      ),
                                 ),
                               ],
                             ),
@@ -457,11 +471,13 @@ class _WritingTranslationPracticeScreenState
                                     horizontal: 6, vertical: 2),
                                 child: Text(
                                   revealAll ? 'Ẩn gợi ý' : 'Hiện tất cả',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandPrimary,
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium!
+                                      .copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.brandPrimary,
+                                      ),
                                 ),
                               ),
                             ),
@@ -496,16 +512,19 @@ class _WritingTranslationPracticeScreenState
                                 ),
                                 child: Text(
                                   displayText,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: isRevealed
-                                        ? FontWeight.bold
-                                        : FontWeight.w500,
-                                    color: isRevealed
-                                        ? const Color(0xFF92400E)
-                                        : const Color(0xFF334155),
-                                    fontFamily: isRevealed ? null : 'monospace',
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium!
+                                      .copyWith(
+                                        fontWeight: isRevealed
+                                            ? FontWeight.bold
+                                            : FontWeight.w500,
+                                        color: isRevealed
+                                            ? const Color(0xFF92400E)
+                                            : const Color(0xFF334155),
+                                        fontFamily:
+                                            isRevealed ? null : 'monospace',
+                                      ),
                                 ),
                               ),
                             );
@@ -532,13 +551,18 @@ class _WritingTranslationPracticeScreenState
                           maxLines: 5,
                           textInputAction: TextInputAction.done,
                           onSubmitted: (_) => _handleSubmit(),
-                          style: const TextStyle(fontSize: 14, height: 1.4),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium!
+                              .copyWith(height: 1.4),
                           decoration: InputDecoration(
                             hintText: widget.exercise.step == 5
                                 ? 'Nhập đoạn văn tiếng Anh dịch của bạn tại đây...'
                                 : 'Nhập câu tiếng Anh dịch của bạn tại đây...',
-                            hintStyle: const TextStyle(
-                                fontSize: 13, color: Color(0xFF94A3B8)),
+                            hintStyle: Theme.of(context)
+                                .textTheme
+                                .bodyMedium!
+                                .copyWith(color: const Color(0xFF94A3B8)),
                             contentPadding: const EdgeInsets.all(12),
                             border: InputBorder.none,
                           ),
@@ -547,8 +571,9 @@ class _WritingTranslationPracticeScreenState
                         Padding(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 6),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: Wrap(
+                            runSpacing: AppSpace.s8,
+                            alignment: WrapAlignment.spaceBetween,
                             children: [
                               TextButton.icon(
                                 onPressed: () {
@@ -558,29 +583,35 @@ class _WritingTranslationPracticeScreenState
                                   });
                                 },
                                 icon: const Icon(Icons.clear_all_rounded,
-                                    size: 16, color: Color(0xFF94A3B8)),
-                                label: const Text(
+                                    size: AppDimensions.iconExtraSmall,
+                                    color: Color(0xFF94A3B8)),
+                                label: Text(
                                   'XOÁ HẾT',
-                                  style: TextStyle(
-                                      fontSize: 11.5,
-                                      color: Color(0xFF64748B),
-                                      fontWeight: FontWeight.bold),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium!
+                                      .copyWith(
+                                          color: const Color(0xFF64748B),
+                                          fontWeight: FontWeight.bold),
                                 ),
                               ),
                               ElevatedButton.icon(
                                 onPressed: _handleSubmit,
-                                icon: const Icon(Icons.send_rounded, size: 14),
-                                label: const Text('NỘP (ENTER)',
-                                    style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold)),
+                                icon: const Icon(Icons.send_rounded,
+                                    size: AppDimensions.iconExtraSmall),
+                                label: Text('NỘP (ENTER)',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium!
+                                        .copyWith(fontWeight: FontWeight.bold)),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppTheme.brandPrimary,
                                   foregroundColor: Colors.white,
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 14, vertical: 8),
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8)),
+                                      borderRadius: BorderRadius.circular(
+                                          AppRadius.button)),
                                 ),
                               ),
                             ],
@@ -619,58 +650,68 @@ class _WritingTranslationPracticeScreenState
                                 color: _isCorrect
                                     ? const Color(0xFF16A34A)
                                     : const Color(0xFFD97706),
-                                size: 18,
+                                size: AppDimensions.iconSmall,
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: AppSpace.s8),
                               Expanded(
                                 child: Text(
                                   _isCorrect
                                       ? '✓ Bạn đã gõ đúng tất cả các từ!'
                                       : 'So sánh bài làm với câu chuẩn bên dưới:',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: _isCorrect
-                                        ? const Color(0xFF15803D)
-                                        : const Color(0xFF92400E),
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall!
+                                      .copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: _isCorrect
+                                            ? const Color(0xFF15803D)
+                                            : const Color(0xFF92400E),
+                                      ),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 10),
-                          const Text(
+                          Text(
                             '💡 ĐÁP ÁN CHUẨN:',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF475569),
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF475569),
+                                ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpace.s4),
                           SelectableText(
                             _currentSentence.answer,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
-                              height: 1.4,
-                            ),
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF0F172A),
+                                  height: 1.4,
+                                ),
                           ),
                           if (!_isCorrect && _lastSubmittedText.isNotEmpty) ...[
                             const SizedBox(height: 10),
-                            const Text(
+                            Text(
                               'BÀI BẠN GÕ:',
-                              style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF64748B)),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium!
+                                  .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF64748B)),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               _lastSubmittedText,
-                              style: const TextStyle(
-                                  fontSize: 13, color: Color(0xFFDC2626)),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium!
+                                  .copyWith(color: const Color(0xFFDC2626)),
                             ),
                           ],
                         ],
@@ -697,59 +738,52 @@ class _WritingTranslationPracticeScreenState
                     onPressed: _currentIndex > 0
                         ? () => _goToSentence(_currentIndex - 1)
                         : null,
-                    icon:
-                        const Icon(Icons.arrow_back_ios_new_rounded, size: 13),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(widget.exercise.step == 5
-                          ? 'Đoạn trước'
-                          : 'Câu trước'),
-                    ),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                        size: AppDimensions.iconExtraSmall),
+                    label: Text(
+                        widget.exercise.step == 5 ? 'Đoạn trước' : 'Câu trước'),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 10),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
+                          borderRadius:
+                              BorderRadius.circular(AppRadius.button)),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.s8),
                 Expanded(
                   flex: 3,
                   child: TextButton.icon(
                     onPressed: _showSentencePickerBottomSheet,
                     icon: const Icon(Icons.format_list_numbered_rounded,
-                        size: 16),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('${_currentIndex + 1}/$total'),
-                    ),
+                        size: AppDimensions.iconExtraSmall),
+                    label: Text('${_currentIndex + 1}/$total'),
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 4, vertical: 10),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.s8),
                 Expanded(
                   flex: 4,
                   child: ElevatedButton.icon(
                     onPressed: _currentIndex < total - 1
                         ? () => _goToSentence(_currentIndex + 1)
                         : null,
-                    icon: const Icon(Icons.arrow_forward_ios_rounded, size: 13),
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                          widget.exercise.step == 5 ? 'Đoạn sau' : 'Câu sau'),
-                    ),
+                    icon: const Icon(Icons.arrow_forward_ios_rounded,
+                        size: AppDimensions.iconExtraSmall),
+                    label: Text(
+                        widget.exercise.step == 5 ? 'Đoạn sau' : 'Câu sau'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.brandPrimary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 10),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8)),
+                          borderRadius:
+                              BorderRadius.circular(AppRadius.button)),
                     ),
                   ),
                 ),
@@ -757,7 +791,7 @@ class _WritingTranslationPracticeScreenState
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

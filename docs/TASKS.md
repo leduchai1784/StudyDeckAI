@@ -1,5 +1,33 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+## SEC-01 / AI-01 — Owner-approved chat enablement, 2026-12-14
+
+Chat-only authenticated SDK/Edge transport and shared quota implemented after separate owner migration approval. Real Flash-Lite generation INTEGRATION_VERIFIED (HTTP 200 and actual reply). Updated APK installed/composer opened; full Flutter send/reply DEVICE acceptance unverified. Local checks PostgreSQL 13/Deno 10/Flutter 31 PASS; two inherited analyze infos. Quotas 3/min/user, 10/day/user, 20/day/project. Other AI operations and overall task/phase acceptance unchanged. [Report](GEMINI_CHAT_ENABLEMENT.md).
+
+## SEC-01 / AI-01 — Gemini key/app connection check, 2026-12-14
+
+Owner narrowed scope to actual key connectivity and trying it in app. MCP/function permission and authenticated Gemini metadata access INTEGRATION_VERIFIED; actual emulator button/result DEVICE_VERIFIED within that check. One server-only-secret function, safe auth/error handling and bounded per-isolate rate limit implemented. Durable quota, generateContent and business AI enablement remain unverified/disabled; no task or phase DONE inferred. No database change. [Actual results](GEMINI_CONNECTION_CHECK.md).
+
+## SEC-01 / AI-01 — Owner-requested connectivity check, 2026-12-14
+
+Public Supabase Auth connectivity INTEGRATION_VERIFIED for a read-only settings GET (HTTP 200, Google enabled). Anonymous zero-row onboarding GET returns 401; authenticated functionality and RLS isolation not tested. Newly added Dashboard/provider secret remains UNVERIFIED without management access; no provider call authorized/performed. Existing Flutter gateway remains disabled and Python gateway has no provider transport. Existing task and phase acceptance states unchanged. See CURRENT_STATE.md for scope and evidence.
+
+## UI-01 / QA-01 — Login and Start flow correction, 2026-12-14
+
+Implemented matched consent-row alignment and touch dimensions, theme-sized Google CTA, equal natural-content minimums for survey options and matching survey/summary heading rhythm. Added 32 entry matrix cases; focused 162 tests PASS. Existing consent/Google/survey regression assertions retained. Runtime evidence, final full-suite result and normal APK restoration: [checkpoint](UI_SIZING_CHECKPOINT.md). Existing task IDs and PARTIAL global acceptance retained.
+
+## UI-01 / QA-01 — sibling symmetry follow-up, 2026-12-14
+
+Implemented equal content-driven sibling heights in LearningGrid and consistent 16dp grid gaps without duplicate Bento margin. Added 33 geometric/long-text cases; focused suite 763 PASS, full suite 1194 PASS, analyze clean. Source scope is 81 files compared with the sizing baseline. Earlier results below are historical. Runtime verification/restoration is recorded in the [checkpoint](UI_SIZING_CHECKPOINT.md); overall global UI acceptance remains PARTIAL with the coverage gaps listed in the [report](UI_SIZING_REPORT.md). No phase advance or duplicate task ID.
+
+## UI-01 / QA-01 — global sizing repair
+
+Owner authorized direct global presentation sizing. Reused existing task IDs; no new phase or acceptance is opened. AppDimensions/shared components/Welcome and retained feature layouts are IMPLEMENTED and LOCAL_VERIFIED in the exercised matrices. Final full suite **1161 PASS**, analyze clean; both refreshed emulator fixture harnesses PASS on current source. Visual evidence contains 29 matched Pixel 7 pairs plus 29 Pixel 9/150% captures. Overall UI-01 remains PARTIAL pending owner acceptance and wider native/physical/backend verification. [Report](UI_SIZING_REPORT.md), [resume checkpoint](UI_SIZING_CHECKPOINT.md).
+
+## UI-01 / QA-01 continuation checkpoint — 2026-12-13
+
+Existing tasks retained, no new IDs or phase acceptance. Owner reaffirmed direct presentation continuation: inherited Grammar/Flashcard edits preserved, next Learning Catalog/four-hub batch implemented and LOCAL_VERIFIED. Full suite 258 PASS; final 60-case catalog/hub matrix PASS after advanced-Grammar correction; analyze clean; synthetic-identity emulator harness PASS/29 after screenshots. Normal APK built/installed/started. UI-01 remains PARTIAL/IN PROGRESS for broader legacy-detail/native/backend acceptance. [Evidence and remaining work](UI_CONSISTENCY_REPORT.md).
+
 ## Owner-requested security/data-contract remediation - 2026-12-13
 
 Dataset Phase 3.6 remediation is implemented/local-verified within its reported scope; it does not add/open a main roadmap phase or change owner acceptance. [Report](dataset-integration/PHASE_3_6_REMEDIATION_REPORT.md), [regressions](dataset-integration/REGRESSION_TEST_RESULTS.md), [Dots handover](dataset-integration/HANDOVER_TO_DOTS.md). Pending security/typed-ID migrations were tested locally only, original answer/score exploits denied locally; upstream RAG validator changes await Dots and staging remains unverified. Offline pilot CONDITIONAL GO recommendation, staging/production NO GO. Existing task IDs/statuses retained; no bulk schema, Cloud apply, import, AI engine or dataset edit.
