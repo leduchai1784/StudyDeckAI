@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
+import '../pilot/pilot_view.dart';
 import '../../../shared/widgets/learning_ui.dart';
 
 typedef _LearningEntry = ({
@@ -14,7 +15,8 @@ typedef _LearningEntry = ({
 
 /// A UI directory of existing modules, not a new content/search engine.
 class LearningOverview extends StatefulWidget {
-  const LearningOverview({super.key});
+  const LearningOverview({super.key, this.offlinePreview = false});
+  final bool offlinePreview;
   @override
   State<LearningOverview> createState() => _LearningOverviewState();
 }
@@ -122,6 +124,9 @@ class _LearningOverviewState extends State<LearningOverview> {
 
   @override
   Widget build(BuildContext context) {
+    if (pilotEnabled && widget.offlinePreview) {
+      return const LearningPage(title: 'Học tập', children: [PilotEntry()]);
+    }
     final paths = _filtered(pathways);
     final foundations = _filtered(
         modules.where((m) => {'/flashcards', '/grammar'}.contains(m.route)));
@@ -138,6 +143,7 @@ class _LearningOverviewState extends State<LearningOverview> {
             Text('Học tập', style: Theme.of(context).textTheme.headlineMedium),
       ),
       const SizedBox(height: AppSpace.s4),
+      if (pilotEnabled) const PilotEntry(),
       const Text('Khám phá học liệu theo mục tiêu của bạn.'),
       const SizedBox(height: AppSpace.s12),
       TextField(
