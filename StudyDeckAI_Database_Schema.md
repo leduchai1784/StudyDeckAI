@@ -53,7 +53,7 @@ A = public catalog (live chưa có review_status, local migration mới bổ sun
 
 Các path model là lib/models; model/repository kỹ năng ở lib/features/skills. Có service/model không chứng minh route đang query server. Backend Python là tool quản trị dịch/kiểm kê, không phải API learner profile; không tạo backend hoặc bảng trùng.
 
-Các root SQL như supabase_reading_schema.sql, supabase_speaking_schema.sql và supabase_seed_eduwords.sql còn chứa DDL trùng/lệch schema; supabase_seed_data.sql cấp quyền rộng và tắt RLS. Không merge/chạy các file đó để tạo lại bảng. Chỉ migrations versioned trong supabase/migrations là đường schema được hỗ trợ; file lịch sử giữ nguyên.
+Chỉ dựng schema bằng migrations có phiên bản trong `supabase/migrations/`. Các script dựng Reading/Speaking cũ và script cấp quyền rộng/tắt RLS đã được bỏ khỏi repo hiện tại, vẫn có thể đối chiếu trong lịch sử Git. Giữ seed EduWords và Grammar để đối chiếu nội dung; không dùng để dựng schema hoặc nhập thẳng lên môi trường đang chạy.
 
 ### Schema sau migrations local (chưa phải live)
 

@@ -104,7 +104,7 @@ Project đích là `sxrbxlsuuqidjrpgzxwb`. `config.toml` dùng tên `studydeckai
 
 Khi bật GitHub Integration trong Supabase Dashboard, chọn repo `leduchai1784/StudyDeckAI` và đặt **Working directory** là `.` vì `supabase/` nằm ở gốc repo. Tích hợp đọc cấu hình và migration đã được đưa lên GitHub. [Tài liệu Supabase GitHub Integration](https://supabase.com/docs/guides/deployment/branching/github-integration)
 
-Đặt migration đã kiểm tra trong `migrations/`. Các file SQL cũ vẫn nằm ở gốc repo để đối chiếu. Giữ chúng ngoài luồng migration vì một số file lệch schema và `supabase_seed_data.sql` cấp quyền rộng rồi tắt RLS.
+Đặt migration đã kiểm tra trong `migrations/`. Đã bỏ script cấp quyền rộng/tắt RLS và các script dựng schema Reading/Speaking cũ. Chỉ dùng migrations có phiên bản để dựng schema; không chạy seed legacy ở gốc repo.
 
 Xem [thứ tự dựng bảng cho project mới](../KE_HOACH_BANG_SUPABASE_MOI.md) để biết nhóm nào đã được app sử dụng.
 
