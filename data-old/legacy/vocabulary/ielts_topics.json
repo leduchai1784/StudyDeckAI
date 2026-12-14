@@ -1,0 +1,2207 @@
+[
+  {
+    "id": "IELTS_EDUCATION",
+    "title": "Education & Learning",
+    "subtitle": "Giáo dục và học tập",
+    "words": [
+      {
+        "id": 800001,
+        "title": "education",
+        "viword": "giáo dục",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800002,
+        "title": "school",
+        "viword": "trường học",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800003,
+        "title": "teacher",
+        "viword": "giáo viên",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800004,
+        "title": "student",
+        "viword": "học sinh",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800005,
+        "title": "lesson",
+        "viword": "bài học",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800006,
+        "title": "course",
+        "viword": "khóa học",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800007,
+        "title": "classroom",
+        "viword": "lớp học",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800008,
+        "title": "homework",
+        "viword": "bài tập về nhà",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800009,
+        "title": "exam",
+        "viword": "kỳ thi",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800010,
+        "title": "degree",
+        "viword": "bằng cấp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800011,
+        "title": "university",
+        "viword": "trường đại học",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800012,
+        "title": "knowledge",
+        "viword": "kiến thức",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800013,
+        "title": "skill",
+        "viword": "kỹ năng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800014,
+        "title": "learn",
+        "viword": "học",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800015,
+        "title": "study",
+        "viword": "nghiên cứu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800016,
+        "title": "teach",
+        "viword": "giảng dạy",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800017,
+        "title": "practice",
+        "viword": "luyện tập",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800018,
+        "title": "research",
+        "viword": "nghiên cứu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800019,
+        "title": "training",
+        "viword": "đào tạo",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      },
+      {
+        "id": 800020,
+        "title": "library",
+        "viword": "thư viện",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_EDUCATION"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_ENVIRONMENT",
+    "title": "Environment & Climate",
+    "subtitle": "Môi trường và khí hậu",
+    "words": [
+      {
+        "id": 800101,
+        "title": "environment",
+        "viword": "môi trường",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800102,
+        "title": "climate",
+        "viword": "khí hậu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800103,
+        "title": "pollution",
+        "viword": "ô nhiễm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800104,
+        "title": "nature",
+        "viword": "thiên nhiên",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800105,
+        "title": "forest",
+        "viword": "rừng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800106,
+        "title": "wildlife",
+        "viword": "động vật hoang dã",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800107,
+        "title": "species",
+        "viword": "loài",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800108,
+        "title": "habitat",
+        "viword": "môi trường sống",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800109,
+        "title": "recycle",
+        "viword": "tái chế",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800110,
+        "title": "waste",
+        "viword": "rác thải",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800111,
+        "title": "energy",
+        "viword": "năng lượng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800112,
+        "title": "carbon",
+        "viword": "các-bon",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800113,
+        "title": "protect",
+        "viword": "bảo vệ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800114,
+        "title": "conserve",
+        "viword": "bảo tồn",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800115,
+        "title": "renewable",
+        "viword": "có thể tái tạo",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800116,
+        "title": "sustainable",
+        "viword": "bền vững",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800117,
+        "title": "temperature",
+        "viword": "nhiệt độ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800118,
+        "title": "drought",
+        "viword": "hạn hán",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800119,
+        "title": "flood",
+        "viword": "lũ lụt",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      },
+      {
+        "id": 800120,
+        "title": "resource",
+        "viword": "tài nguyên",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_ENVIRONMENT"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_HEALTH",
+    "title": "Health & Lifestyle",
+    "subtitle": "Sức khỏe và lối sống",
+    "words": [
+      {
+        "id": 800201,
+        "title": "health",
+        "viword": "sức khỏe",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800202,
+        "title": "exercise",
+        "viword": "tập thể dục",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800203,
+        "title": "diet",
+        "viword": "chế độ ăn",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800204,
+        "title": "nutrition",
+        "viword": "dinh dưỡng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800205,
+        "title": "disease",
+        "viword": "bệnh tật",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800206,
+        "title": "treatment",
+        "viword": "điều trị",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800207,
+        "title": "doctor",
+        "viword": "bác sĩ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800208,
+        "title": "patient",
+        "viword": "bệnh nhân",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800209,
+        "title": "hospital",
+        "viword": "bệnh viện",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800210,
+        "title": "medicine",
+        "viword": "thuốc",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800211,
+        "title": "sleep",
+        "viword": "giấc ngủ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800212,
+        "title": "stress",
+        "viword": "căng thẳng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800213,
+        "title": "fitness",
+        "viword": "thể lực",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800214,
+        "title": "habit",
+        "viword": "thói quen",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800215,
+        "title": "mental",
+        "viword": "tinh thần",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800216,
+        "title": "physical",
+        "viword": "thể chất",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800217,
+        "title": "prevent",
+        "viword": "ngăn ngừa",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800218,
+        "title": "recover",
+        "viword": "hồi phục",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800219,
+        "title": "symptom",
+        "viword": "triệu chứng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      },
+      {
+        "id": 800220,
+        "title": "therapy",
+        "viword": "liệu pháp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_HEALTH"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_TECHNOLOGY",
+    "title": "Technology & Innovation",
+    "subtitle": "Công nghệ và đổi mới",
+    "words": [
+      {
+        "id": 800301,
+        "title": "technology",
+        "viword": "công nghệ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800302,
+        "title": "innovation",
+        "viword": "đổi mới",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800303,
+        "title": "device",
+        "viword": "thiết bị",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800304,
+        "title": "software",
+        "viword": "phần mềm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800305,
+        "title": "computer",
+        "viword": "máy tính",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800306,
+        "title": "internet",
+        "viword": "mạng internet",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800307,
+        "title": "digital",
+        "viword": "kỹ thuật số",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800308,
+        "title": "network",
+        "viword": "mạng lưới",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800309,
+        "title": "online",
+        "viword": "trực tuyến",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800310,
+        "title": "data",
+        "viword": "dữ liệu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800311,
+        "title": "robot",
+        "viword": "người máy",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800312,
+        "title": "machine",
+        "viword": "máy móc",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800313,
+        "title": "application",
+        "viword": "ứng dụng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800314,
+        "title": "invent",
+        "viword": "phát minh",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800315,
+        "title": "develop",
+        "viword": "phát triển",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800316,
+        "title": "automate",
+        "viword": "tự động hóa",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800317,
+        "title": "privacy",
+        "viword": "quyền riêng tư",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800318,
+        "title": "security",
+        "viword": "an ninh",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800319,
+        "title": "communication",
+        "viword": "giao tiếp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      },
+      {
+        "id": 800320,
+        "title": "access",
+        "viword": "quyền truy cập",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TECHNOLOGY"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_WORK",
+    "title": "Work & Employment",
+    "subtitle": "Công việc và việc làm",
+    "words": [
+      {
+        "id": 800401,
+        "title": "work",
+        "viword": "công việc",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800402,
+        "title": "job",
+        "viword": "việc làm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800403,
+        "title": "career",
+        "viword": "sự nghiệp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800404,
+        "title": "employee",
+        "viword": "nhân viên",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800405,
+        "title": "employer",
+        "viword": "người sử dụng lao động",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800406,
+        "title": "salary",
+        "viword": "tiền lương",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800407,
+        "title": "profession",
+        "viword": "nghề nghiệp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800408,
+        "title": "experience",
+        "viword": "kinh nghiệm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800409,
+        "title": "interview",
+        "viword": "phỏng vấn",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800410,
+        "title": "colleague",
+        "viword": "đồng nghiệp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800411,
+        "title": "manager",
+        "viword": "người quản lý",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800412,
+        "title": "office",
+        "viword": "văn phòng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800413,
+        "title": "retire",
+        "viword": "nghỉ hưu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800414,
+        "title": "hire",
+        "viword": "tuyển dụng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800415,
+        "title": "promotion",
+        "viword": "thăng chức",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800416,
+        "title": "income",
+        "viword": "thu nhập",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800417,
+        "title": "contract",
+        "viword": "hợp đồng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800418,
+        "title": "responsibility",
+        "viword": "trách nhiệm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800419,
+        "title": "qualification",
+        "viword": "trình độ chuyên môn",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      },
+      {
+        "id": 800420,
+        "title": "productivity",
+        "viword": "năng suất",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_WORK"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_SOCIETY",
+    "title": "People & Society",
+    "subtitle": "Con người và xã hội",
+    "words": [
+      {
+        "id": 800501,
+        "title": "society",
+        "viword": "xã hội",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800502,
+        "title": "community",
+        "viword": "cộng đồng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800503,
+        "title": "population",
+        "viword": "dân số",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800504,
+        "title": "citizen",
+        "viword": "công dân",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800505,
+        "title": "family",
+        "viword": "gia đình",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800506,
+        "title": "relationship",
+        "viword": "mối quan hệ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800507,
+        "title": "generation",
+        "viword": "thế hệ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800508,
+        "title": "equality",
+        "viword": "bình đẳng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800509,
+        "title": "poverty",
+        "viword": "nghèo đói",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800510,
+        "title": "wealth",
+        "viword": "sự giàu có",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800511,
+        "title": "volunteer",
+        "viword": "tình nguyện viên",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800512,
+        "title": "charity",
+        "viword": "tổ chức từ thiện",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800513,
+        "title": "support",
+        "viword": "hỗ trợ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800514,
+        "title": "opportunity",
+        "viword": "cơ hội",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800515,
+        "title": "individual",
+        "viword": "cá nhân",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800516,
+        "title": "public",
+        "viword": "công chúng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800517,
+        "title": "neighbour",
+        "viword": "hàng xóm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800518,
+        "title": "diverse",
+        "viword": "đa dạng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800519,
+        "title": "welfare",
+        "viword": "phúc lợi",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      },
+      {
+        "id": 800520,
+        "title": "identity",
+        "viword": "bản sắc",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SOCIETY"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_CITIES",
+    "title": "Cities & Housing",
+    "subtitle": "Đô thị và nhà ở",
+    "words": [
+      {
+        "id": 800601,
+        "title": "city",
+        "viword": "thành phố",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800602,
+        "title": "town",
+        "viword": "thị trấn",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800603,
+        "title": "village",
+        "viword": "làng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800604,
+        "title": "urban",
+        "viword": "thuộc đô thị",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800605,
+        "title": "rural",
+        "viword": "thuộc nông thôn",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800606,
+        "title": "housing",
+        "viword": "nhà ở",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800607,
+        "title": "building",
+        "viword": "tòa nhà",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800608,
+        "title": "apartment",
+        "viword": "căn hộ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800609,
+        "title": "neighbourhood",
+        "viword": "khu dân cư",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800610,
+        "title": "infrastructure",
+        "viword": "cơ sở hạ tầng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800611,
+        "title": "crowded",
+        "viword": "đông đúc",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800612,
+        "title": "rent",
+        "viword": "tiền thuê nhà",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800613,
+        "title": "resident",
+        "viword": "cư dân",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800614,
+        "title": "park",
+        "viword": "công viên",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800615,
+        "title": "facility",
+        "viword": "cơ sở vật chất",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800616,
+        "title": "construction",
+        "viword": "xây dựng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800617,
+        "title": "suburb",
+        "viword": "ngoại ô",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800618,
+        "title": "population",
+        "viword": "dân số",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800619,
+        "title": "space",
+        "viword": "không gian",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      },
+      {
+        "id": 800620,
+        "title": "develop",
+        "viword": "phát triển",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CITIES"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_TRANSPORT",
+    "title": "Transport & Travel",
+    "subtitle": "Giao thông và du lịch",
+    "words": [
+      {
+        "id": 800701,
+        "title": "transport",
+        "viword": "giao thông vận tải",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800702,
+        "title": "traffic",
+        "viword": "giao thông",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800703,
+        "title": "vehicle",
+        "viword": "phương tiện",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800704,
+        "title": "journey",
+        "viword": "hành trình",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800705,
+        "title": "travel",
+        "viword": "du lịch",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800706,
+        "title": "tourism",
+        "viword": "du lịch",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800707,
+        "title": "destination",
+        "viword": "điểm đến",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800708,
+        "title": "passenger",
+        "viword": "hành khách",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800709,
+        "title": "railway",
+        "viword": "đường sắt",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800710,
+        "title": "airport",
+        "viword": "sân bay",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800711,
+        "title": "bicycle",
+        "viword": "xe đạp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800712,
+        "title": "pedestrian",
+        "viword": "người đi bộ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800713,
+        "title": "accident",
+        "viword": "tai nạn",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800714,
+        "title": "route",
+        "viword": "tuyến đường",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800715,
+        "title": "commute",
+        "viword": "đi làm hằng ngày",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800716,
+        "title": "delay",
+        "viword": "sự chậm trễ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800717,
+        "title": "flight",
+        "viword": "chuyến bay",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800718,
+        "title": "ticket",
+        "viword": "vé",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800719,
+        "title": "congestion",
+        "viword": "tắc nghẽn",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      },
+      {
+        "id": 800720,
+        "title": "safety",
+        "viword": "an toàn",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_TRANSPORT"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_FOOD",
+    "title": "Food & Agriculture",
+    "subtitle": "Thực phẩm và nông nghiệp",
+    "words": [
+      {
+        "id": 800801,
+        "title": "food",
+        "viword": "thực phẩm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800802,
+        "title": "agriculture",
+        "viword": "nông nghiệp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800803,
+        "title": "farmer",
+        "viword": "nông dân",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800804,
+        "title": "crop",
+        "viword": "cây trồng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800805,
+        "title": "harvest",
+        "viword": "thu hoạch",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800806,
+        "title": "soil",
+        "viword": "đất trồng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800807,
+        "title": "water",
+        "viword": "nước",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800808,
+        "title": "farm",
+        "viword": "trang trại",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800809,
+        "title": "organic",
+        "viword": "hữu cơ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800810,
+        "title": "plant",
+        "viword": "cây trồng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800811,
+        "title": "fruit",
+        "viword": "trái cây",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800812,
+        "title": "vegetable",
+        "viword": "rau củ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800813,
+        "title": "produce",
+        "viword": "sản xuất",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800814,
+        "title": "supply",
+        "viword": "nguồn cung",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800815,
+        "title": "demand",
+        "viword": "nhu cầu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800816,
+        "title": "nutrition",
+        "viword": "dinh dưỡng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800817,
+        "title": "fresh",
+        "viword": "tươi",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800818,
+        "title": "local",
+        "viword": "địa phương",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800819,
+        "title": "consumer",
+        "viword": "người tiêu dùng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      },
+      {
+        "id": 800820,
+        "title": "industry",
+        "viword": "ngành công nghiệp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_FOOD"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_MEDIA",
+    "title": "Media & Communication",
+    "subtitle": "Truyền thông và giao tiếp",
+    "words": [
+      {
+        "id": 800901,
+        "title": "media",
+        "viword": "truyền thông",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800902,
+        "title": "news",
+        "viword": "tin tức",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800903,
+        "title": "newspaper",
+        "viword": "báo giấy",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800904,
+        "title": "advertising",
+        "viword": "quảng cáo",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800905,
+        "title": "journalist",
+        "viword": "nhà báo",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800906,
+        "title": "audience",
+        "viword": "khán giả",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800907,
+        "title": "information",
+        "viword": "thông tin",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800908,
+        "title": "message",
+        "viword": "thông điệp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800909,
+        "title": "opinion",
+        "viword": "ý kiến",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800910,
+        "title": "publish",
+        "viword": "xuất bản",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800911,
+        "title": "broadcast",
+        "viword": "phát sóng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800912,
+        "title": "television",
+        "viword": "truyền hình",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800913,
+        "title": "radio",
+        "viword": "đài phát thanh",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800914,
+        "title": "social",
+        "viword": "xã hội",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800915,
+        "title": "website",
+        "viword": "trang web",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800916,
+        "title": "article",
+        "viword": "bài viết",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800917,
+        "title": "source",
+        "viword": "nguồn tin",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800918,
+        "title": "communicate",
+        "viword": "giao tiếp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800919,
+        "title": "influence",
+        "viword": "ảnh hưởng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      },
+      {
+        "id": 800920,
+        "title": "report",
+        "viword": "báo cáo",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_MEDIA"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_CULTURE",
+    "title": "Culture & Traditions",
+    "subtitle": "Văn hóa và truyền thống",
+    "words": [
+      {
+        "id": 801001,
+        "title": "culture",
+        "viword": "văn hóa",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801002,
+        "title": "tradition",
+        "viword": "truyền thống",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801003,
+        "title": "heritage",
+        "viword": "di sản",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801004,
+        "title": "festival",
+        "viword": "lễ hội",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801005,
+        "title": "custom",
+        "viword": "phong tục",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801006,
+        "title": "language",
+        "viword": "ngôn ngữ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801007,
+        "title": "history",
+        "viword": "lịch sử",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801008,
+        "title": "museum",
+        "viword": "bảo tàng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801009,
+        "title": "art",
+        "viword": "nghệ thuật",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801010,
+        "title": "music",
+        "viword": "âm nhạc",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801011,
+        "title": "literature",
+        "viword": "văn học",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801012,
+        "title": "religion",
+        "viword": "tôn giáo",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801013,
+        "title": "celebrate",
+        "viword": "kỷ niệm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801014,
+        "title": "preserve",
+        "viword": "gìn giữ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801015,
+        "title": "traditional",
+        "viword": "thuộc truyền thống",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801016,
+        "title": "belief",
+        "viword": "niềm tin",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801017,
+        "title": "identity",
+        "viword": "bản sắc",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801018,
+        "title": "generation",
+        "viword": "thế hệ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801019,
+        "title": "ceremony",
+        "viword": "nghi lễ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      },
+      {
+        "id": 801020,
+        "title": "community",
+        "viword": "cộng đồng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_CULTURE"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_BUSINESS",
+    "title": "Business & Economy",
+    "subtitle": "Kinh doanh và kinh tế",
+    "words": [
+      {
+        "id": 801101,
+        "title": "business",
+        "viword": "kinh doanh",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801102,
+        "title": "economy",
+        "viword": "nền kinh tế",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801103,
+        "title": "market",
+        "viword": "thị trường",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801104,
+        "title": "company",
+        "viword": "công ty",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801105,
+        "title": "customer",
+        "viword": "khách hàng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801106,
+        "title": "trade",
+        "viword": "thương mại",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801107,
+        "title": "product",
+        "viword": "sản phẩm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801108,
+        "title": "service",
+        "viword": "dịch vụ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801109,
+        "title": "price",
+        "viword": "giá cả",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801110,
+        "title": "profit",
+        "viword": "lợi nhuận",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801111,
+        "title": "investment",
+        "viword": "đầu tư",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801112,
+        "title": "finance",
+        "viword": "tài chính",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801113,
+        "title": "cost",
+        "viword": "chi phí",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801114,
+        "title": "income",
+        "viword": "thu nhập",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801115,
+        "title": "consumer",
+        "viword": "người tiêu dùng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801116,
+        "title": "industry",
+        "viword": "ngành công nghiệp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801117,
+        "title": "export",
+        "viword": "xuất khẩu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801118,
+        "title": "import",
+        "viword": "nhập khẩu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801119,
+        "title": "competition",
+        "viword": "cạnh tranh",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      },
+      {
+        "id": 801120,
+        "title": "growth",
+        "viword": "tăng trưởng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_BUSINESS"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_GOVERNMENT",
+    "title": "Government & Law",
+    "subtitle": "Chính phủ và pháp luật",
+    "words": [
+      {
+        "id": 801201,
+        "title": "government",
+        "viword": "chính phủ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801202,
+        "title": "law",
+        "viword": "luật pháp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801203,
+        "title": "policy",
+        "viword": "chính sách",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801204,
+        "title": "tax",
+        "viword": "thuế",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801205,
+        "title": "election",
+        "viword": "bầu cử",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801206,
+        "title": "vote",
+        "viword": "bỏ phiếu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801207,
+        "title": "citizen",
+        "viword": "công dân",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801208,
+        "title": "authority",
+        "viword": "chính quyền",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801209,
+        "title": "public",
+        "viword": "công cộng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801210,
+        "title": "rule",
+        "viword": "quy định",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801211,
+        "title": "justice",
+        "viword": "công lý",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801212,
+        "title": "court",
+        "viword": "tòa án",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801213,
+        "title": "crime",
+        "viword": "tội phạm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801214,
+        "title": "police",
+        "viword": "cảnh sát",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801215,
+        "title": "prison",
+        "viword": "nhà tù",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801216,
+        "title": "punishment",
+        "viword": "hình phạt",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801217,
+        "title": "right",
+        "viword": "quyền",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801218,
+        "title": "protect",
+        "viword": "bảo vệ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801219,
+        "title": "regulation",
+        "viword": "quy định",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      },
+      {
+        "id": 801220,
+        "title": "responsibility",
+        "viword": "trách nhiệm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_GOVERNMENT"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_SCIENCE",
+    "title": "Science & Research",
+    "subtitle": "Khoa học và nghiên cứu",
+    "words": [
+      {
+        "id": 801301,
+        "title": "science",
+        "viword": "khoa học",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801302,
+        "title": "scientist",
+        "viword": "nhà khoa học",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801303,
+        "title": "research",
+        "viword": "nghiên cứu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801304,
+        "title": "experiment",
+        "viword": "thí nghiệm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801305,
+        "title": "evidence",
+        "viword": "bằng chứng",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801306,
+        "title": "discovery",
+        "viword": "khám phá",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801307,
+        "title": "theory",
+        "viword": "lý thuyết",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801308,
+        "title": "laboratory",
+        "viword": "phòng thí nghiệm",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801309,
+        "title": "method",
+        "viword": "phương pháp",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801310,
+        "title": "analysis",
+        "viword": "phân tích",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801311,
+        "title": "result",
+        "viword": "kết quả",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801312,
+        "title": "observation",
+        "viword": "quan sát",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801313,
+        "title": "measure",
+        "viword": "đo lường",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801314,
+        "title": "test",
+        "viword": "kiểm tra",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801315,
+        "title": "investigate",
+        "viword": "điều tra",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801316,
+        "title": "study",
+        "viword": "nghiên cứu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801317,
+        "title": "data",
+        "viword": "dữ liệu",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801318,
+        "title": "knowledge",
+        "viword": "kiến thức",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801319,
+        "title": "innovation",
+        "viword": "đổi mới",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      },
+      {
+        "id": 801320,
+        "title": "technology",
+        "viword": "công nghệ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_SCIENCE"
+      }
+    ]
+  },
+  {
+    "id": "IELTS_LEISURE",
+    "title": "Leisure & Sport",
+    "subtitle": "Giải trí và thể thao",
+    "words": [
+      {
+        "id": 801401,
+        "title": "leisure",
+        "viword": "thời gian rảnh",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801402,
+        "title": "sport",
+        "viword": "thể thao",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801403,
+        "title": "exercise",
+        "viword": "tập thể dục",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801404,
+        "title": "game",
+        "viword": "trò chơi",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801405,
+        "title": "team",
+        "viword": "đội",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801406,
+        "title": "competition",
+        "viword": "cuộc thi",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801407,
+        "title": "hobby",
+        "viword": "sở thích",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801408,
+        "title": "music",
+        "viword": "âm nhạc",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801409,
+        "title": "film",
+        "viword": "phim",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801410,
+        "title": "reading",
+        "viword": "việc đọc",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801411,
+        "title": "dance",
+        "viword": "khiêu vũ",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801412,
+        "title": "theatre",
+        "viword": "nhà hát",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801413,
+        "title": "performance",
+        "viword": "buổi biểu diễn",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801414,
+        "title": "activity",
+        "viword": "hoạt động",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801415,
+        "title": "fitness",
+        "viword": "thể lực",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801416,
+        "title": "player",
+        "viword": "người chơi",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801417,
+        "title": "coach",
+        "viword": "huấn luyện viên",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801418,
+        "title": "training",
+        "viword": "tập luyện",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801419,
+        "title": "relax",
+        "viword": "thư giãn",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      },
+      {
+        "id": 801420,
+        "title": "entertainment",
+        "viword": "giải trí",
+        "level": "IELTS",
+        "custom_deck_id": "IELTS_LEISURE"
+      }
+    ]
+  }
+]

@@ -10,3 +10,8 @@ Bản lưu để đối chiếu, không phải bản phát hành. Mốc gốc: [
 **Ghi công:** [Word Atlas contributors](https://github.com/designfuchen/word-atlas) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) trong phạm vi quyền của nguồn. Bản nguồn không sửa byte so với snapshot trong app. Bộ 380 thẻ là bản chọn lọc, bổ sung ID và dịch Việt có hỗ trợ AI của StudyDeck; xem [provenance](data-old/sources/word-atlas/STUDYDECK_PROVENANCE.md).
 
 Các tệp có nội dung The IELTS Dictionary/Cambridge hoặc chưa xác minh quyền chỉ được kiểm kê, không sao chép nội dung sang cây này. Kiểm kê không phải chứng nhận bản quyền. Không xuất dữ liệu người dùng, tiến độ, flashcard cá nhân, seed SQL hoặc dữ liệu Supabase. Không đổi app, IDs hay nhánh dataset mới.
+
+## Bổ sung theo xác nhận của Hải · 2026-12-14
+Lưu thêm 10 tệp legacy được Hải xác nhận cho việc tách dữ liệu: hai bộ từ vựng, thư viện ngữ pháp, bộ Speaking Shadowing và sáu tệp Writing. Giữ nguyên từng byte, ID và thứ tự. Tệp Dart được lưu dưới dạng ảnh chụp văn bản `.dart.txt`, không đưa vào build.
+
+Các tệp bổ sung có trạng thái `OWNER_CONFIRMED_ARCHIVE_PENDING_PROVENANCE_REVIEW`: xác nhận của chủ repo là căn cứ cho thao tác lưu, không phải xác minh độc lập về nguồn từng mục hoặc quyền phát hành/AI. Bộ đã quy về The IELTS Dictionary, Cambridge, DailyDictation hoặc có nguồn trộn chỉ có trong kiểm kê; không sao chép nội dung sang cây này. Không bật app, RAG, AI hay nạp Supabase từ cây lưu trữ.

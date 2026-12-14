@@ -50,6 +50,86 @@
       "git_blob": "742988ca9d52f64eb07638ac37f276b89d21d8f1",
       "sha256": "4bdabbb705f3e5a521d272754c886405cf16e954f9b471bc09cacd67db9ba587",
       "bytes": 5636
+    },
+    {
+      "scope": "OWNER_CONFIRMED_ARCHIVE_PENDING_PROVENANCE_REVIEW",
+      "source": "assets/data/eduwords.json",
+      "path": "data-old/legacy/vocabulary/eduwords.json",
+      "git_blob": "9fa22a5fce6bb71db25ce5836a3ca46f707ca30b",
+      "sha256": "a6e3db9ddd761dc7760da756c3ee5c86490e8b4614448ba1929d05316ae4b48d",
+      "bytes": 86284
+    },
+    {
+      "scope": "OWNER_CONFIRMED_ARCHIVE_PENDING_PROVENANCE_REVIEW",
+      "source": "assets/data/grammar_lessons.json",
+      "path": "data-old/legacy/grammar/grammar_lessons.json",
+      "git_blob": "ae79256777c67cbebd95fbf59533b9d0bdf5b38d",
+      "sha256": "5d30e555af7044bf4bab32ccdf08f19cfe2eda762961081a28bc119003aa7821",
+      "bytes": 7406822
+    },
+    {
+      "scope": "OWNER_CONFIRMED_ARCHIVE_PENDING_PROVENANCE_REVIEW",
+      "source": "assets/data/ielts_topics.json",
+      "path": "data-old/legacy/vocabulary/ielts_topics.json",
+      "git_blob": "b80d690846d366561223f2292ad5418441b64e41",
+      "sha256": "feea622052259ae06e852bcbaaaa5e17017fef59e82cc6e63b642bad2fb5465c",
+      "bytes": 53056
+    },
+    {
+      "scope": "OWNER_CONFIRMED_ARCHIVE_PENDING_PROVENANCE_REVIEW",
+      "source": "assets/data/writing_translation_buoc1.json",
+      "path": "data-old/legacy/writing/writing_translation_buoc1.json",
+      "git_blob": "22546e254f645a18246c7ab1c7c9345979f5429d",
+      "sha256": "8ca0a49c7b98664da3a088ff32559dc2a30942453e1dac37b3be4c315f3957cc",
+      "bytes": 49318
+    },
+    {
+      "scope": "OWNER_CONFIRMED_ARCHIVE_PENDING_PROVENANCE_REVIEW",
+      "source": "assets/data/writing_translation_buoc2.json",
+      "path": "data-old/legacy/writing/writing_translation_buoc2.json",
+      "git_blob": "d6276fd955c09f7750704f10158ba57b9901e5a2",
+      "sha256": "3b1c06a3d417698a23d289a0aafa76911b2542278961b25173a8715996cfedd2",
+      "bytes": 207391
+    },
+    {
+      "scope": "OWNER_CONFIRMED_ARCHIVE_PENDING_PROVENANCE_REVIEW",
+      "source": "assets/data/writing_translation_buoc3.json",
+      "path": "data-old/legacy/writing/writing_translation_buoc3.json",
+      "git_blob": "152b6818477879078bca52d3abf6255da0657e02",
+      "sha256": "e926f5797a83908113264eb5b5ea7ec65f78859d7ff7791fe1b677ef041bc778",
+      "bytes": 437723
+    },
+    {
+      "scope": "OWNER_CONFIRMED_ARCHIVE_PENDING_PROVENANCE_REVIEW",
+      "source": "assets/data/writing_translation_buoc4.json",
+      "path": "data-old/legacy/writing/writing_translation_buoc4.json",
+      "git_blob": "88688d11c33d5669edef775f040349db210900f8",
+      "sha256": "52498f177574741f09fe71ac97901d8beec7246178d4372ca1a43f154ec5377f",
+      "bytes": 137447
+    },
+    {
+      "scope": "OWNER_CONFIRMED_ARCHIVE_PENDING_PROVENANCE_REVIEW",
+      "source": "assets/data/writing_translation_buoc5.json",
+      "path": "data-old/legacy/writing/writing_translation_buoc5.json",
+      "git_blob": "87ceb4fdbfb7f4fcb3273909feb29d13c8ee8dad",
+      "sha256": "427c03985f3a9c5a8d66a330ac2915ffa62710952136ccfe7dd9b042a35600d7",
+      "bytes": 62027
+    },
+    {
+      "scope": "OWNER_CONFIRMED_ARCHIVE_PENDING_PROVENANCE_REVIEW",
+      "source": "lib/features/skills/speaking/data/speaking_shadowing_data.dart",
+      "path": "data-old/legacy/speaking/speaking_shadowing_data.dart.txt",
+      "git_blob": "16f5acf888b62c731be6c4ac2ab96ac895a249ce",
+      "sha256": "19730519546a3e765cf378b5394e4293a3d68fd3efd5f8074e9f85059f3e9beb",
+      "bytes": 11911
+    },
+    {
+      "scope": "OWNER_CONFIRMED_ARCHIVE_PENDING_PROVENANCE_REVIEW",
+      "source": "lib/features/skills/writing/data/writing_mock_data.dart",
+      "path": "data-old/legacy/writing/writing_mock_data.dart.txt",
+      "git_blob": "92562410ecffce23b09bb7410255b97b431f6b78",
+      "sha256": "6595aa8312f86ce99adbf86df250212c7404fd4a9e28667ed962f882c99e0585",
+      "bytes": 47639
     }
   ],
   "inventory_paths": 49,
@@ -57,5 +137,9 @@
   "studydeck_word_atlas_cards": 380,
   "studydeck_word_atlas_topics": 19,
   "app_ready": false,
-  "supabase_read_or_write": false
+  "supabase_read_or_write": false,
+  "owner_confirmed_archiving": true,
+  "owner_confirmed_copy_count": 10,
+  "excluded_external_or_mixed_count": 23,
+  "rights_expert_verified": false
 }
