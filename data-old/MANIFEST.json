@@ -1,0 +1,61 @@
+{
+  "name": "StudyDeck legacy data archive",
+  "source_branch": "main",
+  "source_commit": "a52a9878f1ea8a5bb15bbf3e391ff6da11279737",
+  "archived_assets": [
+    {
+      "scope": "WORD_ATLAS_CC_BY_4_PENDING_REVIEW",
+      "source": "assets/data/ielts_open_topics.json",
+      "path": "data-old/legacy/vocabulary/ielts_open_topics.json",
+      "git_blob": "69526771722d43d2dc8c1afc054b4064bd9fc2f9",
+      "sha256": "43716dba9626efca0c103a5d41344324bbce2d2df9270b52f50829938b1484f1",
+      "bytes": 564022
+    },
+    {
+      "scope": "WORD_ATLAS_CC_BY_4_RAW_SOURCE",
+      "source": "tool/content_sources/word_atlas.json",
+      "path": "data-old/sources/word-atlas/word_atlas.json",
+      "git_blob": "080a07202e35f054d34489c4d197974eee97241e",
+      "sha256": "c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5",
+      "bytes": 8100013
+    },
+    {
+      "scope": "LICENSE_NOTICE",
+      "source": "tool/content_sources/WORD_ATLAS_LICENSE.md",
+      "path": "data-old/sources/word-atlas/UPSTREAM_CONTENT_LICENSE.md",
+      "git_blob": "ea475a55280ca312b5a2c1123293de952853e32a",
+      "sha256": "b6f7948e55e45263ac37dc2400c336fb8870ca6cd0f95d0b06e1d5af2f726b7f",
+      "bytes": 2825
+    },
+    {
+      "scope": "PROVENANCE_NOTICE",
+      "source": "tool/content_sources/README.md",
+      "path": "data-old/sources/word-atlas/STUDYDECK_PROVENANCE.md",
+      "git_blob": "b423c2c8554db659325e2d4759e350d62ee69537",
+      "sha256": "02bc168b7a3c8edb9e4a718642e9fb57df58159e3b947de8e1c4a01526a9da77",
+      "bytes": 2942
+    },
+    {
+      "scope": "STUDYDECK_ORIGINAL_AI_ASSISTED_PENDING_REVIEW",
+      "source": "assets/data/grammar_sample_cluster.json",
+      "path": "data-old/legacy/practice/grammar_sample_cluster.json",
+      "git_blob": "a5f7faf14f417cf77f11868053b6ac02c98f6e4e",
+      "sha256": "18ed888df87aaafa6449a19856c47f0d3caef9ab3999a33a549b10b59619bddf",
+      "bytes": 2328
+    },
+    {
+      "scope": "STUDYDECK_ORIGINAL_AI_ASSISTED_PENDING_REVIEW",
+      "source": "lib/features/skills/reading/data/reading_sample_cluster.dart",
+      "path": "data-old/legacy/practice/reading_sample_cluster.dart.txt",
+      "git_blob": "742988ca9d52f64eb07638ac37f276b89d21d8f1",
+      "sha256": "4bdabbb705f3e5a521d272754c886405cf16e954f9b471bc09cacd67db9ba587",
+      "bytes": 5636
+    }
+  ],
+  "inventory_paths": 49,
+  "word_atlas_raw_text_entries": 7298,
+  "studydeck_word_atlas_cards": 380,
+  "studydeck_word_atlas_topics": 19,
+  "app_ready": false,
+  "supabase_read_or_write": false
+}
