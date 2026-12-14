@@ -1,5 +1,17 @@
 # Changelog
 
+## Owner-authorized vocabulary/grammar Cloud publication — 2026-12-14
+
+- Imported 860 vocabulary rows and 71 lessons/decks in 4 courses using existing tables after explicit owner instruction; preserved old rows and original IDs/order, no schema/RLS/user-state writes.
+- Connected existing vocabulary/IELTS/CEFR/grammar repositories to paginated Supabase reads, release readiness checks and error/retry states. Kept source attribution and original translation review metadata.
+- Local SQL checks 8 PASS, Flutter transport/live checks 9 PASS, fixture regressions 8 PASS; APK built/installed and selected Android emulator screens verified. Two inherited analyze infos remain; full suite/web/physical-device acceptance unrun. [Report](CONTENT_CLOUD_IMPORT.md).
+
+## Large catalog import audit — 2026-12-14
+
+- Added local-only `prepare_content_import.py`, 7 preflight regression tests, reproducible inventory and an import review report. Prepared 891 original-ID/payload candidates under ignored scratch; no import or release transport added.
+- Verified 860 vocabulary cards/31 grammar lessons and read-only live catalog schema/count/policies. Found 380 IDs exceed deployed int32 and missing review gate; recorded review/rights and app transport gaps.
+- Owner excluded the small offline pilot from this batch. No source data deletion, Cloud mutation, Flutter UI change, commit, deployment or phase acceptance.
+
 ## Owner-requested Git snapshot — 2026-12-14
 
 - Preserve existing UI, Gemini gateway, quota migration source, tests and evidence for the requested commit/push. No new deployment, Cloud migration or phase acceptance is authorized by this snapshot.

@@ -10,6 +10,7 @@ import '../../../app/theme.dart';
 import '../../../models/edu_word.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../services/eduwords_service.dart';
+import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/flashcard_progress_service.dart';
 import 'course_list_screen.dart';
 
@@ -47,9 +48,11 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
 
   void _loadCatalog() {
     _wordsByLevel ??= EduwordsService().fetchWordsByLevel();
-    _ieltsTopics ??= rootBundle
-        .loadString('assets/data/ielts_open_topics.json')
-        .then((data) => jsonDecode(data) as List<dynamic>);
+    _ieltsTopics ??= CloudLearningCatalog.enabled
+        ? CloudLearningCatalog.instance.ieltsTopics()
+        : rootBundle
+            .loadString('assets/data/ielts_open_topics.json')
+            .then((data) => jsonDecode(data) as List<dynamic>);
   }
 
   @override
@@ -140,7 +143,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError || !snapshot.hasData) {
-          return const Center(child: Text('Không thể tải các chủ đề IELTS.'));
+          return _catalogError('Không thể tải các chủ đề IELTS.');
         }
         final topics = snapshot.data!;
         return ListView(
@@ -149,6 +152,12 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
           children: [
             _buildIntro('Từ vựng IELTS', '${topics.length} chủ đề',
                 Icons.school_outlined, AppTheme.tintIndigoBg),
+            if (CloudLearningCatalog.enabled)
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Text(
+                    'Kho demo do chủ dự án cung cấp. Word Atlas: đã chọn nghĩa/ví dụ và thêm bản dịch AI; bản dịch đang chờ rà soát.\nWord Atlas contributors — CC BY 4.0\nhttps://github.com/designfuchen/word-atlas\nhttps://creativecommons.org/licenses/by/4.0/'),
+              ),
             const SizedBox(height: AppSpace.s16),
             for (final raw in topics) ...[
               Builder(builder: (context) {
@@ -180,7 +189,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError || !snapshot.hasData) {
-          return const Center(child: Text('Không thể tải bộ từ vựng.'));
+          return _catalogError('Không thể tải bộ từ vựng.');
         }
         final groups = snapshot.data!;
         return ListView(
@@ -232,6 +241,25 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
       _openingLevel = false;
     }
   }
+
+  Widget _catalogError(String message) => Center(
+          child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(message),
+          const SizedBox(height: 12),
+          TextButton(
+              onPressed: () {
+                CloudLearningCatalog.instance.clearCache();
+                setState(() {
+                  _wordsByLevel = null;
+                  _ieltsTopics = null;
+                  _loadCatalog();
+                });
+              },
+              child: const Text('Thử lại'))
+        ],
+      ));
 
   Widget _buildIntro(
       String title, String subtitle, IconData icon, Color color) {

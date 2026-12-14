@@ -1,5 +1,13 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+## Owner-authorized catalog Cloud import — 2026-12-14
+
+Supersedes the blocked import audit below. Owner confirmed ownership/requested publication: 4 courses, 71 lessons/decks, 860 vocabulary rows and 31 grammar bodies/7,246 practice questions imported into existing schema; old rows/learner counts preserved, no DDL/RLS/deployment. App now reads Cloud by default through shared paginated adapter, preserving original numeric/string IDs and order. 8 local SQL checks, 9 Flutter checks including real Cloud equality, 8 fixture regressions PASS; APK built/installed and IELTS/CEFR/grammar smoke verified on Android emulator. Two inherited analyzer infos remain. Original translation pending states retained; no expert-review or phase DONE claimed. [Actual results/limits](CONTENT_CLOUD_IMPORT.md).
+
+## Owner-requested large content import audit — 2026-12-14
+
+LOCAL_VERIFIED preflight inventories 860 bundled vocabulary cards and 31 grammar lessons (7,246 nested questions), preserving IDs/payloads. Owner excluded the small offline pilot from this batch. Read-only Cloud metadata/counts verified courses/lessons/vocabulary/eduwords each have 1 row, no review gate, eduwords IDs are int32; all 380 licensed Word Atlas IDs require bigint. All 380 translations pending human review; 480 legacy cards/31 grammar lessons lack recorded rights evidence. Prepared 891 local review candidates; zero Cloud writes. Existing vocabulary/grammar UI still reads assets. Import/UI connection BLOCKED on review/rights and reviewed schema changes; no phase accepted/opened automatically. [Report and commands](CONTENT_IMPORT_REVIEW.md), [inventory](CONTENT_IMPORT_AUDIT.json).
+
 ## Owner-approved Gemini chat enablement — 2026-12-14
 
 Supersedes connection-only chat-disabled status below. Owner explicitly requested chat and separately approved the quota migration. Shared private quota/RPC applied; existing `ai-gateway` version 4 uses the server-only secret and Gemini 3.5 Flash-Lite. Real authenticated generateContent HTTP 200 with actual reply. Flutter chat enabled; debug APK built/installed and composer opened. Flutter UI send/reply completion remains unverified. Local checks: PostgreSQL 13, Deno 10, Flutter 31 PASS; two inherited analyze infos. Other AI operations and main phase acceptance unchanged. [Scope and evidence](GEMINI_CHAT_ENABLEMENT.md).

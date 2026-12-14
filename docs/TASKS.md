@@ -1,5 +1,13 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+## CONTENT-01 / DB-01 / HUB-01 — owner-authorized catalog import — 2026-12-14
+
+Bounded upload/connection IMPLEMENTED and INTEGRATION_VERIFIED after explicit owner ownership/publication instruction: 860 cards, 31 grammar bodies/7,246 practice questions, 4 existing-schema courses and 71 lessons. Original IDs/order/old rows retained; no learner imports or schema/RLS apply. Local SQL 8, Flutter 9 (one live Cloud equality), fixture regressions 8 PASS; APK installed, selected IELTS/CEFR/grammar screens DEVICE_VERIFIED on emulator. Two inherited analyzer infos, broader review/device/security/phase acceptance still open. [Scope/commands/results](CONTENT_CLOUD_IMPORT.md).
+
+## CONTENT-01 / DB-01 / HUB-01 — owner-requested large catalog audit, 2026-12-14
+
+Audit/preparation LOCAL_VERIFIED: 860 cards, 31 grammar lessons, 891 ID-preserving review candidates; 7 new preflight regressions and existing 380-entry translation structure check PASS. Cloud read-only metadata confirms integer-ID overflow, missing release gate/identity bridge; no Cloud writes. Larger catalog import and UI connection BLOCKED pending human rights/content review and reviewed migration scope. Small Phase 4 pilot excluded per owner, no deletion. Do not bulk approve, truncate IDs, seed user history or replay pending migrations. [Report/acceptance steps](CONTENT_IMPORT_REVIEW.md).
+
 ## SEC-01 / AI-01 — Owner-approved chat enablement, 2026-12-14
 
 Chat-only authenticated SDK/Edge transport and shared quota implemented after separate owner migration approval. Real Flash-Lite generation INTEGRATION_VERIFIED (HTTP 200 and actual reply). Updated APK installed/composer opened; full Flutter send/reply DEVICE acceptance unverified. Local checks PostgreSQL 13/Deno 10/Flutter 31 PASS; two inherited analyze infos. Quotas 3/min/user, 10/day/user, 20/day/project. Other AI operations and overall task/phase acceptance unchanged. [Report](GEMINI_CHAT_ENABLEMENT.md).

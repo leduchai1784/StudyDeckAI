@@ -1,5 +1,13 @@
 # StudyDeck AI — Khoảng cách so với yêu cầu
 
+## Owner-authorized catalog import resolved in existing schema — 2026-12-14
+
+The audited large vocabulary/grammar catalog is now imported and read by its existing UI repositories; 860 cards and 31 grammar bodies match real Cloud responses, original IDs/order preserved through versioned lesson payloads plus UUID vocabulary bindings. No int32 coercion/schema apply needed for this adapter. Owner ownership/publication attestation recorded, translations remain pending review. General typed bridge/catalog approval hardening, physical-device/full web/full-suite acceptance remain open; no phase auto-advance. [Evidence](CONTENT_CLOUD_IMPORT.md).
+
+## CONTENT-01 / DB-01 / HUB-01 — large content import preflight, 2026-12-14
+
+860 cards/31 grammar lessons exist as bundled JSON, not an integrated Cloud catalog. Read-only live schema confirms int32 eduwords IDs cannot hold 380 existing source IDs; reviewed-content gate and deployed identity bridge absent. Sources/rights unrecorded for 480 cards/31 lessons; 380 licensed cards remain pending translation review. Source preflight/review candidates LOCAL_VERIFIED (7 regression tests PASS), no DB/app change. Owner removed the small pilot from import scope; it was not deleted. [Evidence, mapping and release dependencies](CONTENT_IMPORT_REVIEW.md). Original acceptance gates remain; do not infer DONE or rerun historical migrations wholesale.
+
 ## Owner-requested security/data-contract remediation - 2026-12-13
 
 Dataset Phase 3.6 remediation is implemented/local-verified within its reported scope; it does not add/open a main roadmap phase or change owner acceptance. [Report](dataset-integration/PHASE_3_6_REMEDIATION_REPORT.md), [regressions](dataset-integration/REGRESSION_TEST_RESULTS.md), [Dots handover](dataset-integration/HANDOVER_TO_DOTS.md). Pending security/typed-ID migrations were tested locally only, original answer/score exploits denied locally; upstream RAG validator changes await Dots and staging remains unverified. Offline pilot CONDITIONAL GO recommendation, staging/production NO GO. Existing task IDs/statuses retained; no bulk schema, Cloud apply, import, AI engine or dataset edit.

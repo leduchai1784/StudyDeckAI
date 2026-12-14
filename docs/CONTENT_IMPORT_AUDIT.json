@@ -1,0 +1,447 @@
+{
+  "mode": "LOCAL_READ_ONLY_PREPARATION",
+  "cloud_writes": 0,
+  "pilot_included": false,
+  "files": {
+    "dictation_archive_lessons.json": {
+      "record_count": 171,
+      "id_field": "id",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "bandLevel",
+        "category",
+        "description",
+        "durationMinutes",
+        "id",
+        "lessonId",
+        "rawId",
+        "sentences",
+        "sourceTopic",
+        "title"
+      ],
+      "review_states": {
+        "UNRECORDED": 171
+      },
+      "source_ids": {
+        "UNRECORDED": 171
+      },
+      "sentences": 7290,
+      "sha256": "17ea718b574d4d2270a0a9c7f82368d3e6992399137a18bb5dd0af397b37a54f"
+    },
+    "eduwords.json": {
+      "record_count": 180,
+      "id_field": "id",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "description",
+        "example",
+        "id",
+        "level",
+        "part_of_speech",
+        "title",
+        "transcription",
+        "videscription",
+        "viword"
+      ],
+      "review_states": {
+        "UNRECORDED": 180
+      },
+      "source_ids": {
+        "UNRECORDED": 180
+      },
+      "invalid_numeric_ids": 0,
+      "outside_postgres_integer": 0,
+      "outside_js_safe_integer": 0,
+      "missing_fields": {
+        "title": 0,
+        "viword": 0,
+        "description": 0,
+        "example": 0,
+        "part_of_speech": 0
+      },
+      "repeated_headwords": 0,
+      "sha256": "a6e3db9ddd761dc7760da756c3ee5c86490e8b4614448ba1929d05316ae4b48d"
+    },
+    "grammar_lessons.json": {
+      "record_count": 31,
+      "id_field": "id",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "bandText",
+        "category",
+        "durationMinutes",
+        "id",
+        "partNumber",
+        "partTitle",
+        "questionCount",
+        "questions",
+        "slug",
+        "subtopics",
+        "subtopicsCount",
+        "theorySections",
+        "title",
+        "titleEn",
+        "titleVi"
+      ],
+      "review_states": {
+        "UNRECORDED": 31
+      },
+      "source_ids": {
+        "UNRECORDED": 31
+      },
+      "subtopic_questions": 7246,
+      "sha256": "5d30e555af7044bf4bab32ccdf08f19cfe2eda762961081a28bc119003aa7821"
+    },
+    "grammar_sample_cluster.json": {
+      "record_count": 1,
+      "id_field": "id",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "bandText",
+        "category",
+        "durationMinutes",
+        "id",
+        "partNumber",
+        "partTitle",
+        "questionCount",
+        "questions",
+        "review_status",
+        "slug",
+        "source_name",
+        "source_url",
+        "subtopics",
+        "theorySections",
+        "title",
+        "titleEn",
+        "titleVi"
+      ],
+      "review_states": {
+        "pending": 1
+      },
+      "source_ids": {
+        "UNRECORDED": 1
+      },
+      "subtopic_questions": 3,
+      "sha256": "18ed888df87aaafa6449a19856c47f0d3caef9ab3999a33a549b10b59619bddf"
+    },
+    "ielts_open_topics.json": {
+      "record_count": 380,
+      "id_field": "id",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "collocations",
+        "collocations_vi",
+        "custom_deck_id",
+        "description",
+        "example",
+        "example_vi",
+        "id",
+        "level",
+        "part_of_speech",
+        "review_notes",
+        "review_status",
+        "source_cefr_estimate",
+        "source_entry_id",
+        "source_example_index",
+        "source_id",
+        "source_sense_index",
+        "synonyms",
+        "title",
+        "transcription",
+        "translation_model",
+        "translation_origin",
+        "videscription",
+        "viword"
+      ],
+      "review_states": {
+        "pending": 380
+      },
+      "source_ids": {
+        "word_atlas_cc_by_4": 380
+      },
+      "invalid_numeric_ids": 0,
+      "outside_postgres_integer": 380,
+      "outside_js_safe_integer": 0,
+      "missing_fields": {
+        "title": 0,
+        "viword": 0,
+        "description": 0,
+        "example": 0,
+        "part_of_speech": 0
+      },
+      "repeated_headwords": 0,
+      "sha256": "4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb",
+      "topics": 19
+    },
+    "ielts_topics.json": {
+      "record_count": 300,
+      "id_field": "id",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "custom_deck_id",
+        "id",
+        "level",
+        "title",
+        "viword"
+      ],
+      "review_states": {
+        "UNRECORDED": 300
+      },
+      "source_ids": {
+        "UNRECORDED": 300
+      },
+      "invalid_numeric_ids": 0,
+      "outside_postgres_integer": 0,
+      "outside_js_safe_integer": 0,
+      "missing_fields": {
+        "title": 0,
+        "viword": 0,
+        "description": 300,
+        "example": 300,
+        "part_of_speech": 300
+      },
+      "repeated_headwords": 24,
+      "sha256": "6de32e5a3af4b2a66fd1af809499c76e664a55375b1d4a159dbfdc0e40bdd945",
+      "topics": 15
+    },
+    "reading_tests.json": {
+      "record_count": 11,
+      "id_field": "testId",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "bookSeries",
+        "crawledAt",
+        "passages",
+        "testId",
+        "testNumber",
+        "title",
+        "totalQuestions",
+        "totalWithAnswers"
+      ],
+      "review_states": {
+        "UNRECORDED": 11
+      },
+      "source_ids": {
+        "UNRECORDED": 11
+      },
+      "passages": 33,
+      "questions": 440,
+      "sha256": "c7a57b4d777e004d71413b7f1c18f40e18b2d5338dc9108ca124e2c969c7d17b"
+    },
+    "speaking_forecast_part1.json": {
+      "record_count": 44,
+      "id_field": "id",
+      "missing_ids": 44,
+      "duplicate_ids": [],
+      "fields": [
+        "category",
+        "fullTitle",
+        "part",
+        "quarter",
+        "questions",
+        "topicNumber",
+        "topicTitle",
+        "totalQuestions"
+      ],
+      "review_states": {
+        "UNRECORDED": 44
+      },
+      "source_ids": {
+        "UNRECORDED": 44
+      },
+      "sha256": "b655c63d8e1e0bdfa58a62e813572b1eb70afb57060e7f8f2bd0739022fc3379"
+    },
+    "speaking_forecast_part1_compulsory.json": {
+      "record_count": 2,
+      "id_field": "id",
+      "missing_ids": 2,
+      "duplicate_ids": [],
+      "fields": [
+        "fullTitle",
+        "isCompulsory",
+        "part",
+        "questions",
+        "topicNumber",
+        "topicTitle"
+      ],
+      "review_states": {
+        "UNRECORDED": 2
+      },
+      "source_ids": {
+        "UNRECORDED": 2
+      },
+      "sha256": "5e986bb85a32671405237f083862cbbce1f21a130e659847f3f9905fbeddffd1"
+    },
+    "speaking_forecast_part2_3.json": {
+      "record_count": 66,
+      "id_field": "id",
+      "missing_ids": 66,
+      "duplicate_ids": [],
+      "fields": [
+        "cueCardPrompts",
+        "fullTitle",
+        "part",
+        "part3Questions",
+        "topicNumber",
+        "topicTitle",
+        "totalPart3"
+      ],
+      "review_states": {
+        "UNRECORDED": 66
+      },
+      "source_ids": {
+        "UNRECORDED": 66
+      },
+      "sha256": "16d27a20ad311d12574886350bbdf9826fe301d5730aefdffa8faa3b6396d4f2"
+    },
+    "writing_translation_buoc1.json": {
+      "record_count": 8,
+      "id_field": "id",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "band_target",
+        "created_at",
+        "exercise_id",
+        "id",
+        "is_published",
+        "order_index",
+        "sentences",
+        "title",
+        "topic",
+        "updated_at"
+      ],
+      "review_states": {
+        "UNRECORDED": 8
+      },
+      "source_ids": {
+        "UNRECORDED": 8
+      },
+      "sentences": 200,
+      "sha256": "8ca0a49c7b98664da3a088ff32559dc2a30942453e1dac37b3be4c315f3957cc"
+    },
+    "writing_translation_buoc2.json": {
+      "record_count": 15,
+      "id_field": "id",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "band_target",
+        "created_at",
+        "exercise_id",
+        "id",
+        "is_published",
+        "order_index",
+        "sentences",
+        "title",
+        "topic",
+        "updated_at"
+      ],
+      "review_states": {
+        "UNRECORDED": 15
+      },
+      "source_ids": {
+        "UNRECORDED": 15
+      },
+      "sentences": 675,
+      "sha256": "3b1c06a3d417698a23d289a0aafa76911b2542278961b25173a8715996cfedd2"
+    },
+    "writing_translation_buoc3.json": {
+      "record_count": 15,
+      "id_field": "id",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "band_target",
+        "created_at",
+        "exercise_id",
+        "id",
+        "is_published",
+        "order_index",
+        "sentences",
+        "title",
+        "topic",
+        "updated_at"
+      ],
+      "review_states": {
+        "UNRECORDED": 15
+      },
+      "source_ids": {
+        "UNRECORDED": 15
+      },
+      "sentences": 525,
+      "sha256": "e926f5797a83908113264eb5b5ea7ec65f78859d7ff7791fe1b677ef041bc778"
+    },
+    "writing_translation_buoc4.json": {
+      "record_count": 10,
+      "id_field": "id",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "band_target",
+        "created_at",
+        "exercise_id",
+        "id",
+        "is_published",
+        "order_index",
+        "sentences",
+        "title",
+        "topic",
+        "updated_at"
+      ],
+      "review_states": {
+        "UNRECORDED": 10
+      },
+      "source_ids": {
+        "UNRECORDED": 10
+      },
+      "sentences": 243,
+      "sha256": "52498f177574741f09fe71ac97901d8beec7246178d4372ca1a43f154ec5377f"
+    },
+    "writing_translation_buoc5.json": {
+      "record_count": 3,
+      "id_field": "id",
+      "missing_ids": 0,
+      "duplicate_ids": [],
+      "fields": [
+        "band_target",
+        "created_at",
+        "exercise_id",
+        "id",
+        "is_published",
+        "order_index",
+        "sentences",
+        "title",
+        "topic",
+        "updated_at"
+      ],
+      "review_states": {
+        "UNRECORDED": 3
+      },
+      "source_ids": {
+        "UNRECORDED": 3
+      },
+      "sentences": 70,
+      "sha256": "427c03985f3a9c5a8d66a330ac2915ffa62710952136ccfe7dd9b042a35600d7"
+    }
+  },
+  "vocabulary_count": 860,
+  "grammar_lesson_count": 31,
+  "private_review_candidates": 380,
+  "local_quarantine_candidates": 511,
+  "production_admitted": 0,
+  "blockers": [
+    "No recorded human review evidence for this batch.",
+    "Legacy source/redistribution evidence missing; keep local quarantine.",
+    "Word Atlas numeric IDs exceed deployed eduwords integer; preserve IDs using bigint.",
+    "Deployed catalog lacks review_status gate and structured grammar transport.",
+    "Cloud schema changes require separately reviewed, action-specific authorization."
+  ]
+}

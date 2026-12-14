@@ -1,5 +1,13 @@
 # StudyDeck AI — Roadmap đã duyệt, triển khai từng phase
 
+## Explicit owner catalog publication exception — 2026-12-14
+
+After the audit, owner confirmed ownership and explicitly requested upload. Bounded vocabulary/grammar import and existing-screen Cloud connection IMPLEMENTED/INTEGRATION_VERIFIED; limited Android emulator smoke DEVICE_VERIFIED. No migration, user-state import, AI expansion or general phase acceptance. Keep existing CONTENT-01/DB-01/HUB-01 IDs and unresolved governance/security acceptance; do not auto-open another phase. [Result](CONTENT_CLOUD_IMPORT.md).
+
+## Bounded owner-requested large content audit — 2026-12-14
+
+Owner requested audit → Supabase import → app connection for the larger existing catalog and excluded the small pilot. Completed read-only inventory and local review preparation only; import/application work is BLOCKED pending review/rights and concrete migration acceptance. This request does not accept prior phases or create parallel phase/task IDs. Reuse CONTENT-01, DB-01 and HUB-01 for the existing catalog dependencies. [Actual scope, status and next gates](CONTENT_IMPORT_REVIEW.md).
+
 ## Bounded owner-authorized chat integration — 2026-12-14
 
 Owner explicitly requested enabling existing chat and separately approved its private quota migration. Chat transport/real Gemini generation are integrated; this exception does not accept Phase 2 or open general later-phase work. Other AI business operations stay unavailable. [Actual scope and acceptance limits](GEMINI_CHAT_ENABLEMENT.md).

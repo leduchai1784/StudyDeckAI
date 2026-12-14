@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import '../models/grammar_lesson_model.dart';
+import '../../../services/cloud_learning_catalog.dart';
 
 class GrammarLessonsRepository {
   static final GrammarLessonsRepository instance = GrammarLessonsRepository._();
@@ -14,13 +15,20 @@ class GrammarLessonsRepository {
       return _cachedLessons!;
     }
 
+    if (CloudLearningCatalog.enabled) {
+      final rows = await CloudLearningCatalog.instance.load('grammar');
+      return _cachedLessons = rows.map(GrammarLessonModel.fromJson).toList();
+    }
+
     try {
-      final jsonString = await rootBundle.loadString('assets/data/grammar_lessons.json');
+      final jsonString =
+          await rootBundle.loadString('assets/data/grammar_lessons.json');
       final dynamic raw = jsonDecode(jsonString);
 
       if (raw is List) {
         _cachedLessons = raw
-            .map((item) => GrammarLessonModel.fromJson(item as Map<String, dynamic>))
+            .map((item) =>
+                GrammarLessonModel.fromJson(item as Map<String, dynamic>))
             .toList();
       } else {
         _cachedLessons = [];
@@ -47,7 +55,8 @@ class GrammarLessonsRepository {
   Future<GrammarLessonModel?> getLessonById(String id) async {
     if (id == 'sample_a2_comparatives' || id == 'sample-a2-comparatives') {
       try {
-        final data = jsonDecode(await rootBundle.loadString('assets/data/grammar_sample_cluster.json')) as List<dynamic>;
+        final data = jsonDecode(await rootBundle.loadString(
+            'assets/data/grammar_sample_cluster.json')) as List<dynamic>;
         return GrammarLessonModel.fromJson(data.first as Map<String, dynamic>);
       } catch (_) {
         return null;
@@ -68,7 +77,8 @@ class GrammarLessonsRepository {
   }
 
   /// Lấy danh sách 6 phần của Ngữ pháp toàn tập
-  Future<Map<int, List<GrammarLessonModel>>> getGroupedReferenceLessons() async {
+  Future<Map<int, List<GrammarLessonModel>>>
+      getGroupedReferenceLessons() async {
     final ref = await getReferenceLessons();
     final Map<int, List<GrammarLessonModel>> map = {};
     for (final l in ref) {
@@ -81,5 +91,6 @@ class GrammarLessonsRepository {
   /// Xóa cache khi cần nạp lại dữ liệu
   void clearCache() {
     _cachedLessons = null;
+    CloudLearningCatalog.instance.clearCache();
   }
 }

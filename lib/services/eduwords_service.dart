@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import '../models/edu_word.dart';
 import '../features/skills/reading/data/reading_sample_cluster.dart';
 import 'flashcard_progress_service.dart';
+import 'cloud_learning_catalog.dart';
 
 class EduwordsService {
   final UserLease _lease = UserScope.instance.capture();
@@ -34,6 +35,14 @@ class EduwordsService {
 
   /// Lấy danh sách từ vựng chuẩn hóa từ kho dữ liệu nội bộ (assets/data/eduwords.json).
   Future<List<EduWord>> fetchWords() async {
+    if (CloudLearningCatalog.enabled) {
+      final topics = await CloudLearningCatalog.instance.load('cefr');
+      return [
+        for (final topic in topics)
+          for (final item in topic['words'] as List<dynamic>)
+            EduWord.fromJson(item as Map<String, dynamic>)
+      ];
+    }
     return await loadLocalWords();
   }
 
@@ -60,12 +69,17 @@ class EduwordsService {
       }
     }
     final ieltsWords = <EduWord>[];
-    for (final path in [
-      'assets/data/ielts_topics.json',
-      'assets/data/ielts_open_topics.json'
-    ]) {
+    final cloudTopics = CloudLearningCatalog.enabled
+        ? await CloudLearningCatalog.instance.ieltsTopics()
+        : null;
+    for (final path in CloudLearningCatalog.enabled
+        ? <String>['cloud']
+        : [
+            'assets/data/ielts_topics.json',
+            'assets/data/ielts_open_topics.json'
+          ]) {
       try {
-        final topics =
+        final topics = cloudTopics ??
             jsonDecode(await rootBundle.loadString(path)) as List<dynamic>;
         for (final topic in topics) {
           for (final item
@@ -79,6 +93,7 @@ class EduwordsService {
           }
         }
       } catch (_) {
+        if (CloudLearningCatalog.enabled) rethrow;
         // Các bộ thẻ khác vẫn có thể học khi dữ liệu IELTS không tải được.
       }
     }
@@ -107,7 +122,10 @@ class EduwordsService {
     // Ensure fallback items exist for empty levels
     final fallbackMap = _getFallbackGroupedWords();
     grouped.forEach((key, list) {
-      if (key != 'PERSONAL' && list.isEmpty && fallbackMap.containsKey(key)) {
+      if (!CloudLearningCatalog.enabled &&
+          key != 'PERSONAL' &&
+          list.isEmpty &&
+          fallbackMap.containsKey(key)) {
         list.addAll(fallbackMap[key]!);
       }
     });

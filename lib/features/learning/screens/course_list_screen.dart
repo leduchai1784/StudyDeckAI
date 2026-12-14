@@ -25,6 +25,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
   List<GrammarLessonModel> _allRefLessons = [];
   List<GrammarLessonModel> _allAdvLessons = [];
   bool _isLoading = true;
+  bool _loadError = false;
   String _searchQuery = '';
   int _selectedTabIndex = 0; // 0: Toàn Tập (6 Phần Lớn), 1: Nâng Cao Theo Band
   int?
@@ -132,6 +133,12 @@ class _CourseListScreenState extends State<CourseListScreen> {
   }
 
   Future<void> _loadData() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _loadError = false;
+      });
+    }
     try {
       final completed = await _roadmapService.getAllCompletedLessonIds();
       final ref = await GrammarLessonsRepository.instance.getReferenceLessons();
@@ -150,7 +157,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          _loadError = true;
+        });
       }
     }
   }
@@ -209,122 +219,136 @@ class _CourseListScreenState extends State<CourseListScreen> {
               ? const Center(
                   child:
                       CircularProgressIndicator(color: AppTheme.brandPrimary))
-              : RefreshIndicator(
-                  onRefresh: _loadData,
-                  color: AppTheme.brandPrimary,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_selectedPart == null) ...[
-                          // Ô tìm kiếm ngữ pháp (Chỉ hiện ở Màn chính Level 1)
-                          TextField(
-                            controller: _searchController,
-                            onChanged: (val) =>
-                                setState(() => _searchQuery = val.trim()),
-                            decoration: InputDecoration(
-                              hintText:
-                                  'Tìm kiếm chủ đề ngữ pháp (Word forms, Tenses...)...',
-                              hintStyle: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium!
-                                  .copyWith(color: AppTheme.onSurfaceVariant),
-                              prefixIcon: const Icon(Icons.search_rounded,
-                                  color: AppTheme.onSurfaceVariant,
-                                  size: AppDimensions.iconSmall),
-                              suffixIcon: _searchQuery.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(Icons.close_rounded,
-                                          color: AppTheme.onSurfaceVariant,
-                                          size: AppDimensions.iconSmall),
-                                      tooltip: 'Xóa từ khóa',
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        setState(() => _searchQuery = '');
-                                      },
-                                    )
-                                  : null,
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 10),
-                              filled: true,
-                              fillColor: AppTheme.surface,
-                              border: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.input),
-                                borderSide: const BorderSide(
-                                    color: AppTheme.outlineVariant),
+              : _loadError
+                  ? Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const Text('Không thể tải bài học ngữ pháp.'),
+                      TextButton(
+                          onPressed: () {
+                            GrammarLessonsRepository.instance.clearCache();
+                            _loadData();
+                          },
+                          child: const Text('Thử lại')),
+                    ]))
+                  : RefreshIndicator(
+                      onRefresh: _loadData,
+                      color: AppTheme.brandPrimary,
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_selectedPart == null) ...[
+                              // Ô tìm kiếm ngữ pháp (Chỉ hiện ở Màn chính Level 1)
+                              TextField(
+                                controller: _searchController,
+                                onChanged: (val) =>
+                                    setState(() => _searchQuery = val.trim()),
+                                decoration: InputDecoration(
+                                  hintText:
+                                      'Tìm kiếm chủ đề ngữ pháp (Word forms, Tenses...)...',
+                                  hintStyle: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium!
+                                      .copyWith(
+                                          color: AppTheme.onSurfaceVariant),
+                                  prefixIcon: const Icon(Icons.search_rounded,
+                                      color: AppTheme.onSurfaceVariant,
+                                      size: AppDimensions.iconSmall),
+                                  suffixIcon: _searchQuery.isNotEmpty
+                                      ? IconButton(
+                                          icon: const Icon(Icons.close_rounded,
+                                              color: AppTheme.onSurfaceVariant,
+                                              size: AppDimensions.iconSmall),
+                                          tooltip: 'Xóa từ khóa',
+                                          onPressed: () {
+                                            _searchController.clear();
+                                            setState(() => _searchQuery = '');
+                                          },
+                                        )
+                                      : null,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 10),
+                                  filled: true,
+                                  fillColor: AppTheme.surface,
+                                  border: OutlineInputBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.input),
+                                    borderSide: const BorderSide(
+                                        color: AppTheme.outlineVariant),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.input),
+                                    borderSide: const BorderSide(
+                                        color: AppTheme.outlineVariant),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.input),
+                                    borderSide: const BorderSide(
+                                        color: AppTheme.brandPrimary),
+                                  ),
+                                ),
                               ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.input),
-                                borderSide: const BorderSide(
-                                    color: AppTheme.outlineVariant),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.input),
-                                borderSide: const BorderSide(
-                                    color: AppTheme.brandPrimary),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
+                              const SizedBox(height: 14),
 
-                          // 2-Tab Selector: Toàn Tập vs Nâng Cao Theo Band (Chỉ hiện ở Màn chính Level 1)
-                          _buildTabBar(),
-                          const SizedBox(height: 14),
+                              // 2-Tab Selector: Toàn Tập vs Nâng Cao Theo Band (Chỉ hiện ở Màn chính Level 1)
+                              _buildTabBar(),
+                              const SizedBox(height: 14),
 
-                          // Nội dung theo Tab ở Level 1
-                          if (_selectedTabIndex == 0) ...[
-                            if (_searchQuery.isNotEmpty) ...[
-                              // Khi đang tìm kiếm: Hiện danh sách kết quả khớp
-                              _buildSearchResultsList(refLessons),
+                              // Nội dung theo Tab ở Level 1
+                              if (_selectedTabIndex == 0) ...[
+                                if (_searchQuery.isNotEmpty) ...[
+                                  // Khi đang tìm kiếm: Hiện danh sách kết quả khớp
+                                  _buildSearchResultsList(refLessons),
+                                ] else ...[
+                                  // Level 1: Hiện 6 thẻ lớn đại diện cho 6 phần (Dạng Image 1)
+                                  _buildSixPartLargeCards(refLessons),
+                                ],
+                              ] else ...[
+                                // Tab Nâng Cao Theo Band
+                                if (advLessons.isEmpty)
+                                  _buildEmptySearchResult()
+                                else
+                                  ListView.separated(
+                                    shrinkWrap: true,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    itemCount: advLessons.length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(height: AppSpace.s12),
+                                    itemBuilder: (context, index) {
+                                      final item = advLessons[index];
+                                      final isCompleted =
+                                          _completedIds.contains(item.id);
+                                      return _buildAdvancedLessonCard(
+                                          item, isCompleted);
+                                    },
+                                  ),
+                              ],
                             ] else ...[
-                              // Level 1: Hiện 6 thẻ lớn đại diện cho 6 phần (Dạng Image 1)
-                              _buildSixPartLargeCards(refLessons),
+                              // Level 2: Đang xem chi tiết một Phần lớn -> Toàn bộ không gian dành cho chuyên đề & mục nhỏ
+                              if (!widget.showAppBar) ...[
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      setState(() => _selectedPart = null),
+                                  icon: const Icon(Icons.arrow_back_rounded),
+                                  label: Text(
+                                      'Phần ${activePart!['badge']}: ${activePart['title']}'),
+                                ),
+                                const SizedBox(height: AppSpace.s8),
+                              ],
+                              _buildSelectedPartDetailView(
+                                  refLessons, activePart!),
                             ],
-                          ] else ...[
-                            // Tab Nâng Cao Theo Band
-                            if (advLessons.isEmpty)
-                              _buildEmptySearchResult()
-                            else
-                              ListView.separated(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: advLessons.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(height: AppSpace.s12),
-                                itemBuilder: (context, index) {
-                                  final item = advLessons[index];
-                                  final isCompleted =
-                                      _completedIds.contains(item.id);
-                                  return _buildAdvancedLessonCard(
-                                      item, isCompleted);
-                                },
-                              ),
+                            const SizedBox(height: AppSpace.s32),
                           ],
-                        ] else ...[
-                          // Level 2: Đang xem chi tiết một Phần lớn -> Toàn bộ không gian dành cho chuyên đề & mục nhỏ
-                          if (!widget.showAppBar) ...[
-                            TextButton.icon(
-                              onPressed: () =>
-                                  setState(() => _selectedPart = null),
-                              icon: const Icon(Icons.arrow_back_rounded),
-                              label: Text(
-                                  'Phần ${activePart!['badge']}: ${activePart['title']}'),
-                            ),
-                            const SizedBox(height: AppSpace.s8),
-                          ],
-                          _buildSelectedPartDetailView(refLessons, activePart!),
-                        ],
-                        const SizedBox(height: AppSpace.s32),
-                      ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
         )),
       ),
     );
