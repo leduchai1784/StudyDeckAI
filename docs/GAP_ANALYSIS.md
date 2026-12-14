@@ -1,5 +1,9 @@
 # StudyDeck AI — Khoảng cách so với yêu cầu
 
+## Phase 2 được nghiệm thu DONE — 2026-12-14
+
+Owner đã chấp nhận phạm vi Phase 2 được bàn giao và yêu cầu đồng bộ tài liệu/Git. Khoảng trống “chờ owner nghiệm thu Phase 2” đã đóng. Bằng chứng local và Auth/chat/quota có thật được phân biệt tại [completion report](PHASE2_COMPLETION_REPORT.md); live hostile-token/concurrency, hai tài khoản và trao đổi chat UI đầy đủ chưa được biến thành kết quả đã kiểm chứng. Không xóa hoặc âm thầm đổi tiêu chí bảo mật; không tự mở phase tiếp theo. Các mô tả Phase 2 PARTIAL cũ giữ làm lịch sử.
+
 ## Owner-authorized catalog import resolved in existing schema — 2026-12-14
 
 The audited large vocabulary/grammar catalog is now imported and read by its existing UI repositories; 860 cards and 31 grammar bodies match real Cloud responses, original IDs/order preserved through versioned lesson payloads plus UUID vocabulary bindings. No int32 coercion/schema apply needed for this adapter. Owner ownership/publication attestation recorded, translations remain pending review. General typed bridge/catalog approval hardening, physical-device/full web/full-suite acceptance remain open; no phase auto-advance. [Evidence](CONTENT_CLOUD_IMPORT.md).

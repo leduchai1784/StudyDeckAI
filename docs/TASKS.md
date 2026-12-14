@@ -1,5 +1,9 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+## Phase 2 / SEC-01 / AI-01 / QA-01 — owner acceptance, 2026-12-14
+
+**Phase 2 Security Hardening: DONE, owner-accepted** after the owner's explicit completion/documentation/Git instruction. Acceptance concerns the delivered Phase 2 scope; cross-phase task IDs remain shared and are not declared globally DONE. [Reconciled evidence/limits](PHASE2_COMPLETION_REPORT.md) retains original local tests, later actual Auth/chat/quota checks and all unverified boundaries. No new test result, full production certification or next-phase authorization inferred. Older pending-owner/Phase-2-PARTIAL entries are historical; existing later-phase and unfinished UI tasks remain unchanged.
+
 ## CONTENT-01 / DB-01 / HUB-01 — owner-authorized catalog import — 2026-12-14
 
 Bounded upload/connection IMPLEMENTED and INTEGRATION_VERIFIED after explicit owner ownership/publication instruction: 860 cards, 31 grammar bodies/7,246 practice questions, 4 existing-schema courses and 71 lessons. Original IDs/order/old rows retained; no learner imports or schema/RLS apply. Local SQL 8, Flutter 9 (one live Cloud equality), fixture regressions 8 PASS; APK installed, selected IELTS/CEFR/grammar screens DEVICE_VERIFIED on emulator. Two inherited analyzer infos, broader review/device/security/phase acceptance still open. [Scope/commands/results](CONTENT_CLOUD_IMPORT.md).

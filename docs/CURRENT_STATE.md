@@ -1,5 +1,9 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+## Phase 2 DONE — chủ dự án nghiệm thu, 2026-12-14
+
+Chủ dự án xác nhận Phase 2 hoàn thành và yêu cầu cập nhật tài liệu lên Git. Trạng thái hiện tại: **Phase 0–2 DONE, owner-accepted**; chưa tự mở hoặc nghiệm thu phase tiếp theo. Phạm vi bằng chứng gồm hardening/scanner/signed-token local và các kiểm chứng Auth/chat/quota thật đã báo cáo sau đó. Không suy diễn các kiểm thử chưa chạy thành PASS hoặc chứng nhận toàn bộ bảo mật production. [Quyết định, bằng chứng và giới hạn](PHASE2_COMPLETION_REPORT.md). Các đoạn “Phase 2 active/PARTIAL/chờ nghiệm thu” có ngày cũ bên dưới là lịch sử.
+
 ## Owner-authorized catalog Cloud import — 2026-12-14
 
 Supersedes the blocked import audit below. Owner confirmed ownership/requested publication: 4 courses, 71 lessons/decks, 860 vocabulary rows and 31 grammar bodies/7,246 practice questions imported into existing schema; old rows/learner counts preserved, no DDL/RLS/deployment. App now reads Cloud by default through shared paginated adapter, preserving original numeric/string IDs and order. 8 local SQL checks, 9 Flutter checks including real Cloud equality, 8 fixture regressions PASS; APK built/installed and IELTS/CEFR/grammar smoke verified on Android emulator. Two inherited analyzer infos remain. Original translation pending states retained; no expert-review or phase DONE claimed. [Actual results/limits](CONTENT_CLOUD_IMPORT.md).

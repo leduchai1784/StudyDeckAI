@@ -1,5 +1,9 @@
 # StudyDeck AI — Roadmap đã duyệt, triển khai từng phase
 
+## Current owner decision — Phase 2 DONE, 2026-12-14
+
+Owner explicitly accepted the delivered Phase 2 scope and requested a documentation/Git update. **Phase 0–2: DONE, owner-accepted.** Phase 3–5 retain their recorded PARTIAL states; no next phase is opened automatically. Preserve the existing Phase 0–15 roadmap/task IDs and the explicit verification limits in the [Phase 2 decision](PHASE2_COMPLETION_REPORT.md). Older dated active/PARTIAL/no-acceptance statements below are historical, not the current owner decision.
+
 ## Explicit owner catalog publication exception — 2026-12-14
 
 After the audit, owner confirmed ownership and explicitly requested upload. Bounded vocabulary/grammar import and existing-screen Cloud connection IMPLEMENTED/INTEGRATION_VERIFIED; limited Android emulator smoke DEVICE_VERIFIED. No migration, user-state import, AI expansion or general phase acceptance. Keep existing CONTENT-01/DB-01/HUB-01 IDs and unresolved governance/security acceptance; do not auto-open another phase. [Result](CONTENT_CLOUD_IMPORT.md).
@@ -24,14 +28,14 @@ The owner authorized a bounded dataset Phase 3.5 audit/design review. This is no
 
 Narrow owner-approved login repair (2026-12-13): two existing onboarding/profile migrations applied to the single Cloud project after backup/local tests/dry-run and action-specific command approval. Real Google session/consent now reaches survey. This fixes a Phase 3 dependency without opening general Phase 3 work or changing active Phase 2/PARTIAL acceptance. Catalog migration remains pending. [Evidence](AUTH_LOGIN_REPAIR.md).
 
-## Current authority — strict Phase 2 (2026-12-13)
+## Historical authority — strict Phase 2 (2026-12-13; superseded by acceptance above)
 
 Strict sequential Phase 0–15 roadmap applies. Only Phase 2 Security Hardening is open. Complete implementation, tests, review and owner acceptance before requesting Phase 3. Single Supabase Cloud Free project sxrbxlsuuqidjrpgzxwb; no requirement for a second Cloud staging. Earlier below-phase approvals/staging instructions are retained only as history. [Current task/evidence/acceptance](PHASE2_COMPLETION_REPORT.md).
 
 | Main phase | Current state / next gate |
 |---|---|
 | 0 Audit / 1 Documentation | DONE, owner-accepted baseline |
-| 2 Security Hardening | Active; implementation LOCAL_VERIFIED within stated scope, overall PARTIAL pending actual-token/boundary decision and owner acceptance |
+| 2 Security Hardening | **DONE, owner-accepted 2026-12-14**; evidence/verification limits in PHASE2_COMPLETION_REPORT.md, no automatic Phase 3 Go |
 | 3 Database & Authentication | Historical PARTIAL; existing code frozen. No expansion or three pending Cloud migrations now |
 | 4 User Data Isolation | Historical PARTIAL; existing scoped stores/tests preserved, native/real integration acceptance deferred |
 | 5 Design System & Navigation | Historical PARTIAL; local/emulator presentation preserved, comprehensive real/device acceptance deferred |

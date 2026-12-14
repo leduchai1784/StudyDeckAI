@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 2 owner acceptance and documentation update — 2026-12-14
+
+- Recorded explicit owner acceptance of Phase 2 as DONE; reconciled earlier local hardening evidence with later actual Auth/chat/quota reports without fabricating additional verification.
+- Updated completion/current-state/gap/roadmap/backlog status and the local ignored AGENTS governance line. Historical evidence and remaining verification limits retained; no next phase automatically opened.
+- Documentation-only change for owner-requested Git publication. Existing navigation edits preserved outside this commit; no application, Cloud, migration, provider or deployment action performed in this update. No tests rerun for Markdown-only changes.
+
 ## Owner-authorized vocabulary/grammar Cloud publication — 2026-12-14
 
 - Imported 860 vocabulary rows and 71 lessons/decks in 4 courses using existing tables after explicit owner instruction; preserved old rows and original IDs/order, no schema/RLS/user-state writes.

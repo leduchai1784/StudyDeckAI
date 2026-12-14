@@ -1,5 +1,24 @@
 # Phase 2 — Security Hardening completion review
 
+## Current decision — DONE, owner-accepted (2026-12-14)
+
+Owner explicitly stated that Phase 2 is complete and requested updating the documents and publishing that documentation to Git. **Phase 2 Security Hardening is DONE under that owner acceptance of the delivered, documented scope.** This supersedes the pending owner-acceptance/active-Phase-2 status in the dated 2026-12-13 review below. Phase 3 is not automatically opened or accepted.
+
+| Boundary | Recorded evidence and limits |
+|---|---|
+| Client credentials, no fake AI success, safe errors/logs | Original local security/regression/scanner results below; historical key rotation is OWNER_CONFIRMED, not an independent provider audit |
+| Diagnostic Python gateway signatures/authorization/input/rate/idempotency | 61 signed-token tests and 6 loopback checks LOCAL_VERIFIED; an actual Supabase token through this diagnostic Python path remains unverified |
+| Real session/consent boundary | [Login repair](AUTH_LOGIN_REPAIR.md): one real Google account, consent/onboarding persistence, Home and session restore INTEGRATION_VERIFIED/DEVICE_VERIFIED; not a full two-user RLS matrix |
+| Deployed chat gateway | [Chat enablement](GEMINI_CHAT_ENABLEMENT.md): authenticated real HTTP 200 generation; missing/invalid-session rejection recorded in [connection check](GEMINI_CONNECTION_CHECK.md). Provider secret server-only; chat transport bounded; non-chat AI unavailable |
+| Durable chat quota | Existing approved private quota/RPC applied; 13 local PostgreSQL, 10 mocked Deno and 31 Flutter checks PASS in the chat report. No new tests or Cloud action performed by this status update |
+| Owner acceptance | ACCEPTED: owner explicitly requested Phase 2 DONE and a documentation-only Git update |
+
+**Acceptance is not a blanket production-security certification.** Full live hostile-token/concurrent-session matrices, two-account isolation, a complete Flutter chat send/reply device exchange and broader device acceptance remain unverified where their reports say so. These checks are not relabeled PASS, and this update does not erase an unmet technical check or weaken a security requirement. Their existing task/boundary records remain visible for subsequent authorized verification. No Phase 3–15 implementation, additional provider quota, migration or deployment is authorized by this decision.
+
+The historical sections below retain their original evidence, counts and dates. Their statements that the gateway was disabled, Phase 2 acceptance was waiting, or Phase 2 remained active describe that earlier checkpoint; the newer bounded chat evidence and owner decision above govern current status. Whole-repository results from that checkpoint are not claimed as tests of today's UI branch. The unfinished navigation changes remain separate.
+
+## Historical review — 2026-12-13 (superseded status, evidence retained)
+
 2026-12-13. **Active phase: Phase 2 only. Implementation, local tests and peer review complete within the diagnostic scope. Overall status: PARTIAL pending actual Supabase-token/boundary decision and owner acceptance.** This is a completion attempt, not a claim that all acceptance criteria have passed. No Phase 3 implementation or Cloud mutation is authorized by this report.
 
 ## Authority, scope and baseline
