@@ -5,6 +5,7 @@ import '../../../../services/auth_service.dart';
 import '../../../../services/learner_setup.dart';
 import '../../../../services/setup_error.dart';
 import '../../../../shared/widgets/confirm_sign_out.dart';
+import '../../../../shared/widgets/app_states.dart';
 
 class LearnerSetupScreen extends StatelessWidget {
   const LearnerSetupScreen({super.key, this.setup});
@@ -97,9 +98,9 @@ class LearnerSetupScreen extends StatelessWidget {
                             child: const Text('Đăng xuất')),
                       ],
                     _ => [
-                        const CircularProgressIndicator(),
-                        const SizedBox(height: AppSpace.s16),
-                        Text(setup.loadingMessage, textAlign: TextAlign.center),
+                        LoadingState(
+                            title: 'Đang đồng bộ tài khoản',
+                            message: setup.loadingMessage),
                       ],
                   },
                 ),

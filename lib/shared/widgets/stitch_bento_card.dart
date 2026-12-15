@@ -70,10 +70,10 @@ class StitchBentoCard extends StatelessWidget {
             ),
           ),
           if (showArrow)
-            const Icon(
+            Icon(
               Icons.arrow_forward_ios,
               size: AppDimensions.iconExtraSmall,
-              color: AppTheme.brandTextMuted,
+              color: AppColors.of(context).onSurfaceVariant,
             ),
         ],
       ),
@@ -86,9 +86,10 @@ class StitchBentoCard extends StatelessWidget {
           margin: margin,
           decoration: showSurface
               ? BoxDecoration(
-                  color: AppTheme.brandSurface,
+                  color: AppColors.of(context).surface,
                   borderRadius: BorderRadius.circular(AppRadius.card),
-                  border: Border.all(color: AppTheme.brandBorder),
+                  border:
+                      Border.all(color: AppColors.of(context).outlineVariant),
                 )
               : null,
           child: onTap != null

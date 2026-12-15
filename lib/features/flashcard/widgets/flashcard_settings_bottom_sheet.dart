@@ -44,7 +44,7 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.brandSurface,
+      backgroundColor: AppColors.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius:
             BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
@@ -104,7 +104,7 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppTheme.brandBorder,
+                  color: AppColors.of(context).outlineVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -118,8 +118,8 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                 Expanded(
                     child: Row(
                   children: [
-                    const Icon(Icons.tune_rounded,
-                        color: AppTheme.brandPrimary,
+                    Icon(Icons.tune_rounded,
+                        color: AppColors.of(context).primary,
                         size: AppDimensions.iconMedium),
                     const SizedBox(width: AppSpace.s8),
                     Expanded(
@@ -127,15 +127,15 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                       'Cài đặt học tập Flashcard',
                       style: Theme.of(context).textTheme.titleLarge!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandTextPrimary,
+                            color: AppColors.of(context).onSurface,
                           ),
                     )),
                   ],
                 )),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded,
+                  icon: Icon(Icons.close_rounded,
                       size: AppDimensions.iconMedium,
-                      color: AppTheme.brandTextSecondary),
+                      color: AppColors.of(context).onSurfaceVariant),
                   onPressed: () => Navigator.pop(context),
                   tooltip: 'Đóng',
                   visualDensity: VisualDensity.compact,
@@ -150,9 +150,9 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
 
             Container(
               decoration: BoxDecoration(
-                color: AppTheme.brandBackground,
+                color: AppColors.backgroundOf(context),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-                border: Border.all(color: AppTheme.brandBorder),
+                border: Border.all(color: AppColors.of(context).outlineVariant),
               ),
               child: Column(
                 children: [
@@ -166,18 +166,19 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: AppTheme.chipIndigoBg,
+                            color: AppColors.of(context).primaryContainer,
                             borderRadius:
                                 BorderRadius.circular(AppRadius.small),
                             border: Border.all(
-                              color:
-                                  AppTheme.brandPrimary.withValues(alpha: 0.35),
+                              color: AppColors.of(context)
+                                  .primary
+                                  .withValues(alpha: 0.35),
                             ),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.shuffle_rounded,
                             size: AppDimensions.iconSmall,
-                            color: AppTheme.brandPrimary,
+                            color: AppColors.of(context).primary,
                           ),
                         ),
                         const SizedBox(width: AppSpace.s12),
@@ -192,7 +193,7 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                     .titleSmall!
                                     .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.brandTextPrimary,
+                                      color: AppColors.of(context).onSurface,
                                     ),
                               ),
                               const SizedBox(height: 2),
@@ -202,7 +203,8 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                     .textTheme
                                     .bodySmall!
                                     .copyWith(
-                                      color: AppTheme.brandTextSecondary,
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant,
                                     ),
                               ),
                             ],
@@ -214,9 +216,9 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                               size: AppDimensions.iconExtraSmall),
                           label: const Text('Trộn ngay'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppTheme.brandPrimary,
-                            side:
-                                const BorderSide(color: AppTheme.brandPrimary),
+                            foregroundColor: AppColors.of(context).primary,
+                            side: BorderSide(
+                                color: AppColors.of(context).primary),
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 8),
                             shape: RoundedRectangleBorder(
@@ -246,9 +248,9 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                         Wrap(
                           runSpacing: AppSpace.s8,
                           children: [
-                            const Icon(Icons.flip_to_front_rounded,
+                            Icon(Icons.flip_to_front_rounded,
                                 size: AppDimensions.iconSmall,
-                                color: AppTheme.brandPrimary),
+                                color: AppColors.of(context).primary),
                             const SizedBox(width: AppSpace.s8),
                             Text(
                               'Mặt trước của thẻ',
@@ -257,7 +259,7 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                   .titleSmall!
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextPrimary,
+                                    color: AppColors.of(context).onSurface,
                                   ),
                             ),
                           ],
@@ -268,7 +270,9 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall!
-                              .copyWith(color: AppTheme.brandTextSecondary),
+                              .copyWith(
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
                         ),
                         const SizedBox(height: 10),
                         Row(
@@ -303,9 +307,9 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     child: Row(
                       children: [
-                        const Icon(Icons.record_voice_over_outlined,
+                        Icon(Icons.record_voice_over_outlined,
                             size: AppDimensions.iconSmall,
-                            color: AppTheme.brandPrimary),
+                            color: AppColors.of(context).primary),
                         const SizedBox(width: AppSpace.s12),
                         Expanded(
                           child: Text(
@@ -315,13 +319,13 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                 .titleSmall!
                                 .copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                 ),
                           ),
                         ),
                         Switch.adaptive(
                           value: showIpa,
-                          activeTrackColor: AppTheme.brandPrimary,
+                          activeTrackColor: AppColors.of(context).primary,
                           onChanged: onToggleShowIpa,
                         ),
                       ],
@@ -335,9 +339,9 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     child: Row(
                       children: [
-                        const Icon(Icons.menu_book_outlined,
+                        Icon(Icons.menu_book_outlined,
                             size: AppDimensions.iconSmall,
-                            color: AppTheme.brandPrimary),
+                            color: AppColors.of(context).primary),
                         const SizedBox(width: AppSpace.s12),
                         Expanded(
                           child: Text(
@@ -347,13 +351,13 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                 .titleSmall!
                                 .copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                 ),
                           ),
                         ),
                         Switch.adaptive(
                           value: showExample,
-                          activeTrackColor: AppTheme.brandPrimary,
+                          activeTrackColor: AppColors.of(context).primary,
                           onChanged: onToggleShowExample,
                         ),
                       ],
@@ -389,9 +393,9 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
             const SizedBox(height: AppSpace.s8),
             Container(
               decoration: BoxDecoration(
-                color: AppTheme.brandBackground,
+                color: AppColors.backgroundOf(context),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                border: Border.all(color: AppTheme.brandBorder),
+                border: Border.all(color: AppColors.of(context).outlineVariant),
               ),
               child: Column(
                 children: [
@@ -406,7 +410,7 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                           style:
                               Theme.of(context).textTheme.titleSmall!.copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextPrimary,
+                                    color: AppColors.of(context).onSurface,
                                   ),
                         ),
                         const SizedBox(height: AppSpace.s8),
@@ -448,9 +452,9 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     child: Row(
                       children: [
-                        const Icon(Icons.play_circle_outline_rounded,
+                        Icon(Icons.play_circle_outline_rounded,
                             size: AppDimensions.iconMedium,
-                            color: AppTheme.brandPrimary),
+                            color: AppColors.of(context).primary),
                         const SizedBox(width: AppSpace.s12),
                         Expanded(
                           child: Column(
@@ -463,7 +467,7 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                     .titleSmall!
                                     .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.brandTextPrimary,
+                                      color: AppColors.of(context).onSurface,
                                     ),
                               ),
                               const SizedBox(height: 2),
@@ -473,7 +477,8 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                     .textTheme
                                     .bodySmall!
                                     .copyWith(
-                                      color: AppTheme.brandTextSecondary,
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant,
                                     ),
                               ),
                             ],
@@ -481,7 +486,7 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                         ),
                         Switch.adaptive(
                           value: isAutoPlay,
-                          activeTrackColor: AppTheme.brandPrimary,
+                          activeTrackColor: AppColors.of(context).primary,
                           onChanged: (val) => tts.setAutoPlay(val),
                         ),
                       ],
@@ -506,14 +511,14 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                   .titleSmall!
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextPrimary,
+                                    color: AppColors.of(context).onSurface,
                                   ),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: AppTheme.chipIndigoBg,
+                                color: AppColors.of(context).primaryContainer,
                                 borderRadius:
                                     BorderRadius.circular(AppTheme.radiusXs),
                               ),
@@ -524,7 +529,7 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                     .labelMedium!
                                     .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.brandPrimary,
+                                      color: AppColors.of(context).primary,
                                     ),
                               ),
                             ),
@@ -532,11 +537,13 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                         ),
                         SliderTheme(
                           data: SliderTheme.of(context).copyWith(
-                            activeTrackColor: AppTheme.brandPrimary,
-                            inactiveTrackColor: AppTheme.brandBorder,
-                            thumbColor: AppTheme.brandPrimary,
-                            overlayColor:
-                                AppTheme.brandPrimary.withValues(alpha: 0.15),
+                            activeTrackColor: AppColors.of(context).primary,
+                            inactiveTrackColor:
+                                AppColors.of(context).outlineVariant,
+                            thumbColor: AppColors.of(context).primary,
+                            overlayColor: AppColors.of(context)
+                                .primary
+                                .withValues(alpha: 0.15),
                             trackHeight: 4,
                             thumbShape: const RoundSliderThumbShape(
                                 enabledThumbRadius: 8),
@@ -561,20 +568,23 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                       .textTheme
                                       .bodySmall!
                                       .copyWith(
-                                          color: AppTheme.brandTextMuted)),
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant)),
                               Text('Chuẩn (1.0x)',
                                   style: Theme.of(context)
                                       .textTheme
                                       .labelMedium!
                                       .copyWith(
                                           fontWeight: FontWeight.bold,
-                                          color: AppTheme.brandPrimary)),
+                                          color:
+                                              AppColors.of(context).primary)),
                               Text('Nhanh (1.6x)',
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!
                                       .copyWith(
-                                          color: AppTheme.brandTextMuted)),
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant)),
                             ],
                           ),
                         ),
@@ -595,7 +605,7 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
       title,
       style: Theme.of(context).textTheme.labelMedium!.copyWith(
             fontWeight: FontWeight.bold,
-            color: AppTheme.brandTextSecondary,
+            color: AppColors.of(context).onSurfaceVariant,
             letterSpacing: 0.5,
           ),
     );
@@ -614,10 +624,14 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.chipIndigoBg : AppTheme.brandSurface,
+          color: isSelected
+              ? AppColors.of(context).primaryContainer
+              : AppColors.of(context).surface,
           borderRadius: BorderRadius.circular(AppTheme.radiusSm),
           border: Border.all(
-            color: isSelected ? AppTheme.brandPrimary : AppTheme.brandBorder,
+            color: isSelected
+                ? AppColors.of(context).primary
+                : AppColors.of(context).outlineVariant,
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -628,8 +642,8 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
           style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 color: isSelected
-                    ? AppTheme.brandPrimary
-                    : AppTheme.brandTextPrimary,
+                    ? AppColors.of(context).primary
+                    : AppColors.of(context).onSurface,
               ),
         ),
       ),

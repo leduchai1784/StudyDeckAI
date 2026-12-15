@@ -124,7 +124,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
               'Part 3: Thuyết Trình & Thảo Luận',
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
+                    color: AppColors.of(context).onSurface,
                   ),
             ),
             Text(
@@ -211,7 +211,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                                 .titleSmall!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextSecondary,
+                                  color: AppColors.of(context).onSurfaceVariant,
                                 ),
                           ),
                           if (_searchQuery.isNotEmpty)
@@ -429,7 +429,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                                 ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.brandPrimary,
+                            backgroundColor: AppColors.of(context).primary,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
@@ -664,7 +664,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                                       .titleSmall!
                                       .copyWith(
                                         fontWeight: FontWeight.bold,
-                                        color: AppTheme.brandPrimary,
+                                        color: AppColors.of(context).primary,
                                       ),
                                 ),
                                 Expanded(

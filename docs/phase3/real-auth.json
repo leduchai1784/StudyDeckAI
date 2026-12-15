@@ -1,0 +1,28 @@
+{
+  "environment": "Owner-assisted Google OAuth, Android 15 emulator, real Supabase Cloud",
+  "project_ref": "sxrbxlsuuqidjrpgzxwb",
+  "two_accounts_distinct_and_server_validated": true,
+  "rls_existing_profile_onboarding_checks_passed": 8,
+  "process_restart_observed": true,
+  "restored_sdk_session_server_validated": false,
+  "initial_markers": [
+    "A server_validated_google_session",
+    "B server_validated_google_session",
+    "PASS A_cannot_read_other_existing_onboarding",
+    "PASS A_cannot_read_other_existing_profile",
+    "PASS A_own_onboarding_exists",
+    "PASS A_own_profile_exists",
+    "PASS B_cannot_read_other_existing_onboarding",
+    "PASS B_cannot_read_other_existing_profile",
+    "PASS B_own_onboarding_exists",
+    "PASS B_own_profile_exists",
+    "PASS sdk_existing_session_server_validated"
+  ],
+  "after_restart_markers": [],
+  "cloud_database_writes": false,
+  "raw_logs_or_credentials_saved": false,
+  "limits": [
+    "Read-only users/onboarding RLS only; no live assessment migration or scoring",
+    "Existing SDK session validation is not full native onboarding/consent/profile-sync acceptance"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "mode": "PROPOSAL_ONLY_NO_EXECUTION",
+  "project_ref": "sxrbxlsuuqidjrpgzxwb",
+  "expected_deployed_versions": [
+    "20261212044447",
+    "20261212150900",
+    "20261212160000",
+    "20261214033009"
+  ],
+  "source_files": [
+    {
+      "file": "supabase/migrations/20261212161000_approved_catalog_access.sql",
+      "sha256": "358846569dc87a52a2a00d3cdb9de8ee365d9661f89b80d94240e172b3613918"
+    },
+    {
+      "file": "supabase/migrations/20261213120638_assessment_security_remediation.sql",
+      "sha256": "362bed28a143406e93f848fdc41141379ce502765d007b7698e98f434eecb283"
+    },
+    {
+      "file": "supabase/migrations/20261214160822_phase3_assessment_finalization.sql",
+      "sha256": "0849094086f61ea31497ef7fb5b8458a99e1e7bd7bc4ff0b317ead949a79ad16"
+    }
+  ],
+  "package_sha256": "108cbb8fd767a5efcb3f0f1e36f9cf6f2ee6fc3af48863e7e32de5fda6710843",
+  "excluded": [
+    "typed_content_identity (unneeded)",
+    "ai_chat_quota (already deployed under 20261214033009)"
+  ],
+  "cloud_writes": 0
+}

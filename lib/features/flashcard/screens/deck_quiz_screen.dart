@@ -8,6 +8,9 @@ import '../../../models/user_deck_progress.dart';
 import '../../../services/eduwords_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/tts_service.dart';
+import '../../../services/cloud_learning_catalog.dart';
+import '../../../shared/widgets/learning_ui.dart';
+import '../deck_words.dart';
 
 class DeckQuizScreen extends StatefulWidget {
   final String deckId;
@@ -41,6 +44,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   final TtsService _ttsService = TtsService();
 
   bool _isLoading = true;
+  bool _loadError = false;
   List<_QuizQuestion> _questions = [];
 
   int _currentIndex = 0;
@@ -63,79 +67,90 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   }
 
   Future<void> _generateQuiz() async {
-    setState(() => _isLoading = true);
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = false;
+    });
+    try {
+      final upperKey = widget.deckId.toUpperCase();
+      final grouped = await _eduwordsService
+          .fetchWordsByLevel()
+          .timeout(const Duration(seconds: 20));
+      final words = wordsForDeck(grouped, upperKey);
 
-    final upperKey = widget.deckId.toUpperCase();
-    final grouped = await _eduwordsService.fetchWordsByLevel();
-    final words = grouped[upperKey] ?? [];
+      if (words.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+            _questions = [];
+          });
+        }
+        return;
+      }
 
-    if (words.isEmpty) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _questions = [];
+      // Collect distractors pool
+      final List<String> allMeanings = [];
+      for (final w in words) {
+        if (w.viword.isNotEmpty) {
+          allMeanings.add(w.viword);
+        }
+      }
+      // Also include other levels as distractors if deck has few words
+      if (allMeanings.length < 4) {
+        grouped.forEach((_, list) {
+          for (final w in list) {
+            if (w.viword.isNotEmpty && !allMeanings.contains(w.viword)) {
+              allMeanings.add(w.viword);
+            }
+          }
         });
       }
-      return;
-    }
 
-    // Collect distractors pool
-    final List<String> allMeanings = [];
-    for (final w in words) {
-      if (w.viword.isNotEmpty) {
-        allMeanings.add(w.viword);
-      }
-    }
-    // Also include other levels as distractors if deck has few words
-    if (allMeanings.length < 4) {
-      grouped.forEach((_, list) {
-        for (final w in list) {
-          if (w.viword.isNotEmpty && !allMeanings.contains(w.viword)) {
-            allMeanings.add(w.viword);
-          }
+      final rng = Random();
+      final shuffledWords = List<EduWord>.from(words)..shuffle(rng);
+      final quizCards =
+          shuffledWords.take(min(15, shuffledWords.length)).toList();
+
+      final List<_QuizQuestion> questions = [];
+      for (final card in quizCards) {
+        final correctAnswer = card.viword;
+        final Set<String> distractorSet = {correctAnswer};
+
+        final otherMeanings =
+            allMeanings.where((m) => m != correctAnswer).toList()..shuffle(rng);
+        for (final m in otherMeanings) {
+          distractorSet.add(m);
+          if (distractorSet.length == 4) break;
         }
-      });
-    }
 
-    final rng = Random();
-    final shuffledWords = List<EduWord>.from(words)..shuffle(rng);
-    final quizCards =
-        shuffledWords.take(min(15, shuffledWords.length)).toList();
+        final optionsList = distractorSet.toList()..shuffle(rng);
+        final correctIdx = optionsList.indexOf(correctAnswer);
 
-    final List<_QuizQuestion> questions = [];
-    for (final card in quizCards) {
-      final correctAnswer = card.viword;
-      final Set<String> distractorSet = {correctAnswer};
-
-      final otherMeanings =
-          allMeanings.where((m) => m != correctAnswer).toList()..shuffle(rng);
-      for (final m in otherMeanings) {
-        distractorSet.add(m);
-        if (distractorSet.length == 4) break;
+        questions.add(_QuizQuestion(
+          word: card,
+          options: optionsList,
+          correctIndex: correctIdx,
+        ));
       }
 
-      final optionsList = distractorSet.toList()..shuffle(rng);
-      final correctIdx = optionsList.indexOf(correctAnswer);
+      if (mounted) {
+        setState(() {
+          _questions = questions;
+          _currentIndex = 0;
+          _selectedAnswerIndex = null;
+          _hasAnswered = false;
+          _correctAnswers = 0;
+          _isQuizFinished = false;
+          _isLoading = false;
+        });
 
-      questions.add(_QuizQuestion(
-        word: card,
-        options: optionsList,
-        correctIndex: correctIdx,
-      ));
-    }
-
-    if (mounted) {
-      setState(() {
-        _questions = questions;
-        _currentIndex = 0;
-        _selectedAnswerIndex = null;
-        _hasAnswered = false;
-        _correctAnswers = 0;
-        _isQuizFinished = false;
-        _isLoading = false;
-      });
-
-      _playCurrentWordAudio();
+        _playCurrentWordAudio();
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadError = true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -211,19 +226,32 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loadError) {
+      return LearningPage(
+          title: widget.deckTitle,
+          showBackButton: true,
+          children: [
+            LearningStatePanel(
+                kind: LearningStateKind.error,
+                onRetry: () {
+                  CloudLearningCatalog.instance.clearCache();
+                  _generateQuiz();
+                }),
+          ]);
+    }
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.brandSurface,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: AppTheme.brandTextPrimary),
+          icon: Icon(Icons.close, color: AppColors.of(context).onSurface),
           onPressed: () => context.pop(),
         ),
         title: Text(
           'Kiểm tra: ${widget.deckTitle}',
           style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
                 fontWeight: FontWeight.bold,
               ),
         ),
@@ -261,7 +289,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                   'Câu ${_currentIndex + 1} / ${_questions.length}',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                       ),
                 ),
                 Text(
@@ -279,9 +307,9 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
               child: LinearProgressIndicator(
                 value: progressVal,
                 minHeight: 6,
-                backgroundColor: AppTheme.brandBorder,
-                valueColor:
-                    const AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
+                backgroundColor: AppColors.of(context).outlineVariant,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                    AppColors.of(context).primary),
               ),
             ),
             const SizedBox(height: AppSpace.s24),
@@ -291,9 +319,9 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
               decoration: BoxDecoration(
-                color: AppTheme.brandSurface,
+                color: AppColors.of(context).surface,
                 borderRadius: BorderRadius.circular(AppRadius.card),
-                border: Border.all(color: AppTheme.brandBorder),
+                border: Border.all(color: AppColors.of(context).outlineVariant),
               ),
               child: Column(
                 children: [
@@ -301,7 +329,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                     currentQ.word.title,
                     style: Theme.of(context).textTheme.headlineLarge!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextPrimary,
+                          color: AppColors.of(context).onSurface,
                           letterSpacing: -0.5,
                         ),
                     textAlign: TextAlign.center,
@@ -310,7 +338,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                   if (currentQ.word.transcription.isNotEmpty)
                     Text(
                       currentQ.word.transcription,
-                      style: AppTheme.ipaStyle(fontSize: 16),
+                      style: AppTheme.ipaStyle(context: context, fontSize: 16),
                     ),
                   const SizedBox(height: AppSpace.s12),
                   InkWell(
@@ -320,14 +348,14 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: AppTheme.chipIndigoBg,
+                        color: AppColors.of(context).primaryContainer,
                         borderRadius: BorderRadius.circular(AppRadius.card),
                       ),
                       child: Wrap(
                         runSpacing: AppSpace.s8,
                         children: [
-                          const Icon(Icons.volume_up_rounded,
-                              color: AppTheme.chipIndigoText,
+                          Icon(Icons.volume_up_rounded,
+                              color: AppColors.of(context).primary,
                               size: AppDimensions.iconSmall),
                           const SizedBox(width: 6),
                           Text(
@@ -336,7 +364,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                                 .textTheme
                                 .labelMedium!
                                 .copyWith(
-                                  color: AppTheme.chipIndigoText,
+                                  color: AppColors.of(context).primary,
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
@@ -353,7 +381,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
               'CHỌN NGHĨA TIẾNG VIỆT ĐÚNG',
               style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextSecondary,
+                    color: AppColors.of(context).onSurfaceVariant,
                     letterSpacing: 0.6,
                   ),
             ),
@@ -383,17 +411,18 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                           color: AppTheme.brandSuccess,
                           size: AppDimensions.iconSmall);
                     } else if (isSelected) {
-                      bgColor = AppTheme.brandError.withValues(alpha: 0.1);
-                      borderColor = AppTheme.brandError;
-                      textColor = AppTheme.brandError;
-                      trailingIcon = const Icon(Icons.cancel,
-                          color: AppTheme.brandError,
+                      bgColor =
+                          AppColors.of(context).error.withValues(alpha: 0.1);
+                      borderColor = AppColors.of(context).error;
+                      textColor = AppColors.of(context).error;
+                      trailingIcon = Icon(Icons.cancel,
+                          color: AppColors.of(context).error,
                           size: AppDimensions.iconSmall);
                     }
                   } else if (isSelected) {
-                    bgColor = AppTheme.chipIndigoBg;
-                    borderColor = AppTheme.brandPrimary;
-                    textColor = AppTheme.brandPrimary;
+                    bgColor = AppColors.of(context).primaryContainer;
+                    borderColor = AppColors.of(context).primary;
+                    textColor = AppColors.of(context).primary;
                   }
 
                   return InkWell(
@@ -419,8 +448,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                             height: 28,
                             decoration: BoxDecoration(
                               color: isSelected && !_hasAnswered
-                                  ? AppTheme.brandPrimary
-                                  : AppTheme.brandBackground,
+                                  ? AppColors.of(context).primary
+                                  : AppColors.backgroundOf(context),
                               borderRadius:
                                   BorderRadius.circular(AppRadius.small),
                             ),
@@ -433,8 +462,9 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: isSelected && !_hasAnswered
-                                        ? AppTheme.surface
-                                        : AppTheme.brandTextSecondary,
+                                        ? AppColors.of(context).surface
+                                        : AppColors.of(context)
+                                            .onSurfaceVariant,
                                   ),
                             ),
                           ),
@@ -468,8 +498,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                 child: ElevatedButton(
                   onPressed: _goToNextQuestion,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandPrimary,
-                    foregroundColor: AppTheme.surface,
+                    backgroundColor: AppColors.of(context).primary,
+                    foregroundColor: AppColors.of(context).surface,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
@@ -528,7 +558,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                 isPass ? 'Xuất sắc! 🎉' : 'Hoàn thành bài kiểm tra! 💪',
                 style: Theme.of(context).textTheme.headlineSmall!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.brandTextPrimary,
+                      color: AppColors.of(context).onSurface,
                     ),
               ),
               const SizedBox(height: 6),
@@ -540,7 +570,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium!
-                    .copyWith(color: AppTheme.brandTextSecondary),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
               ),
               const SizedBox(height: AppSpace.s24),
 
@@ -549,9 +579,10 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                 padding:
                     const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
                 decoration: BoxDecoration(
-                  color: AppTheme.brandSurface,
+                  color: AppColors.of(context).surface,
                   borderRadius: BorderRadius.circular(AppRadius.card),
-                  border: Border.all(color: AppTheme.brandBorder),
+                  border:
+                      Border.all(color: AppColors.of(context).outlineVariant),
                 ),
                 child: Wrap(
                   runSpacing: AppSpace.s8,
@@ -576,11 +607,15 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall!
-                                .copyWith(color: AppTheme.brandTextMuted)),
+                                .copyWith(
+                                    color: AppColors.of(context)
+                                        .onSurfaceVariant)),
                       ],
                     ),
                     Container(
-                        height: 36, width: 1, color: AppTheme.brandBorder),
+                        height: 36,
+                        width: 1,
+                        color: AppColors.of(context).outlineVariant),
                     Column(
                       children: [
                         Text(
@@ -598,11 +633,15 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall!
-                                .copyWith(color: AppTheme.brandTextMuted)),
+                                .copyWith(
+                                    color: AppColors.of(context)
+                                        .onSurfaceVariant)),
                       ],
                     ),
                     Container(
-                        height: 36, width: 1, color: AppTheme.brandBorder),
+                        height: 36,
+                        width: 1,
+                        color: AppColors.of(context).outlineVariant),
                     Column(
                       children: [
                         Text(
@@ -612,7 +651,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                               .headlineMedium!
                               .copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.brandError,
+                                color: AppColors.of(context).error,
                               ),
                         ),
                         const SizedBox(height: 2),
@@ -620,7 +659,9 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall!
-                                .copyWith(color: AppTheme.brandTextMuted)),
+                                .copyWith(
+                                    color: AppColors.of(context)
+                                        .onSurfaceVariant)),
                       ],
                     ),
                   ],
@@ -633,15 +674,17 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: _generateQuiz,
-                  icon: const Icon(Icons.refresh_rounded,
-                      size: AppDimensions.iconSmall, color: AppTheme.surface),
+                  icon: Icon(Icons.refresh_rounded,
+                      size: AppDimensions.iconSmall,
+                      color: AppColors.of(context).surface),
                   label: Text(
                     'Làm lại bài kiểm tra',
                     style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                        fontWeight: FontWeight.bold, color: AppTheme.surface),
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.of(context).surface),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandPrimary,
+                    backgroundColor: AppColors.of(context).primary,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
@@ -656,8 +699,9 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                   onPressed: () => context.pop(),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: const BorderSide(color: AppTheme.brandBorder),
-                    foregroundColor: AppTheme.brandTextPrimary,
+                    side:
+                        BorderSide(color: AppColors.of(context).outlineVariant),
+                    foregroundColor: AppColors.of(context).onSurface,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.button)),
                   ),

@@ -12,16 +12,16 @@ class WritingHubScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.surface,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0,
         leading: const AppBackButton(),
         title: Text(
           'IELTS Writing Lab',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
       ),
@@ -37,7 +37,7 @@ class WritingHubScreen extends StatelessWidget {
               'CHẾ ĐỘ LUYỆN TẬP',
               style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextSecondary,
+                    color: AppColors.of(context).onSurfaceVariant,
                     letterSpacing: 0.8,
                   ),
             ),
@@ -46,8 +46,8 @@ class WritingHubScreen extends StatelessWidget {
             // Card 1: Luyện Viết IELTS
             _buildBentoCard(
               icon: Icons.edit_note_rounded,
-              iconBgColor: AppTheme.errorContainer,
-              iconColor: AppTheme.error,
+              iconBgColor: AppColors.of(context).errorContainer,
+              iconColor: AppColors.of(context).error,
               badgeText: 'TASK 1 & TASK 2',
               title: 'Luyện Viết IELTS',
               subtitle:

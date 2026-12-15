@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -29,7 +30,7 @@ void main() {
       builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!),
+          child: _TestProviderRoot(child: child!)),
       home: const SettingsScreen(),
     ));
     await tester.pumpAndSettle();
@@ -104,4 +105,11 @@ void main() {
     expect(requests, isEmpty);
     expect(tester.takeException(), isNull);
   });
+}
+
+class _TestProviderRoot extends StatelessWidget {
+  const _TestProviderRoot({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => ProviderScope(child: child);
 }

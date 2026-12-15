@@ -119,8 +119,8 @@ try {
   records.push({name:'identity_does_not_touch_progress',pass:JSON.stringify(after)===JSON.stringify((await db.query("select id,user_id,score,user_answers from public.reading_results where user_id=$1",[B])).rows)});
   const report={environment:'LOCAL PGlite PostgreSQL WASM; synthetic auth; NOT staging/PostgREST',seconds:(performance.now()-start)/1000,
     migrations,pass:records.filter(x=>x.pass).length,fail:records.filter(x=>!x.pass).length,checks:records};
-  const dir=new URL('docs/dataset-integration/evidence/phase3_6/',root);mkdirSync(dir,{recursive:true});
-  writeFileSync(new URL('security-after.json',dir),JSON.stringify(report,null,2)+'\n');
+  const dir=new URL('docs/phase3/',root);mkdirSync(dir,{recursive:true});
+  writeFileSync(new URL('schema-regression.json',dir),JSON.stringify(report,null,2)+'\n');
   console.log(JSON.stringify({pass:report.pass,fail:report.fail,seconds:report.seconds}));
   if(report.fail)process.exitCode=1;
 } finally {await db.close();}

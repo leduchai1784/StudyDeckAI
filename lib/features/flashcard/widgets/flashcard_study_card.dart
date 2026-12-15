@@ -80,9 +80,9 @@ class FlashcardStudyCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -103,7 +103,7 @@ class FlashcardStudyCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.chipIndigoBg,
+                  color: AppColors.of(context).primaryContainer,
                   borderRadius: BorderRadius.circular(AppTheme.radiusXs), // 4px
                 ),
                 child: Wrap(
@@ -112,8 +112,8 @@ class FlashcardStudyCard extends StatelessWidget {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
-                        color: AppTheme.brandPrimary,
+                      decoration: BoxDecoration(
+                        color: AppColors.of(context).primary,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -122,7 +122,7 @@ class FlashcardStudyCard extends StatelessWidget {
                       badgeText,
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.brandPrimary,
+                            color: AppColors.of(context).primary,
                           ),
                     ),
                   ],
@@ -132,8 +132,8 @@ class FlashcardStudyCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.volume_up_rounded,
-                        color: AppTheme.brandPrimary,
+                    icon: Icon(Icons.volume_up_rounded,
+                        color: AppColors.of(context).primary,
                         size: AppDimensions.iconMedium),
                     onPressed: onSpeak,
                     tooltip: 'Phát âm',
@@ -146,7 +146,7 @@ class FlashcardStudyCard extends StatelessWidget {
                           : Icons.star_outline_rounded,
                       color: isStarred
                           ? AppTheme.brandAccent
-                          : AppTheme.brandTextMuted,
+                          : AppColors.of(context).onSurfaceVariant,
                       size: AppDimensions.iconMedium,
                     ),
                     onPressed: onToggleStar,
@@ -176,7 +176,7 @@ class FlashcardStudyCard extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
                               fontSize: isFrontVietnamese ? 28 : 34,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.brandTextPrimary,
+                              color: AppColors.of(context).onSurface,
                               letterSpacing: -0.5,
                             ),
                       ),
@@ -204,16 +204,16 @@ class FlashcardStudyCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
-                          color: AppTheme.chipIndigoBg,
+                          color: AppColors.of(context).primaryContainer,
                           borderRadius:
                               BorderRadius.circular(AppTheme.radiusSm), // 8px
                         ),
                         child: Wrap(
                           runSpacing: AppSpace.s8,
                           children: [
-                            const Icon(Icons.touch_app_outlined,
+                            Icon(Icons.touch_app_outlined,
                                 size: AppDimensions.iconExtraSmall,
-                                color: AppTheme.brandPrimary),
+                                color: AppColors.of(context).primary),
                             const SizedBox(width: 6),
                             Text(
                               hintText,
@@ -222,7 +222,7 @@ class FlashcardStudyCard extends StatelessWidget {
                                   .titleSmall!
                                   .copyWith(
                                     fontWeight: FontWeight.w600,
-                                    color: AppTheme.brandPrimary,
+                                    color: AppColors.of(context).primary,
                                   ),
                             ),
                           ],
@@ -242,14 +242,14 @@ class FlashcardStudyCard extends StatelessWidget {
               runSpacing: AppSpace.s8,
               alignment: WrapAlignment.center,
               children: [
-                const Icon(Icons.sync_alt_rounded,
+                Icon(Icons.sync_alt_rounded,
                     size: AppDimensions.iconExtraSmall,
-                    color: AppTheme.brandTextMuted),
+                    color: AppColors.of(context).onSurfaceVariant),
                 const SizedBox(width: 6),
                 Text(
                   'Chạm bất kỳ đâu trên thẻ để lật',
                   style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                        color: AppTheme.brandTextMuted,
+                        color: AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
               ],
@@ -272,9 +272,9 @@ class FlashcardStudyCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -296,7 +296,7 @@ class FlashcardStudyCard extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: isFrontVietnamese
-                      ? AppTheme.chipIndigoBg
+                      ? AppColors.of(context).primaryContainer
                       : AppTheme.tintGreenBg,
                   borderRadius: BorderRadius.circular(AppTheme.radiusXs),
                 ),
@@ -307,7 +307,7 @@ class FlashcardStudyCard extends StatelessWidget {
                       Icons.check_circle_outline_rounded,
                       size: AppDimensions.iconExtraSmall,
                       color: isFrontVietnamese
-                          ? AppTheme.brandPrimary
+                          ? AppColors.of(context).primary
                           : AppTheme.tintGreenText,
                     ),
                     const SizedBox(width: AppSpace.s4),
@@ -316,7 +316,7 @@ class FlashcardStudyCard extends StatelessWidget {
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.w600,
                             color: isFrontVietnamese
-                                ? AppTheme.brandPrimary
+                                ? AppColors.of(context).primary
                                 : AppTheme.tintGreenText,
                           ),
                     ),
@@ -327,8 +327,8 @@ class FlashcardStudyCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.volume_up_rounded,
-                        color: AppTheme.brandPrimary,
+                    icon: Icon(Icons.volume_up_rounded,
+                        color: AppColors.of(context).primary,
                         size: AppDimensions.iconMedium),
                     onPressed: onSpeak,
                     tooltip: 'Phát âm',
@@ -341,7 +341,7 @@ class FlashcardStudyCard extends StatelessWidget {
                           : Icons.star_outline_rounded,
                       color: isStarred
                           ? AppTheme.brandAccent
-                          : AppTheme.brandTextMuted,
+                          : AppColors.of(context).onSurfaceVariant,
                       size: AppDimensions.iconMedium,
                     ),
                     onPressed: onToggleStar,
@@ -372,7 +372,7 @@ class FlashcardStudyCard extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
                               fontSize: isFrontVietnamese ? 30 : 24,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.brandTextPrimary,
+                              color: AppColors.of(context).onSurface,
                             ),
                       ),
 
@@ -395,11 +395,13 @@ class FlashcardStudyCard extends StatelessWidget {
                         Text(
                           word.description,
                           textAlign: TextAlign.center,
-                          style:
-                              Theme.of(context).textTheme.bodyMedium!.copyWith(
-                                    fontStyle: FontStyle.italic,
-                                    color: AppTheme.brandTextSecondary,
-                                  ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium!
+                              .copyWith(
+                                fontStyle: FontStyle.italic,
+                                color: AppColors.of(context).onSurfaceVariant,
+                              ),
                         ),
                       ],
 
@@ -410,7 +412,9 @@ class FlashcardStudyCard extends StatelessWidget {
                             style: Theme.of(context)
                                 .textTheme
                                 .bodyMedium!
-                                .copyWith(color: AppTheme.brandTextSecondary)),
+                                .copyWith(
+                                    color: AppColors.of(context)
+                                        .onSurfaceVariant)),
                       ],
 
                       // Khung Ví dụ ngữ cảnh (chỉ hiện khi showExample = true)
@@ -420,10 +424,11 @@ class FlashcardStudyCard extends StatelessWidget {
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppTheme.brandBackground,
+                            color: AppColors.backgroundOf(context),
                             borderRadius:
                                 BorderRadius.circular(AppTheme.radiusSm), // 8px
-                            border: Border.all(color: AppTheme.brandBorder),
+                            border: Border.all(
+                                color: AppColors.of(context).outlineVariant),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,7 +440,8 @@ class FlashcardStudyCard extends StatelessWidget {
                                     .labelMedium!
                                     .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.brandTextMuted,
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant,
                                       letterSpacing: 0.5,
                                     ),
                               ),
@@ -447,7 +453,7 @@ class FlashcardStudyCard extends StatelessWidget {
                                     .titleSmall!
                                     .copyWith(
                                       fontWeight: FontWeight.w500,
-                                      color: AppTheme.brandTextPrimary,
+                                      color: AppColors.of(context).onSurface,
                                       height: 1.4,
                                     ),
                               ),
@@ -459,7 +465,8 @@ class FlashcardStudyCard extends StatelessWidget {
                                       .textTheme
                                       .bodySmall!
                                       .copyWith(
-                                        color: AppTheme.brandTextSecondary,
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
                                       ),
                                 ),
                               ],
@@ -481,14 +488,14 @@ class FlashcardStudyCard extends StatelessWidget {
               runSpacing: AppSpace.s8,
               alignment: WrapAlignment.center,
               children: [
-                const Icon(Icons.sync_alt_rounded,
+                Icon(Icons.sync_alt_rounded,
                     size: AppDimensions.iconExtraSmall,
-                    color: AppTheme.brandTextMuted),
+                    color: AppColors.of(context).onSurfaceVariant),
                 const SizedBox(width: 6),
                 Text(
                   'Chạm để quay lại mặt trước',
                   style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                        color: AppTheme.brandTextMuted,
+                        color: AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
               ],
@@ -519,7 +526,7 @@ class FlashcardStudyCard extends StatelessWidget {
               color: AppTheme.tintIndigoBg,
               borderRadius: BorderRadius.circular(AppTheme.radiusXs),
               border: Border.all(
-                  color: AppTheme.brandPrimary.withValues(alpha: 0.2)),
+                  color: AppColors.of(context).primary.withValues(alpha: 0.2)),
             ),
             child: Text(
               word.formattedPartOfSpeech,
@@ -527,7 +534,7 @@ class FlashcardStudyCard extends StatelessWidget {
                     fontSize: posFontSize,
                     fontWeight: FontWeight.w700,
                     fontStyle: FontStyle.italic,
-                    color: AppTheme.brandPrimary,
+                    color: AppColors.of(context).primary,
                   ),
             ),
           ),
@@ -536,9 +543,10 @@ class FlashcardStudyCard extends StatelessWidget {
             word.formattedTranscription,
             textAlign: TextAlign.center,
             style: AppTheme.ipaStyle(
+              context: context,
               fontSize: ipaFontSize,
               fontWeight: FontWeight.w500,
-              color: AppTheme.onSurfaceVariant,
+              color: AppColors.of(context).onSurfaceVariant,
             ),
           ),
       ],

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/app.dart';
+import 'package:studydeck_ai/features/assessment/screens/server_assessment_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_test_model.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_result_model.dart';
 import 'package:studydeck_ai/services/learner_setup.dart';
@@ -113,7 +114,9 @@ void main() {
         'Reading');
     await tab('AI');
 
-    expect(find.text('AI chưa khả dụng'), findsOneWidget);
+    expect(find.text('AI Tutor'), findsOneWidget);
+    expect(find.text('Agent và đề xuất cá nhân hóa chưa khả dụng.'),
+        findsOneWidget);
     await tab('Trang chủ');
     oldRouter.go('/reading/result');
     await tester.pumpAndSettle();
@@ -141,7 +144,9 @@ void main() {
           userAnswers: {1: 'A private answer'}),
     }));
     await tester.pumpAndSettle();
-    expect(find.text('PRIVATE_A_CARD'), findsWidgets);
+    // Client-built scores/results are rejected even for the current owner.
+    expect(find.text('PRIVATE_A_CARD'), findsNothing);
+    expect(find.byType(ServerAssessmentScreen), findsOneWidget);
     holdB = Completer<void>();
     await login('b');
 
@@ -179,30 +184,25 @@ void main() {
     unawaited(profileRouter.push('/settings'));
     await tester.pumpAndSettle();
     expect(find.byType(Switch), findsNothing);
-    expect(find.text('Nhắc học trên thiết bị chưa được triển khai.'),
-        findsOneWidget);
-    await tester.ensureVisible(find.text('Hỗ Trợ & Trợ Giúp'));
-    await tester.tap(find.text('Hỗ Trợ & Trợ Giúp'));
-    await tester.pumpAndSettle();
-    expect(
-        find.text(
-            'Kênh hỗ trợ chưa được xác nhận. Thông tin liên hệ sẽ được cập nhật khi sẵn sàng.'),
-        findsOneWidget);
+    expect(find.text('Nhắc nhở học tập'), findsOneWidget);
+    await tester.ensureVisible(find.text('Trợ giúp & góp ý'));
+    final help = find
+        .ancestor(
+            of: find.text('Trợ giúp & góp ý'), matching: find.byType(InkWell))
+        .first;
+    expect(tester.widget<InkWell>(help).onTap, isNull);
+    expect(find.text('Chưa hỗ trợ'), findsWidgets);
     expect(find.textContaining('1900'), findsNothing);
-    await tester.tap(find.text('Đóng'));
-    await tester.pumpAndSettle();
-    profileRouter.pop();
-    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Đăng xuất'));
     await tester.tap(find.text('Đăng xuất'));
     await tester.pumpAndSettle();
-    expect(find.text('Đăng xuất?'), findsOneWidget);
-    await tester.tap(find.text('Đăng xuất').last);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Đăng Xuất'));
 
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsNothing);
     expect(UserScope.instance.owner, isNull);
-    expect(find.text('Bắt đầu ngay'), findsOneWidget);
+    expect(find.text('Khám phá lộ trình học'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     LearnerSetup.instance.dispose();

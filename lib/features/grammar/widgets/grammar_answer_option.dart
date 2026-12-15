@@ -21,10 +21,12 @@ class GrammarAnswerOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final highlighted = answered && (correct || selected);
     final foreground = highlighted
-        ? (correct ? AppTheme.success : AppTheme.error)
+        ? (correct ? AppTheme.success : AppColors.of(context).error)
         : Theme.of(context).colorScheme.onSurface;
     final background = highlighted
-        ? (correct ? AppTheme.successContainer : AppTheme.errorContainer)
+        ? (correct
+            ? AppTheme.successContainer
+            : AppColors.of(context).errorContainer)
         : Theme.of(context).colorScheme.surface;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s12),
@@ -40,7 +42,9 @@ class GrammarAnswerOption extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.input),
             side: BorderSide(
-                color: highlighted ? foreground : AppTheme.brandBorder),
+                color: highlighted
+                    ? foreground
+                    : AppColors.of(context).outlineVariant),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

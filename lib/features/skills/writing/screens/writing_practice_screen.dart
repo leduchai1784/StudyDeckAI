@@ -223,7 +223,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                                     .labelMedium!
                                     .copyWith(
                                         fontWeight: FontWeight.bold,
-                                        color: AppTheme.brandPrimary),
+                                        color: AppColors.of(context).primary),
                               ),
                               const SizedBox(height: AppSpace.s8),
                               ...sec.points.map((pt) {
@@ -238,7 +238,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                                               .textTheme
                                               .titleSmall!
                                               .copyWith(
-                                                  color: AppTheme.brandPrimary,
+                                                  color: AppColors.of(context)
+                                                      .primary,
                                                   fontWeight: FontWeight.bold)),
                                       Expanded(
                                         child: Text(
@@ -514,7 +515,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
               child: Text('Đã hiểu',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.brandPrimary)),
+                      color: AppColors.of(context).primary)),
             ),
           ],
         ),
@@ -528,11 +529,11 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         _attachedFile != null &&
         _attachedFileType == 'image') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content:
-              Text('Đang tự động nhận diện chữ từ ảnh bài làm qua AI OCR...'),
-          backgroundColor: AppTheme.brandPrimary,
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: const Text(
+              'Đang tự động nhận diện chữ từ ảnh bài làm qua AI OCR...'),
+          backgroundColor: AppColors.of(context).primary,
+          duration: const Duration(seconds: 2),
         ),
       );
       await _extractTextFromAttachment();
@@ -614,7 +615,7 @@ In conclusion, I think online learning will become more popular in the future be
     final isWordCountMet = _wordCount >= minWords;
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -626,7 +627,7 @@ In conclusion, I think online learning will become more popular in the future be
               widget.prompt.title,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary),
+                  color: AppColors.of(context).onSurface),
             ),
             Text(
               '${widget.prompt.taskType == WritingTaskType.task1 ? "Task 1" : "Task 2"} • Tối thiểu $minWords từ',
@@ -735,7 +736,7 @@ In conclusion, I think online learning will become more popular in the future be
                       .copyWith(fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brandPrimary,
+                  backgroundColor: AppColors.of(context).primary,
                   foregroundColor: Colors.white,
                   padding:
                       const EdgeInsets.symmetric(vertical: 13, horizontal: 12),
@@ -788,7 +789,7 @@ In conclusion, I think online learning will become more popular in the future be
                   widget.prompt.categoryLabel,
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.brandPrimary),
+                      color: AppColors.of(context).primary),
                 ),
               ),
               if (widget.prompt.aiBrainstorm != null)
@@ -848,9 +849,9 @@ In conclusion, I think online learning will become more popular in the future be
                   color: const Color(0xFFEEF2FF),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Icon(Icons.cloud_upload_outlined,
+                child: Icon(Icons.cloud_upload_outlined,
                     size: AppDimensions.iconExtraSmall,
-                    color: AppTheme.brandPrimary),
+                    color: AppColors.of(context).primary),
               ),
               const SizedBox(width: AppSpace.s8),
               Expanded(
@@ -934,7 +935,7 @@ In conclusion, I think online learning will become more popular in the future be
                           .labelMedium!
                           .copyWith(fontWeight: FontWeight.w600)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandPrimary,
+                    backgroundColor: AppColors.of(context).primary,
                     foregroundColor: Colors.white,
                     padding:
                         const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
@@ -1389,7 +1390,7 @@ In conclusion, I think online learning will become more popular in the future be
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppTheme.brandPrimary,
+                      color: AppColors.of(context).primary,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(

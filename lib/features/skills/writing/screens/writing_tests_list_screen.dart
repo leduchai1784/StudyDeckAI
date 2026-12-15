@@ -75,7 +75,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -84,7 +84,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
           'Luyện Viết IELTS (Task 1 & Task 2)',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
       ),
@@ -140,7 +140,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                                       ? FontWeight.bold
                                       : FontWeight.w500,
                                   color: isSelected
-                                      ? AppTheme.brandPrimary
+                                      ? AppColors.of(context).primary
                                       : const Color(0xFF64748B),
                                 ),
                           ),
@@ -179,7 +179,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.input),
-                  borderSide: const BorderSide(color: AppTheme.brandPrimary),
+                  borderSide: BorderSide(color: AppColors.of(context).primary),
                 ),
               ),
             ),
@@ -203,7 +203,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                         selected: isSelected,
                         onSelected: (_) =>
                             setState(() => _selectedSubCategory = item['key']!),
-                        selectedColor: AppTheme.brandPrimary,
+                        selectedColor: AppColors.of(context).primary,
                         backgroundColor: Colors.white,
                         labelStyle:
                             Theme.of(context).textTheme.bodySmall!.copyWith(
@@ -218,7 +218,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                           borderRadius: BorderRadius.circular(8),
                           side: BorderSide(
                             color: isSelected
-                                ? AppTheme.brandPrimary
+                                ? AppColors.of(context).primary
                                 : const Color(0xFFE2E8F0),
                           ),
                         ),
@@ -240,7 +240,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                   'Danh sách đề thi (${displayed.length})',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextSecondary,
+                        color: AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
               ],
@@ -376,7 +376,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
               prompt.title,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
+                    color: AppColors.of(context).onSurface,
                   ),
             ),
             const SizedBox(height: AppSpace.s4),
@@ -432,7 +432,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                         .copyWith(fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandPrimary,
+                    backgroundColor: AppColors.of(context).primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding:

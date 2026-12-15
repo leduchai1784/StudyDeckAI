@@ -52,7 +52,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
   Color _getVolumeColor(int vol) {
     switch (vol % 6) {
       case 0:
-        return AppTheme.primary; // Indigo
+        return AppColors.of(context).primary; // Indigo
       case 1:
         return AppTheme.tintGreenText; // Teal
       case 2:
@@ -63,14 +63,14 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
         return AppTheme.tintAmberText; // Amber
       case 5:
       default:
-        return AppTheme.error; // Rose
+        return AppColors.of(context).error; // Rose
     }
   }
 
   Color _getVolumeBgColor(int vol) {
     switch (vol % 6) {
       case 0:
-        return AppTheme.primaryContainer;
+        return AppColors.of(context).primaryContainer;
       case 1:
         return AppTheme.tintGreenBg;
       case 2:
@@ -81,7 +81,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
         return AppTheme.tintAmberBg;
       case 5:
       default:
-        return AppTheme.errorContainer;
+        return AppColors.of(context).errorContainer;
     }
   }
 
@@ -101,16 +101,16 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
     final sortedVolumes = cambridgeVolumes.keys.toList()..sort();
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.surface,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0,
         leading: const AppBackButton(),
         title: Text(
           'Luyện Nghe IELTS',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
       ),
@@ -142,7 +142,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
                     '${allTests.length} Đề • ${sortedVolumes.length} Bộ (Cam 10 – 20)',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.onSurfaceVariant,
+                          color: AppColors.of(context).onSurfaceVariant,
                         ),
                   ),
                 ],
@@ -195,8 +195,8 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
         // Card 1: Chép chính tả
         _buildTrainingCard(
           icon: Icons.mic_none_rounded,
-          iconBgColor: AppTheme.primaryContainer,
-          iconColor: AppTheme.primary,
+          iconBgColor: AppColors.of(context).primaryContainer,
+          iconColor: AppColors.of(context).primary,
           title: 'Chép chính tả',
           badgeText: 'Audio & Luyện gõ',
           subtitle: 'Luyện phản xạ gõ & bắt từ khoá chuẩn',
@@ -267,10 +267,12 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
       child: TextButton(
         onPressed: () => _setAccent(langCode),
         style: TextButton.styleFrom(
-          backgroundColor:
-              isSelected ? AppTheme.primaryContainer : AppTheme.surface,
-          foregroundColor:
-              isSelected ? AppTheme.primary : AppTheme.onSurfaceVariant,
+          backgroundColor: isSelected
+              ? AppColors.of(context).primaryContainer
+              : AppColors.of(context).surface,
+          foregroundColor: isSelected
+              ? AppColors.of(context).primary
+              : AppColors.of(context).onSurfaceVariant,
         ),
         child: Text(label),
       ),

@@ -8,6 +8,9 @@ import '../../../models/edu_word.dart';
 import '../../../services/eduwords_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/tts_service.dart';
+import '../../../services/cloud_learning_catalog.dart';
+import '../../../shared/widgets/learning_ui.dart';
+import '../deck_words.dart';
 import '../widgets/flashcard_study_card.dart';
 import '../widgets/flashcard_mode_bottom_bar.dart';
 import '../widgets/flashcard_study_modes_modal.dart';
@@ -48,6 +51,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   List<EduWord> _originalDeckWords = [];
   final List<EduWord> _unmasteredWords = [];
   bool _isLoading = true;
+  bool _loadError = false;
   int _currentIndex = 0;
   bool _isFlipped = false;
   int _masteredCount = 0;
@@ -108,45 +112,61 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   }
 
   Future<void> _loadWords() async {
-    setState(() => _isLoading = true);
-    final grouped = await _eduwordsService.fetchWordsByLevel();
-    final favIds = await _progressService.getFavoriteWordIds();
-    final levelKey = widget.level.toUpperCase();
-    final list = grouped[levelKey] ?? [];
-
-    final prefs = await SharedPreferences.getInstance();
-    final savedFrontVi = prefs.getBool('flashcard_front_vietnamese') ?? false;
-    final savedShowIpa = prefs.getBool('flashcard_show_ipa') ?? true;
-    final savedShowExample = prefs.getBool('flashcard_show_example') ?? true;
-
     if (!mounted) return;
-
-    List<EduWord> initialWords =
-        widget.customWords != null && widget.customWords!.isNotEmpty
-            ? List<EduWord>.from(widget.customWords!)
-            : List<EduWord>.from(list);
-
-    final originalList = List<EduWord>.from(initialWords);
-
-    final startIdx =
-        (widget.startIndex >= 0 && widget.startIndex < initialWords.length)
-            ? widget.startIndex
-            : 0;
-
     setState(() {
-      _originalDeckWords = originalList;
-      _words = initialWords;
-      _currentIndex = startIdx;
-      _unmasteredWords.clear();
-      _starredWordIds.clear();
-      _starredWordIds.addAll(favIds);
-      _isFrontVietnamese = savedFrontVi;
-      _showIpa = savedShowIpa;
-      _showExample = savedShowExample;
-      _isLoading = false;
+      _isLoading = true;
+      _loadError = false;
     });
+    try {
+      final grouped = await _eduwordsService
+          .fetchWordsByLevel()
+          .timeout(const Duration(seconds: 20));
+      final favIds = await _progressService.getFavoriteWordIds();
+      final levelKey = widget.level.toUpperCase();
+      var list = wordsForDeck(grouped, levelKey);
+      if (levelKey == 'SM2_REVIEW') {
+        final due = await _progressService.getGlobalDueFlashcardsSummary(
+            groupedWords: grouped);
+        list = due.totalDueCount > 0 ? due.dueWords : [];
+      }
 
-    _triggerAutoPlayIfEnabled();
+      final prefs = await SharedPreferences.getInstance();
+      final savedFrontVi = prefs.getBool('flashcard_front_vietnamese') ?? false;
+      final savedShowIpa = prefs.getBool('flashcard_show_ipa') ?? true;
+      final savedShowExample = prefs.getBool('flashcard_show_example') ?? true;
+
+      if (!mounted) return;
+
+      List<EduWord> initialWords =
+          levelKey != 'SM2_REVIEW' && widget.customWords != null
+              ? List<EduWord>.from(widget.customWords!)
+              : List<EduWord>.from(list);
+
+      final originalList = List<EduWord>.from(initialWords);
+
+      final startIdx =
+          (widget.startIndex >= 0 && widget.startIndex < initialWords.length)
+              ? widget.startIndex
+              : 0;
+
+      setState(() {
+        _originalDeckWords = originalList;
+        _words = initialWords;
+        _currentIndex = startIdx;
+        _unmasteredWords.clear();
+        _starredWordIds.clear();
+        _starredWordIds.addAll(favIds);
+        _isFrontVietnamese = savedFrontVi;
+        _showIpa = savedShowIpa;
+        _showExample = savedShowExample;
+      });
+
+      _triggerAutoPlayIfEnabled();
+    } catch (_) {
+      if (mounted) setState(() => _loadError = true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   void _flipCard() {
@@ -409,16 +429,36 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       case 'C2':
         return const Color(0xFFEC4899);
       default:
-        return AppTheme.primary;
+        return AppColors.of(context).primary;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_loadError || (!_isLoading && _words.isEmpty)) {
+      return LearningPage(
+          title: widget.levelTitle,
+          showBackButton: true,
+          children: [
+            LearningStatePanel(
+                kind: _loadError
+                    ? LearningStateKind.error
+                    : LearningStateKind.empty,
+                title: _loadError
+                    ? 'Không thể tải bộ thẻ'
+                    : 'Không có thẻ cần học hoặc ôn',
+                onRetry: _loadError
+                    ? () {
+                        CloudLearningCatalog.instance.clearCache();
+                        _loadWords();
+                      }
+                    : null),
+          ]);
+    }
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: AppTheme.brandBackground,
-        body: ResponsiveContent(
+      return Scaffold(
+        backgroundColor: AppColors.backgroundOf(context),
+        body: const ResponsiveContent(
             child: Center(
           child: CircularProgressIndicator(),
         )),
@@ -430,7 +470,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     // Khi đã hoàn thành (Completion State): Không hiển thị thanh tiến độ ở trên cùng
     if (_isCompleted) {
       return Scaffold(
-        backgroundColor: AppTheme.surface,
+        backgroundColor: AppColors.of(context).surface,
         body: ResponsiveContent(
             child: SafeArea(
           child: Column(
@@ -442,8 +482,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                   padding: const EdgeInsets.symmetric(
                       horizontal: 16.0, vertical: 10.0),
                   child: IconButton(
-                    icon: const Icon(Icons.close,
-                        color: AppTheme.onSurface,
+                    icon: Icon(Icons.close,
+                        color: AppColors.of(context).onSurface,
                         size: AppDimensions.iconMedium),
                     onPressed: () => context.pop(),
                   ),
@@ -498,7 +538,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     final progress = total > 0 ? (_currentIndex + 1) / total : 0.0;
 
     return Scaffold(
-      backgroundColor: AppTheme.surface,
+      backgroundColor: AppColors.of(context).surface,
       body: ResponsiveContent(
           child: SafeArea(
         child: Column(
@@ -510,8 +550,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.close,
-                        color: AppTheme.onSurface,
+                    icon: Icon(Icons.close,
+                        color: AppColors.of(context).onSurface,
                         size: AppDimensions.iconMedium),
                     onPressed: () => context.pop(),
                   ),
@@ -522,9 +562,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                       child: LinearProgressIndicator(
                         value: progress,
                         minHeight: 8,
-                        backgroundColor: AppTheme.brandBorder,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppTheme.brandPrimary),
+                        backgroundColor: AppColors.of(context).outlineVariant,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColors.of(context).primary),
                       ),
                     ),
                   ),
@@ -533,15 +573,15 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                     '${_currentIndex + 1}/$total',
                     style: Theme.of(context).textTheme.titleMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary,
+                          color: AppColors.of(context).primary,
                         ),
                   ),
                   const SizedBox(width: AppSpace.s8),
 
                   // Nút Trộn thẻ nhanh (Quick Shuffle Action)
                   IconButton(
-                    icon: const Icon(Icons.shuffle_rounded,
-                        color: AppTheme.onSurface,
+                    icon: Icon(Icons.shuffle_rounded,
+                        color: AppColors.of(context).onSurface,
                         size: AppDimensions.iconMedium),
                     tooltip: 'Trộn ngẫu nhiên thẻ',
                     onPressed: _shuffleCards,
@@ -550,8 +590,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
 
                   // Nút Cài đặt toàn diện (Tune / Settings)
                   IconButton(
-                    icon: const Icon(Icons.tune_rounded,
-                        color: AppTheme.onSurface,
+                    icon: Icon(Icons.tune_rounded,
+                        color: AppColors.of(context).onSurface,
                         size: AppDimensions.iconMedium),
                     tooltip: 'Cài đặt học tập',
                     onPressed: () => _showStudySettingsBottomSheet(context),
@@ -577,7 +617,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.style_outlined, size: 64, color: AppTheme.outline),
+          Icon(Icons.style_outlined,
+              size: 64, color: AppColors.of(context).outline),
           const SizedBox(height: AppSpace.s16),
           Text(
             'Chưa có từ vựng cho cấp ${widget.level}',
@@ -606,10 +647,12 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: AppTheme.surfaceContainerLowest,
+            color: AppColors.of(context).surfaceContainerLowest,
             borderRadius: BorderRadius.circular(AppRadius.card),
             border: Border.all(
-                color: AppTheme.outlineVariant.withValues(alpha: 0.3)),
+                color: AppColors.of(context)
+                    .outlineVariant
+                    .withValues(alpha: 0.3)),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.05),
@@ -633,14 +676,15 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
               Text(
                 'Xuất Sắc! 🎉',
                 style: Theme.of(context).textTheme.headlineSmall!.copyWith(
-                    fontWeight: FontWeight.bold, color: AppTheme.onSurface),
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.of(context).onSurface),
               ),
               const SizedBox(height: AppSpace.s8),
               Text(
                 'Bạn đã hoàn thành bộ thẻ ${widget.levelTitle}',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      color: AppTheme.onSurfaceVariant,
+                      color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
               const SizedBox(height: AppSpace.s24),
@@ -649,7 +693,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 children: [
                   _buildResultStat(
                       'Đã thuộc', '$_masteredCount', const Color(0xFF10B981)),
-                  _buildResultStat('Cần ôn', '$_reviewCount', AppTheme.error),
+                  _buildResultStat(
+                      'Cần ôn', '$_reviewCount', AppColors.of(context).error),
                   _buildResultStat('Tỷ lệ', '$percent%', levelColor),
                 ],
               ),
@@ -661,18 +706,19 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: _reviewUnmasteredOnly,
-                    icon: const Icon(Icons.replay_rounded,
-                        color: AppTheme.surface, size: AppDimensions.iconSmall),
+                    icon: Icon(Icons.replay_rounded,
+                        color: AppColors.of(context).surface,
+                        size: AppDimensions.iconSmall),
                     label: Text(
                       'Ôn lại ${_unmasteredWords.length} từ chưa nhớ',
                       style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                            color: AppTheme.surface,
+                            color: AppColors.of(context).surface,
                             fontWeight: FontWeight.bold,
                           ),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFE65100),
-                      foregroundColor: AppTheme.surface,
+                      foregroundColor: AppColors.of(context).surface,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                           borderRadius:
@@ -686,20 +732,22 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: _reviewUnmasteredOnly,
-                    icon: const Icon(Icons.replay_rounded,
-                        color: AppTheme.outline, size: AppDimensions.iconSmall),
+                    icon: Icon(Icons.replay_rounded,
+                        color: AppColors.of(context).outline,
+                        size: AppDimensions.iconSmall),
                     label: Text(
                       'Ôn lại từ chưa nhớ',
                       style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                            color: AppTheme.outline,
+                            color: AppColors.of(context).outline,
                             fontWeight: FontWeight.w600,
                           ),
                     ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       side: BorderSide(
-                          color:
-                              AppTheme.outlineVariant.withValues(alpha: 0.5)),
+                          color: AppColors.of(context)
+                              .outlineVariant
+                              .withValues(alpha: 0.5)),
                       shape: RoundedRectangleBorder(
                           borderRadius:
                               BorderRadius.circular(AppRadius.button)),
@@ -731,7 +779,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                         context.pop(true);
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
+                        backgroundColor: AppColors.of(context).primary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                             borderRadius:
@@ -742,7 +790,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                               .textTheme
                               .titleSmall!
                               .copyWith(
-                                  color: AppTheme.surface,
+                                  color: AppColors.of(context).surface,
                                   fontWeight: FontWeight.bold)),
                     ),
                   ),
@@ -768,7 +816,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
             style: Theme.of(context)
                 .textTheme
                 .bodySmall!
-                .copyWith(color: AppTheme.onSurfaceVariant)),
+                .copyWith(color: AppColors.of(context).onSurfaceVariant)),
       ],
     );
   }
@@ -912,14 +960,16 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: AppTheme.surfaceContainerHigh.withValues(alpha: 0.5),
+                    color: AppColors.of(context)
+                        .surfaceContainerHigh
+                        .withValues(alpha: 0.5),
                     borderRadius:
                         BorderRadius.circular(AppTheme.radiusSm), // 8px
                   ),
                   child: IconButton(
-                    icon: const Icon(Icons.arrow_back,
-                        color: AppTheme.onSurface,
-                        size: AppDimensions.iconSmall),
+                    icon: Icon(AppIcons.back,
+                        color: AppColors.of(context).onSurface,
+                        size: AppDimensions.navigationIcon),
                     onPressed: _currentIndex > 0 ? _goToPreviousCard : null,
                   ),
                 ),
@@ -960,7 +1010,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                     child: Container(
                       constraints: const BoxConstraints(minHeight: 48),
                       decoration: BoxDecoration(
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                         borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                       ),
                       alignment: Alignment.center,
@@ -968,7 +1018,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                         'Đã nhớ',
                         style:
                             Theme.of(context).textTheme.titleMedium!.copyWith(
-                                  color: AppTheme.surface,
+                                  color: AppColors.of(context).surface,
                                   fontWeight: FontWeight.bold,
                                 ),
                       ),
@@ -982,14 +1032,16 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: AppTheme.surfaceContainerHigh.withValues(alpha: 0.5),
+                    color: AppColors.of(context)
+                        .surfaceContainerHigh
+                        .withValues(alpha: 0.5),
                     borderRadius:
                         BorderRadius.circular(AppTheme.radiusSm), // 8px
                   ),
                   child: IconButton(
-                    icon: const Icon(Icons.arrow_forward,
-                        color: AppTheme.onSurface,
-                        size: AppDimensions.iconSmall),
+                    icon: Icon(AppIcons.next,
+                        color: AppColors.of(context).onSurface,
+                        size: AppDimensions.navigationIcon),
                     onPressed: _currentIndex + 1 < total ? _goToNextCard : null,
                   ),
                 ),
@@ -1003,13 +1055,13 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 _buildSm2Box('Lặp lại', '< 1 ngày', const Color(0xFFD32F2F),
                     () => _answerCard(false)),
                 const SizedBox(width: AppSpace.s8),
-                _buildSm2Box('Khó', '3 ngày', AppTheme.onSurface,
+                _buildSm2Box('Khó', '3 ngày', AppColors.of(context).onSurface,
                     () => _answerCard(false)),
                 const SizedBox(width: AppSpace.s8),
-                _buildSm2Box('Tốt', '5 ngày', AppTheme.brandPrimary,
+                _buildSm2Box('Tốt', '5 ngày', AppColors.of(context).primary,
                     () => _answerCard(true)),
                 const SizedBox(width: AppSpace.s8),
-                _buildSm2Box('Dễ', '8 ngày', AppTheme.onSurface,
+                _buildSm2Box('Dễ', '8 ngày', AppColors.of(context).onSurface,
                     () => _answerCard(true)),
               ],
             ),
@@ -1021,8 +1073,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
               children: [
                 OutlinedButton.icon(
                   onPressed: _currentIndex > 0 ? _goToPreviousCard : null,
-                  icon: const Icon(Icons.arrow_back,
-                      size: AppDimensions.iconExtraSmall),
+                  icon: const Icon(AppIcons.back,
+                      size: AppDimensions.navigationIcon),
                   label: const Text('Trước'),
                   style: OutlinedButton.styleFrom(
                     shape: RoundedRectangleBorder(
@@ -1034,13 +1086,13 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                   '${_currentIndex + 1} / $total',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextSecondary,
+                        color: AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
                 OutlinedButton.icon(
                   onPressed: _currentIndex + 1 < total ? _goToNextCard : null,
-                  icon: const Icon(Icons.arrow_forward,
-                      size: AppDimensions.iconExtraSmall),
+                  icon: const Icon(AppIcons.next,
+                      size: AppDimensions.navigationIcon),
                   label: const Text('Sau'),
                   style: OutlinedButton.styleFrom(
                     shape: RoundedRectangleBorder(
@@ -1182,17 +1234,20 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: AppTheme.surfaceContainerLowest,
+            color: AppColors.of(context).surfaceContainerLowest,
             borderRadius: BorderRadius.circular(AppRadius.card),
             border: Border.all(
-                color: AppTheme.outlineVariant.withValues(alpha: 0.3)),
+                color: AppColors.of(context)
+                    .outlineVariant
+                    .withValues(alpha: 0.3)),
           ),
           child: Column(
             children: [
               Text(
                 label,
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    color: AppTheme.outline, fontWeight: FontWeight.w500),
+                    color: AppColors.of(context).outline,
+                    fontWeight: FontWeight.w500),
               ),
               const SizedBox(height: 2),
               Text(

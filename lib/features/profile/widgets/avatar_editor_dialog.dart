@@ -294,7 +294,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppTheme.brandSurface,
+      backgroundColor: AppColors.of(context).surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
       child: ConstrainedBox(
@@ -313,7 +313,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                     'Chỉnh Sửa Ảnh Đại Diện',
                     style: Theme.of(context).textTheme.titleLarge!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextPrimary,
+                          color: AppColors.of(context).onSurface,
                         ),
                   ),
                   TextButton(
@@ -327,7 +327,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                       'Đặt lại',
                       style: Theme.of(context).textTheme.titleSmall!.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.brandPrimary,
+                            color: AppColors.of(context).primary,
                           ),
                     ),
                   ),
@@ -341,7 +341,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                   style: Theme.of(context)
                       .textTheme
                       .bodyMedium!
-                      .copyWith(color: AppTheme.brandTextSecondary),
+                      .copyWith(color: AppColors.of(context).onSurfaceVariant),
                 ),
               ),
               const SizedBox(height: AppSpace.s16),
@@ -354,9 +354,9 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                   height: _cropSize,
                   color: const Color(0xFF0F172A),
                   child: _isLoadingImage
-                      ? const Center(
+                      ? Center(
                           child: CircularProgressIndicator(
-                              color: AppTheme.brandPrimary))
+                              color: AppColors.of(context).primary))
                       : GestureDetector(
                           onScaleStart: (details) {
                             _baseScale = _scale;
@@ -452,7 +452,8 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                           : () => Navigator.of(context).pop(false),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 13),
-                        side: const BorderSide(color: AppTheme.brandBorder),
+                        side: BorderSide(
+                            color: AppColors.of(context).outlineVariant),
                         shape: RoundedRectangleBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.button)),
@@ -461,7 +462,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                         'Hủy',
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.brandTextSecondary,
+                              color: AppColors.of(context).onSurfaceVariant,
                             ),
                       ),
                     ),
@@ -472,7 +473,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                     child: ElevatedButton(
                       onPressed: _isSubmitting ? null : _handleConfirm,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandPrimary,
+                        backgroundColor: AppColors.of(context).primary,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 13),

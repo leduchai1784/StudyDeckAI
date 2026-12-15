@@ -12,7 +12,9 @@
     "20261212160000_learner_profile_integrity.sql",
     "20261212161000_approved_catalog_access.sql",
     "20261213120638_assessment_security_remediation.sql",
-    "20261213120639_typed_content_identity.sql"
+    "20261213120639_typed_content_identity.sql",
+    "20261214032212_ai_chat_quota.sql",
+    "20261214160822_phase3_assessment_finalization.sql"
   ],
   "catalog_impact": [
     {
@@ -188,6 +190,8 @@
     "clean_20261212161000_approved_catalog_access.sql",
     "clean_20261213120638_assessment_security_remediation.sql",
     "clean_20261213120639_typed_content_identity.sql",
+    "clean_20261214032212_ai_chat_quota.sql",
+    "clean_20261214160822_phase3_assessment_finalization.sql",
     "upgrade_auth_fixture",
     "upgrade_initial_schema",
     "existing_data_fixture",
@@ -196,6 +200,8 @@
     "20261212161000_approved_catalog_access.sql",
     "20261213120638_assessment_security_remediation.sql",
     "20261213120639_typed_content_identity.sql",
+    "20261214032212_ai_chat_quota.sql",
+    "20261214160822_phase3_assessment_finalization.sql",
     "all_32_existing_tables_data_preserved",
     "catalog_upgrade_preserves_rows_and_hides_pending",
     "phase5_1b_legacy_consent_visibility_preserves_history",

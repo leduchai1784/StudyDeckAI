@@ -57,7 +57,7 @@ class _WritingTranslationTopicsScreenState
     final meta = widget.stepMeta;
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -69,7 +69,7 @@ class _WritingTranslationTopicsScreenState
               meta.title,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
+                    color: AppColors.of(context).onSurface,
                   ),
             ),
             Text(
@@ -84,9 +84,9 @@ class _WritingTranslationTopicsScreenState
       ),
       body: ResponsiveContent(
           child: _isLoading
-              ? const Center(
-                  child:
-                      CircularProgressIndicator(color: AppTheme.brandPrimary),
+              ? Center(
+                  child: CircularProgressIndicator(
+                      color: AppColors.of(context).primary),
                 )
               : SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
@@ -129,7 +129,8 @@ class _WritingTranslationTopicsScreenState
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppTheme.brandBorder),
+                            border: Border.all(
+                                color: AppColors.of(context).outlineVariant),
                           ),
                           child: Column(
                             children: [
@@ -189,7 +190,9 @@ class _WritingTranslationTopicsScreenState
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isFullyDone ? const Color(0xFF86EFAC) : AppTheme.brandBorder,
+          color: isFullyDone
+              ? const Color(0xFF86EFAC)
+              : AppColors.of(context).outlineVariant,
         ),
         boxShadow: [
           BoxShadow(
@@ -236,7 +239,7 @@ class _WritingTranslationTopicsScreenState
                           fontWeight: FontWeight.bold,
                           color: isFullyDone
                               ? const Color(0xFF16A34A)
-                              : AppTheme.brandPrimary,
+                              : AppColors.of(context).primary,
                         ),
                   ),
                 ),
@@ -253,7 +256,7 @@ class _WritingTranslationTopicsScreenState
                         style:
                             Theme.of(context).textTheme.titleMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                 ),
                       ),
                       const SizedBox(height: AppSpace.s4),
@@ -339,14 +342,14 @@ class _WritingTranslationTopicsScreenState
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandPrimary,
+                                  color: AppColors.of(context).primary,
                                 ),
                       ),
                       const SizedBox(width: 2),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
                         size: AppDimensions.iconExtraSmall,
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                       ),
                     ],
                   ),

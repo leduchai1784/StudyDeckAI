@@ -290,9 +290,9 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -334,8 +334,8 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.volume_up_rounded,
-                    color: AppTheme.brandPrimary,
+                icon: Icon(Icons.volume_up_rounded,
+                    color: AppColors.of(context).primary,
                     size: AppDimensions.iconMedium),
                 onPressed: widget.onSpeak,
                 tooltip: 'Phát âm',
@@ -365,7 +365,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                       style:
                           Theme.of(context).textTheme.headlineSmall!.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.brandTextPrimary,
+                                color: AppColors.of(context).onSurface,
                               ),
                     ),
                     const SizedBox(height: AppSpace.s24),
@@ -486,15 +486,16 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                   textColor = const Color(0xFF0D9488);
                                 }
                               } else if (isFilled) {
-                                slotBg = AppTheme.brandSurface;
+                                slotBg = AppColors.of(context).surface;
                                 slotBorder = Border.all(
                                     color: const Color(0xFF0D9488), width: 1.5);
                                 textColor = const Color(0xFF0D9488);
                               } else {
-                                slotBg = AppTheme.brandBackground;
+                                slotBg = AppColors.backgroundOf(context);
                                 slotBorder = Border.all(
-                                    color: AppTheme.brandBorder, width: 1.2);
-                                textColor = AppTheme.brandTextPrimary;
+                                    color: AppColors.of(context).outlineVariant,
+                                    width: 1.2);
+                                textColor = AppColors.of(context).onSurface;
                               }
 
                               // Ký tự gợi ý mờ (chữ đầu và chữ cuối của từ) khi nhấn Gợi ý
@@ -547,7 +548,8 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                               .copyWith(
                                                 fontSize: fontSize,
                                                 fontWeight: FontWeight.w600,
-                                                color: AppTheme.brandTextMuted
+                                                color: AppColors.of(context)
+                                                    .onSurfaceVariant
                                                     .withValues(alpha: 0.38),
                                               ),
                                         ),
@@ -596,9 +598,9 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -621,12 +623,12 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
-                      color: AppTheme.brandTextMuted,
+                      color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
               IconButton(
-                icon: const Icon(Icons.volume_up_rounded,
-                    color: AppTheme.brandPrimary,
+                icon: Icon(Icons.volume_up_rounded,
+                    color: AppColors.of(context).primary,
                     size: AppDimensions.iconMedium),
                 onPressed: widget.onSpeak,
                 tooltip: 'Phát âm',
@@ -654,7 +656,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                         style:
                             Theme.of(context).textTheme.displayMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                   letterSpacing: -0.5,
                                   height: 1.15,
                                 ),
@@ -675,7 +677,8 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                   .titleMedium!
                                   .copyWith(
                                     fontWeight: FontWeight.w500,
-                                    color: AppTheme.brandTextSecondary,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
                                   ),
                             ),
                             Text(
@@ -685,7 +688,8 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                   .titleMedium!
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextMuted,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
                                   ),
                             ),
                           ],
@@ -698,7 +702,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                 .titleMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                 ),
                           ),
                         ],
@@ -730,7 +734,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                     .copyWith(
                                       fontStyle: FontStyle.italic,
                                       fontWeight: FontWeight.w500,
-                                      color: AppTheme.brandTextPrimary,
+                                      color: AppColors.of(context).onSurface,
                                       height: 1.4,
                                     ),
                               ),
@@ -745,7 +749,8 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                       .textTheme
                                       .bodyMedium!
                                       .copyWith(
-                                        color: AppTheme.brandTextSecondary,
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
                                         height: 1.3,
                                       ),
                                 ),
@@ -818,7 +823,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
           onPressed: _onContinue,
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF0D9488),
-            foregroundColor: AppTheme.surface,
+            foregroundColor: AppColors.of(context).surface,
             padding: const EdgeInsets.symmetric(vertical: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.button), // 8px
@@ -861,14 +866,14 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium!
-                .copyWith(color: AppTheme.brandTextPrimary),
+                .copyWith(color: AppColors.of(context).onSurface),
           ),
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.button), // 8px
             ),
-            side: const BorderSide(color: AppTheme.brandBorder),
+            side: BorderSide(color: AppColors.of(context).outlineVariant),
           ),
         ),
         const SizedBox(width: 10),
@@ -878,8 +883,8 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                 _textController.text.trim().isEmpty ? null : _checkAnswer,
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF0D9488),
-              foregroundColor: AppTheme.surface,
-              disabledBackgroundColor: AppTheme.brandBorder,
+              foregroundColor: AppColors.of(context).surface,
+              disabledBackgroundColor: AppColors.of(context).outlineVariant,
               padding: const EdgeInsets.symmetric(vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.button), // 8px

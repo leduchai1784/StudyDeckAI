@@ -4,6 +4,7 @@ import '../../../app/theme.dart';
 import '../../../services/auth_service.dart';
 import '../../../shared/widgets/studydeck_policy.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/theme_mode_picker.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -38,12 +39,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium!
-                    .copyWith(color: AppTheme.brandTextMuted)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandError,
+              backgroundColor: AppColors.of(context).error,
               elevation: 0,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
@@ -139,8 +140,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _group([
             _row(Icons.language_outlined, 'Ngôn ngữ giao diện',
                 status: 'Tiếng Việt · cố định'),
-            _row(Icons.light_mode_outlined, 'Giao diện',
-                status: 'Sáng · cố định'),
+            const ThemeModePicker(),
             _row(Icons.volume_up_outlined, 'Âm thanh học tập',
                 status: 'Chưa hỗ trợ chỉnh'),
           ]),
@@ -201,8 +201,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final type = Theme.of(context).textTheme;
         final inline = constraints.maxWidth >= 340 &&
             MediaQuery.textScalerOf(context).scale(14) <= 17;
-        final foreground =
-            destructive ? AppTheme.brandError : AppTheme.brandTextPrimary;
+        final foreground = destructive
+            ? AppColors.of(context).error
+            : AppColors.of(context).onSurface;
         return InkWell(
           onTap: onTap,
           child: ConstrainedBox(
@@ -214,8 +215,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Row(children: [
                 Icon(icon,
                     size: AppDimensions.iconSmall,
-                    color:
-                        destructive ? AppTheme.brandError : AppTheme.primary),
+                    color: destructive
+                        ? AppColors.of(context).error
+                        : AppColors.of(context).primary),
                 const SizedBox(width: AppSpace.s12),
                 Expanded(
                   child: Column(
@@ -245,9 +247,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
                 if (onTap != null && showChevron) ...[
                   const SizedBox(width: AppSpace.s8),
-                  const Icon(Icons.chevron_right_rounded,
+                  Icon(Icons.chevron_right_rounded,
                       size: AppDimensions.iconSmall,
-                      color: AppTheme.brandTextSecondary),
+                      color: AppColors.of(context).onSurfaceVariant),
                 ],
               ]),
             ),

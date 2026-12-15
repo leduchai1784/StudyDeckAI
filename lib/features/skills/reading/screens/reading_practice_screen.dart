@@ -150,7 +150,7 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
               },
               child: Text('Xem lại câu trống',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      color: AppTheme.brandPrimary,
+                      color: AppColors.of(context).primary,
                       fontWeight: FontWeight.bold)),
             ),
             ElevatedButton(
@@ -232,9 +232,10 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0.5,
         leading: AppBackButton(
           onPressed: () {
@@ -261,7 +262,7 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
                         style: Theme.of(context)
                             .textTheme
                             .bodyMedium!
-                            .copyWith(color: Colors.red)),
+                            .copyWith(color: AppColors.of(ctx).error)),
                   ),
                 ],
               ),
@@ -275,21 +276,21 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
               widget.test.title,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
+                    color: AppColors.of(context).onSurface,
                   ),
             ),
             Wrap(
               runSpacing: AppSpace.s8,
               children: [
-                const Icon(Icons.timer_outlined,
+                Icon(Icons.timer_outlined,
                     size: AppDimensions.iconExtraSmall,
-                    color: AppTheme.brandPrimary),
+                    color: AppColors.of(context).primary),
                 const SizedBox(width: AppSpace.s4),
                 Text(
                   _formatTime(_remainingSeconds),
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                       ),
                 ),
                 const SizedBox(width: AppSpace.s8),
@@ -298,7 +299,7 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall!
-                      .copyWith(color: const Color(0xFF64748B)),
+                      .copyWith(color: AppColors.of(context).onSurfaceVariant),
                 ),
               ],
             ),
@@ -308,8 +309,13 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
           // Matrix Jump icon button
           IconButton(
             tooltip: 'Xem danh sách câu hỏi',
-            icon: const Icon(Icons.grid_view_rounded,
-                color: AppTheme.brandPrimary, size: AppDimensions.iconMedium),
+            constraints: const BoxConstraints.tightFor(
+              width: AppDimensions.touchTarget,
+              height: AppDimensions.touchTarget,
+            ),
+            icon: Icon(Icons.grid_view_rounded,
+                color: AppColors.of(context).primary,
+                size: AppDimensions.iconMedium),
             onPressed: _openMatrixJumpModal,
           ),
           // Submit Button
@@ -318,8 +324,8 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
             child: ElevatedButton(
               onPressed: _confirmSubmit,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.brandPrimary,
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.of(context).primary,
+                foregroundColor: AppColors.of(context).onPrimary,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 shape: RoundedRectangleBorder(
@@ -341,9 +347,11 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
               Container(
                 height: 38,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF1F5F9),
-                  border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                decoration: BoxDecoration(
+                  color: AppColors.of(context).surfaceContainerHighest,
+                  border: Border(
+                      bottom: BorderSide(
+                          color: AppColors.of(context).outlineVariant)),
                 ),
                 child: Row(
                   children: List.generate(widget.test.passages.length, (idx) {
@@ -361,7 +369,7 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
                             border: Border(
                               bottom: BorderSide(
                                 color: isCurrent
-                                    ? AppTheme.brandPrimary
+                                    ? AppColors.of(context).primary
                                     : Colors.transparent,
                                 width: 2.5,
                               ),
@@ -377,8 +385,8 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
                                       ? FontWeight.bold
                                       : FontWeight.w500,
                                   color: isCurrent
-                                      ? AppTheme.brandPrimary
-                                      : const Color(0xFF64748B),
+                                      ? AppColors.of(context).primary
+                                      : AppColors.of(context).onSurfaceVariant,
                                 ),
                           ),
                         ),
@@ -391,10 +399,10 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
               // 2. Dual Tab (Bài đọc vs Câu hỏi)
               TabBar(
                 controller: _tabController,
-                indicatorColor: AppTheme.brandPrimary,
+                indicatorColor: AppColors.of(context).primary,
                 indicatorWeight: 2.5,
-                labelColor: AppTheme.brandPrimary,
-                unselectedLabelColor: const Color(0xFF64748B),
+                labelColor: AppColors.of(context).primary,
+                unselectedLabelColor: AppColors.of(context).onSurfaceVariant,
                 labelStyle: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -460,18 +468,19 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
                         margin: const EdgeInsets.only(bottom: 14),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppTheme.chipIndigoBg,
+                          color: AppColors.of(context).primaryContainer,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                              color:
-                                  AppTheme.brandPrimary.withValues(alpha: 0.2)),
+                              color: AppColors.of(context)
+                                  .primary
+                                  .withValues(alpha: 0.2)),
                         ),
                         child: Text(
                           group.instructions,
                           style:
                               Theme.of(context).textTheme.titleSmall!.copyWith(
                                     fontWeight: FontWeight.w600,
-                                    color: AppTheme.brandPrimary,
+                                    color: AppColors.of(context).primary,
                                     height: 1.4,
                                   ),
                         ),
@@ -501,7 +510,7 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
           final nextIdx = _tabController.index == 0 ? 1 : 0;
           _tabController.animateTo(nextIdx);
         },
-        backgroundColor: AppTheme.brandPrimary,
+        backgroundColor: AppColors.of(context).primary,
         icon: Icon(
           _tabController.index == 0
               ? Icons.help_outline_rounded

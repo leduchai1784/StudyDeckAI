@@ -68,8 +68,9 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                 color: const Color(0xFFEEF2FF),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.menu_book_rounded,
-                  color: AppTheme.brandPrimary, size: AppDimensions.iconSmall),
+              child: Icon(Icons.menu_book_rounded,
+                  color: AppColors.of(context).primary,
+                  size: AppDimensions.iconSmall),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -93,8 +94,8 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.volume_up_rounded,
-                  color: AppTheme.brandPrimary),
+              icon: Icon(Icons.volume_up_rounded,
+                  color: AppColors.of(context).primary),
               onPressed: () => TtsService().speak(vocab.word),
             ),
           ],
@@ -140,7 +141,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandPrimary,
+              backgroundColor: AppColors.of(context).primary,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
@@ -155,7 +156,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -167,7 +168,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
               'Speaking Roulette',
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
+                    color: AppColors.of(context).onSurface,
                   ),
             ),
             Text(
@@ -181,8 +182,8 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
         ),
         actions: [
           IconButton(
-            icon:
-                const Icon(Icons.casino_rounded, color: AppTheme.brandPrimary),
+            icon: Icon(Icons.casino_rounded,
+                color: AppColors.of(context).primary),
             tooltip: 'Bốc thẻ khác',
             onPressed: _spinTheDeck,
           ),
@@ -229,7 +230,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                     .copyWith(fontWeight: FontWeight.bold),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.brandPrimary,
+                backgroundColor: AppColors.of(context).primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(
@@ -275,7 +276,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
             style: Theme.of(context).textTheme.bodySmall!.copyWith(
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   color: isSelected
-                      ? AppTheme.brandPrimary
+                      ? AppColors.of(context).primary
                       : const Color(0xFF64748B),
                 ),
           ),
@@ -358,9 +359,9 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                       color: const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Icon(Icons.volume_up_rounded,
+                    child: Icon(Icons.volume_up_rounded,
                         size: AppDimensions.iconExtraSmall,
-                        color: AppTheme.brandPrimary),
+                        color: AppColors.of(context).primary),
                   ),
                 ),
               ],
@@ -399,9 +400,9 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                   ),
                 if (_currentCard.contextualVocab.isNotEmpty)
                   ActionChip(
-                    avatar: const Icon(Icons.menu_book_rounded,
+                    avatar: Icon(Icons.menu_book_rounded,
                         size: AppDimensions.iconExtraSmall,
-                        color: AppTheme.brandPrimary),
+                        color: AppColors.of(context).primary),
                     label: Text(
                         'Từ vựng (${_currentCard.contextualVocab.length})',
                         style: Theme.of(context).textTheme.bodySmall!),
@@ -465,7 +466,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                           fontWeight: FontWeight.bold,
                         )),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brandPrimary,
+                  backgroundColor: AppColors.of(context).primary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
@@ -531,7 +532,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                               .textTheme
                               .titleSmall!
                               .copyWith(
-                                  color: AppTheme.brandPrimary,
+                                  color: AppColors.of(context).primary,
                                   fontWeight: FontWeight.bold)),
                       Expanded(
                         child: Text(point,
@@ -580,9 +581,9 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
             Wrap(
               runSpacing: AppSpace.s8,
               children: [
-                const Icon(Icons.menu_book_rounded,
+                Icon(Icons.menu_book_rounded,
                     size: AppDimensions.iconSmall,
-                    color: AppTheme.brandPrimary),
+                    color: AppColors.of(context).primary),
                 const SizedBox(width: AppSpace.s8),
                 Text(
                   'Từ vựng ngữ cảnh (Chạm để xem chi tiết)',
@@ -598,9 +599,9 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
               runSpacing: 8,
               children: _currentCard.contextualVocab.map((vocab) {
                 return ActionChip(
-                  avatar: const Icon(Icons.search_rounded,
+                  avatar: Icon(Icons.search_rounded,
                       size: AppDimensions.iconExtraSmall,
-                      color: AppTheme.brandPrimary),
+                      color: AppColors.of(context).primary),
                   label: Text('${vocab.word}: ${vocab.meaning}',
                       style: Theme.of(context).textTheme.bodySmall!),
                   backgroundColor: const Color(0xFFEEF2FF),

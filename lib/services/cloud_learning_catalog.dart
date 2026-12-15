@@ -46,17 +46,22 @@ class CloudLearningCatalog {
     final payloads = <Map<String, dynamic>>[];
     final seen = <Object>{};
     for (var offset = 0; offset < expectedCount; offset += pageSize) {
-      final rows = await client
-          .from('lessons')
-          .select('content,order_index')
-          .eq('course_id', courses.single['id'])
-          .order('order_index', ascending: true)
-          .order('id', ascending: true)
-          .range(offset, offset + pageSize - 1);
+      final response = await client.rpc('get_catalog_lessons', params: {
+        'p_course_id': courses.single['id'],
+        'p_offset': offset,
+        'p_limit': pageSize,
+      });
+      if (response is! List) {
+        throw const FormatException('Invalid public catalog page.');
+      }
+      final rows = response;
       for (final row in rows) {
         final envelope =
             jsonDecode(row['content'] as String) as Map<String, dynamic>;
         final payload = envelope['payload'] as Map<String, dynamic>;
+        if (namespace == 'grammar' && !_isPublicGrammar(payload)) {
+          throw const FormatException('Private scoring material in catalog.');
+        }
         final expectedKind =
             namespace == 'grammar' ? 'grammar_lesson' : 'vocabulary_topic';
         if (envelope['format'] != 'studydeck.catalog.lesson.v1' ||
@@ -83,4 +88,29 @@ class CloudLearningCatalog {
         ...await load('ielts_legacy'),
         ...await load('ielts_open'),
       ];
+
+  static bool _isPublicGrammar(Object? value) {
+    if (value is Map) {
+      for (final entry in value.entries) {
+        final key = entry.key
+            .toString()
+            .replaceAll(RegExp('[^a-zA-Z0-9]'), '')
+            .toLowerCase();
+        if (const {
+              'correctindex',
+              'correctanswer',
+              'answerkey',
+              'explanation',
+              'fulltranscript',
+              'transcriptevidence'
+            }.contains(key) ||
+            !_isPublicGrammar(entry.value)) {
+          return false;
+        }
+      }
+    } else if (value is List) {
+      return value.every(_isPublicGrammar);
+    }
+    return true;
+  }
 }

@@ -49,7 +49,7 @@ void main() {
       () {
     final theme = AppTheme.lightTheme;
     expect(theme.useMaterial3, isTrue);
-    expect(theme.colorScheme.primary, const Color(0xFF4F46E5));
+    expect(theme.colorScheme.primary, const Color(0xFF5145E5));
     expect(theme.textTheme.bodyLarge!.fontFamily, 'BeVietnamPro');
     expect(theme.filledButtonTheme.style!.minimumSize!.resolve({})!.height,
         greaterThanOrEqualTo(48));
@@ -110,7 +110,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
         isEmpty);
-    expect(find.text('Từ vựng & Flashcards'), findsOneWidget);
+    expect(find.text('Từ vựng'), findsOneWidget);
   });
 
   for (final size in [
@@ -197,12 +197,14 @@ void main() {
   }
 
   testWidgets(
-      'AI overview is explicitly unavailable; empty profile never invents mastery or achievements',
+      'unfinished AI tools are labelled; empty profile never invents mastery or achievements',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme, home: const AiCenterOverview()));
-    expect(find.text('AI chưa khả dụng'), findsOneWidget);
-    expect(find.text('Chưa triển khai'), findsNWidgets(2));
+    expect(find.text('AI Tutor'), findsOneWidget);
+    expect(find.text('Chưa khả dụng'), findsNWidgets(2));
+    expect(find.text('Agent và đề xuất cá nhân hóa chưa khả dụng.'),
+        findsOneWidget);
     expect(find.textContaining('online'), findsNothing);
     await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme,

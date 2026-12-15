@@ -109,7 +109,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
     final themeBg = _getVolumeBgColor(volume);
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -118,7 +118,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
           'Cambridge IELTS $volume',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
         actions: [
@@ -162,10 +162,10 @@ class CambridgeTestsListScreen extends StatelessWidget {
                 Wrap(
                   runSpacing: AppSpace.s8,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.headphones_rounded,
                       size: AppDimensions.iconSmall,
-                      color: AppTheme.brandPrimary,
+                      color: AppColors.of(context).primary,
                     ),
                     const SizedBox(width: AppSpace.s8),
                     Text(
@@ -272,7 +272,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
             test.title,
             style: Theme.of(context).textTheme.titleLarge!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
           const SizedBox(height: AppSpace.s4),
@@ -304,16 +304,16 @@ class CambridgeTestsListScreen extends StatelessWidget {
                       ),
                     );
                   },
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.format_list_bulleted_rounded,
                     size: AppDimensions.iconExtraSmall,
-                    color: AppTheme.brandPrimary,
+                    color: AppColors.of(context).primary,
                   ),
                   label: Text(
                     'Luyện tập',
                     style: Theme.of(context).textTheme.titleSmall!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary,
+                          color: AppColors.of(context).primary,
                         ),
                   ),
                   style: OutlinedButton.styleFrom(
@@ -357,7 +357,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
                         ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandPrimary,
+                    backgroundColor: AppColors.of(context).primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 11),

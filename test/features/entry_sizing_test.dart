@@ -63,13 +63,12 @@ void main() {
             expect(
                 tester.getSize(check).shortestSide, greaterThanOrEqualTo(48));
           }
-          final intro = tester.getRect(find.text('Tôi đồng ý với '));
+          final intro = tester.getRect(find.textContaining('Tôi đồng ý với '));
           final age = tester.getRect(find.text(
               'Tôi từ đủ 16 tuổi hoặc đã được cha mẹ hoặc người giám hộ đồng ý cho đăng ký.'));
           expect(intro.left, closeTo(age.left, .01));
           for (final label in ['Chính sách bảo mật', 'Điều khoản sử dụng']) {
-            final link = find.widgetWithText(TextButton, label);
-            expect(tester.getSize(link).height, greaterThanOrEqualTo(48));
+            expect(find.textRange.ofSubstring(label).evaluate(), hasLength(1));
           }
           final google =
               find.widgetWithText(OutlinedButton, 'Tiếp tục với Google');
@@ -114,14 +113,18 @@ void main() {
             tester.getRect(find.byKey(ValueKey('survey-choice-$i')))
         ];
         for (final rect in rects.skip(1)) {
-          expect(rect.height, closeTo(rects.first.height, .01));
+          expect(rect.height, greaterThanOrEqualTo(72));
           expect(rect.left, rects.first.left);
           expect(rect.width, rects.first.width);
         }
+        // Long choices grow rather than forcing empty space into short choices.
+        expect(rects[1].height, greaterThan(rects.first.height));
         for (var i = 1; i < rects.length; i++) {
           expect(rects[i].top - rects[i - 1].bottom, closeTo(12, .01));
         }
         await tester.ensureVisible(find.text('Tiếp tục'));
+        final continueRect = tester.getRect(find.text('Tiếp tục'));
+        expect(continueRect.bottom, lessThanOrEqualTo(size.height));
         expect(tester.takeException(), isNull);
       });
     }

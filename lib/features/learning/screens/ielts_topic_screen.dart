@@ -6,6 +6,7 @@ import '../../../shared/widgets/app_back_button.dart';
 import '../../../models/edu_word.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../services/flashcard_progress_service.dart';
+import '../widgets/content_sources_button.dart';
 
 class IeltsTopicScreen extends StatefulWidget {
   const IeltsTopicScreen({super.key, required this.topic});
@@ -60,24 +61,10 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
                   .titleLarge!
                   .copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: AppSpace.s8),
-          Text('${words.length} mục · Anh–Việt · Chờ giảng viên duyệt'),
-          const SizedBox(height: AppSpace.s8),
-          Text(
-              'Word Atlas contributors — CC BY 4.0. Nội dung nguồn có AI hỗ trợ, đang chờ người duyệt.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall!
-                  .copyWith(color: AppTheme.brandTextSecondary)),
-          Text(
-              'Đã chọn lọc từ nguồn, giữ tiếng Anh và bổ sung bản dịch Việt có AI hỗ trợ.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall!
-                  .copyWith(color: AppTheme.brandTextSecondary)),
-          const SizedBox(height: AppSpace.s8),
-          SelectableText(
-              'Nguồn: github.com/designfuchen/word-atlas\nGiấy phép: creativecommons.org/licenses/by/4.0/',
-              style: Theme.of(context).textTheme.bodySmall!),
+          Text('${words.length} mục · Anh–Việt'),
+          ContentSourcesButton(
+              wordAtlas: words
+                  .any((word) => word['source_id'] == 'word_atlas_cc_by_4')),
           const SizedBox(height: AppSpace.s16),
           FilledButton.icon(
               onPressed: _study,
@@ -89,30 +76,36 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
               final word = raw as Map<String, dynamic>;
               return ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                title: Text('${word['title']} · ${word['part_of_speech']}'),
+                title: Text(
+                    '${word['title']}${word['part_of_speech'] == null ? '' : ' · ${word['part_of_speech']}'}'),
                 subtitle: Text((word['viword'] as String?)?.isNotEmpty == true
                     ? word['viword'] as String
-                    : word['description'] as String),
+                    : word['description'] as String? ?? ''),
                 childrenPadding: const EdgeInsets.only(bottom: 16),
                 expandedCrossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(word['transcription'] as String),
-                  Text(word['description'] as String),
+                  if (word['transcription'] is String)
+                    Text(word['transcription'] as String),
+                  if (word['description'] is String)
+                    Text(word['description'] as String),
                   if ((word['videscription'] as String?)?.isNotEmpty == true)
                     Text(word['videscription'] as String),
                   const SizedBox(height: AppSpace.s8),
-                  Text(word['example'] as String),
+                  if (word['example'] is String)
+                    Text(word['example'] as String),
                   if ((word['example_vi'] as String?)?.isNotEmpty == true)
                     Text(word['example_vi'] as String),
                   const SizedBox(height: AppSpace.s8),
-                  if ((word['collocations'] as List<dynamic>).isNotEmpty)
+                  if (word['collocations'] is List &&
+                      (word['collocations'] as List).isNotEmpty)
                     Text(
                         'Collocations: ${(word['collocations'] as List<dynamic>).join(' · ')}'),
                   if (word['collocations_vi'] is List &&
                       (word['collocations_vi'] as List).isNotEmpty)
                     Text(
                         'Nghĩa cụm từ: ${(word['collocations_vi'] as List<dynamic>).join(' · ')}'),
-                  if ((word['synonyms'] as List<dynamic>).isNotEmpty)
+                  if (word['synonyms'] is List &&
+                      (word['synonyms'] as List).isNotEmpty)
                     Text(
                         'Từ gần nghĩa: ${(word['synonyms'] as List<dynamic>).join(' · ')}'),
                 ],

@@ -51,13 +51,15 @@ class LearningService {
     bool? isCorrect,
   }) async {
     final owner = _owner(userId);
+    if (isCorrect != null) {
+      throw ArgumentError(
+          'Correctness must come from server assessment results.');
+    }
     await _client.from(SupabaseTables.learningLogs).insert({
       'user_id': owner,
       'activity_type': activityType,
       'reference_id': referenceId,
       'duration_seconds': durationSeconds,
-      'is_correct': isCorrect,
-      'created_at': DateTime.now().toIso8601String(),
     });
     _lease.validate();
   }

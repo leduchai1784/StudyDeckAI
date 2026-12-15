@@ -26,7 +26,7 @@ class ReadingQuestionItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isAnswered
-              ? AppTheme.brandPrimary.withValues(alpha: 0.4)
+              ? AppColors.of(context).primary.withValues(alpha: 0.4)
               : const Color(0xFFE2E8F0),
           width: isAnswered ? 1.4 : 1.0,
         ),
@@ -42,7 +42,7 @@ class ReadingQuestionItem extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: isAnswered
-                      ? AppTheme.brandPrimary
+                      ? AppColors.of(context).primary
                       : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(6),
                 ),
@@ -61,7 +61,7 @@ class ReadingQuestionItem extends StatelessWidget {
                   question.prompt,
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.brandTextPrimary,
+                        color: AppColors.of(context).onSurface,
                         height: 1.4,
                       ),
                 ),
@@ -113,12 +113,12 @@ class ReadingQuestionItem extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? AppTheme.brandPrimary
+                      ? AppColors.of(context).primary
                       : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isSelected
-                        ? AppTheme.brandPrimary
+                        ? AppColors.of(context).primary
                         : const Color(0xFFCBD5E1),
                     width: isSelected ? 1.5 : 1.0,
                   ),
@@ -159,12 +159,12 @@ class ReadingQuestionItem extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? AppTheme.chipIndigoBg
+                    ? AppColors.of(context).primaryContainer
                     : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: isSelected
-                      ? AppTheme.brandPrimary
+                      ? AppColors.of(context).primary
                       : const Color(0xFFE2E8F0),
                   width: isSelected ? 1.5 : 1.0,
                 ),
@@ -177,10 +177,12 @@ class ReadingQuestionItem extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: isSelected ? AppTheme.brandPrimary : Colors.white,
+                      color: isSelected
+                          ? AppColors.of(context).primary
+                          : Colors.white,
                       border: Border.all(
                         color: isSelected
-                            ? AppTheme.brandPrimary
+                            ? AppColors.of(context).primary
                             : const Color(0xFF94A3B8),
                       ),
                     ),
@@ -200,7 +202,7 @@ class ReadingQuestionItem extends StatelessWidget {
                       opt,
                       style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                             color: isSelected
-                                ? AppTheme.brandPrimary
+                                ? AppColors.of(context).primary
                                 : const Color(0xFF334155),
                             fontWeight: isSelected
                                 ? FontWeight.w600
@@ -242,7 +244,7 @@ class ReadingQuestionItem extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.input),
-          borderSide: const BorderSide(color: AppTheme.brandPrimary),
+          borderSide: BorderSide(color: AppColors.of(context).primary),
         ),
         suffixIcon: currentAnswer.isNotEmpty
             ? const Icon(Icons.check_circle_rounded,

@@ -45,7 +45,7 @@ class ReadingPassageView extends StatelessWidget {
                     'PASSAGE ${passage.partNumber}',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary,
+                          color: AppColors.of(context).primary,
                         ),
                   ),
                 ),
@@ -54,7 +54,7 @@ class ReadingPassageView extends StatelessWidget {
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall!
-                      .copyWith(color: AppTheme.brandTextSecondary),
+                      .copyWith(color: AppColors.of(context).onSurfaceVariant),
                 ),
                 InkWell(
                   onTap: onZoomOut,
@@ -109,7 +109,7 @@ class ReadingPassageView extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleSmall!.copyWith(
                           fontSize: fontSize + 4,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextPrimary,
+                          color: AppColors.of(context).onSurface,
                           height: 1.3,
                         ),
                   ),
@@ -120,7 +120,7 @@ class ReadingPassageView extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                             fontSize: fontSize - 1,
                             fontStyle: FontStyle.italic,
-                            color: AppTheme.brandTextSecondary,
+                            color: AppColors.of(context).onSurfaceVariant,
                             height: 1.35,
                           ),
                     ),

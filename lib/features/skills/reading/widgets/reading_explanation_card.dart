@@ -124,7 +124,7 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                     widget.question.prompt,
                     style: Theme.of(context).textTheme.titleSmall!.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.brandTextPrimary,
+                          color: AppColors.of(context).onSurface,
                           height: 1.35,
                         ),
                   ),
@@ -226,7 +226,7 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.5,
-                          color: AppTheme.brandPrimary,
+                          color: AppColors.of(context).primary,
                         ),
                   ),
                   const SizedBox(height: 10),
@@ -257,7 +257,7 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                     stepNumber: '3',
                     badge: 'Phân Tích & Paraphrase',
                     badgeBg: const Color(0xFFEEEDFE),
-                    badgeColor: AppTheme.brandPrimary,
+                    badgeColor: AppColors.of(context).primary,
                     content: widget.question.explanation.paraphraseExplanation,
                   ),
                 ],

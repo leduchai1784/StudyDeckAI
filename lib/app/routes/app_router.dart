@@ -26,6 +26,18 @@ class AppRouter {
     final surveyPage = surveyStep || path == SurveyStep.resultPath;
     final firstRun = path == '/entry' || path == '/setup-loading';
 
+    if ((setup.status == SetupStatus.guest ||
+            setup.status == SetupStatus.survey) &&
+        surveyStep) {
+      const steps = SurveyStep.values;
+      final requested = steps.indexWhere((step) => step.path == path);
+      final incomplete =
+          steps.indexWhere((step) => step.path == setup.survey.resumePath);
+      if (incomplete >= 0 && requested > incomplete) {
+        return setup.survey.resumePath;
+      }
+    }
+
     switch (setup.status) {
       case SetupStatus.loading:
         return path == '/setup-loading' ? null : '/setup-loading';

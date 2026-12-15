@@ -76,7 +76,7 @@ class _SpeakingPart1CompulsoryScreenState
               'Part 1: Bắt Buộc',
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
+                    color: AppColors.of(context).onSurface,
                   ),
             ),
             Text(
@@ -174,7 +174,7 @@ class _SpeakingPart1CompulsoryScreenState
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.w700,
-                                  color: AppTheme.brandPrimary,
+                                  color: AppColors.of(context).primary,
                                 ),
                           ),
                         ),
@@ -256,7 +256,7 @@ class _SpeakingPart1CompulsoryScreenState
                                 ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.brandPrimary,
+                            backgroundColor: AppColors.of(context).primary,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
@@ -310,7 +310,7 @@ class _SpeakingPart1CompulsoryScreenState
                                   .copyWith(
                                     fontWeight: FontWeight.w600,
                                     color: isExpanded
-                                        ? AppTheme.brandPrimary
+                                        ? AppColors.of(context).primary
                                         : const Color(0xFF64748B),
                                   ),
                             ),
@@ -321,7 +321,7 @@ class _SpeakingPart1CompulsoryScreenState
                                   : Icons.keyboard_arrow_down_rounded,
                               size: AppDimensions.iconSmall,
                               color: isExpanded
-                                  ? AppTheme.brandPrimary
+                                  ? AppColors.of(context).primary
                                   : const Color(0xFF64748B),
                             ),
                           ],
@@ -377,7 +377,7 @@ class _SpeakingPart1CompulsoryScreenState
                                   .titleSmall!
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandPrimary,
+                                    color: AppColors.of(context).primary,
                                   ),
                             ),
                             Expanded(

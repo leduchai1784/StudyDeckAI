@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../services/learner_setup.dart';
 
 import 'routes/app_router.dart';
 import 'theme.dart';
+import 'theme_mode_provider.dart';
 import '../core/storage/user_scope.dart';
 
 class StudyDeckApp extends StatefulWidget {
@@ -45,25 +47,27 @@ class _StudyDeckAppState extends State<StudyDeckApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      key: ValueKey(_epoch),
-      title: 'StudyDeck AI',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light,
-      scrollBehavior: const _NoStretchScrollBehavior(),
-      routerConfig: _router,
-      builder: (context, child) {
-        return GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: () {
-            FocusManager.instance.primaryFocus?.unfocus();
-          },
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
-    );
+    return ProviderScope(
+        child: Consumer(
+            builder: (context, ref, _) => MaterialApp.router(
+                  key: ValueKey(_epoch),
+                  title: 'StudyDeck AI',
+                  debugShowCheckedModeBanner: false,
+                  theme: AppTheme.lightTheme,
+                  darkTheme: AppTheme.darkTheme,
+                  themeMode: ref.watch(themeModeProvider),
+                  scrollBehavior: const _NoStretchScrollBehavior(),
+                  routerConfig: _router,
+                  builder: (context, child) {
+                    return GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                      },
+                      child: child ?? const SizedBox.shrink(),
+                    );
+                  },
+                )));
   }
 }
 

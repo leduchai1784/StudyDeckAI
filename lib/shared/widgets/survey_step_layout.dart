@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import 'survey_progress_header.dart';
-import 'custom_button.dart';
+import 'foundation_buttons.dart';
+import 'selection_card.dart';
+import 'learning_ui.dart';
 
 String titleForStep(int step) => switch (step) {
       1 => 'Bạn muốn học tiếng Anh để làm gì?',
@@ -41,7 +43,32 @@ class SurveyStepLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+                  AppSpace.s12,
+                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+                  AppSpace.s16),
+              child: SizedBox(
+                width: double.infinity,
+                child: PrimaryButton(
+                    label: saving ? 'Đang lưu…' : 'Tiếp tục',
+                    icon: Icons.arrow_forward,
+                    loading: saving,
+                    onPressed: onContinue),
+              ),
+            ),
+          ),
+        ),
+      ),
       body: SafeArea(
+          bottom: false,
           child: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: Center(
@@ -55,130 +82,27 @@ class SurveyStepLayout extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 SurveyProgressHeader(currentStep: step),
-                                const SizedBox(height: AppSpace.s24),
-                                Semantics(
-                                    header: true,
-                                    child: Text(title,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .headlineMedium)),
-                                const SizedBox(height: AppSpace.s8),
-                                Text(description),
-                                const SizedBox(height: AppSpace.s24),
-                                LayoutBuilder(builder: (context, constraints) {
-                                  final height = _choiceHeight(
-                                      context, constraints.maxWidth);
-                                  return Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        for (var index = 0;
-                                            index < options.length;
-                                            index++) ...[
-                                          _choice(context, index, height),
-                                          const SizedBox(height: AppSpace.s12),
-                                        ],
-                                      ]);
-                                }),
-                                const SizedBox(height: AppSpace.s12),
-                                CustomButton(
-                                    label: saving ? 'Đang lưu…' : 'Tiếp tục',
-                                    icon: Icons.arrow_forward,
-                                    loading: saving,
-                                    onPressed: onContinue),
-                                const SizedBox(height: AppSpace.s16),
+                                const SizedBox(height: AppSpace.s20),
+                                LearningPageHeader(
+                                    title: title, description: description),
+                                const SizedBox(height: AppSpace.s20),
+                                for (var index = 0;
+                                    index < options.length;
+                                    index++) ...[
+                                  _choice(context, index),
+                                  const SizedBox(height: AppSpace.s12),
+                                ],
                               ])))))));
 
-  // Measure this group's real labels at the available width and system scale.
-  // The longest option sets a minimum, never a clipping/fixed height.
-  double _choiceHeight(BuildContext context, double width) {
-    final theme = Theme.of(context).textTheme;
-    final textWidth = width -
-        AppSpace.s16 * 2 -
-        AppDimensions.iconMedium * 2 -
-        AppSpace.s16 -
-        AppSpace.s12;
-    double measure(String text, TextStyle? style) {
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        locale: Localizations.maybeLocaleOf(context),
-      )..layout(maxWidth: textWidth.clamp(1, double.infinity));
-      final height = painter.height;
-      painter.dispose();
-      return height;
-    }
-
-    var tallest = AppDimensions.iconMedium;
-    for (final option in options) {
-      var height = measure(option['title'] as String, theme.titleMedium);
-      if (option['subtitle'] case final String subtitle) {
-        height += AppSpace.s4 + measure(subtitle, theme.bodyMedium);
-      }
-      if (height > tallest) tallest = height;
-    }
-    return tallest + AppSpace.s16 * 2;
-  }
-
-  Widget _choice(BuildContext context, int index, double minHeight) {
+  Widget _choice(BuildContext context, int index) {
     final option = options[index];
-    final selected = index == selectedIndex;
-    final colors = Theme.of(context).colorScheme;
-    return Semantics(
-        key: ValueKey('survey-choice-$index'),
-        selected: selected,
-        inMutuallyExclusiveGroup: true,
-        button: true,
-        child: Material(
-            color: selected ? colors.primaryContainer : colors.surface,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                side: BorderSide(
-                    color: selected ? colors.primary : colors.outlineVariant,
-                    width: selected ? 2 : 1)),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-                onTap: saving ? null : () => onChanged(index),
-                child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: minHeight),
-                    child: Padding(
-                        padding: const EdgeInsets.all(AppSpace.s16),
-                        child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(option['icon'] as IconData,
-                                  color: colors.primary,
-                                  size: AppDimensions.iconMedium),
-                              const SizedBox(width: AppSpace.s16),
-                              Expanded(
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                    Text(option['title'] as String,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium),
-                                    if (option['subtitle']
-                                        case final String subtitle) ...[
-                                      const SizedBox(height: AppSpace.s4),
-                                      Text(subtitle,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodyMedium),
-                                    ],
-                                  ])),
-                              const SizedBox(width: AppSpace.s12),
-                              ExcludeSemantics(
-                                  child: Icon(
-                                      selected
-                                          ? Icons.radio_button_checked
-                                          : Icons.radio_button_off,
-                                      size: AppDimensions.iconMedium,
-                                      color: selected
-                                          ? colors.primary
-                                          : colors.onSurfaceVariant)),
-                            ]))))));
+    return SelectionCard(
+      key: ValueKey('survey-choice-$index'),
+      title: option['title'] as String,
+      subtitle: option['subtitle'] as String?,
+      icon: option['icon'] as IconData,
+      selected: index == selectedIndex,
+      onPressed: saving ? null : () => onChanged(index),
+    );
   }
 }

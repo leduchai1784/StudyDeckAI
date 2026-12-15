@@ -205,9 +205,9 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -249,8 +249,8 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.volume_up_rounded,
-                    color: AppTheme.brandPrimary,
+                icon: Icon(Icons.volume_up_rounded,
+                    color: AppColors.of(context).primary,
                     size: AppDimensions.iconMedium),
                 onPressed: widget.onSpeak,
                 tooltip: 'Phát âm',
@@ -276,7 +276,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                       style:
                           Theme.of(context).textTheme.displayMedium!.copyWith(
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.brandTextPrimary,
+                                color: AppColors.of(context).onSurface,
                                 letterSpacing: -0.5,
                               ),
                     ),
@@ -286,7 +286,9 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                       Text(
                         widget.currentWord.formattedTranscription,
                         style: AppTheme.ipaStyle(
-                            fontSize: 16, color: AppTheme.onSurfaceVariant),
+                            context: context,
+                            fontSize: 16,
+                            color: AppColors.of(context).onSurfaceVariant),
                       ),
                     ],
 
@@ -299,8 +301,9 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                       final isCorrect = _correctIndex == index;
 
                       Color bgColor = AppTheme.brandSurface;
-                      Border border =
-                          Border.all(color: AppTheme.brandBorder, width: 1);
+                      Border border = Border.all(
+                          color: AppColors.of(context).outlineVariant,
+                          width: 1);
                       Color textColor = AppTheme.brandTextPrimary;
                       Color badgeBg = AppTheme.brandBackground;
                       Color badgeTextColor = AppTheme.brandTextSecondary;
@@ -312,7 +315,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                             color: AppTheme.tintGreenText, width: 1.5);
                         textColor = AppTheme.tintGreenText;
                         badgeBg = AppTheme.tintGreenText;
-                        badgeTextColor = AppTheme.surface;
+                        badgeTextColor = AppColors.of(context).surface;
                         trailingIcon = const Icon(Icons.check_circle_rounded,
                             color: AppTheme.tintGreenText,
                             size: AppDimensions.iconSmall);
@@ -322,7 +325,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                             color: const Color(0xFFD32F2F), width: 1.5);
                         textColor = const Color(0xFFD32F2F);
                         badgeBg = const Color(0xFFD32F2F);
-                        badgeTextColor = AppTheme.surface;
+                        badgeTextColor = AppColors.of(context).surface;
                         trailingIcon = const Icon(Icons.cancel_rounded,
                             color: Color(0xFFD32F2F),
                             size: AppDimensions.iconSmall);
@@ -410,9 +413,9 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -435,12 +438,12 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
-                      color: AppTheme.brandTextMuted,
+                      color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
               IconButton(
-                icon: const Icon(Icons.volume_up_rounded,
-                    color: AppTheme.brandPrimary,
+                icon: Icon(Icons.volume_up_rounded,
+                    color: AppColors.of(context).primary,
                     size: AppDimensions.iconMedium),
                 onPressed: widget.onSpeak,
                 tooltip: 'Phát âm',
@@ -468,7 +471,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                         style:
                             Theme.of(context).textTheme.displayMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                   letterSpacing: -0.5,
                                   height: 1.15,
                                 ),
@@ -489,7 +492,8 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                                   .titleMedium!
                                   .copyWith(
                                     fontWeight: FontWeight.w500,
-                                    color: AppTheme.brandTextSecondary,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
                                   ),
                             ),
                             Text(
@@ -499,7 +503,8 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                                   .titleMedium!
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextMuted,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
                                   ),
                             ),
                           ],
@@ -512,7 +517,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                                 .titleMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                 ),
                           ),
                         ],
@@ -544,7 +549,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                                     .copyWith(
                                       fontStyle: FontStyle.italic,
                                       fontWeight: FontWeight.w500,
-                                      color: AppTheme.brandTextPrimary,
+                                      color: AppColors.of(context).onSurface,
                                       height: 1.4,
                                     ),
                               ),
@@ -560,7 +565,8 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                                       .textTheme
                                       .bodyMedium!
                                       .copyWith(
-                                        color: AppTheme.brandTextSecondary,
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
                                         height: 1.3,
                                       ),
                                 ),
@@ -635,7 +641,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
         onPressed: _onContinue,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF0D9488),
-          foregroundColor: AppTheme.surface,
+          foregroundColor: AppColors.of(context).surface,
           padding: const EdgeInsets.symmetric(vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.button), // 8px

@@ -18,7 +18,7 @@ enum StudyDeckPolicy {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.brandSurface,
+      backgroundColor: AppColors.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius:
             BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
@@ -39,7 +39,7 @@ enum StudyDeckPolicy {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppTheme.brandBorder,
+                    color: AppColors.of(context).outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -49,15 +49,13 @@ enum StudyDeckPolicy {
                 title,
                 style: Theme.of(context).textTheme.titleLarge!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary),
+                    color: AppColors.of(context).onSurface),
               ),
               const SizedBox(height: AppSpace.s16),
               Text(
                 content,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium!
-                    .copyWith(height: 1.6, color: AppTheme.brandTextSecondary),
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                    height: 1.6, color: AppColors.of(context).onSurfaceVariant),
               ),
               const SizedBox(height: AppSpace.s16),
               SizedBox(
@@ -65,7 +63,7 @@ enum StudyDeckPolicy {
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandPrimary,
+                    backgroundColor: AppColors.of(context).primary,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(

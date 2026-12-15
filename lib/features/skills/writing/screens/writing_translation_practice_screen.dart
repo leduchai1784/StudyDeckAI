@@ -200,7 +200,7 @@ class _WritingTranslationPracticeScreenState
                         style:
                             Theme.of(context).textTheme.titleMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                 ),
                       ),
                       IconButton(
@@ -229,10 +229,10 @@ class _WritingTranslationPracticeScreenState
                         textCol = const Color(0xFF15803D);
                       }
                       if (isCurrent) {
-                        bg = AppTheme.brandPrimary;
+                        bg = AppColors.of(context).primary;
                         textCol = Colors.white;
-                        border =
-                            Border.all(color: AppTheme.brandPrimary, width: 2);
+                        border = Border.all(
+                            color: AppColors.of(context).primary, width: 2);
                       }
 
                       return InkWell(
@@ -300,7 +300,7 @@ class _WritingTranslationPracticeScreenState
               widget.exercise.title,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
+                    color: AppColors.of(context).onSurface,
                   ),
             ),
             Text(
@@ -315,14 +315,14 @@ class _WritingTranslationPracticeScreenState
         actions: [
           TextButton.icon(
             onPressed: _showSentencePickerBottomSheet,
-            icon: const Icon(Icons.grid_view_rounded,
+            icon: Icon(Icons.grid_view_rounded,
                 size: AppDimensions.iconExtraSmall,
-                color: AppTheme.brandPrimary),
+                color: AppColors.of(context).primary),
             label: Text(
               '${_currentIndex + 1}/$total',
               style: Theme.of(context).textTheme.titleSmall!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
+                    color: AppColors.of(context).primary,
                   ),
             ),
           ),
@@ -334,7 +334,7 @@ class _WritingTranslationPracticeScreenState
             value: progress,
             backgroundColor: const Color(0xFFE2E8F0),
             valueColor:
-                const AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
+                AlwaysStoppedAnimation<Color>(AppColors.of(context).primary),
             minHeight: 3,
           ),
         ),
@@ -386,7 +386,7 @@ class _WritingTranslationPracticeScreenState
                                     .labelMedium!
                                     .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.brandPrimary,
+                                      color: AppColors.of(context).primary,
                                     ),
                               ),
                             ),
@@ -476,7 +476,7 @@ class _WritingTranslationPracticeScreenState
                                       .labelMedium!
                                       .copyWith(
                                         fontWeight: FontWeight.bold,
-                                        color: AppTheme.brandPrimary,
+                                        color: AppColors.of(context).primary,
                                       ),
                                 ),
                               ),
@@ -605,7 +605,8 @@ class _WritingTranslationPracticeScreenState
                                         .labelMedium!
                                         .copyWith(fontWeight: FontWeight.bold)),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.brandPrimary,
+                                  backgroundColor:
+                                      AppColors.of(context).primary,
                                   foregroundColor: Colors.white,
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 14, vertical: 8),
@@ -738,8 +739,8 @@ class _WritingTranslationPracticeScreenState
                     onPressed: _currentIndex > 0
                         ? () => _goToSentence(_currentIndex - 1)
                         : null,
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                        size: AppDimensions.iconExtraSmall),
+                    icon: const Icon(AppIcons.back,
+                        size: AppDimensions.navigationIcon),
                     label: Text(
                         widget.exercise.step == 5 ? 'Đoạn trước' : 'Câu trước'),
                     style: OutlinedButton.styleFrom(
@@ -772,12 +773,12 @@ class _WritingTranslationPracticeScreenState
                     onPressed: _currentIndex < total - 1
                         ? () => _goToSentence(_currentIndex + 1)
                         : null,
-                    icon: const Icon(Icons.arrow_forward_ios_rounded,
-                        size: AppDimensions.iconExtraSmall),
+                    icon: const Icon(AppIcons.next,
+                        size: AppDimensions.navigationIcon),
                     label: Text(
                         widget.exercise.step == 5 ? 'Đoạn sau' : 'Câu sau'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.brandPrimary,
+                      backgroundColor: AppColors.of(context).primary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 10),

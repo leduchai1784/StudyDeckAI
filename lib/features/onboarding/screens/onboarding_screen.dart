@@ -1,22 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../app/theme.dart';
 import '../../../services/learner_setup.dart';
-import '../../../services/survey_service.dart';
+import '../../../shared/widgets/design_system.dart';
 import '../../../shared/widgets/studydeck_logo_header.dart';
+import '../../../shared/widgets/studydeck_policy.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, this.reauthenticate = false});
-
   final bool reauthenticate;
-
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _setup = LearnerSetup.instance;
-
   @override
   void initState() {
     super.initState();
@@ -38,232 +35,153 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final type = Theme.of(context).textTheme;
+    final colors = AppColors.of(context);
     return Scaffold(
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
-            child: LayoutBuilder(builder: (context, constraints) {
-              final padding =
-                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width);
-              return SingleChildScrollView(
+        body: SafeArea(
+            child: Center(
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: IntrinsicHeight(
-                      child: Padding(
-                    padding: EdgeInsets.all(padding),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Center(
-                            child: StudyDeckHeaderBadge(
-                                iconSize: AppDimensions.logo)),
-                        const SizedBox(height: AppSpace.s16),
-                        _flashcardIllustration(),
-                        const SizedBox(height: AppSpace.s24),
-                        Semantics(
-                            header: true,
-                            child: Text(
-                              'Học tiếng Anh\ntheo cách của bạn',
-                              style: theme.textTheme.displaySmall,
-                              textAlign: TextAlign.center,
-                            )),
-                        const SizedBox(height: AppSpace.s8),
-                        Text(
-                            'Xây dựng thói quen học mỗi ngày\nphù hợp mục tiêu và trình độ của bạn.',
-                            style: theme.textTheme.bodyMedium,
-                            textAlign: TextAlign.center),
-                        const SizedBox(height: AppSpace.s20),
-                        _benefit(
-                            context,
-                            Icons.style_outlined,
-                            'Ghi nhớ từ vựng hiệu quả',
-                            'Flashcards và ôn tập',
-                            AppTheme.chipIndigoBg,
-                            AppTheme.primary),
-                        const SizedBox(height: AppSpace.s8),
-                        _benefit(
-                            context,
-                            Icons.track_changes_outlined,
-                            'Học theo mục tiêu',
-                            'IELTS, CEFR và tiếng Anh nền tảng',
-                            AppTheme.tintGreenBg,
-                            AppTheme.tintGreenText),
-                        const SizedBox(height: AppSpace.s8),
-                        _benefit(
-                            context,
-                            Icons.trending_up_rounded,
-                            'Theo dõi tiến độ',
-                            'Lưu lại hành trình học tập',
-                            AppTheme.tintAmberBg,
-                            AppTheme.tintAmberText),
-                        const SizedBox(height: AppSpace.s24),
-                        FilledButton(
-                            onPressed: () => context.push(
-                                _setup.survey.draft?.complete == true
-                                    ? SurveyStep.goal.path
-                                    : _setup.survey.resumePath),
-                            child: const Wrap(
-                                alignment: WrapAlignment.center,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: AppSpace.s8,
-                                children: [
-                                  Text('Bắt đầu ngay'),
-                                  Icon(Icons.arrow_forward_rounded,
-                                      size: AppDimensions.iconSmall)
-                                ])),
-                        const SizedBox(height: AppSpace.s4),
-                        Wrap(
-                            alignment: WrapAlignment.center,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text('Đã có tài khoản?',
-                                  style: theme.textTheme.bodyMedium),
-                              TextButton(
-                                  onPressed: _openLogin,
-                                  child: const Text('Đăng nhập')),
-                            ]),
-                      ],
-                    ),
-                  )),
-                ),
-              );
-            }),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _benefit(BuildContext context, IconData icon, String title,
-      String description, Color background, Color foreground) {
-    final type = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s16),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Row(children: [
-        Container(
-          width: AppDimensions.iconContainerMedium,
-          height: AppDimensions.iconContainerMedium,
-          decoration: BoxDecoration(
-              color: background,
-              borderRadius: BorderRadius.circular(AppRadius.small)),
-          child: Icon(icon, size: AppDimensions.iconMedium, color: foreground),
-        ),
-        const SizedBox(width: AppSpace.s12),
-        Expanded(
-            child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: type.titleSmall),
-            const SizedBox(height: AppSpace.s4),
-            Text(description, style: type.bodyMedium),
-          ],
-        )),
-      ]),
-    );
-  }
-
-  Widget _flashcardIllustration() {
-    final type = Theme.of(context).textTheme;
-    final shape = BorderRadius.circular(AppRadius.button);
-    return ExcludeSemantics(
-        child: Center(
-            child: SizedBox(
-      width: 210,
-      height: 172,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(
-            left: 48,
-            top: 16,
-            child: Transform.rotate(
-                angle: .22,
-                child: Container(
-                    width: 128,
-                    height: 140,
-                    decoration: BoxDecoration(
-                        color: AppTheme.primary.withValues(alpha: .14),
-                        borderRadius: shape)))),
-        Positioned(
-            left: 30,
-            top: 12,
-            child: Transform.rotate(
-                angle: -.20,
-                child: Container(
-                    width: 132,
-                    height: 144,
-                    decoration: BoxDecoration(
-                        color: AppTheme.primary.withValues(alpha: .25),
-                        borderRadius: shape)))),
-        Positioned(
-            left: 44,
-            top: 12,
-            child: Container(
-              width: 132,
-              height: 144,
-              padding: const EdgeInsets.all(AppSpace.s12),
-              decoration: BoxDecoration(
-                  color: AppTheme.surface,
-                  borderRadius: shape,
-                  border: Border.all(color: AppTheme.brandBorder)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      constraints: const BoxConstraints(maxWidth: AppSpacing.readingWidth),
+      child: SingleChildScrollView(
+          padding: EdgeInsets.all(
+              AppSpacing.pagePadding(MediaQuery.sizeOf(context).width)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SizedBox(height: AppSpacing.s16),
+            const Center(
+                child: StudyDeckHeaderBadge(iconSize: AppDimensions.logo)),
+            const SizedBox(height: AppSpacing.s8),
+            Text('Học tiếng Anh thông minh',
+                textAlign: TextAlign.center, style: type.bodySmall),
+            const SizedBox(height: AppSpacing.s32),
+            const _WelcomeIllustration(),
+            const SizedBox(height: AppSpacing.s24),
+            Semantics(
+                header: true,
+                child: Text('Chào mừng bạn!',
+                    textAlign: TextAlign.center, style: type.headlineSmall)),
+            const SizedBox(height: AppSpacing.s8),
+            Text('Chinh phục tiếng Anh theo mục tiêu và nhịp học của bạn.',
+                textAlign: TextAlign.center, style: type.bodyMedium),
+            const SizedBox(height: AppSpacing.s12),
+            Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.s8,
+                runSpacing: AppSpacing.s8,
                 children: [
-                  Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpace.s8, vertical: 2),
+                  for (final label in ['IELTS', 'CEFR A1–C2'])
+                    Chip(
+                        label: Text(label),
+                        backgroundColor: colors.primaryContainer,
+                        side: BorderSide.none),
+                ]),
+            const SizedBox(height: AppSpacing.s24),
+            GoogleSignInButton(onPressed: _openLogin),
+            const SizedBox(height: AppSpacing.s12),
+            PrimaryButton(
+                label: 'Khám phá lộ trình học',
+                icon: Icons.arrow_forward_rounded,
+                onPressed: () => context.push(_setup.survey.resumePath)),
+            const SizedBox(height: AppSpacing.s12),
+            Text('Bạn có thể khám phá trước khi đăng nhập.',
+                textAlign: TextAlign.center, style: type.bodySmall),
+            const SizedBox(height: AppSpacing.s20),
+            Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.s8,
+                children: [
+                  for (final policy in StudyDeckPolicy.values)
+                    TextButton(
+                        onPressed: () => policy.show(context),
+                        child: Text(policy.label)),
+                ]),
+          ])),
+    ))));
+  }
+}
+
+/// Original Flutter illustration; no external artwork or generated content.
+class _WelcomeIllustration extends StatelessWidget {
+  const _WelcomeIllustration();
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return ExcludeSemantics(
+        child: SizedBox(
+            height: 176,
+            child: Center(
+                child: SizedBox(
+                    width: 176,
+                    height: 160,
+                    child: Stack(alignment: Alignment.center, children: [
+                      Container(
+                          width: 160,
+                          height: 144,
                           decoration: BoxDecoration(
-                              color: AppTheme.chipIndigoBg,
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.small)),
-                          child: Text('A1',
-                              style: type.labelSmall!
-                                  .copyWith(color: AppTheme.primary)))),
-                  Expanded(
-                      child: Center(
-                          child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text('Achieve', style: type.titleLarge),
-                                    Text('Đạt được', style: type.bodySmall),
-                                  ])))),
-                  Center(
-                      child: Container(
-                          width: 62,
-                          height: 4,
-                          alignment: Alignment.centerLeft,
-                          decoration: BoxDecoration(
-                              color: AppTheme.chipIndigoBg,
-                              borderRadius: shape),
+                              color: colors.primaryContainer,
+                              shape: BoxShape.circle)),
+                      Transform.rotate(
+                          angle: -.2,
                           child: Container(
-                              width: 37,
+                              width: 100,
+                              height: 126,
                               decoration: BoxDecoration(
-                                  color: AppTheme.primary,
-                                  borderRadius: shape)))),
-                ],
-              ),
-            )),
-        const Positioned(
-            right: 0,
-            top: 0,
-            child: CircleAvatar(
-                radius: AppDimensions.iconContainerSmall / 2,
-                backgroundColor: AppTheme.tintGreenBg,
-                child: Icon(Icons.check_rounded,
-                    color: AppTheme.tintGreenText,
-                    size: AppDimensions.iconSmall))),
-      ]),
-    )));
+                                  color: colors.primary.withValues(alpha: .35),
+                                  borderRadius: BorderRadius.circular(20)))),
+                      Transform.rotate(
+                          angle: .14,
+                          child: Container(
+                              width: 100,
+                              height: 126,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                  color: colors.primary,
+                                  borderRadius: BorderRadius.circular(20)),
+                              child: Column(children: [
+                                Expanded(
+                                    child: Container(
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                            color: colors.surface,
+                                            borderRadius:
+                                                BorderRadius.circular(12)),
+                                        child: Text('Aa',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .headlineLarge
+                                                ?.copyWith(
+                                                    color: colors.primary)))),
+                                const SizedBox(height: 12),
+                                Container(
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                        color: colors.onPrimary,
+                                        borderRadius:
+                                            BorderRadius.circular(4))),
+                                const SizedBox(height: 6),
+                                Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Container(
+                                        width: 44,
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                            color: colors.onPrimary
+                                                .withValues(alpha: .6),
+                                            borderRadius:
+                                                BorderRadius.circular(4)))),
+                              ]))),
+                      Positioned(
+                          right: 0,
+                          bottom: 6,
+                          child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                  color: colors.surface,
+                                  shape: BoxShape.circle),
+                              child: Icon(Icons.check_circle,
+                                  color: LearningArea.vocabulary
+                                      .foregroundFor(context),
+                                  size: 36))),
+                    ])))));
   }
 }

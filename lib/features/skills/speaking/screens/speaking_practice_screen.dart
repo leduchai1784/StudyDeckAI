@@ -314,10 +314,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     if (_inputController.text.trim().isEmpty && _userAudioPath != null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đang nhận diện giọng nói từ bản ghi âm của bạn...'),
-            backgroundColor: AppTheme.brandPrimary,
-            duration: Duration(seconds: 2),
+          SnackBar(
+            content:
+                const Text('Đang nhận diện giọng nói từ bản ghi âm của bạn...'),
+            backgroundColor: AppColors.of(context).primary,
+            duration: const Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -435,7 +436,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     final totalQ = widget.topic.questions.length;
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -447,7 +448,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               widget.topic.title,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary),
+                  color: AppColors.of(context).onSurface),
             ),
             Text(
               'Câu ${_currentIndex + 1}/$totalQ • ${currentQ.part.label}',
@@ -491,8 +492,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   if (_currentIndex > 0) ...[
                     OutlinedButton.icon(
                       onPressed: _isEvaluating ? null : _prevQuestion,
-                      icon: const Icon(Icons.arrow_back_rounded,
-                          size: AppDimensions.iconExtraSmall),
+                      icon: const Icon(AppIcons.back,
+                          size: AppDimensions.navigationIcon),
                       label: Text('Câu trước',
                           style: Theme.of(context)
                               .textTheme
@@ -533,7 +534,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                             .copyWith(fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandPrimary,
+                        backgroundColor: AppColors.of(context).primary,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                             vertical: 13, horizontal: 10),
@@ -640,17 +641,18 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
       ),
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                size: AppDimensions.iconExtraSmall),
+            icon: const Icon(AppIcons.back, size: AppDimensions.navigationIcon),
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            constraints: const BoxConstraints(
+                minWidth: AppDimensions.touchTarget,
+                minHeight: AppDimensions.touchTarget),
             onPressed: _currentIndex > 0 ? _prevQuestion : null,
             tooltip: 'Câu trước',
           ),
@@ -671,13 +673,13 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                           horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(
                         color: isCurrent
-                            ? AppTheme.brandPrimary
-                            : const Color(0xFFF1F5F9),
+                            ? AppColors.of(context).primary
+                            : AppColors.of(context).surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
                           color: isCurrent
-                              ? AppTheme.brandPrimary
-                              : const Color(0xFFE2E8F0),
+                              ? AppColors.of(context).primary
+                              : AppColors.of(context).outlineVariant,
                         ),
                       ),
                       child: Text(
@@ -686,8 +688,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                               fontWeight:
                                   isCurrent ? FontWeight.w700 : FontWeight.w500,
                               color: isCurrent
-                                  ? Colors.white
-                                  : const Color(0xFF475569),
+                                  ? AppColors.of(context).onPrimary
+                                  : AppColors.of(context).onSurfaceVariant,
                             ),
                       ),
                     ),
@@ -698,10 +700,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           ),
           const SizedBox(width: AppSpace.s4),
           IconButton(
-            icon: const Icon(Icons.arrow_forward_ios_rounded,
-                size: AppDimensions.iconExtraSmall),
+            icon: const Icon(AppIcons.next, size: AppDimensions.navigationIcon),
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            constraints: const BoxConstraints(
+                minWidth: AppDimensions.touchTarget,
+                minHeight: AppDimensions.touchTarget),
             onPressed: _currentIndex < totalQ - 1 ? _nextQuestion : null,
             tooltip: 'Câu tiếp theo',
           ),
@@ -742,15 +745,15 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 child: Wrap(
                   runSpacing: AppSpace.s8,
                   children: [
-                    const Icon(Icons.mic_none_rounded,
+                    Icon(Icons.mic_none_rounded,
                         size: AppDimensions.iconExtraSmall,
-                        color: AppTheme.brandPrimary),
+                        color: AppColors.of(context).primary),
                     const SizedBox(width: AppSpace.s4),
                     Text(
                       'IELTS Examiner (UK)',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary),
+                          color: AppColors.of(context).primary),
                     ),
                   ],
                 ),
@@ -780,7 +783,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                             ? Icons.volume_up_rounded
                             : Icons.volume_up_outlined,
                         color: _isSpeaking
-                            ? AppTheme.brandPrimary
+                            ? AppColors.of(context).primary
                             : const Color(0xFF475569),
                         size: AppDimensions.iconExtraSmall,
                       ),
@@ -791,7 +794,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: _isSpeaking
-                                      ? AppTheme.brandPrimary
+                                      ? AppColors.of(context).primary
                                       : const Color(0xFF475569),
                                 ),
                       ),
@@ -960,7 +963,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                                   .textTheme
                                   .labelMedium!
                                   .copyWith(
-                                      color: AppTheme.brandPrimary,
+                                      color: AppColors.of(context).primary,
                                       fontWeight: FontWeight.w500),
                             ),
                           ))
@@ -1010,13 +1013,13 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   decoration: BoxDecoration(
                     color: _isRecording
                         ? const Color(0xFFEF4444)
-                        : AppTheme.brandPrimary,
+                        : AppColors.of(context).primary,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
                         color: (_isRecording
                                 ? const Color(0xFFEF4444)
-                                : AppTheme.brandPrimary)
+                                : AppColors.of(context).primary)
                             .withValues(alpha: 0.3),
                         blurRadius: _isRecording ? 16 : 8,
                         spreadRadius: _isRecording ? 4 : 1,
@@ -1035,14 +1038,14 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               // Upload File Button
               OutlinedButton.icon(
                 onPressed: _isRecording ? null : _pickAudioFile,
-                icon: const Icon(Icons.file_upload_outlined,
+                icon: Icon(Icons.file_upload_outlined,
                     size: AppDimensions.iconSmall,
-                    color: AppTheme.brandPrimary),
+                    color: AppColors.of(context).primary),
                 label: Text(
                   'Tải file ghi âm (.mp3/.m4a)',
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                       ),
                 ),
                 style: OutlinedButton.styleFrom(
@@ -1088,17 +1091,17 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               child: Wrap(
                 runSpacing: AppSpace.s8,
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     width: 14,
                     height: 14,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: AppTheme.brandPrimary),
+                        strokeWidth: 2, color: AppColors.of(context).primary),
                   ),
                   const SizedBox(width: AppSpace.s8),
                   Text(
                     'AI đang nhận diện giọng nói sang văn bản...',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                         fontWeight: FontWeight.w500),
                   ),
                 ],
@@ -1179,13 +1182,13 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   onPressed: _pasteDemoAnswerBand6,
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.auto_awesome_rounded,
+                  avatar: Icon(Icons.auto_awesome_rounded,
                       size: AppDimensions.iconExtraSmall,
-                      color: AppTheme.brandPrimary),
+                      color: AppColors.of(context).primary),
                   label: Text('Thử câu mẫu Band 8.5',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary)),
+                          color: AppColors.of(context).primary)),
                   backgroundColor: const Color(0xFFEEF2FF),
                   side: const BorderSide(color: Color(0xFFC7D2FE)),
                   onPressed: _pasteDemoAnswerBand85,
@@ -1224,7 +1227,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: _isEditingTranscript
-              ? AppTheme.brandPrimary
+              ? AppColors.of(context).primary
               : const Color(0xFFE2E8F0),
           width: _isEditingTranscript ? 1.5 : 1.0,
         ),
@@ -1235,8 +1238,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.record_voice_over_rounded,
-                  color: AppTheme.brandPrimary, size: AppDimensions.iconSmall),
+              Icon(Icons.record_voice_over_rounded,
+                  color: AppColors.of(context).primary,
+                  size: AppDimensions.iconSmall),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
@@ -1278,7 +1282,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                         size: AppDimensions.iconExtraSmall,
                         color: _isEditingTranscript
                             ? const Color(0xFF059669)
-                            : AppTheme.brandPrimary,
+                            : AppColors.of(context).primary,
                       ),
                       const SizedBox(width: AppSpace.s4),
                       Text(
@@ -1288,7 +1292,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                                   fontWeight: FontWeight.w600,
                                   color: _isEditingTranscript
                                       ? const Color(0xFF059669)
-                                      : AppTheme.brandPrimary,
+                                      : AppColors.of(context).primary,
                                 ),
                       ),
                     ],
@@ -1542,7 +1546,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -1591,15 +1595,15 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 Wrap(
                   runSpacing: AppSpace.s8,
                   children: [
-                    const Icon(Icons.rate_review_outlined,
+                    Icon(Icons.rate_review_outlined,
                         size: AppDimensions.iconExtraSmall,
-                        color: AppTheme.brandPrimary),
+                        color: AppColors.of(context).primary),
                     const SizedBox(width: 6),
                     Text(
                       'Nhận xét chi tiết từ Giám khảo AI:',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary),
+                          color: AppColors.of(context).primary),
                     ),
                   ],
                 ),

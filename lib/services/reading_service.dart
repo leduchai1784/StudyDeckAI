@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/storage/user_scope.dart';
+import 'assessment_service.dart';
 
 /// Trusted remote submission boundary. Legacy local practice is not synced here.
 class ReadingService {
@@ -28,25 +29,21 @@ class ReadingService {
       'p_answers': answers,
     });
     _lease.validate();
-    final data = Map<String, dynamic>.from(result as Map);
-    const fields = {
-      'result_id',
-      'score',
-      'total_questions',
-      'band_score',
-      'score_origin',
-    };
-    if (data.length != fields.length ||
-        !fields.containsAll(data.keys) ||
-        data['result_id'] is! String ||
-        data['score'] is! int ||
-        data['total_questions'] is! int ||
-        data['band_score'] != null ||
-        data['score_origin'] != 'server_exact_v1' ||
-        (data['score'] as int) < 0 ||
-        (data['score'] as int) > (data['total_questions'] as int)) {
-      throw const FormatException('Invalid trusted reading result');
+    return AssessmentService.validateOutcome(result);
+  }
+
+  Future<Map<String, dynamic>> getReview(String attemptId) async {
+    _lease.validate(writing: true);
+    final response = await _client.rpc('get_assessment_review', params: {
+      'p_attempt_id': attemptId,
+    });
+    _lease.validate();
+    if (response is! Map ||
+        response['attempt_id'] != attemptId ||
+        response['questions'] is! Map ||
+        response['transcripts'] is! Map) {
+      throw const FormatException('Invalid reading review');
     }
-    return data;
+    return Map<String, dynamic>.from(response);
   }
 }

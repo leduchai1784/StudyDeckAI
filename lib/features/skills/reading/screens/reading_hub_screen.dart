@@ -85,7 +85,7 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
   Color _getVolumeColor(int vol) {
     switch (vol % 6) {
       case 0:
-        return AppTheme.primary; // Indigo
+        return AppColors.of(context).primary; // Indigo
       case 1:
         return AppTheme.tintGreenText; // Teal
       case 2:
@@ -96,14 +96,14 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
         return AppTheme.tintAmberText; // Amber
       case 5:
       default:
-        return AppTheme.error; // Rose
+        return AppColors.of(context).error; // Rose
     }
   }
 
   Color _getVolumeBgColor(int vol) {
     switch (vol % 6) {
       case 0:
-        return AppTheme.primaryContainer;
+        return AppColors.of(context).primaryContainer;
       case 1:
         return AppTheme.tintGreenBg;
       case 2:
@@ -114,7 +114,7 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
         return AppTheme.tintAmberBg;
       case 5:
       default:
-        return AppTheme.errorContainer;
+        return AppColors.of(context).errorContainer;
     }
   }
 
@@ -151,25 +151,25 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.surface,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0,
         leading: const AppBackButton(),
         title: Text(
           'Luyện Đọc IELTS Reading',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
       ),
       body: ResponsiveContent(
           reading: true,
           child: _isLoading
-              ? const Center(
-                  child:
-                      CircularProgressIndicator(color: AppTheme.brandPrimary),
+              ? Center(
+                  child: CircularProgressIndicator(
+                      color: AppColors.of(context).primary),
                 )
               : SingleChildScrollView(
                   padding: EdgeInsets.all(
@@ -191,15 +191,18 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                           hintStyle: Theme.of(context)
                               .textTheme
                               .bodyMedium!
-                              .copyWith(color: AppTheme.onSurfaceVariant),
-                          prefixIcon: const Icon(Icons.search_rounded,
-                              color: AppTheme.onSurfaceVariant,
+                              .copyWith(
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
+                          prefixIcon: Icon(Icons.search_rounded,
+                              color: AppColors.of(context).onSurfaceVariant,
                               size: AppDimensions.iconSmall),
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
-                                  icon: const Icon(Icons.close_rounded,
+                                  icon: Icon(Icons.close_rounded,
                                       size: AppDimensions.iconSmall,
-                                      color: AppTheme.onSurfaceVariant),
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant),
                                   onPressed: () =>
                                       setState(() => _searchQuery = ''),
                                 )
@@ -207,24 +210,24 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 10),
                           filled: true,
-                          fillColor: AppTheme.surface,
+                          fillColor: AppColors.of(context).surface,
                           border: OutlineInputBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.input),
-                            borderSide: const BorderSide(
-                                color: AppTheme.outlineVariant),
+                            borderSide: BorderSide(
+                                color: AppColors.of(context).outlineVariant),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.input),
-                            borderSide: const BorderSide(
-                                color: AppTheme.outlineVariant),
+                            borderSide: BorderSide(
+                                color: AppColors.of(context).outlineVariant),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.input),
-                            borderSide:
-                                const BorderSide(color: AppTheme.brandPrimary),
+                            borderSide: BorderSide(
+                                color: AppColors.of(context).primary),
                           ),
                         ),
                       ),
@@ -237,13 +240,15 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                                 .titleMedium!
                                 .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextPrimary)),
+                                    color: AppColors.of(context).onSurface)),
                         const SizedBox(height: AppSpace.s4),
                         Text('Bài mẫu A2–B1 · nội dung đang chờ duyệt',
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall!
-                                .copyWith(color: AppTheme.brandTextSecondary)),
+                                .copyWith(
+                                    color: AppColors.of(context)
+                                        .onSurfaceVariant)),
                         ListTile(
                             contentPadding: EdgeInsets.zero,
                             title: const Text('1. Bài đọc: Thư viện cộng đồng'),
@@ -298,7 +303,9 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall!
-                                    .copyWith(color: AppTheme.onSurfaceVariant),
+                                    .copyWith(
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant),
                               ),
                             ],
                           ),
@@ -310,8 +317,10 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                             alignment: Alignment.center,
                             child: Column(
                               children: [
-                                const Icon(Icons.search_off_rounded,
-                                    size: 44, color: AppTheme.onSurfaceVariant),
+                                Icon(Icons.search_off_rounded,
+                                    size: 44,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant),
                                 const SizedBox(height: 10),
                                 Text(
                                   'Không tìm thấy đề thi phù hợp với "$_searchQuery"',
@@ -319,7 +328,8 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                                       .textTheme
                                       .bodyMedium!
                                       .copyWith(
-                                          color: AppTheme.onSurfaceVariant),
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant),
                                 ),
                               ],
                             ),
@@ -357,7 +367,8 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
                                     .labelMedium!
                                     .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.onSurfaceVariant,
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant,
                                     ),
                               ),
                             ],

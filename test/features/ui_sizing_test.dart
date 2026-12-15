@@ -6,8 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/onboarding/screens/onboarding_screen.dart';
-import 'package:studydeck_ai/shared/widgets/stitch_bento_card.dart';
-import 'package:studydeck_ai/shared/widgets/custom_button.dart';
+import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
 import 'package:studydeck_ai/shared/widgets/survey_step_layout.dart';
 import 'package:studydeck_ai/shared/widgets/confirm_sign_out.dart';
 import 'package:studydeck_ai/shared/widgets/studydeck_policy.dart';
@@ -49,27 +48,25 @@ void main() {
               home: const OnboardingScreen()));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.byType(StitchBentoCard), findsNWidgets(3));
-          for (final card in tester
-              .widgetList<StitchBentoCard>(find.byType(StitchBentoCard))) {
-            expect(card.onTap, isNull);
+          for (final label in [
+            'Tiếp tục với Google',
+            'Khám phá lộ trình học'
+          ]) {
+            final button = find.widgetWithText(OutlinedButton, label);
+            await tester.ensureVisible(button);
+            await tester.pumpAndSettle();
+            final rect = tester.getRect(button);
+            expect(rect.height,
+                greaterThanOrEqualTo(AppDimensions.buttonMinHeight));
+            expect(rect.bottom, lessThanOrEqualTo(size.height));
+            expect(rect.left, greaterThanOrEqualTo(0));
+            expect(rect.right, lessThanOrEqualTo(size.width));
           }
-          await tester.ensureVisible(find.text('Đăng nhập'));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          expect(tester.getSize(find.byType(FilledButton)).height,
-              greaterThanOrEqualTo(AppDimensions.buttonMinHeight));
-          final loginRect = tester.getRect(find.text('Đăng nhập'));
-          expect(loginRect.bottom, lessThanOrEqualTo(size.height));
-          expect(loginRect.left, greaterThanOrEqualTo(0));
-          expect(loginRect.right, lessThanOrEqualTo(size.width));
-          final loginButton =
-              tester.getRect(find.widgetWithText(TextButton, 'Đăng nhập'));
-          expect(loginButton.bottom, lessThanOrEqualTo(size.height));
-          final lastFeature = tester.getRect(find.byType(StitchBentoCard).last);
-          final startButton = tester.getRect(find.byType(FilledButton));
           expect(
-              startButton.top - lastFeature.bottom, closeTo(AppSpace.s24, 1));
+              find.text('Học tiếng Anh,\ntheo nhịp của bạn.'), findsOneWidget);
+          expect(find.text('Chính sách bảo mật'), findsOneWidget);
+          expect(find.text('Điều khoản sử dụng'), findsOneWidget);
+          expect(tester.takeException(), isNull);
         });
       }
       testWidgets('Survey and long controls $size scale $scale',
@@ -104,7 +101,7 @@ void main() {
                 saving: false)));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(find.byType(CustomButton));
+        await tester.ensureVisible(find.byType(PrimaryButton));
         expect(tester.takeException(), isNull);
       });
       testWidgets('Policy sheet and sign-out dialog $size scale $scale',

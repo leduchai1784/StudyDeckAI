@@ -1,5 +1,19 @@
 # StudyDeck AI — Roadmap đã duyệt, triển khai từng phase
 
+## Bounded expanded import continuation — 2026-12-15
+
+Existing CONTENT-01/DB-01 scope only: owner-authorized import **INTEGRATION_VERIFIED** via authenticated CLI, local snapshot comparison and 217 transactions in 51 bounded calls. Added 15,099 records; actual totals 7 courses / 95 lessons / 15,960 vocabulary. **25/25 Cloud verification calls PASS**, old catalog and learner aggregates unchanged; local transport/comparison 8 PASS. Pending_review/expert review/app activation and phase acceptance remain separate; no phase advance or migration. [Completion checkpoint](EXPANDED_VOCABULARY_IMPORT.md).
+
+## Final security acceptance → Phase 3 active — 2026-12-14
+
+**Phase 2 DONE; Phase 3 Database & Authentication active, PARTIAL**, under the owner's conditional approval after SEC-001–004 review. Existing Edge v5/server Gemini/durable quota satisfy the server boundary; no FastAPI deployment/new infrastructure needed. Current checks: 31 Flutter, 10 Deno, 13 PostgreSQL quota, 14 scanner PASS; 9 executed live rejection/method probes PASS; source/log/existing-APK scans zero findings. Fresh authenticated subset unexecuted (no saved emulator session); prior Google/Gemini success reused. Analyzer: 0 errors/1 warning/3 infos. [Final matrix and limitations](PHASE2_COMPLETION_REPORT.md).
+
+Phase 3 began with read-only Cloud inventory (33 public tables/all RLS, 57 policies, 36 validated FKs) and 29 recorded local SQL checks PASS. These tests apply all seven source migrations; Cloud has four. **DB-03 blocker:** answer/transcript SELECT grants remain for anon/authenticated; existing quarantine/DTO remediation is local only. Review RLS/dependencies/compatibility before separately authorized rollout; grants alone are not a demonstrated content-read exploit. Next: AUTH-01 session/error/restart matrix, DB-01 schema/ledger reconciliation, DB-03 real JWT/RLS/RPC, DB-02 recovery evidence. Preserve Phase 0–15/task IDs and existing work. No Cloud write/migration, paid generation, commit/push/deploy or Phase 4–15 implementation. Word evidence target 20/12; remaining defense checks 30/12. Earlier no-Phase-3-Go statements below are historical.
+
+## Recommendation preparation evidence — 2026-12-14
+
+Owner-requested local data audit only: Vocabulary/Grammar has ingredients for offline baseline/content-based evaluation; learned personalization remains unverified pending metadata, relevance labels and real-event evidence. No implementation, new phase/task IDs or acceptance change. [Audit](RECOMMENDATION_DATA_READINESS.md).
+
 ## Current owner decision — Phase 2 DONE, 2026-12-14
 
 Owner explicitly accepted the delivered Phase 2 scope and requested a documentation/Git update. **Phase 0–2: DONE, owner-accepted.** Phase 3–5 retain their recorded PARTIAL states; no next phase is opened automatically. Preserve the existing Phase 0–15 roadmap/task IDs and the explicit verification limits in the [Phase 2 decision](PHASE2_COMPLETION_REPORT.md). Older dated active/PARTIAL/no-acceptance statements below are historical, not the current owner decision.
@@ -35,8 +49,8 @@ Strict sequential Phase 0–15 roadmap applies. Only Phase 2 Security Hardening 
 | Main phase | Current state / next gate |
 |---|---|
 | 0 Audit / 1 Documentation | DONE, owner-accepted baseline |
-| 2 Security Hardening | **DONE, owner-accepted 2026-12-14**; evidence/verification limits in PHASE2_COMPLETION_REPORT.md, no automatic Phase 3 Go |
-| 3 Database & Authentication | Historical PARTIAL; existing code frozen. No expansion or three pending Cloud migrations now |
+| 2 Security Hardening | **DONE, final SEC-001–004 review accepted 2026-12-14**; evidence/limits above |
+| 3 Database & Authentication | **Active, PARTIAL** by explicit owner instruction; read-only/local SQL verified, real auth/RLS/recovery gates remain; no Cloud apply |
 | 4 User Data Isolation | Historical PARTIAL; existing scoped stores/tests preserved, native/real integration acceptance deferred |
 | 5 Design System & Navigation | Historical PARTIAL; local/emulator presentation preserved, comprehensive real/device acceptance deferred |
 | 6 Approved Content | TODO/BLOCKED by strict phase gate; no imports/approvals |

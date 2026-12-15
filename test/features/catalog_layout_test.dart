@@ -1,3 +1,4 @@
+import 'catalog_fixture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +14,7 @@ import 'package:studydeck_ai/features/skills/speaking/screens/speaking_hub_scree
 import 'package:studydeck_ai/features/skills/writing/screens/writing_hub_screen.dart';
 
 void main() {
+  useCatalogFixture();
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('catalog-layout-owner');

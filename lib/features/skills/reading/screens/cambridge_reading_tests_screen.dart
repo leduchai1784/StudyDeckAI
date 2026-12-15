@@ -90,7 +90,7 @@ class _CambridgeReadingTestsScreenState
     final themeBg = _getVolumeBgColor(widget.volume);
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -99,7 +99,7 @@ class _CambridgeReadingTestsScreenState
           'Cambridge IELTS ${widget.volume}',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
         actions: [
@@ -132,9 +132,9 @@ class _CambridgeReadingTestsScreenState
       body: ResponsiveContent(
           reading: true,
           child: _isLoading
-              ? const Center(
-                  child:
-                      CircularProgressIndicator(color: AppTheme.brandPrimary),
+              ? Center(
+                  child: CircularProgressIndicator(
+                      color: AppColors.of(context).primary),
                 )
               : SingleChildScrollView(
                   padding:
@@ -150,10 +150,10 @@ class _CambridgeReadingTestsScreenState
                           Wrap(
                             runSpacing: AppSpace.s8,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.menu_book_rounded,
                                 size: AppDimensions.iconSmall,
-                                color: AppTheme.brandPrimary,
+                                color: AppColors.of(context).primary,
                               ),
                               const SizedBox(width: AppSpace.s8),
                               Text(
@@ -247,7 +247,7 @@ class _CambridgeReadingTestsScreenState
                   test.bookSeries.toUpperCase(),
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                       ),
                 ),
               ),
@@ -303,7 +303,7 @@ class _CambridgeReadingTestsScreenState
             test.title,
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
           const SizedBox(height: AppSpace.s8),
@@ -382,7 +382,7 @@ class _CambridgeReadingTestsScreenState
                 ),
                 label: Text(isCompleted ? 'Làm lại' : 'Làm bài ngay'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brandPrimary,
+                  backgroundColor: AppColors.of(context).primary,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   padding:

@@ -40,7 +40,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
         allItems.where((item) => item.step == _selectedStep).toList();
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -49,7 +49,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
           'Tập Dịch IELTS',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
       ),
@@ -127,7 +127,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
           style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 color: isSelected
-                    ? AppTheme.brandPrimary
+                    ? AppColors.of(context).primary
                     : const Color(0xFF64748B),
               ),
         ),
@@ -237,8 +237,8 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
                   style: Theme.of(context).textTheme.bodySmall!,
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.brandPrimary,
-                  side: const BorderSide(color: AppTheme.brandPrimary),
+                  foregroundColor: AppColors.of(context).primary,
+                  side: BorderSide(color: AppColors.of(context).primary),
                   padding:
                       const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
                   shape: RoundedRectangleBorder(

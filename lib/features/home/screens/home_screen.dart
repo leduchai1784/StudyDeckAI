@@ -87,7 +87,8 @@ class _HomeScreenState extends State<HomeScreen> {
           streak: streak,
           roadmap: roadmap,
           dueCount: due.totalDueCount,
-          continuingDeck: active.isEmpty ? null : active.first.deckId));
+          continuingDeck: active.isEmpty ? null : active.first.deckId,
+          continuingIndex: active.isEmpty ? 0 : active.first.lastStudiedIndex));
     } catch (_) {
       if (mounted && _lease.isCurrent && version == _version) {
         setState(() => _error = true);
@@ -118,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ]
               : _data == null
                   ? [const LearningStatePanel(kind: LearningStateKind.empty)]
-                  : [HomeFoundation(data: _data!)]);
+                  : [HomeFoundation(data: _data!, onActivityReturned: _load)]);
 }
 
 class HomeSnapshot {
@@ -129,18 +130,22 @@ class HomeSnapshot {
       required this.streak,
       required this.roadmap,
       required this.dueCount,
-      this.continuingDeck});
+      this.continuingDeck,
+      this.continuingIndex = 0});
   final String? name;
   final String? avatar, goal;
   final int streak;
   final RoadmapDailyGoalSummary roadmap;
   final int dueCount;
   final String? continuingDeck;
+  final int continuingIndex;
 }
 
 class HomeFoundation extends StatelessWidget {
-  const HomeFoundation({super.key, required this.data});
+  const HomeFoundation(
+      {super.key, required this.data, this.onActivityReturned});
   final HomeSnapshot data;
+  final Future<void> Function()? onActivityReturned;
   @override
   Widget build(BuildContext context) {
     final r = data.roadmap;
@@ -155,49 +160,57 @@ class HomeFoundation extends StatelessWidget {
     final image = AvatarHelper.imageProvider(data.avatar);
     final hasContinuing = data.continuingDeck != null;
     final hasReview = data.dueCount > 0;
+    Future<void> openCards({required bool due}) async {
+      await context.push('/flashcard-review', extra: {
+        'level': due ? 'SM2_REVIEW' : data.continuingDeck!,
+        'levelTitle': due ? 'Ôn đến hạn' : 'Bộ ${data.continuingDeck}',
+        'mode': due ? 'smart_review' : 'study',
+        'startIndex': due ? 0 : data.continuingIndex,
+      });
+      if (context.mounted) await onActivityReturned?.call();
+    }
+
     void startLearning() {
-      if (hasContinuing || hasReview) {
-        context.push('/flashcards');
+      if (hasContinuing) {
+        openCards(due: false);
+      } else if (hasReview) {
+        openCards(due: true);
       } else {
         context.go('/learning');
       }
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(greeting, style: type.bodyMedium),
-          const SizedBox(height: AppSpace.s4),
-          Text('Xin chào, ${name?.isNotEmpty == true ? name : 'bạn'}!',
-              style: type.headlineSmall),
-        ])),
-        const SizedBox(width: AppSpace.s12),
-        IconButton(
+      LearningPageHeader(
+        eyebrow: greeting,
+        title: 'Xin chào, ${name?.isNotEmpty == true ? name : 'bạn'}!',
+        description: 'Sẵn sàng cho một bước tiến hôm nay?',
+        action: IconButton(
           tooltip: 'Cài đặt',
           onPressed: () => context.push('/settings'),
           icon: CircleAvatar(
             radius: AppDimensions.avatarMedium / 2,
-            backgroundColor: AppTheme.primaryContainer,
+            backgroundColor: AppColors.of(context).primaryContainer,
             backgroundImage: image,
             child: image == null
                 ? Text(
                     name?.isNotEmpty == true
                         ? name!.characters.first.toUpperCase()
                         : 'S',
-                    style: type.titleMedium!.copyWith(color: AppTheme.primary))
+                    style: type.titleMedium!
+                        .copyWith(color: AppColors.of(context).primary))
                 : null,
           ),
         ),
-      ]),
-      const SizedBox(height: AppSpace.s16),
+      ),
+      const SizedBox(height: AppSpace.s24),
       Card(
           child: Padding(
         padding: const EdgeInsets.all(AppSpace.s12),
         child: Row(children: [
-          const Icon(Icons.track_changes_outlined,
-              size: AppDimensions.iconSmall, color: AppTheme.primary),
+          Icon(Icons.track_changes_outlined,
+              size: AppDimensions.iconSmall,
+              color: AppColors.of(context).primary),
           const SizedBox(width: AppSpace.s8),
           Expanded(
               child: Text(data.goal ?? 'Mục tiêu: ${r.targetLessons} bài/ngày',
@@ -206,12 +219,13 @@ class HomeFoundation extends StatelessWidget {
           Expanded(
               child: Text('${r.timeGoalLabel}/ngày',
                   textAlign: TextAlign.end,
-                  style: type.labelLarge!.copyWith(color: AppTheme.primary))),
+                  style: type.labelLarge!
+                      .copyWith(color: AppColors.of(context).primary))),
         ]),
       )),
       const LearningSection('Hôm nay học gì?'),
       Card(
-          color: AppTheme.primary,
+          color: AppColors.of(context).primary,
           child: Padding(
             padding: const EdgeInsets.all(AppSpace.s16),
             child: Column(
@@ -219,7 +233,7 @@ class HomeFoundation extends StatelessWidget {
                 children: [
                   Text('Mục tiêu theo thời gian đã chọn',
                       style: type.labelMedium!
-                          .copyWith(color: AppTheme.onPrimary)),
+                          .copyWith(color: AppColors.of(context).onPrimary)),
                   const SizedBox(height: AppSpace.s8),
                   Text(
                       hasContinuing
@@ -227,13 +241,13 @@ class HomeFoundation extends StatelessWidget {
                           : hasReview
                               ? 'Ôn lại từ vựng đến hạn'
                               : 'Tiếp tục hành trình học',
-                      style:
-                          type.titleLarge!.copyWith(color: AppTheme.onPrimary)),
+                      style: type.titleLarge!
+                          .copyWith(color: AppColors.of(context).onPrimary)),
                   const SizedBox(height: AppSpace.s8),
                   Text(
                       '${r.completedLessons}/${r.targetLessons} bài học đã hoàn thành',
-                      style:
-                          type.bodyMedium!.copyWith(color: AppTheme.onPrimary)),
+                      style: type.bodyMedium!
+                          .copyWith(color: AppColors.of(context).onPrimary)),
                   const SizedBox(height: AppSpace.s12),
                   Semantics(
                       label: 'Tiến độ mục tiêu bài học hôm nay',
@@ -241,17 +255,18 @@ class HomeFoundation extends StatelessWidget {
                       child: LinearProgressIndicator(
                           value: r.progressPercent.clamp(0, 1),
                           minHeight: 6,
-                          color: AppTheme.onPrimary,
-                          backgroundColor:
-                              AppTheme.onPrimary.withValues(alpha: .25),
+                          color: AppColors.of(context).onPrimary,
+                          backgroundColor: AppColors.of(context)
+                              .onPrimary
+                              .withValues(alpha: .25),
                           borderRadius:
                               BorderRadius.circular(AppRadius.small))),
                   const SizedBox(height: AppSpace.s16),
                   FilledButton(
                     onPressed: startLearning,
                     style: FilledButton.styleFrom(
-                        backgroundColor: AppTheme.surface,
-                        foregroundColor: AppTheme.primary),
+                        backgroundColor: AppColors.of(context).surface,
+                        foregroundColor: AppColors.of(context).primary),
                     child: const Wrap(
                         alignment: WrapAlignment.center,
                         crossAxisAlignment: WrapCrossAlignment.center,
@@ -266,7 +281,7 @@ class HomeFoundation extends StatelessWidget {
           )),
       LearningSection('Tiếp tục học',
           action: TextButton(
-              onPressed: () => context.push('/flashcards'),
+              onPressed: () => context.push('/learning/vocabulary'),
               child: const Text('Xem tất cả'))),
       if (hasContinuing)
         StitchBentoCard(
@@ -276,7 +291,7 @@ class HomeFoundation extends StatelessWidget {
             description: 'Tiếp tục từ tiến độ đã lưu của bạn.',
             iconBackgroundColor: AppTheme.tintGreenBg,
             iconColor: AppTheme.tintGreenText,
-            onTap: () => context.push('/flashcards'),
+            onTap: () => openCards(due: false),
             showArrow: true)
       else
         Text('Bạn chưa có bộ thẻ đang học dở.', style: type.bodyMedium),
@@ -287,16 +302,17 @@ class HomeFoundation extends StatelessWidget {
             icon: Icons.style_outlined,
             title: 'Flashcards đến hạn',
             description: '${data.dueCount} thẻ cần ôn tập',
-            iconBackgroundColor: AppTheme.primaryContainer,
-            iconColor: AppTheme.primary,
-            onTap: () => context.push('/flashcards'),
+            iconBackgroundColor: AppColors.of(context).primaryContainer,
+            iconColor: AppColors.of(context).primary,
+            onTap: () => openCards(due: true),
             showArrow: true)
       else
         Text('Không có flashcard đến hạn hôm nay.', style: type.bodyMedium),
       const LearningSection('AI đề xuất'),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.auto_awesome_outlined,
-            size: AppDimensions.iconMedium, color: AppTheme.primary),
+        Icon(Icons.auto_awesome_outlined,
+            size: AppDimensions.iconMedium,
+            color: AppColors.of(context).primary),
         const SizedBox(width: AppSpace.s12),
         Expanded(
             child: Text(

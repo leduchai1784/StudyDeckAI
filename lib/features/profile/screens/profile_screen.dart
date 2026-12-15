@@ -121,17 +121,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           showAppBar: false,
           onRefresh: _load,
           children: [
-            Row(children: [
-              Expanded(
-                  child: Text('Cá nhân',
-                      style: Theme.of(context).textTheme.headlineSmall)),
-              IconButton(
+            LearningPageHeader(
+              title: 'Cá nhân',
+              description: 'Mục tiêu, tiến độ và những gì bạn đã học.',
+              action: IconButton(
                   tooltip: 'Cài đặt',
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                   icon: const Icon(Icons.settings_outlined),
                   onPressed: () => context.push('/settings')),
-            ]),
-            const SizedBox(height: AppSpace.s16),
+            ),
+            const SizedBox(height: AppSpace.s24),
             ...(_loading
                 ? [
                     LearningStatePanel(
@@ -210,10 +209,11 @@ class ProfileFoundation extends StatelessWidget {
           child: Row(children: [
             CircleAvatar(
                 radius: AppDimensions.iconContainerExtraLarge / 2,
-                backgroundColor: AppTheme.primaryContainer,
+                backgroundColor: AppColors.of(context).primaryContainer,
                 backgroundImage: image,
                 child: image == null
-                    ? const Icon(Icons.person_outline, color: AppTheme.primary)
+                    ? Icon(Icons.person_outline,
+                        color: AppColors.of(context).primary)
                     : null),
             const SizedBox(width: AppSpace.s12),
             Expanded(
@@ -231,7 +231,7 @@ class ProfileFoundation extends StatelessWidget {
             IconButton(
                 tooltip: 'Sửa hồ sơ',
                 onPressed: onEdit,
-                color: AppTheme.primary,
+                color: AppColors.of(context).primary,
                 icon: const Icon(Icons.edit_outlined,
                     size: AppDimensions.iconSmall)),
           ]),
@@ -239,7 +239,7 @@ class ProfileFoundation extends StatelessWidget {
       ),
       _section(context, 'Mục tiêu học tập'),
       Card(
-        color: AppTheme.primaryContainer,
+        color: AppColors.of(context).primaryContainer,
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.s16),
           child:
@@ -251,7 +251,7 @@ class ProfileFoundation extends StatelessWidget {
                     children: [
                       Text('Mục tiêu IELTS tự chọn',
                           style: type.bodySmall!
-                              .copyWith(color: AppTheme.primary)),
+                              .copyWith(color: AppColors.of(context).primary)),
                       const SizedBox(height: AppSpace.s4),
                       Text('Band ${data.targetBand.toStringAsFixed(1)}',
                           style: type.titleLarge),
@@ -262,7 +262,7 @@ class ProfileFoundation extends StatelessWidget {
                   onPressed: saving || onTargetChanged == null
                       ? null
                       : () => _showTargetPicker(context),
-                  color: AppTheme.primary,
+                  color: AppColors.of(context).primary,
                   icon: const Icon(Icons.edit_outlined,
                       size: AppDimensions.iconSmall)),
             ]),
@@ -314,9 +314,9 @@ class ProfileFoundation extends StatelessWidget {
       _section(context, 'Lịch sử học tập'),
       if (data.history.isEmpty)
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.history_rounded,
+          Icon(Icons.history_rounded,
               size: AppDimensions.iconSmall,
-              color: AppTheme.brandTextSecondary),
+              color: AppColors.of(context).onSurfaceVariant),
           const SizedBox(width: AppSpace.s8),
           Expanded(
               child: Text('Chưa có kết quả luyện Quiz A1.',
@@ -330,8 +330,9 @@ class ProfileFoundation extends StatelessWidget {
               ListTile(
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: AppSpace.s16),
-                leading: const Icon(Icons.fact_check_outlined,
-                    color: AppTheme.primary, size: AppDimensions.iconSmall),
+                leading: Icon(Icons.fact_check_outlined,
+                    color: AppColors.of(context).primary,
+                    size: AppDimensions.iconSmall),
                 title: Text('Quiz A1', style: type.titleSmall),
                 subtitle: Text(
                     data.history[i].completedAt
@@ -366,10 +367,11 @@ class ProfileFoundation extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpace.s8),
             decoration: BoxDecoration(
-                color: AppTheme.primaryContainer,
+                color: AppColors.of(context).primaryContainer,
                 borderRadius: BorderRadius.circular(AppRadius.small)),
             child: Icon(icon,
-                color: AppTheme.primary, size: AppDimensions.iconSmall),
+                color: AppColors.of(context).primary,
+                size: AppDimensions.iconSmall),
           ),
           const SizedBox(width: AppSpace.s8),
           Expanded(
@@ -395,17 +397,18 @@ class ProfileFoundation extends StatelessWidget {
         minLeadingWidth: AppDimensions.iconSmall,
         minVerticalPadding: AppSpace.s8,
         contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
-        leading:
-            Icon(icon, size: AppDimensions.iconSmall, color: AppTheme.primary),
+        leading: Icon(icon,
+            size: AppDimensions.iconSmall,
+            color: AppColors.of(context).primary),
         title: Text(title,
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium!
-                .copyWith(color: AppTheme.brandTextPrimary)),
+                .copyWith(color: AppColors.of(context).onSurface)),
         trailing: onTap != null
-            ? const Icon(Icons.chevron_right_rounded,
+            ? Icon(Icons.chevron_right_rounded,
                 size: AppDimensions.iconSmall,
-                color: AppTheme.brandTextSecondary)
+                color: AppColors.of(context).onSurfaceVariant)
             : Text('$count', style: Theme.of(context).textTheme.labelMedium),
         onTap: onTap,
       );
@@ -438,8 +441,8 @@ class ProfileFoundation extends StatelessWidget {
                           title: Text('Band ${band.toStringAsFixed(1)}'),
                           selected: band == data.targetBand,
                           trailing: band == data.targetBand
-                              ? const Icon(Icons.check_rounded,
-                                  color: AppTheme.primary)
+                              ? Icon(Icons.check_rounded,
+                                  color: AppColors.of(context).primary)
                               : null,
                           onTap: () => Navigator.pop(context, band),
                         ),

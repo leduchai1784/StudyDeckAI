@@ -31,16 +31,16 @@ class _LearningOverviewState extends State<LearningOverview> {
   static const modules = [
     (
       title: 'Từ vựng',
-      detail: 'Flashcards',
-      route: '/flashcards',
+      detail: 'Theo cấp CEFR · A1–C2',
+      route: '/learning/vocabulary',
       area: LearningArea.vocabulary,
       icon: Icons.style_outlined,
-      keywords: 'vocabulary vocab srs tu vung'
+      keywords: 'vocabulary vocab srs tu vung cefr a1 a2 b1 b2 c1 c2'
     ),
     (
       title: 'Ngữ pháp',
       detail: 'Lý thuyết & bài tập',
-      route: '/grammar',
+      route: '/learning/grammar',
       area: LearningArea.grammar,
       icon: Icons.menu_book_outlined,
       keywords: 'grammar ngu phap'
@@ -98,19 +98,11 @@ class _LearningOverviewState extends State<LearningOverview> {
   static const pathways = [
     (
       title: 'IELTS',
-      detail: 'Luyện thi IELTS',
-      route: '/learning?tab=ielts',
+      detail: 'Từ vựng theo chủ đề',
+      route: '/learning/ielts',
       area: LearningArea.ai,
       icon: Icons.school_outlined,
       keywords: 'ielts lộ trình lo trinh'
-    ),
-    (
-      title: 'CEFR',
-      detail: 'Trình độ A1 – C2',
-      route: '/learning?tab=cefr',
-      area: LearningArea.vocabulary,
-      icon: Icons.school_outlined,
-      keywords: 'cefr a1 a2 b1 b2 c1 c2 lộ trình lo trinh'
     ),
   ];
 
@@ -123,8 +115,8 @@ class _LearningOverviewState extends State<LearningOverview> {
   @override
   Widget build(BuildContext context) {
     final paths = _filtered(pathways);
-    final foundations = _filtered(
-        modules.where((m) => {'/flashcards', '/grammar'}.contains(m.route)));
+    final foundations = _filtered(modules.where((m) =>
+        {'/learning/vocabulary', '/learning/grammar'}.contains(m.route)));
     final skills = _filtered(modules.where((m) =>
         {'/listening', '/reading', '/writing', '/speaking'}.contains(m.route)));
     final tools = _filtered(modules
@@ -132,14 +124,11 @@ class _LearningOverviewState extends State<LearningOverview> {
     final empty =
         paths.isEmpty && foundations.isEmpty && skills.isEmpty && tools.isEmpty;
     return LearningPage(title: 'Học tập', showAppBar: false, children: [
-      Semantics(
-        header: true,
-        child:
-            Text('Học tập', style: Theme.of(context).textTheme.headlineMedium),
+      const LearningPageHeader(
+        title: 'Học tập',
+        description: 'Chọn nội dung phù hợp với mục tiêu của bạn.',
       ),
-      const SizedBox(height: AppSpace.s4),
-      const Text('Khám phá học liệu theo mục tiêu của bạn.'),
-      const SizedBox(height: AppSpace.s12),
+      const SizedBox(height: AppSpace.s24),
       TextField(
           controller: _search,
           onChanged: (value) =>
@@ -170,9 +159,7 @@ class _LearningOverviewState extends State<LearningOverview> {
       ],
       if (paths.isNotEmpty) ...[
         _heading('Lộ trình học'),
-        LearningGrid(
-            compact: true,
-            children: [for (final item in paths) _tile(item, pathway: true)]),
+        for (final item in paths) _tile(item, pathway: true),
       ],
       if (foundations.isNotEmpty) ...[
         _heading('Kiến thức nền tảng'),
@@ -183,7 +170,8 @@ class _LearningOverviewState extends State<LearningOverview> {
       if (skills.isNotEmpty) ...[
         _heading('Luyện 4 kỹ năng'),
         LearningGrid(
-            compact: true, children: [for (final item in skills) _tile(item)]),
+            compact: true,
+            children: [for (final item in skills) _tile(item, stacked: true)]),
       ],
       if (tools.isNotEmpty) ...[
         _heading('Công cụ học tập'),
@@ -214,16 +202,17 @@ class _LearningOverviewState extends State<LearningOverview> {
       borderRadius: BorderRadius.circular(AppRadius.card),
       side: pathway
           ? BorderSide.none
-          : const BorderSide(color: AppTheme.brandBorder),
+          : BorderSide(color: AppColors.of(context).outlineVariant),
     );
     final icon = Container(
-      width: AppDimensions.iconContainerSmall,
-      height: AppDimensions.iconContainerSmall,
+      width: AppDimensions.iconContainerMedium,
+      height: AppDimensions.iconContainerMedium,
       decoration: BoxDecoration(
-          color: item.area.background,
+          color: item.area.backgroundFor(context),
           borderRadius: BorderRadius.circular(AppRadius.small)),
       child: Icon(item.icon,
-          size: AppDimensions.iconSmall, color: item.area.foreground),
+          size: AppDimensions.iconMedium,
+          color: item.area.foregroundFor(context)),
     );
     final label = Column(
         mainAxisSize: MainAxisSize.min,
@@ -238,7 +227,9 @@ class _LearningOverviewState extends State<LearningOverview> {
     return Semantics(
         button: true,
         child: Material(
-          color: pathway ? item.area.background : AppTheme.surface,
+          color: pathway
+              ? item.area.backgroundFor(context)
+              : AppColors.of(context).surface,
           shape: shape,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -253,41 +244,51 @@ class _LearningOverviewState extends State<LearningOverview> {
               constraints:
                   const BoxConstraints(minHeight: AppDimensions.touchTarget),
               child: Padding(
-                padding: EdgeInsets.all(tool ? AppSpace.s8 : AppSpace.s12),
+                padding: const EdgeInsets.all(AppSpace.s16),
                 child: pathway
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                             Row(children: [
+                              icon,
+                              const SizedBox(width: AppSpace.s12),
                               Expanded(
-                                  child: Text(item.title,
+                                  child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(item.title,
                                       style: type.titleLarge!.copyWith(
-                                          color: item.area.foreground))),
+                                          color: item.area
+                                              .foregroundFor(context))),
+                                  const SizedBox(height: AppSpace.s4),
+                                  Text(item.detail,
+                                      style: type.bodyMedium!.copyWith(
+                                          color: item.area
+                                              .foregroundFor(context))),
+                                ],
+                              )),
                               Icon(Icons.chevron_right_rounded,
                                   size: AppDimensions.iconSmall,
-                                  color: item.area.foreground),
+                                  color: item.area.foregroundFor(context)),
                             ]),
-                            const SizedBox(height: AppSpace.s4),
-                            Text(item.detail,
-                                style: type.bodySmall!
-                                    .copyWith(color: item.area.foreground)),
                           ])
                     : stacked
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                                 icon,
-                                const SizedBox(height: AppSpace.s8),
+                                const SizedBox(height: AppSpace.s12),
                                 label,
                               ])
                         : Row(children: [
                             icon,
-                            const SizedBox(width: AppSpace.s8),
+                            const SizedBox(width: AppSpace.s12),
                             Expanded(child: label),
                             if (tool)
-                              const Icon(Icons.chevron_right_rounded,
+                              Icon(Icons.chevron_right_rounded,
                                   size: AppDimensions.iconSmall,
-                                  color: AppTheme.onSurfaceVariant),
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
                           ]),
               ),
             ),

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -165,7 +166,7 @@ void main() {
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(textScaler: const TextScaler.linear(1.2)),
-        child: child!,
+        child: _TestProviderRoot(child: child!),
       ),
     ));
     await tester.pumpAndSettle();
@@ -174,20 +175,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(path(), '/onboarding');
 
-    await tap('Đăng nhập');
-    expect(find.text('Chào mừng trở lại!').hitTestable(), findsOneWidget);
+    await tap('Tiếp tục với Google');
+    expect(
+        find.text('Bắt đầu hành trình học tập').hitTestable(), findsOneWidget);
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.byType(Checkbox), findsNWidgets(2));
     final google = find.widgetWithText(OutlinedButton, 'Tiếp tục với Google');
-    expect(tester.widget<OutlinedButton>(google).onPressed, isNull);
-    await tap('Chính sách bảo mật');
+    expect(tester.widget<OutlinedButton>(google.last).onPressed, isNull);
+    await tester.tapOnText(find.textRange.ofSubstring('Chính sách bảo mật',
+        descendentOf: find.byType(LoginScreen)));
+    await tester.pumpAndSettle();
     expect(find.text('Chính Sách Bảo Mật StudyDeck AI'), findsOneWidget);
     await tap('Đã hiểu');
     expect(tester.widget<Checkbox>(find.byType(Checkbox).first).value, isFalse);
     await tester.ensureVisible(find.byType(Checkbox).first);
     await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();
-    expect(tester.widget<OutlinedButton>(google).onPressed, isNull);
+    expect(tester.widget<OutlinedButton>(google.last).onPressed, isNull);
     await tester.ensureVisible(find.byType(Checkbox).last);
     await tester.tap(find.byType(Checkbox).last);
     await tester.pumpAndSettle();
@@ -199,41 +203,39 @@ void main() {
     await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
 
-    await tap('Bắt đầu ngay');
+    await tap('Khám phá lộ trình học');
     expect(path(), '/survey-goal');
+    await tap('Chinh phục IELTS');
     await tap('Tiếp tục');
     expect(setup.survey.resumePath, '/survey-level');
     router.go('/entry');
     await tester.pumpAndSettle();
     expect(path(), '/onboarding');
-    await tap('Bắt đầu ngay');
+    await tap('Khám phá lộ trình học');
     expect(path(), '/survey-level');
-    for (var step = 0; step < 3; step++) {
-      await tap('Tiếp tục');
+    for (final answer in [
+      'B1',
+      'IELTS 6.5',
+      'Listening',
+      '15 phút/ngày',
+      'Flashcards'
+    ]) {
+      await tap(answer);
+      await tap(answer == 'Flashcards' ? 'Hoàn thành khảo sát' : 'Tiếp tục');
     }
     expect(path(), '/survey-summary');
     expect(auth.currentSession, isNull);
     expect(setup.survey.draft?.studyMinutes, 15);
 
-    // A completed local draft must not make Start skip all survey questions.
+    // A completed anonymous draft resumes its review without repeating answers.
     final savedGoal = setup.survey.draft!.answers[SurveyStep.goal];
-    // Relaunching without a session starts at Welcome, preserving the draft.
     router.go('/entry');
     await setup.refresh();
     await tester.pumpAndSettle();
     expect(path(), '/onboarding');
-    await tap('Bắt đầu ngay');
-    expect(path(), '/survey-goal');
+    await tap('Khám phá lộ trình học');
+    expect(path(), '/survey-summary');
     expect(setup.survey.draft!.answers[SurveyStep.goal], savedGoal);
-    for (final expected in [
-      '/survey-level',
-      '/survey-time',
-      '/survey-referral',
-      '/survey-summary'
-    ]) {
-      await tap('Tiếp tục');
-      expect(path(), expected);
-    }
 
     await tap('Lưu lộ trình và bắt đầu học');
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -313,7 +315,7 @@ void main() {
         pending.complete(http.Response('', 204));
       }
     });
-    await tap('Đăng Xuất Tài Khoản');
+    await tap('Đăng xuất');
     final confirmLogout = find.widgetWithText(ElevatedButton, 'Đăng Xuất');
     await tester.tap(confirmLogout);
     await tester.pumpAndSettle();
@@ -441,4 +443,11 @@ class _AuthCodeStorage extends GotrueAsyncStorage {
   Future<void> removeItem({required String key}) async {
     _values.remove(key);
   }
+}
+
+class _TestProviderRoot extends StatelessWidget {
+  const _TestProviderRoot({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => ProviderScope(child: child);
 }

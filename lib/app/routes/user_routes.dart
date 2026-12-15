@@ -4,17 +4,18 @@ import '../../core/network/supabase_service.dart';
 import '../../services/learner_setup.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
+import '../../features/onboarding/screens/survey_question_screen.dart';
+import '../../services/survey_service.dart';
 import '../../features/auth/login/screens/login_screen.dart';
 import '../../features/auth/login/screens/learner_setup_screen.dart';
 import '../../features/placement_test/screens/survey_goal_screen.dart';
 import '../../features/placement_test/screens/survey_current_level_screen.dart';
 import '../../features/placement_test/screens/survey_time_screen.dart';
-import '../../features/placement_test/screens/survey_referral_screen.dart';
 import '../../features/placement_test/screens/survey_summary_screen.dart';
 import '../../features/placement_test/screens/survey_starting_point_screen.dart';
 import '../../features/learning/screens/learning_roadmap_screen.dart';
 import '../../features/learning/screens/ielts_topic_screen.dart';
-import '../../features/flashcard/screens/deck_list_screen.dart';
+import '../../features/learning/screens/course_list_screen.dart';
 import '../../features/flashcard/screens/flashcard_review_screen.dart';
 import '../../features/flashcard/screens/create_flashcard_screen.dart';
 import '../../features/flashcard/screens/deck_detail_screen.dart';
@@ -26,16 +27,8 @@ import '../../features/profile/screens/profile_screen.dart';
 import '../../features/profile/screens/settings_screen.dart';
 import '../../features/profile/screens/edit_profile_screen.dart';
 import '../../features/documents/screens/document_list_screen.dart';
-import '../../features/skills/listening/screens/listening_hub_screen.dart';
+import '../../features/assessment/screens/server_assessment_screen.dart';
 import '../../features/grammar/screens/grammar_lesson_detail_screen.dart';
-import '../../features/skills/reading/screens/reading_hub_screen.dart';
-import '../../features/skills/reading/screens/reading_practice_screen.dart';
-import '../../features/skills/reading/screens/reading_result_screen.dart';
-import '../../features/skills/reading/models/reading_test_model.dart';
-import '../../features/skills/reading/models/reading_result_model.dart';
-import '../../features/skills/listening/screens/dictation_library_screen.dart';
-import '../../features/skills/listening/screens/listening_dictation_screen.dart';
-import '../../features/skills/listening/models/dictation_model.dart';
 import '../../features/skills/speaking/screens/speaking_hub_screen.dart';
 import '../../features/skills/speaking/screens/speaking_forecast_screen.dart';
 import '../../features/skills/speaking/screens/speaking_part1_compulsory_screen.dart';
@@ -103,7 +96,16 @@ List<RouteBase> get userRoutes => [
         builder: (context, state) => const SurveyCurrentLevelScreen(),
       ),
 
-      // 4. Step 3/4: Time Commitment Survey
+      for (final step in [
+        SurveyStep.target,
+        SurveyStep.skills,
+        SurveyStep.preferences
+      ])
+        GoRoute(
+            path: step.path,
+            builder: (_, __) => SurveyQuestionScreen(step: step)),
+
+      // Daily duration is step 5 of the six-question survey.
       GoRoute(
         path: '/survey-time',
         builder: (context, state) => const SurveyTimeScreen(),
@@ -112,7 +114,7 @@ List<RouteBase> get userRoutes => [
       // 5. Step 4/4: Referral Channel Survey (Bạn biết đến chúng mình từ đâu?)
       GoRoute(
         path: '/survey-referral',
-        builder: (context, state) => const SurveyReferralScreen(),
+        redirect: (_, __) => SurveyStep.preferences.path,
       ),
 
       // 6. Post-Survey Summary & Thank You Screen (Cảm ơn bạn! 🎉)
@@ -181,9 +183,28 @@ List<RouteBase> get userRoutes => [
             routes: <RouteBase>[
               GoRoute(
                 path: '/learning',
-                builder: (context, state) => LearningRoadmapScreen(
-                    initialTab: state.uri.queryParameters['tab'],
-                    showOverview: state.uri.queryParameters['tab'] == null),
+                redirect: (context, state) =>
+                    switch (state.uri.queryParameters['tab']) {
+                  'cefr' => '/learning/vocabulary',
+                  'ielts' => '/learning/ielts',
+                  'grammar' => '/learning/grammar',
+                  _ => null,
+                },
+                builder: (context, state) =>
+                    const LearningRoadmapScreen(showOverview: true),
+                routes: [
+                  GoRoute(
+                      path: 'vocabulary',
+                      builder: (context, state) =>
+                          const LearningRoadmapScreen(initialTab: 'cefr')),
+                  GoRoute(
+                      path: 'ielts',
+                      builder: (context, state) =>
+                          const LearningRoadmapScreen(initialTab: 'ielts')),
+                  GoRoute(
+                      path: 'grammar',
+                      builder: (context, state) => const CourseListScreen()),
+                ],
               ),
             ],
           ),
@@ -211,7 +232,7 @@ List<RouteBase> get userRoutes => [
       // Existing functionality remains accessible from Learning and AI.
       GoRoute(
           path: '/flashcards',
-          builder: (context, state) => const DeckListScreen()),
+          redirect: (context, state) => '/learning/vocabulary'),
       GoRoute(
           path: '/ai-tutor',
           builder: (context, state) {
@@ -298,26 +319,27 @@ List<RouteBase> get userRoutes => [
               (state.pathParameters['skillType'] ?? 'listening').toLowerCase();
           switch (skillType) {
             case 'reading':
-              return const ReadingHubScreen();
+              return const ServerAssessmentScreen(kind: 'reading');
             case 'speaking':
               return const SpeakingHubScreen();
             case 'writing':
               return const WritingHubScreen();
             case 'listening':
             default:
-              return const ListeningHubScreen();
+              return const ServerAssessmentScreen(kind: 'listening');
           }
         },
       ),
       GoRoute(
         path: '/listening',
-        builder: (context, state) => const ListeningHubScreen(),
+        builder: (context, state) =>
+            const ServerAssessmentScreen(kind: 'listening'),
       ),
 
-      // Grammar IELTS Practice (Redirects to unified Course & Roadmap screen)
+      // Legacy entry retains its URL while opening the existing grammar catalog.
       GoRoute(
         path: '/grammar',
-        redirect: (context, state) => '/learning?tab=grammar',
+        redirect: (context, state) => '/learning/grammar',
       ),
       GoRoute(
         path: '/grammar/lesson',
@@ -348,44 +370,27 @@ List<RouteBase> get userRoutes => [
       // IELTS Reading Module Routes
       GoRoute(
         path: '/reading',
-        builder: (context, state) => const ReadingHubScreen(),
+        builder: (context, state) =>
+            const ServerAssessmentScreen(kind: 'reading'),
       ),
       GoRoute(
         path: '/reading/practice',
-        redirect: (_, state) =>
-            _hasPayload<ReadingTest>(state, 'test') ? null : '/reading',
-        builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          final test = extra?['test'] as ReadingTest;
-          return ReadingPracticeScreen(test: test);
-        },
+        redirect: (_, state) => '/reading',
       ),
       GoRoute(
         path: '/reading/result',
-        redirect: (_, state) => _hasPayload<ReadingTest>(state, 'test') &&
-                _hasPayload<ReadingTestResult>(state, 'result')
-            ? null
-            : '/reading',
-        builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          final test = extra?['test'] as ReadingTest;
-          final result = extra?['result'] as ReadingTestResult;
-          return ReadingResultScreen(test: test, result: result);
-        },
+        redirect: (_, state) => '/reading',
       ),
 
       // Dictation Module Routes
       GoRoute(
         path: '/dictation',
-        builder: (context, state) => const DictationLibraryScreen(),
+        builder: (context, state) =>
+            const ServerAssessmentScreen(kind: 'dictation'),
       ),
       GoRoute(
         path: '/dictation/practice',
-        builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          final exercise = extra?['exercise'] as DictationExercise?;
-          return ListeningDictationScreen(exercise: exercise);
-        },
+        redirect: (_, state) => '/dictation',
       ),
 
       // Speaking Module Routes

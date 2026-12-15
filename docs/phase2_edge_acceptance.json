@@ -1,0 +1,78 @@
+{
+  "scope": "deployed_edge_no_generation",
+  "checks": [
+    {
+      "check": "missing_session",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "safe_error": "invalid_session"
+    },
+    {
+      "check": "malformed_session",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "safe_error": "invalid_session"
+    },
+    {
+      "check": "public_anon_is_not_learner",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "safe_error": "invalid_session"
+    },
+    {
+      "check": "forged_signature",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "safe_error": "invalid_session"
+    },
+    {
+      "check": "unsigned_alg_none",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "safe_error": "invalid_session"
+    },
+    {
+      "check": "forged_expired",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "safe_error": "invalid_session"
+    },
+    {
+      "check": "forged_wrong_issuer",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "safe_error": "invalid_session"
+    },
+    {
+      "check": "forged_wrong_audience",
+      "status": 401,
+      "expected": 401,
+      "pass": true,
+      "safe_error": "invalid_session"
+    },
+    {
+      "check": "unsupported_method",
+      "status": 405,
+      "expected": 405,
+      "pass": true,
+      "safe_error": "method_not_allowed"
+    }
+  ],
+  "passed": 9,
+  "total": 9,
+  "authenticated_session_verified": false,
+  "generation_requests": 0,
+  "quota_reservations_requested": 0,
+  "limits": [
+    "Forged expired/issuer/audience cases also have invalid signatures; not independently signed claim tests.",
+    "No provider generation, live quota saturation, new account or refresh request."
+  ],
+  "unverified": "fresh_authenticated_probes_require_existing_valid_emulator_session"
+}

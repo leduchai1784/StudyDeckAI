@@ -1,0 +1,443 @@
+// Synthetic local HTTP fixtures only; exercises production routes and widgets.
+import 'dart:convert';
+import 'catalog_fixture.dart' show publicCatalogContent;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/flashcard/screens/deck_detail_screen.dart';
+import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
+import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
+import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
+import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
+import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/survey_service.dart';
+
+Map<String, dynamic> word(int id, String title, String level, {String? deck}) =>
+    {
+      'id': id,
+      'title': title,
+      'viword': 'Nghĩa $title',
+      'description': 'Definition $title',
+      'videscription': 'Giải nghĩa $title',
+      'transcription': '/test/',
+      'example': 'Example $title',
+      'level': level,
+      if (deck != null) 'custom_deck_id': deck,
+    };
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  var offline = false;
+  var testCase = 0;
+  var owner = 'navigation-owner';
+  final calls = <String>[];
+  final topics = <String, List<Map<String, dynamic>>>{
+    'cefr': [
+      for (final level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
+        {
+          'id': level,
+          'title': 'Từ vựng $level',
+          'subtitle': level,
+          'words': [
+            for (var i = 0; i < 3; i++)
+              word(
+                  1000 +
+                      ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].indexOf(level) * 10 +
+                      i,
+                  '$level word $i',
+                  level),
+          ],
+        }
+    ],
+    'ielts_legacy': [
+      {
+        'id': 'IELTS_TEST', 'title': 'Legacy topic', 'subtitle': 'Test legacy',
+        // Deliberately lacks optional legacy fields, as the real legacy catalog does.
+        'words': [
+          {
+            'id': 800001,
+            'title': 'legacy',
+            'viword': 'Nghĩa',
+            'level': 'IELTS',
+            'custom_deck_id': 'IELTS_TEST'
+          }
+        ]
+      }
+    ],
+    'ielts_open': [
+      {
+        'id': 'IELTS_OPEN_TEST',
+        'title': 'Open topic',
+        'subtitle': 'Test open',
+        'words': [
+          for (var i = 0; i < 3; i++)
+            {
+              ...word(1081683338143 + i, 'Open word $i', 'IELTS',
+                  deck: 'IELTS_OPEN_TEST'),
+              'source_id': 'word_atlas_cc_by_4',
+              'review_status': 'pending',
+            }
+        ]
+      }
+    ],
+    'grammar': [
+      {
+        'id': 'grm_test',
+        'slug': 'test',
+        'title': 'Grammar test',
+        'titleEn': 'Grammar test',
+        'titleVi': 'Ngữ pháp thử nghiệm',
+        'category': 'reference',
+        'partNumber': 1,
+        'questionCount': 1,
+        'theorySections': [],
+        'questions': [],
+        'subtopics': [
+          {
+            'id': 'test-sub',
+            'title': 'Test subtopic',
+            'orderIndex': 0,
+            'theoryContent': ['Test theory'],
+            'theoryTables': [],
+            'questions': [
+              {
+                'id': 'q',
+                'questionText': 'Test question',
+                'options': ['a', 'b'],
+                'correctIndex': 0,
+                'explanation': 'Test explanation'
+              }
+            ]
+          }
+        ]
+      }
+    ],
+  };
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    // Match app startup: initialize the shared draft future outside widget fake time.
+    await SurveyService().loadSurveyData();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+            const MethodChannel('flutter_tts'), (_) async => 1);
+    await Supabase.initialize(
+        url: 'https://catalog.invalid',
+        publishableKey: 'test-public',
+        authOptions: const FlutterAuthClientOptions(
+            autoRefreshToken: false, detectSessionInUri: false),
+        httpClient: MockClient((request) async {
+          expect(
+              request.method == 'GET' ||
+                  request.url.path == '/auth/v1/logout' ||
+                  request.url.path.endsWith('/rpc/get_catalog_lessons'),
+              isTrue);
+          calls.add(request.url.path);
+          Object result = [];
+          if (offline) {
+            return http.Response(
+                '{"message":"Simulated unavailable Cloud transport"}', 400,
+                request: request,
+                headers: {'content-type': 'application/json'});
+          }
+          if (request.url.path == '/auth/v1/user') {
+            result = {
+              'id': owner,
+              'aud': 'authenticated',
+              'role': 'authenticated',
+              'email': 'navigation@example.test',
+              'created_at': '2026-01-01T00:00:00Z',
+              'app_metadata': {},
+              'user_metadata': {'full_name': 'Test learner'}
+            };
+          } else if (request.url.path.endsWith('/courses')) {
+            final ns = request.url.queryParameters['topic']!.split('.').last;
+            result = [
+              {
+                'id': ns,
+                'description': jsonEncode({
+                  'format': 'studydeck.catalog.release.v1',
+                  'state': 'ready',
+                  'lesson_count': topics[ns]!.length
+                })
+              }
+            ];
+          } else if (request.url.path.endsWith('/rpc/get_catalog_lessons')) {
+            final params = jsonDecode(request.body) as Map<String, dynamic>;
+            final ns = params['p_course_id'] as String;
+            final rows = topics[ns]!;
+            final offset = params['p_offset'] as int;
+            final limit = params['p_limit'] as int;
+            result = [
+              for (var i = offset; i < rows.length && i < offset + limit; i++)
+                {
+                  'order_index': i,
+                  'content': jsonEncode({
+                    'format': 'studydeck.catalog.lesson.v1',
+                    'kind':
+                        ns == 'grammar' ? 'grammar_lesson' : 'vocabulary_topic',
+                    'external_id': rows[i]['id'],
+                    'payload': publicCatalogContent(rows[i])
+                  }),
+                }
+            ];
+          }
+          return http.Response(jsonEncode(result), 200,
+              request: request,
+              headers: {'content-type': 'application/json; charset=utf-8'});
+        }));
+  });
+  tearDownAll(() => Supabase.instance.dispose());
+  setUp(() async {
+    offline = false;
+    calls.clear();
+    SharedPreferences.setMockInitialValues({});
+    owner = 'navigation-owner-${++testCase}';
+    // No expiry timer in this local fixture; production auth is unchanged.
+    final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
+    await Supabase.instance.client.auth.setInitialSession(jsonEncode({
+      'access_token': 'e30.$payload.test',
+      'refresh_token': 'test-refresh',
+      'token_type': 'bearer',
+      'expires_in': 3600,
+      'user': {
+        'id': owner,
+        'aud': 'authenticated',
+        'role': 'authenticated',
+        'email': 'navigation@example.test',
+        'created_at': '2026-01-01T00:00:00Z',
+        'app_metadata': {},
+        'user_metadata': {'full_name': 'Test learner'}
+      },
+    }));
+    UserScope.instance.attach(Supabase.instance.client);
+    GrammarLessonsRepository.instance.clearCache();
+  });
+  tearDown(() async {
+    offline = false;
+    await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    // SDK JSON decoding and Home's sequential reads also use the real event loop.
+    for (var attempt = 0; attempt < 20; attempt++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+      if (attempt >= 8 &&
+          find.byType(CircularProgressIndicator).evaluate().isEmpty &&
+          !tester.binding.hasScheduledFrame) {
+        break;
+      }
+    }
+    await tester.pumpAndSettle();
+  }
+
+  Future<GoRouter> open(WidgetTester tester, String path) async {
+    tester.view.resetPhysicalSize();
+    tester.view.physicalSize = const Size(900, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = GoRouter(initialLocation: path, routes: userRoutes);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
+    await settle(tester);
+    return router;
+  }
+
+  for (final legacy in ['/flashcards', '/learning?tab=cefr']) {
+    testWidgets(
+        '$legacy redirects to the sole CEFR list; detail Back returns there',
+        (tester) async {
+      await FlashcardProgressService().saveDeckProgress(UserDeckProgress(
+          deckId: 'A1',
+          totalCards: 3,
+          completedCards: 3,
+          progress: 100,
+          status: DeckStatus.completed));
+      final router = await open(tester, legacy);
+      expect(router.routeInformationProvider.value.uri.path,
+          '/learning/vocabulary');
+      for (final level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) {
+        expect(find.text('Từ vựng $level'), findsOneWidget);
+      }
+      expect(find.byType(SegmentedButton<int>), findsNothing);
+      await tester.tap(find.text('Từ vựng A1'));
+      await settle(tester);
+      expect(find.byType(DeckDetailScreen), findsOneWidget);
+      await tester.tap(find.byTooltip('Quay lại'));
+      await settle(tester);
+      expect(router.routeInformationProvider.value.uri.path,
+          '/learning/vocabulary');
+      expect(find.text('Từ vựng A1'), findsOneWidget);
+    });
+  }
+
+  testWidgets(
+      'IELTS is dedicated; sources are behind the named action; topic Back preserves list',
+      (tester) async {
+    final router = await open(tester, '/learning?tab=ielts');
+    expect(router.routeInformationProvider.value.uri.path, '/learning/ielts');
+    expect(find.byType(SegmentedButton<int>), findsNothing);
+    expect(find.textContaining('Word Atlas contributors'), findsNothing);
+    await tester.tap(find.text('Nguồn & giấy phép'));
+    await settle(tester);
+    expect(find.textContaining('Word Atlas contributors'), findsOneWidget);
+    expect(find.textContaining('https://creativecommons.org/licenses/by/4.0/'),
+        findsOneWidget);
+    expect(
+        find.textContaining('bản dịch đang chờ người duyệt'), findsOneWidget);
+    await tester.tap(find.text('Đóng'));
+    await settle(tester);
+    await tester.tap(find.text('Legacy topic'));
+    await settle(tester);
+    expect(find.text('legacy'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Quay lại'));
+    await settle(tester);
+    expect(find.text('Legacy topic'), findsOneWidget);
+  });
+
+  for (final legacy in ['/grammar', '/learning?tab=grammar']) {
+    testWidgets('$legacy opens grammar directly without sibling tabs',
+        (tester) async {
+      final router = await open(tester, legacy);
+      expect(
+          router.routeInformationProvider.value.uri.path, '/learning/grammar');
+      expect(find.byType(CourseListScreen), findsOneWidget);
+      expect(find.byType(SegmentedButton<int>), findsNothing);
+      expect(find.text('Lộ trình của bạn'), findsNothing);
+    });
+  }
+
+  for (final id in ['A2', 'IELTS_OPEN_TEST']) {
+    testWidgets(
+        'Home continues $id at exact saved index without a catalog detour',
+        (tester) async {
+      final service = FlashcardProgressService();
+      await service.saveDeckProgress(UserDeckProgress(
+          deckId: id,
+          totalCards: 3,
+          status: DeckStatus.inProgress,
+          lastStudiedIndex: 1,
+          lastStudiedAt: DateTime.now()));
+      await service.toggleFavoriteWordId(1081683338144);
+      final before = (await service.getDeckProgress(id))!.toJson();
+      final router = await open(tester, '/');
+      await tester.ensureVisible(find.text('Bộ $id'));
+      await tester.tap(find.text('Bộ $id'));
+      await settle(tester);
+      expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+      final screen = tester
+          .widget<FlashcardReviewScreen>(find.byType(FlashcardReviewScreen));
+      expect(screen.level, id);
+      expect(screen.startIndex, 1);
+      expect(find.text('2/3'), findsOneWidget);
+      expect(
+          find.text(id == 'A2' ? 'A2 word 1' : 'Open word 1'), findsOneWidget);
+      expect((await service.getDeckProgress(id))!.toJson(), before);
+      expect(await service.getFavoriteWordIds(), contains(1081683338144));
+      router.pop();
+      await settle(tester);
+      expect(router.routeInformationProvider.value.uri.path, '/');
+    });
+  }
+
+  testWidgets(
+      'Home due entry opens the existing SM2 review and only the due card',
+      (tester) async {
+    await FlashcardProgressService().saveDeckProgress(UserDeckProgress(
+        deckId: 'IELTS_OPEN_TEST',
+        totalCards: 3,
+        completedCards: 3,
+        progress: 100,
+        status: DeckStatus.completed));
+    await FlashcardProgressService().updateCardAnswerGlobal(
+        1081683338144, false,
+        targetDeckId: 'IELTS_OPEN_TEST');
+    await open(tester, '/');
+    await tester.ensureVisible(find.text('Flashcards đến hạn'));
+    await tester.tap(find.text('Flashcards đến hạn'));
+    await settle(tester);
+    expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+    final screen = tester
+        .widget<FlashcardReviewScreen>(find.byType(FlashcardReviewScreen));
+    expect(screen.level, 'SM2_REVIEW');
+    expect(screen.mode, 'smart_review');
+    expect(find.text('1/1'), findsOneWidget);
+    expect(find.text('Open word 1'), findsOneWidget);
+  });
+
+  testWidgets('empty due review never displays starter/sample cards',
+      (tester) async {
+    final router = await open(tester, '/learning/vocabulary');
+    router.push('/flashcard-review',
+        extra: {'level': 'SM2_REVIEW', 'mode': 'smart_review'});
+    await settle(tester);
+    expect(find.text('Không có thẻ cần học hoặc ôn'), findsOneWidget);
+    expect(find.text('A1 word 0'), findsNothing);
+  });
+
+  for (final destination in [
+    'list',
+    'detail',
+    'review',
+    'quiz',
+    'grammar',
+    'grammar-detail'
+  ]) {
+    testWidgets(
+        '$destination Cloud failure stops spinner; retry uses Cloud successfully',
+        (tester) async {
+      final router = await open(tester, '/learning');
+      offline = true;
+      CloudLearningCatalog.instance.clearCache();
+      switch (destination) {
+        case 'list':
+          router.go('/learning/vocabulary');
+        case 'detail':
+          router.push('/deck-detail', extra: {'deckId': 'A1'});
+        case 'review':
+          router.push('/flashcard-review', extra: {'level': 'A1'});
+        case 'quiz':
+          router.push('/deck-quiz', extra: {'deckId': 'A1'});
+        case 'grammar':
+          router.go('/grammar');
+        case 'grammar-detail':
+          router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+      }
+      await settle(tester);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Thử lại'), findsOneWidget);
+      expect(find.text('A1 word 0'), findsNothing);
+      offline = false;
+      final before = calls.length;
+      await tester.tap(find.text('Thử lại'));
+      await settle(tester);
+      expect(calls.length, greaterThan(before));
+      expect(find.text('Thử lại'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('missing grammar ID displays empty, not the first fixture lesson',
+      (tester) async {
+    final router = await open(tester, '/learning');
+    router.push('/grammar/lesson', extra: {'lessonId': 'missing-real-id'});
+    await settle(tester);
+    expect(find.text('Không tìm thấy bài học'), findsOneWidget);
+    expect(find.text('Grammar test'), findsNothing);
+  });
+}

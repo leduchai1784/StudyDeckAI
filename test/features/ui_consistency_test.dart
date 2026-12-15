@@ -1,15 +1,18 @@
+import 'catalog_fixture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/features/grammar/screens/grammar_lesson_detail_screen.dart';
 import 'package:studydeck_ai/features/grammar/widgets/grammar_answer_option.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
 import 'package:studydeck_ai/features/flashcard/screens/deck_list_screen.dart';
 
 void main() {
+  useCatalogFixture();
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('ui-consistency-owner');
@@ -41,6 +44,10 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         await tester.runAsync(() async {
+          if (CloudLearningCatalog.enabled) {
+            await CloudLearningCatalog.instance.load('cefr');
+            await CloudLearningCatalog.instance.ieltsTopics();
+          }
           await tester.pumpWidget(MaterialApp(
               theme: AppTheme.lightTheme,
               builder: (context, child) => MediaQuery(
@@ -97,8 +104,13 @@ void main() {
         await tester.ensureVisible(first);
         await tester.tap(first);
         await tester.pumpAndSettle();
-        expect(tester.widget<GrammarAnswerOption>(first).answered, isTrue);
+        expect(tester.widget<GrammarAnswerOption>(first).answered,
+            !CloudLearningCatalog.enabled);
         expect(tester.widget<GrammarAnswerOption>(first).selected, isTrue);
+        if (CloudLearningCatalog.enabled) {
+          expect(find.textContaining('Đáp án chính xác là:'), findsNothing);
+          expect(find.text('Nộp bài'), findsOneWidget);
+        }
         expect(tester.takeException(), isNull, reason: 'answer feedback');
       });
     }

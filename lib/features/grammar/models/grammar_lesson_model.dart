@@ -5,6 +5,9 @@ class GrammarQuestion {
   final int correctIndex;
   final String explanation;
 
+  /// -1 means the public question has no answer key; it cannot be graded locally.
+  bool get hasAnswerKey => correctIndex >= 0 && correctIndex < options.length;
+
   const GrammarQuestion({
     required this.id,
     required this.questionText,
@@ -26,7 +29,7 @@ class GrammarQuestion {
         id: json['id'] as String,
         questionText: json['questionText'] as String,
         options: List<String>.from(json['options'] as List),
-        correctIndex: json['correctIndex'] as int,
+        correctIndex: json['correctIndex'] as int? ?? -1,
         explanation: json['explanation'] as String? ?? '',
       );
 }
@@ -85,8 +88,9 @@ class GrammarTheoryTable {
                 .toList() ??
             const [],
         rows: (json['rows'] as List<dynamic>?)
-                ?.map((r) =>
-                    (r as List<dynamic>).map((cell) => cell.toString()).toList())
+                ?.map((r) => (r as List<dynamic>)
+                    .map((cell) => cell.toString())
+                    .toList())
                 .toList() ??
             const [],
       );
@@ -117,7 +121,8 @@ class GrammarTheorySection {
         sectionTitle: json['sectionTitle'] as String? ?? '',
         overview: json['overview'] as String? ?? '',
         rows: (json['rows'] as List<dynamic>?)
-                ?.map((r) => GrammarTheoryRow.fromJson(r as Map<String, dynamic>))
+                ?.map(
+                    (r) => GrammarTheoryRow.fromJson(r as Map<String, dynamic>))
                 .toList() ??
             const [],
         examTips: (json['examTips'] as List<dynamic>?)
@@ -178,8 +183,8 @@ class GrammarSubTopic {
                 .toList() ??
             const [],
         theoryRows: (json['theoryRows'] as List<dynamic>?)
-                ?.map((r) =>
-                    GrammarTheoryRow.fromJson(r as Map<String, dynamic>))
+                ?.map(
+                    (r) => GrammarTheoryRow.fromJson(r as Map<String, dynamic>))
                 .toList() ??
             const [],
         examTips: (json['examTips'] as List<dynamic>?)
@@ -187,8 +192,8 @@ class GrammarSubTopic {
                 .toList() ??
             const [],
         questions: (json['questions'] as List<dynamic>?)
-                ?.map((q) =>
-                    GrammarQuestion.fromJson(q as Map<String, dynamic>))
+                ?.map(
+                    (q) => GrammarQuestion.fromJson(q as Map<String, dynamic>))
                 .toList() ??
             const [],
         isMixedReview: json['isMixedReview'] as bool? ?? false,
@@ -201,9 +206,11 @@ class GrammarLessonModel {
   final String title;
   final String titleEn;
   final String titleVi;
-  final String category; // 'reference' (Toàn tập 25 chủ đề) hoặc 'advanced' (Nâng cao theo Band)
+  final String
+      category; // 'reference' (Toàn tập 25 chủ đề) hoặc 'advanced' (Nâng cao theo Band)
   final int? partNumber; // 1 -> 6 (cho 6 phần toàn tập), 7 (cho nâng cao)
-  final String? partTitle; // Tên phần lớn (e.g. 'Từ loại & cấu tạo từ', 'Động từ & thì'...)
+  final String?
+      partTitle; // Tên phần lớn (e.g. 'Từ loại & cấu tạo từ', 'Động từ & thì'...)
   final String bandText; // e.g. 'Band 4.0 - 5.5', 'Band 6.0 - 7.0', 'Band 7.5+'
   final int durationMinutes;
   final int questionCount;

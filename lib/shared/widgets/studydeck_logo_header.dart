@@ -22,7 +22,7 @@ class StudyDeckHeaderBadge extends StatelessWidget {
             width: iconSize,
             height: iconSize,
             decoration: BoxDecoration(
-              color: AppTheme.brandPrimary,
+              color: AppColors.of(context).primary,
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Icon(Icons.style,
@@ -35,7 +35,7 @@ class StudyDeckHeaderBadge extends StatelessWidget {
           'StudyDeck',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
                 letterSpacing: -0.5,
               ),
         )),
@@ -50,7 +50,7 @@ class StudyDeckHeaderBadge extends StatelessWidget {
             'AI',
             style: Theme.of(context).textTheme.labelMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.text,
                 ),
           ),
         ),

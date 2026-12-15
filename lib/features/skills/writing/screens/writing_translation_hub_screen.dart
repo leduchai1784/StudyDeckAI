@@ -107,7 +107,7 @@ class _WritingTranslationHubScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -116,7 +116,7 @@ class _WritingTranslationHubScreenState
           'Luyện Dịch IELTS (Song Ngữ)',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
       ),
@@ -143,7 +143,7 @@ class _WritingTranslationHubScreenState
                   '51 chủ đề • 1.700+ câu',
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                       ),
                 ),
               ],
@@ -205,7 +205,9 @@ class _WritingTranslationHubScreenState
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isCompleted ? const Color(0xFF86EFAC) : AppTheme.brandBorder,
+          color: isCompleted
+              ? const Color(0xFF86EFAC)
+              : AppColors.of(context).outlineVariant,
         ),
         boxShadow: [
           BoxShadow(
@@ -300,7 +302,7 @@ class _WritingTranslationHubScreenState
                                 .titleMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                 ),
                           ),
                         ],

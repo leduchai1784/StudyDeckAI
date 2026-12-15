@@ -201,7 +201,7 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
     final filteredQuestions = _getFilteredQuestions(allQuestions);
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -236,9 +236,9 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
             color: Colors.white,
             child: TabBar(
               controller: _tabController,
-              indicatorColor: AppTheme.brandPrimary,
+              indicatorColor: AppColors.of(context).primary,
               indicatorWeight: 3,
-              labelColor: AppTheme.brandPrimary,
+              labelColor: AppColors.of(context).primary,
               unselectedLabelColor: const Color(0xFF64748B),
               labelStyle: Theme.of(context).textTheme.titleSmall!.copyWith(
                     fontWeight: FontWeight.bold,
@@ -1103,9 +1103,9 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
               flex: 1,
               child: OutlinedButton.icon(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back_rounded,
-                    size: AppDimensions.iconExtraSmall,
-                    color: Color(0xFF475569)),
+                icon: Icon(AppIcons.back,
+                    size: AppDimensions.navigationIcon,
+                    color: AppColors.of(context).onSurfaceVariant),
                 label: Text(
                   'Danh sách đề',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
@@ -1148,7 +1148,7 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                       ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brandPrimary,
+                  backgroundColor: AppColors.of(context).primary,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.button)),
                   padding: const EdgeInsets.symmetric(vertical: 12),

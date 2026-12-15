@@ -54,20 +54,22 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   Future<void> _initChat() async {
-    if (mounted)
+    if (mounted) {
       setState(() {
         _historyLoading = true;
         _historyLoadFailed = false;
       });
+    }
     try {
       await _aiService.loadHistory();
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _historyLoading = false;
           _historyLoadFailed = true;
           _lastError = AiException.messageFor(error);
         });
+      }
       return;
     }
     if (mounted) {
@@ -204,8 +206,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         title: Wrap(
           runSpacing: AppSpace.s8,
           children: [
-            const Icon(Icons.delete_outline_rounded,
-                color: AppTheme.brandPrimary, size: AppDimensions.iconMedium),
+            Icon(Icons.delete_outline_rounded,
+                color: AppColors.of(context).primary,
+                size: AppDimensions.iconMedium),
             const SizedBox(width: AppSpace.s8),
             Text(
               'Làm Mới Đoạn Chat?',
@@ -218,10 +221,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         ),
         content: Text(
           'Toàn bộ lịch sử trò chuyện với AI Tutor sẽ được xoá để bắt đầu phiên học mới.',
-          style: Theme.of(context)
-              .textTheme
-              .bodyMedium!
-              .copyWith(color: AppTheme.brandTextSecondary, height: 1.4),
+          style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+              color: AppColors.of(context).onSurfaceVariant, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -230,7 +231,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium!
-                    .copyWith(color: AppTheme.brandTextSecondary)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant)),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -244,7 +245,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandPrimary,
+              backgroundColor: AppColors.of(context).primary,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
@@ -266,7 +267,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     final messages = _aiService.messages;
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: context.canPop()
@@ -295,8 +296,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   : messages.isEmpty
                       ? () => _textController.clear()
                       : _confirmClearHistory,
-              icon: const Icon(Icons.add_comment_outlined,
-                  color: AppTheme.primary)),
+              icon: Icon(Icons.add_comment_outlined,
+                  color: AppColors.of(context).primary)),
         ],
       ),
       body: ResponsiveContent(
@@ -377,8 +378,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   Widget _buildEmptyState() => SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpace.s20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.auto_awesome_outlined,
-              color: AppTheme.primary, size: AppDimensions.iconExtraLarge),
+          Icon(Icons.auto_awesome_outlined,
+              color: AppColors.of(context).primary,
+              size: AppDimensions.iconExtraLarge),
           const SizedBox(height: AppSpace.s16),
           Text('Bắt đầu một cuộc trò chuyện',
               style: Theme.of(context).textTheme.titleLarge),
@@ -400,13 +402,13 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                         BoxConstraints(maxWidth: constraints.maxWidth * .86),
                     padding: const EdgeInsets.all(AppSpace.s12),
                     decoration: BoxDecoration(
-                        color: AppTheme.primaryContainer,
+                        color: AppColors.of(context).primaryContainer,
                         borderRadius: BorderRadius.circular(AppRadius.card)),
                     child: SelectableText(message.text,
                         style: Theme.of(context)
                             .textTheme
                             .bodyMedium!
-                            .copyWith(color: AppTheme.onSurface)),
+                            .copyWith(color: AppColors.of(context).onSurface)),
                   ),
                 )),
       );
@@ -415,8 +417,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       padding: const EdgeInsets.only(bottom: AppSpace.s24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.auto_awesome_outlined,
-              color: AppTheme.primary, size: AppDimensions.iconMedium),
+          Icon(Icons.auto_awesome_outlined,
+              color: AppColors.of(context).primary,
+              size: AppDimensions.iconMedium),
           const SizedBox(width: AppSpace.s8),
           Text('StudyDeck AI', style: Theme.of(context).textTheme.titleSmall),
         ]),
@@ -460,11 +463,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             width: 30,
             height: 30,
             decoration: BoxDecoration(
-              color: AppTheme.chipIndigoBg,
+              color: AppColors.of(context).primaryContainer,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.auto_awesome_rounded,
-                color: AppTheme.brandPrimary,
+            child: Icon(Icons.auto_awesome_rounded,
+                color: AppColors.of(context).primary,
                 size: AppDimensions.iconExtraSmall),
           ),
           Container(
@@ -472,25 +475,25 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.brandBorder),
+              border: Border.all(color: AppColors.of(context).outlineVariant),
             ),
             child: Wrap(
               runSpacing: AppSpace.s8,
               children: [
-                const SizedBox(
+                SizedBox(
                   width: 14,
                   height: 14,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.of(context).primary),
                   ),
                 ),
                 const SizedBox(width: AppSpace.s8),
                 Text(
                   'AI Tutor đang soạn câu trả lời...',
                   style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                        color: AppTheme.brandTextSecondary,
+                        color: AppColors.of(context).onSurfaceVariant,
                         fontStyle: FontStyle.italic,
                       ),
                 ),
@@ -537,9 +540,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.s20, vertical: AppSpace.s12),
-      decoration: const BoxDecoration(
-          color: AppTheme.surface,
-          border: Border(top: BorderSide(color: AppTheme.brandBorder))),
+      decoration: BoxDecoration(
+          color: AppColors.of(context).surface,
+          border: Border(
+              top: BorderSide(color: AppColors.of(context).outlineVariant))),
       child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -598,7 +602,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   Widget _buildFormattedText(String text, {required bool isUser}) {
     final defaultStyle = Theme.of(context).textTheme.bodyMedium!.copyWith(
           height: 1.5,
-          color: isUser ? Colors.white : AppTheme.brandTextPrimary,
+          color: isUser ? Colors.white : AppColors.of(context).onSurface,
         );
 
     if (isUser) {
@@ -634,7 +638,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               headingText,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
+                    color: AppColors.of(context).primary,
                   ),
             ),
           ),
@@ -660,7 +664,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   '• ',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                       ),
                 ),
                 Expanded(

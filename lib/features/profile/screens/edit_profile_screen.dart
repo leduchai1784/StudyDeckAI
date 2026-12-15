@@ -170,7 +170,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void _showAvatarPickerModal() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppTheme.brandSurface,
+      backgroundColor: AppColors.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius:
             BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
@@ -185,7 +185,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppTheme.brandBorder,
+                  color: AppColors.of(context).outlineVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -195,21 +195,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               'Thay Đổi Ảnh Đại Diện',
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary),
+                  color: AppColors.of(context).onSurface),
             ),
             const SizedBox(height: AppSpace.s16),
             ListTile(
-              leading: const Icon(Icons.camera_alt_outlined,
-                  color: AppTheme.brandPrimary),
+              leading: Icon(Icons.camera_alt_outlined,
+                  color: AppColors.of(context).primary),
               title: Text('Chụp ảnh mới bằng Camera',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      color: AppTheme.brandTextPrimary,
+                      color: AppColors.of(context).onSurface,
                       fontWeight: FontWeight.w600)),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppTheme.brandBorder),
+                side: BorderSide(color: AppColors.of(context).outlineVariant),
               ),
-              tileColor: AppTheme.brandBackground,
+              tileColor: AppColors.backgroundOf(context),
               onTap: () {
                 Navigator.pop(context);
                 _pickAndUploadAvatar(ImageSource.camera);
@@ -217,17 +217,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             const SizedBox(height: AppSpace.s8),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined,
-                  color: AppTheme.brandPrimary),
+              leading: Icon(Icons.photo_library_outlined,
+                  color: AppColors.of(context).primary),
               title: Text('Chọn ảnh từ Thư viện ảnh',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      color: AppTheme.brandTextPrimary,
+                      color: AppColors.of(context).onSurface,
                       fontWeight: FontWeight.w600)),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppTheme.brandBorder),
+                side: BorderSide(color: AppColors.of(context).outlineVariant),
               ),
-              tileColor: AppTheme.brandBackground,
+              tileColor: AppColors.backgroundOf(context),
               onTap: () {
                 Navigator.pop(context);
                 _pickAndUploadAvatar(ImageSource.gallery);
@@ -293,7 +293,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('❌ $msg'),
-          backgroundColor: AppTheme.brandError,
+          backgroundColor: AppColors.of(context).error,
         ),
       );
     }
@@ -318,9 +318,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ? null
             : Icon(trailingIcon,
                 size: AppDimensions.iconSmall,
-                color: AppTheme.brandTextSecondary),
+                color: AppColors.of(context).onSurfaceVariant),
         filled: true,
-        fillColor: readOnly ? AppTheme.brandBackground : AppTheme.brandSurface,
+        fillColor: readOnly
+            ? AppColors.backgroundOf(context)
+            : AppColors.of(context).surface,
         contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpace.s16, vertical: AppSpace.s12),
       );
@@ -341,10 +343,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       children: [
         Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
+            constraints: const BoxConstraints(maxWidth: 440),
             child: _isLoading
                 ? const LearningStatePanel(kind: LearningStateKind.loading)
                 : Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Center(
@@ -357,14 +360,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             child: Stack(children: [
                               CircleAvatar(
                                 radius: AppDimensions.avatarProfile / 2,
-                                backgroundColor: AppTheme.primaryContainer,
+                                backgroundColor:
+                                    AppColors.of(context).primaryContainer,
                                 backgroundImage: image,
                                 onBackgroundImageError:
                                     image == null ? null : (_, __) {},
                                 child: image == null
-                                    ? const Icon(Icons.person_outline_rounded,
+                                    ? Icon(Icons.person_outline_rounded,
                                         size: AppDimensions.iconExtraLarge,
-                                        color: AppTheme.primary)
+                                        color: AppColors.of(context).primary)
                                     : null,
                               ),
                               Positioned(
@@ -372,23 +376,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 right: 0,
                                 child: Container(
                                   padding: const EdgeInsets.all(AppSpace.s4),
-                                  decoration: const BoxDecoration(
-                                      color: AppTheme.primary,
+                                  decoration: BoxDecoration(
+                                      color: AppColors.of(context).primary,
                                       shape: BoxShape.circle),
-                                  child: const Icon(Icons.camera_alt_outlined,
-                                      color: AppTheme.onPrimary,
+                                  child: Icon(Icons.camera_alt_outlined,
+                                      color: AppColors.of(context).onPrimary,
                                       size: AppDimensions.iconSmall),
                                 ),
                               ),
                               if (_isUpdatingAvatar)
-                                const Positioned.fill(
+                                Positioned.fill(
                                   child: DecoratedBox(
-                                    decoration: BoxDecoration(
+                                    decoration: const BoxDecoration(
                                         color: Colors.black45,
                                         shape: BoxShape.circle),
                                     child: Center(
                                         child: CircularProgressIndicator(
-                                            color: AppTheme.onPrimary)),
+                                            color: AppColors.of(context)
+                                                .onPrimary)),
                                   ),
                                 ),
                             ]),
@@ -406,7 +411,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       TextField(
                         controller: _nameController,
                         style: type.bodyMedium!
-                            .copyWith(color: AppTheme.brandTextPrimary),
+                            .copyWith(color: AppColors.of(context).onSurface),
                         keyboardType: TextInputType.name,
                         textInputAction: TextInputAction.next,
                         decoration: _buildInputDecoration(
@@ -417,15 +422,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       TextField(
                         controller: _emailController,
                         readOnly: true,
-                        style: type.bodyMedium,
+                        style: type.bodyMedium!
+                            .copyWith(color: AppColors.of(context).onSurface),
                         decoration: _buildInputDecoration(
                             hintText: 'Email đăng nhập',
                             trailingIcon: Icons.lock_outline_rounded,
                             readOnly: true),
                       ),
-                      const SizedBox(height: AppSpace.s8),
-                      Text('Email được quản lý bởi tài khoản đăng nhập.',
-                          style: type.bodySmall),
                       const SizedBox(height: AppSpace.s16),
                       _label('Ngày sinh'),
                       TextField(
@@ -433,12 +436,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         keyboardType: TextInputType.datetime,
                         textInputAction: TextInputAction.done,
                         style: type.bodyMedium!
-                            .copyWith(color: AppTheme.brandTextPrimary),
+                            .copyWith(color: AppColors.of(context).onSurface),
                         decoration: _buildInputDecoration(
                             hintText: 'dd/mm/yyyy',
                             trailingIcon: Icons.calendar_today_outlined),
                       ),
-                      const SizedBox(height: AppSpace.s24),
+                      const SizedBox(height: AppSpace.s16),
                       CustomButton(
                           label: 'Lưu thay đổi',
                           loading: _isSaving,

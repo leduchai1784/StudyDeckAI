@@ -101,7 +101,7 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
   Color get color {
     switch (this) {
       case FlashcardStudyMode.flipCard:
-        return AppTheme.brandPrimary; // Tím Indigo
+        return AppColors.primary; // Tím Indigo
       case FlashcardStudyMode.typing:
         return const Color(0xFF0D9488); // Teal
       case FlashcardStudyMode.quiz:
@@ -192,7 +192,7 @@ class FlashcardModeBottomBar extends StatelessWidget {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: AppTheme.brandSurface,
+          color: AppColors.of(context).surface,
           borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(
             color: effectiveColor.withValues(alpha: 0.25),
@@ -212,7 +212,7 @@ class FlashcardModeBottomBar extends StatelessWidget {
               ),
               child: Icon(
                 effectiveIcon,
-                color: AppTheme.surface,
+                color: AppColors.of(context).surface,
                 size: AppDimensions.iconMedium,
               ),
             ),
@@ -229,7 +229,7 @@ class FlashcardModeBottomBar extends StatelessWidget {
                     'Chế độ luyện tập',
                     style: Theme.of(context).textTheme.titleSmall!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextPrimary,
+                          color: AppColors.of(context).onSurface,
                         ),
                   ),
                   const SizedBox(height: 2),
@@ -250,9 +250,9 @@ class FlashcardModeBottomBar extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: AppTheme.brandBackground,
+                color: AppColors.backgroundOf(context),
                 borderRadius: BorderRadius.circular(AppTheme.radiusSm), // 8px
-                border: Border.all(color: AppTheme.brandBorder),
+                border: Border.all(color: AppColors.of(context).outlineVariant),
               ),
               child: Wrap(
                 runSpacing: AppSpace.s8,
@@ -261,14 +261,14 @@ class FlashcardModeBottomBar extends StatelessWidget {
                     'Đổi chế độ',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.brandTextPrimary,
+                          color: AppColors.of(context).onSurface,
                         ),
                   ),
                   const SizedBox(width: AppSpace.s4),
-                  const Icon(
+                  Icon(
                     Icons.keyboard_arrow_up_rounded,
                     size: AppDimensions.iconExtraSmall,
-                    color: AppTheme.brandTextSecondary,
+                    color: AppColors.of(context).onSurfaceVariant,
                   ),
                 ],
               ),

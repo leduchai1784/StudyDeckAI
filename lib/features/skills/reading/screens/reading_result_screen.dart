@@ -65,7 +65,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -74,7 +74,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
           'Kết Quả & Lời Giải Chi Tiết',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
       ),
@@ -90,11 +90,13 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: AppTheme.brandPrimary,
+                    color: AppColors.of(context).primary,
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.brandPrimary.withValues(alpha: 0.25),
+                        color: AppColors.of(context)
+                            .primary
+                            .withValues(alpha: 0.25),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -219,9 +221,10 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                             size: AppDimensions.iconSmall),
                         label: const Text('Làm lại đề này'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.brandPrimary,
+                          foregroundColor: AppColors.of(context).primary,
                           padding: const EdgeInsets.symmetric(vertical: 13),
-                          side: const BorderSide(color: AppTheme.brandPrimary),
+                          side:
+                              BorderSide(color: AppColors.of(context).primary),
                           shape: RoundedRectangleBorder(
                               borderRadius:
                                   BorderRadius.circular(AppRadius.button)),
@@ -236,7 +239,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                             size: AppDimensions.iconSmall),
                         label: const Text('Danh sách đề'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.brandPrimary,
+                          backgroundColor: AppColors.of(context).primary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(
@@ -289,10 +292,12 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.brandPrimary : Colors.white,
+          color: isSelected ? AppColors.of(context).primary : Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? AppTheme.brandPrimary : const Color(0xFFCBD5E1),
+            color: isSelected
+                ? AppColors.of(context).primary
+                : const Color(0xFFCBD5E1),
           ),
         ),
         child: Text(

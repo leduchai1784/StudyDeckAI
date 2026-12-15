@@ -73,12 +73,13 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
     final created = await showDialog<UserCustomDeck>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.brandSurface,
+        backgroundColor: AppColors.of(context).surface,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.hero)),
         title: Text('Tạo Deck mới',
             style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary)),
+                fontWeight: FontWeight.bold,
+                color: AppColors.of(context).onSurface)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,7 +88,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium!
-                    .copyWith(color: AppTheme.brandTextSecondary)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant)),
             const SizedBox(height: AppSpace.s12),
             TextField(
               controller: nameController,
@@ -95,17 +96,19 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
               decoration: InputDecoration(
                 hintText: 'Ví dụ: IELTS Speaking, Giao tiếp...',
                 filled: true,
-                fillColor: AppTheme.brandBackground,
+                fillColor: AppColors.backgroundOf(context),
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppTheme.brandBorder)),
+                    borderSide: BorderSide(
+                        color: AppColors.of(context).outlineVariant)),
                 enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppTheme.brandBorder)),
+                    borderSide: BorderSide(
+                        color: AppColors.of(context).outlineVariant)),
                 focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(
-                        color: AppTheme.brandPrimary, width: 1.5)),
+                    borderSide: BorderSide(
+                        color: AppColors.of(context).primary, width: 1.5)),
               ),
             ),
           ],
@@ -117,7 +120,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium!
-                    .copyWith(color: AppTheme.brandTextSecondary)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant)),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -129,8 +132,8 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandPrimary,
-              foregroundColor: AppTheme.surface,
+              backgroundColor: AppColors.of(context).primary,
+              foregroundColor: AppColors.of(context).surface,
               elevation: 0,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
@@ -184,7 +187,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle, color: AppTheme.surface),
+              Icon(Icons.check_circle, color: AppColors.of(context).surface),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -203,16 +206,17 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.brandSurface,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0,
         leading: const AppBackButton(),
-        foregroundColor: AppTheme.brandTextPrimary,
+        foregroundColor: AppColors.of(context).onSurface,
         title: Text(
           'Thêm Từ Vựng Mới',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
-              fontWeight: FontWeight.bold, color: AppTheme.brandTextPrimary),
+              fontWeight: FontWeight.bold,
+              color: AppColors.of(context).onSurface),
         ),
       ),
       body: ResponsiveContent(
@@ -243,7 +247,8 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                       .labelMedium!
                                       .copyWith(
                                         fontWeight: FontWeight.bold,
-                                        color: AppTheme.brandTextSecondary,
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
                                         letterSpacing: 0.5,
                                       ),
                                 ),
@@ -256,9 +261,10 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                     child: Wrap(
                                       runSpacing: AppSpace.s8,
                                       children: [
-                                        const Icon(Icons.add,
+                                        Icon(Icons.add,
                                             size: AppDimensions.iconExtraSmall,
-                                            color: AppTheme.brandPrimary),
+                                            color:
+                                                AppColors.of(context).primary),
                                         const SizedBox(width: 2),
                                         Text(
                                           '+ Tạo Deck mới',
@@ -267,7 +273,8 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                               .labelMedium!
                                               .copyWith(
                                                 fontWeight: FontWeight.bold,
-                                                color: AppTheme.brandPrimary,
+                                                color: AppColors.of(context)
+                                                    .primary,
                                               ),
                                         ),
                                       ],
@@ -282,17 +289,19 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.brandSurface,
+                              color: AppColors.of(context).surface,
                               borderRadius:
                                   BorderRadius.circular(AppRadius.card),
-                              border: Border.all(color: AppTheme.brandBorder),
+                              border: Border.all(
+                                  color: AppColors.of(context).outlineVariant),
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
                                 value: _selectedDeckId,
                                 isExpanded: true,
-                                icon: const Icon(Icons.arrow_drop_down,
-                                    color: AppTheme.brandTextMuted),
+                                icon: Icon(Icons.arrow_drop_down,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant),
                                 items: _decks.map((deck) {
                                   final deckColor = Color(deck.colorValue);
                                   return DropdownMenuItem<String>(
@@ -316,7 +325,8 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                               .titleSmall!
                                               .copyWith(
                                                 fontWeight: FontWeight.w600,
-                                                color: AppTheme.onSurface,
+                                                color: AppColors.of(context)
+                                                    .onSurface,
                                               ),
                                         ),
                                       ],
@@ -415,8 +425,8 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                             child: ElevatedButton(
                               onPressed: _isSubmitting ? null : _submitForm,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.brandPrimary,
-                                foregroundColor: AppTheme.surface,
+                                backgroundColor: AppColors.of(context).primary,
+                                foregroundColor: AppColors.of(context).surface,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius:
@@ -424,12 +434,12 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                 ),
                               ),
                               child: _isSubmitting
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 24,
                                       height: 24,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2.5,
-                                        color: AppTheme.surface,
+                                        color: AppColors.of(context).surface,
                                       ),
                                     )
                                   : Text(
@@ -466,7 +476,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
           label,
           style: Theme.of(context).textTheme.titleSmall!.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
         const SizedBox(height: 6),
@@ -477,30 +487,33 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
           style: Theme.of(context)
               .textTheme
               .bodyMedium!
-              .copyWith(color: AppTheme.brandTextPrimary),
+              .copyWith(color: AppColors.of(context).onSurface),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                  color: AppTheme.brandTextMuted,
+                  color: AppColors.of(context).onSurfaceVariant,
                 ),
             prefixIcon: Icon(icon,
-                color: AppTheme.brandTextMuted, size: AppDimensions.iconSmall),
+                color: AppColors.of(context).onSurfaceVariant,
+                size: AppDimensions.iconSmall),
             filled: true,
-            fillColor: AppTheme.brandSurface,
+            fillColor: AppColors.of(context).surface,
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.input),
-              borderSide: const BorderSide(color: AppTheme.brandBorder),
+              borderSide:
+                  BorderSide(color: AppColors.of(context).outlineVariant),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.input),
-              borderSide: const BorderSide(color: AppTheme.brandBorder),
+              borderSide:
+                  BorderSide(color: AppColors.of(context).outlineVariant),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.input),
               borderSide:
-                  const BorderSide(color: AppTheme.brandPrimary, width: 1.5),
+                  BorderSide(color: AppColors.of(context).primary, width: 1.5),
             ),
           ),
         ),

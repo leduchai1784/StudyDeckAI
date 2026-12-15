@@ -7,12 +7,16 @@ class AppBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final Color? color;
   final double iconSize;
+  final String tooltip;
+  final bool enabled;
 
   const AppBackButton({
     super.key,
     this.onPressed,
     this.color,
-    this.iconSize = AppDimensions.iconLarge,
+    this.iconSize = AppDimensions.navigationIcon,
+    this.tooltip = 'Quay lại',
+    this.enabled = true,
     // Kept for backward compatibility
     Color? backgroundColor,
     Color? borderColor,
@@ -24,13 +28,21 @@ class AppBackButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       icon: Icon(
-        Icons.chevron_left_rounded,
+        AppIcons.back,
         size: iconSize,
-        color: color ?? AppTheme.brandTextPrimary,
       ),
-      tooltip: 'Quay lại',
+      style: IconButton.styleFrom(
+          foregroundColor: color ?? AppColors.of(context).onSurface,
+          disabledForegroundColor: (color ?? AppColors.of(context).onSurface)
+              .withValues(alpha: .38)),
+      tooltip: tooltip,
+      constraints: const BoxConstraints(
+          minWidth: AppDimensions.touchTarget,
+          minHeight: AppDimensions.touchTarget),
+      padding: const EdgeInsets.all(AppSpace.s8),
       splashRadius: 22,
-      onPressed: onPressed ?? () => Navigator.maybePop(context),
+      onPressed:
+          enabled ? onPressed ?? () => Navigator.maybePop(context) : null,
     );
   }
 }

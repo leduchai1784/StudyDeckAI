@@ -49,9 +49,9 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: AppColors.of(context).surface,
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(
               AppRadius.hero), // Chuẩn THEME_STANDARDS: Modal 16px
         ),
@@ -69,7 +69,7 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                   width: 32,
                   height: 3.5,
                   decoration: BoxDecoration(
-                    color: AppTheme.brandBorder,
+                    color: AppColors.of(context).outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -89,7 +89,7 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                         'Chế độ luyện tập',
                         style: Theme.of(context).textTheme.titleLarge!.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.brandTextPrimary,
+                              color: AppColors.of(context).onSurface,
                               letterSpacing: -0.3,
                             ),
                       ),
@@ -97,7 +97,7 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                       Text(
                         'Chọn phương pháp học bạn muốn',
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                              color: AppTheme.brandTextSecondary,
+                              color: AppColors.of(context).onSurfaceVariant,
                             ),
                       ),
                     ],
@@ -130,8 +130,8 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                     Navigator.of(context).pop(_selectedMode);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandPrimary,
-                    foregroundColor: AppTheme.surface,
+                    backgroundColor: AppColors.of(context).primary,
+                    foregroundColor: AppColors.of(context).surface,
                     padding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     shape: RoundedRectangleBorder(
@@ -172,10 +172,11 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
         decoration: BoxDecoration(
           color: isSelected
               ? mode.color.withValues(alpha: 0.04)
-              : AppTheme.brandSurface,
+              : AppColors.of(context).surface,
           borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           border: Border.all(
-            color: isSelected ? mode.color : AppTheme.brandBorder,
+            color:
+                isSelected ? mode.color : AppColors.of(context).outlineVariant,
             width: isSelected ? 2 : 1,
           ),
           boxShadow: isSelected
@@ -205,7 +206,7 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                   ),
                   child: Icon(
                     mode.icon,
-                    color: AppTheme.surface,
+                    color: AppColors.of(context).surface,
                     size: AppDimensions.iconExtraSmall,
                   ),
                 ),
@@ -217,10 +218,10 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                       color: mode.color,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.check,
                       size: AppDimensions.iconExtraSmall,
-                      color: AppTheme.surface,
+                      color: AppColors.of(context).surface,
                     ),
                   ),
               ],
@@ -236,14 +237,14 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                   mode.title,
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextPrimary,
+                        color: AppColors.of(context).onSurface,
                       ),
                 ),
                 const SizedBox(height: 1),
                 Text(
                   mode.subtitle,
                   style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                        color: AppTheme.brandTextSecondary,
+                        color: AppColors.of(context).onSurfaceVariant,
                         height: 1.15,
                       ),
                 ),
@@ -256,7 +257,9 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
               mode.badgeText,
               style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: isSelected ? mode.color : AppTheme.brandTextMuted,
+                    color: isSelected
+                        ? mode.color
+                        : AppColors.of(context).onSurfaceVariant,
                   ),
             ),
           ],

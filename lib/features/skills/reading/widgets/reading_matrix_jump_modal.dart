@@ -59,7 +59,7 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                 'Danh Sách Câu Hỏi',
                 style: Theme.of(context).textTheme.titleMedium!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.brandTextPrimary,
+                      color: AppColors.of(context).onSurface,
                     ),
               ),
               Container(
@@ -96,7 +96,7 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                   color: const Color(0xFFE2E8F0), label: 'Chưa làm'),
               const SizedBox(width: 14),
               _buildLegend(context,
-                  color: AppTheme.brandPrimary, label: 'Đang xem'),
+                  color: AppColors.of(context).primary, label: 'Đang xem'),
             ],
           ),
           const SizedBox(height: 14),
@@ -118,7 +118,7 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                   Border? border;
 
                   if (isCurrent) {
-                    bg = AppTheme.brandPrimary;
+                    bg = AppColors.of(context).primary;
                     text = Colors.white;
                   } else if (isAnswered) {
                     bg = const Color(0xFFDCFCE7);
@@ -173,7 +173,7 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                     : 'Nộp bài (Còn ${totalQuestions - answeredCount} câu trống)',
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.brandPrimary,
+                backgroundColor: AppColors.of(context).primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(

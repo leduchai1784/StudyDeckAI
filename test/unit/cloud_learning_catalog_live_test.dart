@@ -9,8 +9,22 @@ import 'package:studydeck_ai/features/grammar/models/grammar_lesson_model.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 
+Object? publicGrammar(Object? value) {
+  if (value is Map) {
+    return {
+      for (final e in value.entries)
+        if (!{'correctIndex', 'explanation'}.contains(e.key))
+          e.key: publicGrammar(e.value)
+    };
+  }
+  if (value is List) {
+    return value.map(publicGrammar).toList();
+  }
+  return value;
+}
+
 void main() {
-  test('live Cloud payloads exactly match all 860 cards and 31 grammar lessons',
+  test('live public DTO retains 860 words and 31 answer-free grammar lessons',
       () async {
     final client = SupabaseClient(SupabaseConfig.url, SupabaseConfig.anonKey);
     final catalog = CloudLearningCatalog(client: client);
@@ -41,10 +55,12 @@ void main() {
       final grammar = await catalog.load('grammar');
       expect(
           grammar,
-          jsonDecode(
-              File('assets/data/grammar_lessons.json').readAsStringSync()));
+          publicGrammar(jsonDecode(
+              File('assets/data/grammar_lessons.json').readAsStringSync())));
       final lessons = grammar.map(GrammarLessonModel.fromJson).toList();
       expect(lessons.length, 31);
+      expect(lessons.expand((l) => l.questions).every((q) => !q.hasAnswerKey),
+          isTrue);
       expect(
           lessons.expand((l) => l.subtopics).expand((s) => s.questions).length,
           7246);

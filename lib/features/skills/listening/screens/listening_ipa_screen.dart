@@ -244,11 +244,12 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(
-                color: isSelected ? AppTheme.brandPrimary : Colors.white,
+                color:
+                    isSelected ? AppColors.of(context).primary : Colors.white,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                     color: isSelected
-                        ? AppTheme.brandPrimary
+                        ? AppColors.of(context).primary
                         : const Color(0xFFE2E8F0)),
               ),
               child: Text(

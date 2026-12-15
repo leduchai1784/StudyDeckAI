@@ -1,3 +1,4 @@
+import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -33,68 +34,68 @@ class _CourseListScreenState extends State<CourseListScreen> {
   final Set<String> _expandedLessonIds =
       {}; // ID các bài học mở rộng xem mục nhỏ
 
-  static const List<Map<String, dynamic>> _partHeaders = [
-    {
-      'partNumber': 1,
-      'badge': '01',
-      'title': 'Từ Loại & Cấu Tạo Từ',
-      'subtitle':
-          'Danh từ, đại từ, từ hạn định và quy tắc cấu tạo từ loại trong IELTS',
-      'badgeBg': AppTheme.tintIndigoBg,
-      'badgeColor': AppTheme.tintIndigoText,
-      'badgeBorder': AppTheme.tintIndigoBg,
-    },
-    {
-      'partNumber': 2,
-      'badge': '02',
-      'title': 'Động Từ & Thì',
-      'subtitle':
-          'Hệ thống 12 thì, câu bị động, động từ khiếm khuyết, hoà hợp chủ vị',
-      'badgeBg': AppTheme.successContainer,
-      'badgeColor': AppTheme.success,
-      'badgeBorder': AppTheme.successContainer,
-    },
-    {
-      'partNumber': 3,
-      'badge': '03',
-      'title': 'Mệnh Đề & Cấu Trúc Câu',
-      'subtitle':
-          'Mệnh đề quan hệ, câu điều kiện, phân từ, câu tường thuật học thuật',
-      'badgeBg': AppTheme.tintPurpleBg,
-      'badgeColor': AppTheme.tintPurpleText,
-      'badgeBorder': AppTheme.tintPurpleBg,
-    },
-    {
-      'partNumber': 4,
-      'badge': '04',
-      'title': 'Cấu Trúc Câu & Nhấn Mạnh',
-      'subtitle':
-          'So sánh hơn/nhất, câu hỏi, câu chẻ, cấu trúc song song, biến đổi câu',
-      'badgeBg': AppTheme.tintAmberBg,
-      'badgeColor': AppTheme.tintAmberText,
-      'badgeBorder': AppTheme.tintAmberBg,
-    },
-    {
-      'partNumber': 5,
-      'badge': '05',
-      'title': 'Liên Kết & Trình Bày',
-      'subtitle':
-          'Từ nối, discourse markers và quy tắc dấu câu trong IELTS Writing',
-      'badgeBg': AppTheme.successContainer,
-      'badgeColor': AppTheme.success,
-      'badgeBorder': AppTheme.successContainer,
-    },
-    {
-      'partNumber': 6,
-      'badge': '06',
-      'title': 'Ôn Tập Cho IELTS',
-      'subtitle':
-          'Cấu trúc ăn điểm Band 7.5+ và tổng hợp các lỗi ngữ pháp hay mất điểm',
-      'badgeBg': AppTheme.errorContainer,
-      'badgeColor': AppTheme.error,
-      'badgeBorder': AppTheme.errorContainer,
-    },
-  ];
+  List<Map<String, dynamic>> get _partHeaders => [
+        {
+          'partNumber': 1,
+          'badge': '01',
+          'title': 'Từ Loại & Cấu Tạo Từ',
+          'subtitle':
+              'Danh từ, đại từ, từ hạn định và quy tắc cấu tạo từ loại trong IELTS',
+          'badgeBg': AppTheme.tintIndigoBg,
+          'badgeColor': AppTheme.tintIndigoText,
+          'badgeBorder': AppTheme.tintIndigoBg,
+        },
+        {
+          'partNumber': 2,
+          'badge': '02',
+          'title': 'Động Từ & Thì',
+          'subtitle':
+              'Hệ thống 12 thì, câu bị động, động từ khiếm khuyết, hoà hợp chủ vị',
+          'badgeBg': AppTheme.successContainer,
+          'badgeColor': AppTheme.success,
+          'badgeBorder': AppTheme.successContainer,
+        },
+        {
+          'partNumber': 3,
+          'badge': '03',
+          'title': 'Mệnh Đề & Cấu Trúc Câu',
+          'subtitle':
+              'Mệnh đề quan hệ, câu điều kiện, phân từ, câu tường thuật học thuật',
+          'badgeBg': AppTheme.tintPurpleBg,
+          'badgeColor': AppTheme.tintPurpleText,
+          'badgeBorder': AppTheme.tintPurpleBg,
+        },
+        {
+          'partNumber': 4,
+          'badge': '04',
+          'title': 'Cấu Trúc Câu & Nhấn Mạnh',
+          'subtitle':
+              'So sánh hơn/nhất, câu hỏi, câu chẻ, cấu trúc song song, biến đổi câu',
+          'badgeBg': AppTheme.tintAmberBg,
+          'badgeColor': AppTheme.tintAmberText,
+          'badgeBorder': AppTheme.tintAmberBg,
+        },
+        {
+          'partNumber': 5,
+          'badge': '05',
+          'title': 'Liên Kết & Trình Bày',
+          'subtitle':
+              'Từ nối, discourse markers và quy tắc dấu câu trong IELTS Writing',
+          'badgeBg': AppTheme.successContainer,
+          'badgeColor': AppTheme.success,
+          'badgeBorder': AppTheme.successContainer,
+        },
+        {
+          'partNumber': 6,
+          'badge': '06',
+          'title': 'Ôn Tập Cho IELTS',
+          'subtitle':
+              'Cấu trúc ăn điểm Band 7.5+ và tổng hợp các lỗi ngữ pháp hay mất điểm',
+          'badgeBg': AppColors.of(context).errorContainer,
+          'badgeColor': AppColors.of(context).error,
+          'badgeBorder': AppColors.of(context).errorContainer,
+        },
+      ];
 
   @override
   void initState() {
@@ -133,6 +134,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
   }
 
   Future<void> _loadData() async {
+    if (!mounted) return;
     if (mounted) {
       setState(() {
         _isLoading = true;
@@ -141,7 +143,9 @@ class _CourseListScreenState extends State<CourseListScreen> {
     }
     try {
       final completed = await _roadmapService.getAllCompletedLessonIds();
-      final ref = await GrammarLessonsRepository.instance.getReferenceLessons();
+      final ref = await GrammarLessonsRepository.instance
+          .getReferenceLessons()
+          .timeout(const Duration(seconds: 20));
       final adv = await GrammarLessonsRepository.instance.getAdvancedLessons();
 
       if (mounted) {
@@ -189,16 +193,14 @@ class _CourseListScreenState extends State<CourseListScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppTheme.brandBackground,
+        backgroundColor: AppColors.backgroundOf(context),
         appBar: !widget.showAppBar
             ? null
             : AppBar(
-                backgroundColor: AppTheme.surface,
+                backgroundColor: AppColors.of(context).surface,
                 elevation: 0.5,
                 leading: _selectedPart != null
-                    ? IconButton(
-                        icon: const Icon(Icons.arrow_back_rounded,
-                            color: AppTheme.brandTextPrimary),
+                    ? AppBackButton(
                         tooltip: 'Quay lại 6 Phần lớn',
                         onPressed: () => setState(() => _selectedPart = null),
                       )
@@ -206,19 +208,19 @@ class _CourseListScreenState extends State<CourseListScreen> {
                 title: Text(
                   activePart != null
                       ? 'Phần ${activePart['badge']}: ${activePart['title']}'
-                      : 'Kho Khóa Học & Lộ Trình',
+                      : 'Ngữ pháp',
                   style: Theme.of(context).textTheme.titleLarge!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextPrimary,
+                        color: AppColors.of(context).onSurface,
                       ),
                 ),
               ),
         body: ResponsiveContent(
             child: SafeArea(
           child: _isLoading
-              ? const Center(
-                  child:
-                      CircularProgressIndicator(color: AppTheme.brandPrimary))
+              ? Center(
+                  child: CircularProgressIndicator(
+                      color: AppColors.of(context).primary))
               : _loadError
                   ? Center(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -232,7 +234,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
                     ]))
                   : RefreshIndicator(
                       onRefresh: _loadData,
-                      color: AppTheme.brandPrimary,
+                      color: AppColors.of(context).primary,
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.symmetric(
@@ -253,14 +255,17 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                       .textTheme
                                       .bodyMedium!
                                       .copyWith(
-                                          color: AppTheme.onSurfaceVariant),
-                                  prefixIcon: const Icon(Icons.search_rounded,
-                                      color: AppTheme.onSurfaceVariant,
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant),
+                                  prefixIcon: Icon(Icons.search_rounded,
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant,
                                       size: AppDimensions.iconSmall),
                                   suffixIcon: _searchQuery.isNotEmpty
                                       ? IconButton(
-                                          icon: const Icon(Icons.close_rounded,
-                                              color: AppTheme.onSurfaceVariant,
+                                          icon: Icon(Icons.close_rounded,
+                                              color: AppColors.of(context)
+                                                  .onSurfaceVariant,
                                               size: AppDimensions.iconSmall),
                                           tooltip: 'Xóa từ khóa',
                                           onPressed: () {
@@ -272,24 +277,26 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                   contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 14, vertical: 10),
                                   filled: true,
-                                  fillColor: AppTheme.surface,
+                                  fillColor: AppColors.of(context).surface,
                                   border: OutlineInputBorder(
                                     borderRadius:
                                         BorderRadius.circular(AppRadius.input),
-                                    borderSide: const BorderSide(
-                                        color: AppTheme.outlineVariant),
+                                    borderSide: BorderSide(
+                                        color: AppColors.of(context)
+                                            .outlineVariant),
                                   ),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius:
                                         BorderRadius.circular(AppRadius.input),
-                                    borderSide: const BorderSide(
-                                        color: AppTheme.outlineVariant),
+                                    borderSide: BorderSide(
+                                        color: AppColors.of(context)
+                                            .outlineVariant),
                                   ),
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius:
                                         BorderRadius.circular(AppRadius.input),
-                                    borderSide: const BorderSide(
-                                        color: AppTheme.brandPrimary),
+                                    borderSide: BorderSide(
+                                        color: AppColors.of(context).primary),
                                   ),
                                 ),
                               ),
@@ -335,7 +342,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                 TextButton.icon(
                                   onPressed: () =>
                                       setState(() => _selectedPart = null),
-                                  icon: const Icon(Icons.arrow_back_rounded),
+                                  icon: const Icon(AppIcons.back,
+                                      size: AppDimensions.navigationIcon),
                                   label: Text(
                                       'Phần ${activePart!['badge']}: ${activePart['title']}'),
                                 ),
@@ -377,11 +385,12 @@ class _CourseListScreenState extends State<CourseListScreen> {
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: AppTheme.surface,
+            color: AppColors.of(context).surface,
             borderRadius: BorderRadius.circular(AppRadius.card),
             border: Border.all(
-              color:
-                  isPartCompleted ? AppTheme.success : AppTheme.outlineVariant,
+              color: isPartCompleted
+                  ? AppTheme.success
+                  : AppColors.of(context).outlineVariant,
             ),
           ),
           child: Material(
@@ -439,7 +448,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                         .titleMedium!
                                         .copyWith(
                                           fontWeight: FontWeight.bold,
-                                          color: AppTheme.brandTextPrimary,
+                                          color:
+                                              AppColors.of(context).onSurface,
                                           height: 1.25,
                                         ),
                                   ),
@@ -451,7 +461,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                         .textTheme
                                         .labelMedium!
                                         .copyWith(
-                                          color: AppTheme.onSurfaceVariant,
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant,
                                           fontWeight: FontWeight.w500,
                                         ),
                                   ),
@@ -464,7 +475,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                     .textTheme
                                     .bodySmall!
                                     .copyWith(
-                                      color: AppTheme.onSurfaceVariant,
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant,
                                       height: 1.35,
                                     ),
                               ),
@@ -472,11 +484,11 @@ class _CourseListScreenState extends State<CourseListScreen> {
                           ),
                         ),
                         const SizedBox(width: AppSpace.s4),
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
                           child: Icon(Icons.arrow_forward_ios_rounded,
                               size: AppDimensions.iconExtraSmall,
-                              color: AppTheme.onSurfaceVariant),
+                              color: AppColors.of(context).onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -487,7 +499,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
                         child: LinearProgressIndicator(
                           value: completedCount / partLessons.length,
                           minHeight: 3,
-                          backgroundColor: AppTheme.outlineVariant,
+                          backgroundColor: AppColors.of(context).outlineVariant,
                           valueColor: const AlwaysStoppedAnimation<Color>(
                               AppTheme.success),
                         ),
@@ -555,10 +567,12 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color: isCompleted ? AppTheme.success : AppTheme.outlineVariant,
+          color: isCompleted
+              ? AppTheme.success
+              : AppColors.of(context).outlineVariant,
         ),
       ),
       child: Column(
@@ -588,7 +602,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
                     decoration: BoxDecoration(
                       color: isCompleted
                           ? AppTheme.successContainer
-                          : AppTheme.background,
+                          : AppColors.backgroundOf(context),
                       borderRadius: BorderRadius.circular(AppRadius.input),
                     ),
                     child: Center(
@@ -598,7 +612,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
                               fontWeight: FontWeight.bold,
                               color: isCompleted
                                   ? AppTheme.success
-                                  : AppTheme.onSurfaceVariant,
+                                  : AppColors.of(context).onSurfaceVariant,
                             ),
                       ),
                     ),
@@ -613,7 +627,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
                           style:
                               Theme.of(context).textTheme.titleSmall!.copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextPrimary,
+                                    color: AppColors.of(context).onSurface,
                                   ),
                         ),
                         const SizedBox(height: 3),
@@ -625,7 +639,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 5, vertical: 1.5),
                               decoration: BoxDecoration(
-                                color: AppTheme.background,
+                                color: AppColors.backgroundOf(context),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -634,7 +648,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                     .textTheme
                                     .labelMedium!
                                     .copyWith(
-                                        color: AppTheme.onSurfaceVariant,
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
                                         fontWeight: FontWeight.bold),
                               ),
                             ),
@@ -644,7 +659,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                   .textTheme
                                   .bodySmall!
                                   .copyWith(
-                                    color: AppTheme.onSurfaceVariant,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
                                   ),
                             ),
                           ],
@@ -687,7 +703,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
                     size: AppDimensions.iconSmall,
-                    color: AppTheme.onSurfaceVariant,
+                    color: AppColors.of(context).onSurfaceVariant,
                   ),
                 ],
               ),
@@ -696,7 +712,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
           // Danh sách các phần nhỏ (Subtopics)
           if (isExpanded && item.subtopics.isNotEmpty) ...[
-            const Divider(height: 1, thickness: 1, color: AppTheme.background),
+            Divider(
+                height: 1,
+                thickness: 1,
+                color: AppColors.backgroundOf(context)),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
               child: Column(
@@ -724,12 +743,12 @@ class _CourseListScreenState extends State<CourseListScreen> {
                         decoration: BoxDecoration(
                           color: isReview
                               ? AppTheme.tintAmberBg
-                              : AppTheme.background,
+                              : AppColors.backgroundOf(context),
                           borderRadius: BorderRadius.circular(AppRadius.input),
                           border: Border.all(
                             color: isReview
                                 ? AppTheme.tintAmberBg
-                                : AppTheme.outlineVariant,
+                                : AppColors.of(context).outlineVariant,
                           ),
                         ),
                         child: _buildSubtopicSummary(
@@ -757,9 +776,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         side: BorderSide(
-                            color:
-                                AppTheme.brandPrimary.withValues(alpha: 0.3)),
-                        foregroundColor: AppTheme.brandPrimary,
+                            color: AppColors.of(context)
+                                .primary
+                                .withValues(alpha: 0.3)),
+                        foregroundColor: AppColors.of(context).primary,
                         shape: RoundedRectangleBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.button)),
@@ -787,10 +807,12 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color: isCompleted ? AppTheme.success : AppTheme.outlineVariant,
+          color: isCompleted
+              ? AppTheme.success
+              : AppColors.of(context).outlineVariant,
         ),
       ),
       child: Column(
@@ -840,7 +862,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                   .titleSmall!
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextPrimary,
+                                    color: AppColors.of(context).onSurface,
                                   ),
                             ),
                             const SizedBox(height: AppSpace.s4),
@@ -870,7 +892,9 @@ class _CourseListScreenState extends State<CourseListScreen> {
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall!
-                              .copyWith(color: AppTheme.onSurfaceVariant),
+                              .copyWith(
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -881,7 +905,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
                     size: AppDimensions.iconSmall,
-                    color: AppTheme.onSurfaceVariant,
+                    color: AppColors.of(context).onSurfaceVariant,
                   ),
                 ],
               ),
@@ -890,7 +914,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
           // Danh sách các mục nhỏ trong bài học nâng cao
           if (isExpanded && item.subtopics.isNotEmpty) ...[
-            const Divider(height: 1, thickness: 1, color: AppTheme.background),
+            Divider(
+                height: 1,
+                thickness: 1,
+                color: AppColors.backgroundOf(context)),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
               child: Column(
@@ -914,9 +941,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
-                          color: AppTheme.background,
+                          color: AppColors.backgroundOf(context),
                           borderRadius: BorderRadius.circular(AppRadius.input),
-                          border: Border.all(color: AppTheme.outlineVariant),
+                          border: Border.all(
+                              color: AppColors.of(context).outlineVariant),
                         ),
                         child: _buildSubtopicSummary(
                             sub.title, subIdx + 1, sub.questions.length,
@@ -942,9 +970,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         side: BorderSide(
-                            color:
-                                AppTheme.brandPrimary.withValues(alpha: 0.3)),
-                        foregroundColor: AppTheme.brandPrimary,
+                            color: AppColors.of(context)
+                                .primary
+                                .withValues(alpha: 0.3)),
+                        foregroundColor: AppColors.of(context).primary,
                         shape: RoundedRectangleBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.button)),
@@ -970,12 +999,12 @@ class _CourseListScreenState extends State<CourseListScreen> {
         ? AppTheme.tintAmberText
         : advanced
             ? AppTheme.tintPurpleText
-            : AppTheme.primary;
+            : AppColors.of(context).primary;
     final background = isReview
         ? AppTheme.tintAmberBg
         : advanced
             ? AppTheme.tintPurpleBg
-            : AppTheme.primaryContainer;
+            : AppColors.of(context).primaryContainer;
     return Row(
       children: [
         Expanded(
@@ -1004,8 +1033,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
           ),
         ),
         const SizedBox(width: AppSpace.s8),
-        const Icon(Icons.chevron_right_rounded,
-            color: AppTheme.onSurfaceVariant),
+        Icon(Icons.chevron_right_rounded,
+            color: AppColors.of(context).onSurfaceVariant),
       ],
     );
   }
@@ -1013,9 +1042,10 @@ class _CourseListScreenState extends State<CourseListScreen> {
   // 2-Tab Bar: Toàn Tập (25 Chủ Đề) | Nâng Cao Theo Band
   Widget _buildTabBar() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: AppTheme.outlineVariant, width: 1.0),
+          bottom: BorderSide(
+              color: AppColors.of(context).outlineVariant, width: 1.0),
         ),
       ),
       child: Row(
@@ -1057,15 +1087,17 @@ class _CourseListScreenState extends State<CourseListScreen> {
               style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     color: isSelected
-                        ? AppTheme.primary
-                        : AppTheme.onSurfaceVariant,
+                        ? AppColors.of(context).primary
+                        : AppColors.of(context).onSurfaceVariant,
                   ),
             ),
           ),
           Container(
             height: 3,
             decoration: BoxDecoration(
-              color: isSelected ? AppTheme.primary : Colors.transparent,
+              color: isSelected
+                  ? AppColors.of(context).primary
+                  : Colors.transparent,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(3),
                 topRight: Radius.circular(3),
@@ -1083,15 +1115,15 @@ class _CourseListScreenState extends State<CourseListScreen> {
       alignment: Alignment.center,
       child: Column(
         children: [
-          const Icon(Icons.search_off_rounded,
-              size: 40, color: AppTheme.onSurfaceVariant),
+          Icon(Icons.search_off_rounded,
+              size: 40, color: AppColors.of(context).onSurfaceVariant),
           const SizedBox(height: AppSpace.s8),
           Text(
             'Không tìm thấy chủ đề nào cho "$_searchQuery"',
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium!
-                .copyWith(color: AppTheme.onSurfaceVariant),
+                .copyWith(color: AppColors.of(context).onSurfaceVariant),
           ),
         ],
       ),

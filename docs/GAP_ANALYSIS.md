@@ -1,5 +1,27 @@
 # StudyDeck AI — Khoảng cách so với yêu cầu
 
+## Expanded import transport and Cloud execution verified — 2026-12-15
+
+The previous ~2 MB request and missing-connector blockers are resolved through authenticated CLI/local snapshot comparison: 217 transactions in 51 calls, maximum 1,385,636 bytes. Added 15,099 vocabulary in 23 lessons/2 courses; actual Cloud **7/95/15,960** courses/lessons/vocabulary. **25/25 verification calls PASS**, final catalog comparison and learner aggregate hashes/counts unchanged. Local transport/comparison **8 PASS**. [Completion](EXPANDED_VOCABULARY_IMPORT.md). Remaining gaps: linguistic/expert review, app activation and broader phase acceptance. New releases stay pending_review under existing public RLS; no new migration or AI scope.
+
+## Entry test/UI gap narrowed — 2026-12-14
+
+Direct Welcome/login/survey/summary presentation follow-up now has **189 selected PASS**, superseding the earlier 64 Welcome/32 entry/1 login finder failures in the audit. Reused shared cards, made policy links accessible buttons and corrected the remaining old logout-label finder; auth assertions retained. Native Welcome→goal survey observed, but real Google/complete native survey, full suite and global acceptance remain unverified. [Actual evidence](DIRECT_UI_UPDATE.md).
+
+## Final Phase 2 acceptance / remaining Phase 3 gaps — 2026-12-14
+
+Fresh Cloud metadata: both anon/authenticated retain SELECT grants on canonical question answers and listening transcript; RLS row visibility not exercised here. Existing answer quarantine/DTO remediation is local-only. Three catalog/security/typed-identity source migrations are absent from the four-entry Cloud ledger. This blocks Phase 3 database acceptance until a dependency/compatibility/RLS review and separately approved remediation; do not apply blindly or treat all-seven-migration local tests as current Cloud tests.
+
+SEC-001–004 accepted DONE using the current Edge/Gemini/durable quota boundary, fresh local/live-rejection checks and retained actual authenticated integration; no FastAPI deployment/new infrastructure gap. [Full evidence/limits](PHASE2_COMPLETION_REPORT.md). Phase 3 active/PARTIAL: real two-account JWT/RLS/RPC, complete session/error/restart matrix, source/Cloud ledger reconciliation and recovery execution remain unverified. No current emulator session was available for the fresh authenticated probe subset. Cloud load/signed-hostile-claim and full native chat checks remain explicitly unverified; analyzer still has 1 warning/3 infos. No new production mutation/AI feature or Phase 4–15 expansion.
+
+## Screen-flow verification gaps — 2026-12-14
+
+Current selected tests do not establish complete entry/OAuth flow: 64 Welcome and 32 entry cases plus one login case stop at outdated widget/text finders. Installed-emulator CEFR navigation works in exercised steps, but current-source APK parity and full native branch coverage remain unverified. Source review also finds a favorites library row without navigation and a Pronunciation entry targeting dictation. [Audit evidence and scope](SCREEN_FLOW_AUDIT.md); no phase advancement or application changes.
+
+## Recommendation data readiness — 2026-12-14
+
+CONTENT-01/REC-01/EVAL-01: existing Vocabulary/Grammar can support bounded offline baseline/content-based experiments after eligibility/metadata preparation. No verified real interaction export or relevance labels; local progress is not a centralized training dataset. Grammar learning units/time estimates and question overlap need review. Separate 350 DRAFT outlines/12 synthetic profiles are not production lessons/users. [Read-only audit](RECOMMENDATION_DATA_READINESS.md); no phase/status promotion.
+
 ## Phase 2 được nghiệm thu DONE — 2026-12-14
 
 Owner đã chấp nhận phạm vi Phase 2 được bàn giao và yêu cầu đồng bộ tài liệu/Git. Khoảng trống “chờ owner nghiệm thu Phase 2” đã đóng. Bằng chứng local và Auth/chat/quota có thật được phân biệt tại [completion report](PHASE2_COMPLETION_REPORT.md); live hostile-token/concurrency, hai tài khoản và trao đổi chat UI đầy đủ chưa được biến thành kết quả đã kiểm chứng. Không xóa hoặc âm thầm đổi tiêu chí bảo mật; không tự mở phase tiếp theo. Các mô tả Phase 2 PARTIAL cũ giữ làm lịch sử.

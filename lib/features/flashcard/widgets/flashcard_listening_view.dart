@@ -232,9 +232,9 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -280,7 +280,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                     widget.word.displayMeaning,
                     style: Theme.of(context).textTheme.titleSmall!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary,
+                          color: AppColors.of(context).primary,
                         ),
                   ),
                 ),
@@ -330,7 +330,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                           label: const Text('Nghe 1.0x'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF2563EB),
-                            foregroundColor: AppTheme.surface,
+                            foregroundColor: AppColors.of(context).surface,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 10),
                             shape: RoundedRectangleBorder(
@@ -450,10 +450,11 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                                 textColor = const Color(0xFF2563EB);
                               } else if (isFilled) {
                                 underlineColor = const Color(0xFF2563EB);
-                                textColor = AppTheme.brandTextPrimary;
+                                textColor = AppColors.of(context).onSurface;
                               } else {
-                                underlineColor = AppTheme.brandBorder;
-                                textColor = AppTheme.brandTextPrimary;
+                                underlineColor =
+                                    AppColors.of(context).outlineVariant;
+                                textColor = AppColors.of(context).onSurface;
                               }
 
                               return AnimatedContainer(
@@ -524,9 +525,9 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -549,12 +550,12 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
-                      color: AppTheme.brandTextMuted,
+                      color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
               IconButton(
-                icon: const Icon(Icons.volume_up_rounded,
-                    color: AppTheme.brandPrimary,
+                icon: Icon(Icons.volume_up_rounded,
+                    color: AppColors.of(context).primary,
                     size: AppDimensions.iconMedium),
                 onPressed: () => _play(0.5),
                 tooltip: 'Phát âm',
@@ -582,7 +583,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                         style:
                             Theme.of(context).textTheme.displayMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                   letterSpacing: -0.5,
                                   height: 1.15,
                                 ),
@@ -603,7 +604,8 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                                   .titleMedium!
                                   .copyWith(
                                     fontWeight: FontWeight.w500,
-                                    color: AppTheme.brandTextSecondary,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
                                   ),
                             ),
                             Text(
@@ -613,7 +615,8 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                                   .titleMedium!
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextMuted,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
                                   ),
                             ),
                           ],
@@ -626,7 +629,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                                 .titleMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                 ),
                           ),
                         ],
@@ -658,7 +661,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                                     .copyWith(
                                       fontStyle: FontStyle.italic,
                                       fontWeight: FontWeight.w500,
-                                      color: AppTheme.brandTextPrimary,
+                                      color: AppColors.of(context).onSurface,
                                       height: 1.4,
                                     ),
                               ),
@@ -673,7 +676,8 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                                       .textTheme
                                       .bodyMedium!
                                       .copyWith(
-                                        color: AppTheme.brandTextSecondary,
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
                                         height: 1.3,
                                       ),
                                 ),
@@ -747,7 +751,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
           onPressed: _onContinue,
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF0D9488),
-            foregroundColor: AppTheme.surface,
+            foregroundColor: AppColors.of(context).surface,
             padding: const EdgeInsets.symmetric(vertical: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.button), // 8px
@@ -794,7 +798,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
             'Gợi ý',
             style: Theme.of(context).textTheme.titleSmall!.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
           style: OutlinedButton.styleFrom(
@@ -802,7 +806,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.button),
             ),
-            side: const BorderSide(color: AppTheme.brandBorder),
+            side: BorderSide(color: AppColors.of(context).outlineVariant),
           ),
         ),
         const SizedBox(width: 10),
@@ -815,8 +819,8 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                   _textController.text.trim().isEmpty ? null : _checkAnswer,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF2563EB),
-                foregroundColor: AppTheme.surface,
-                disabledBackgroundColor: AppTheme.brandBorder,
+                foregroundColor: AppColors.of(context).surface,
+                disabledBackgroundColor: AppColors.of(context).outlineVariant,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button),
                 ),

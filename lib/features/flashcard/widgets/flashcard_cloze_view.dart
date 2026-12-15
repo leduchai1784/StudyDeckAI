@@ -245,9 +245,9 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -289,8 +289,8 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.volume_up_rounded,
-                    color: AppTheme.brandPrimary,
+                icon: Icon(Icons.volume_up_rounded,
+                    color: AppColors.of(context).primary,
                     size: AppDimensions.iconMedium),
                 onPressed: widget.onSpeak,
                 tooltip: 'Phát âm',
@@ -319,8 +319,8 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                             fontWeight:
                                 _showHint ? FontWeight.bold : FontWeight.w500,
                             color: _showHint
-                                ? AppTheme.brandPrimary
-                                : AppTheme.brandTextMuted,
+                                ? AppColors.of(context).primary
+                                : AppColors.of(context).onSurfaceVariant,
                           ),
                     ),
 
@@ -331,9 +331,10 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AppTheme.brandBackground,
+                        color: AppColors.backgroundOf(context),
                         borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                        border: Border.all(color: AppTheme.brandBorder),
+                        border: Border.all(
+                            color: AppColors.of(context).outlineVariant),
                       ),
                       child: Text(
                         clozeSentence,
@@ -341,7 +342,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                         style:
                             Theme.of(context).textTheme.titleMedium!.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                   height: 1.5,
                                 ),
                       ),
@@ -437,10 +438,11 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                                 textColor = const Color(0xFF8B5CF6);
                               } else if (isFilled) {
                                 underlineColor = const Color(0xFF8B5CF6);
-                                textColor = AppTheme.brandTextPrimary;
+                                textColor = AppColors.of(context).onSurface;
                               } else {
-                                underlineColor = AppTheme.brandBorder;
-                                textColor = AppTheme.brandTextPrimary;
+                                underlineColor =
+                                    AppColors.of(context).outlineVariant;
+                                textColor = AppColors.of(context).onSurface;
                               }
 
                               return AnimatedContainer(
@@ -511,9 +513,9 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -536,12 +538,12 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
-                      color: AppTheme.brandTextMuted,
+                      color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
               IconButton(
-                icon: const Icon(Icons.volume_up_rounded,
-                    color: AppTheme.brandPrimary,
+                icon: Icon(Icons.volume_up_rounded,
+                    color: AppColors.of(context).primary,
                     size: AppDimensions.iconMedium),
                 onPressed: widget.onSpeak,
                 tooltip: 'Phát âm',
@@ -569,7 +571,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                         style:
                             Theme.of(context).textTheme.displayMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                   letterSpacing: -0.5,
                                   height: 1.15,
                                 ),
@@ -590,7 +592,8 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                                   .titleMedium!
                                   .copyWith(
                                     fontWeight: FontWeight.w500,
-                                    color: AppTheme.brandTextSecondary,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
                                   ),
                             ),
                             Text(
@@ -600,7 +603,8 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                                   .titleMedium!
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextMuted,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
                                   ),
                             ),
                           ],
@@ -613,7 +617,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                                 .titleMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                 ),
                           ),
                         ],
@@ -645,7 +649,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                                     .copyWith(
                                       fontStyle: FontStyle.italic,
                                       fontWeight: FontWeight.w500,
-                                      color: AppTheme.brandTextPrimary,
+                                      color: AppColors.of(context).onSurface,
                                       height: 1.4,
                                     ),
                               ),
@@ -660,7 +664,8 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                                       .textTheme
                                       .bodyMedium!
                                       .copyWith(
-                                        color: AppTheme.brandTextSecondary,
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
                                         height: 1.3,
                                       ),
                                 ),
@@ -734,7 +739,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
           onPressed: _onContinue,
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF0D9488),
-            foregroundColor: AppTheme.surface,
+            foregroundColor: AppColors.of(context).surface,
             padding: const EdgeInsets.symmetric(vertical: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.button), // 8px
@@ -781,7 +786,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
             'Gợi ý',
             style: Theme.of(context).textTheme.titleSmall!.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
           style: OutlinedButton.styleFrom(
@@ -789,7 +794,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.button),
             ),
-            side: const BorderSide(color: AppTheme.brandBorder),
+            side: BorderSide(color: AppColors.of(context).outlineVariant),
           ),
         ),
         const SizedBox(width: 10),
@@ -802,8 +807,8 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                   _textController.text.trim().isEmpty ? null : _checkAnswer,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF8B5CF6),
-                foregroundColor: AppTheme.surface,
-                disabledBackgroundColor: AppTheme.brandBorder,
+                foregroundColor: AppColors.of(context).surface,
+                disabledBackgroundColor: AppColors.of(context).outlineVariant,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button),
                 ),

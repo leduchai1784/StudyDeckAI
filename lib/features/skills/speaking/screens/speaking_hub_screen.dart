@@ -17,16 +17,16 @@ class SpeakingHubScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.surface,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0,
         leading: const AppBackButton(),
         title: Text(
           'IELTS Speaking Lab',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
       ),
@@ -42,7 +42,7 @@ class SpeakingHubScreen extends StatelessWidget {
               'KHO ĐỀ THI IELTS (3 PHẦN THI)',
               style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextSecondary,
+                    color: AppColors.of(context).onSurfaceVariant,
                     letterSpacing: 0.8,
                   ),
             ),
@@ -108,7 +108,7 @@ class SpeakingHubScreen extends StatelessWidget {
               'CHẾ ĐỘ LUYỆN TẬP',
               style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextSecondary,
+                    color: AppColors.of(context).onSurfaceVariant,
                     letterSpacing: 0.8,
                   ),
             ),
@@ -117,8 +117,8 @@ class SpeakingHubScreen extends StatelessWidget {
             // Action Tiles List
             _buildActionTile(
               icon: Icons.casino_rounded,
-              iconBgColor: AppTheme.primaryContainer,
-              iconColor: AppTheme.primary,
+              iconBgColor: AppColors.of(context).primaryContainer,
+              iconColor: AppColors.of(context).primary,
               title: 'Vòng Quay Bốc Bài',
               subtitle: 'Rút thẻ ngẫu nhiên, phản xạ tức thì',
               tagText: 'Phản xạ',

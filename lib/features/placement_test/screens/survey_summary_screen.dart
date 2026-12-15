@@ -6,6 +6,7 @@ import '../../../services/survey_service.dart';
 import '../../../shared/widgets/survey_progress_header.dart';
 import '../../../shared/widgets/custom_button.dart';
 import '../../../app/theme.dart';
+import '../../../shared/widgets/learning_ui.dart';
 
 class SurveySummaryScreen extends StatefulWidget {
   const SurveySummaryScreen({super.key});
@@ -37,7 +38,9 @@ class _SurveySummaryScreenState extends State<SurveySummaryScreen> {
       SurveyStep.goal: 'Mục tiêu học tập',
       SurveyStep.level: 'Trình độ tự đánh giá',
       SurveyStep.time: 'Thời gian học mỗi ngày',
-      SurveyStep.referral: 'Bạn biết đến StudyDeck AI qua',
+      SurveyStep.target: 'Mục tiêu trình độ',
+      SurveyStep.skills: 'Kỹ năng ưu tiên',
+      SurveyStep.preferences: 'Cách học yêu thích',
     };
     return Scaffold(
       body: SafeArea(
@@ -51,14 +54,13 @@ class _SurveySummaryScreenState extends State<SurveySummaryScreen> {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SurveyProgressHeader(currentStep: 4),
+                    const SurveyProgressHeader(
+                        currentStep: 6, totalSteps: 6, label: 'Hoàn tất'),
                     const SizedBox(height: AppSpace.s24),
-                    Text('Kết quả khảo sát của bạn',
-                        style: theme.textTheme.headlineMedium),
-                    const SizedBox(height: AppSpace.s8),
-                    Text(
-                      'Mục tiêu, trình độ tự đánh giá và thời gian học sẽ được dùng để cá nhân hóa lộ trình của bạn.',
-                      style: theme.textTheme.bodyMedium,
+                    const LearningPageHeader(
+                      title: 'Lựa chọn học tập của bạn',
+                      description:
+                          'Mục tiêu, trình độ tự đánh giá và thời gian học sẽ được dùng để cá nhân hóa lộ trình của bạn.',
                     ),
                     const SizedBox(height: AppSpace.s16),
                     for (final step in SurveyStep.values)
@@ -79,13 +81,6 @@ class _SurveySummaryScreenState extends State<SurveySummaryScreen> {
                                 if (mounted) setState(() {});
                               },
                             ))),
-                    if (draft?.studyMinutes case final minutes?) ...[
-                      const SizedBox(height: AppSpace.s12),
-                      Text(
-                        'Gợi ý ban đầu theo thời gian bạn chọn: ${minutes < 15 ? 1 : minutes < 30 ? 2 : 3} bài/ngày. Đây chưa phải kế hoạch do AI tạo.',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ],
                     const SizedBox(height: AppSpace.s24),
                     CustomButton(
                       onPressed: draft?.complete == true ? _continue : null,

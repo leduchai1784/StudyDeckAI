@@ -307,9 +307,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -358,22 +358,23 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppTheme.brandPrimary.withValues(alpha: 0.08),
+                    color:
+                        AppColors.of(context).primary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(AppRadius.card),
                   ),
                   child: Wrap(
                     runSpacing: AppSpace.s8,
                     children: [
-                      const Icon(Icons.volume_up_rounded,
+                      Icon(Icons.volume_up_rounded,
                           size: AppDimensions.iconExtraSmall,
-                          color: AppTheme.brandPrimary),
+                          color: AppColors.of(context).primary),
                       const SizedBox(width: AppSpace.s4),
                       Text(
                         'Nghe mẫu',
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandPrimary,
+                                  color: AppColors.of(context).primary,
                                 ),
                       ),
                     ],
@@ -390,7 +391,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
             word.title,
             style: Theme.of(context).textTheme.headlineLarge!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                   letterSpacing: -0.5,
                 ),
           ),
@@ -408,7 +409,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
           Text(
             word.displayMeaning,
             style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                  color: AppTheme.brandTextSecondary,
+                  color: AppColors.of(context).onSurfaceVariant,
                 ),
           ),
 
@@ -440,8 +441,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                         size: AppDimensions.iconSmall),
                     label: const Text('Nói lại'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.brandTextPrimary,
-                      side: const BorderSide(color: AppTheme.brandBorder),
+                      foregroundColor: AppColors.of(context).onSurface,
+                      side: BorderSide(
+                          color: AppColors.of(context).outlineVariant),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.button),
@@ -462,8 +464,8 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                         size: AppDimensions.iconSmall),
                     label: const Text('Tiếp tục'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.brandPrimary,
-                      foregroundColor: AppTheme.surface,
+                      backgroundColor: AppColors.of(context).primary,
+                      foregroundColor: AppColors.of(context).surface,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.button),
@@ -495,7 +497,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
             'AI đang phân tích ngữ âm & IPA...',
             style: Theme.of(context).textTheme.titleSmall!.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
           const SizedBox(height: AppSpace.s4),
@@ -504,7 +506,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
             style: Theme.of(context)
                 .textTheme
                 .bodySmall!
-                .copyWith(color: AppTheme.brandTextSecondary),
+                .copyWith(color: AppColors.of(context).onSurfaceVariant),
           ),
         ],
       );
@@ -561,9 +563,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: AppTheme.brandBackground,
+                color: AppColors.backgroundOf(context),
                 borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                border: Border.all(color: AppTheme.brandBorder),
+                border: Border.all(color: AppColors.of(context).outlineVariant),
               ),
               child: Column(
                 children: [
@@ -585,7 +587,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                           style:
                               Theme.of(context).textTheme.titleSmall!.copyWith(
                                     fontWeight: FontWeight.w500,
-                                    color: AppTheme.brandTextPrimary,
+                                    color: AppColors.of(context).onSurface,
                                   ),
                         ),
                       ),
@@ -599,7 +601,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                       '💡 Mẹo: ${res.wordFeedbacks.first.tip}',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                            color: AppTheme.brandTextSecondary,
+                            color: AppColors.of(context).onSurfaceVariant,
                           ),
                     ),
                   ],
@@ -616,7 +618,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                       ? Icons.pause_circle_rounded
                       : Icons.play_circle_rounded,
                   size: AppDimensions.iconSmall,
-                  color: AppTheme.brandPrimary,
+                  color: AppColors.of(context).primary,
                 ),
                 label: Text(
                   _isPlayingUser
@@ -624,7 +626,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                       : 'Nghe lại giọng của bạn',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                       ),
                 ),
               ),
@@ -672,7 +674,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                     _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
                     size: 36,
                     color: _isRecording
-                        ? AppTheme.surface
+                        ? AppColors.of(context).surface
                         : const Color(0xFFE11D48),
                   ),
                 ),
@@ -689,7 +691,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                 fontWeight: FontWeight.w600,
                 color: _isRecording
                     ? const Color(0xFFE11D48)
-                    : AppTheme.brandTextPrimary,
+                    : AppColors.of(context).onSurface,
               ),
         ),
         const SizedBox(height: AppSpace.s4),
@@ -698,7 +700,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
               ? 'Đọc rõ ràng theo phiên âm'
               : 'Hệ thống AI sẽ phân tích và chấm điểm',
           style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                color: AppTheme.brandTextSecondary,
+                color: AppColors.of(context).onSurfaceVariant,
               ),
         ),
       ],

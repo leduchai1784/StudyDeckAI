@@ -1,0 +1,230 @@
+{
+  "environment": "Local PGlite PostgreSQL WASM, synthetic identities; NOT real JWT/OAuth/device verification",
+  "migrations": [
+    "20261212044447_studydeck_initial_schema.sql",
+    "20261212150900_learner_onboarding.sql",
+    "20261212160000_learner_profile_integrity.sql",
+    "20261212161000_approved_catalog_access.sql",
+    "20261213120638_assessment_security_remediation.sql",
+    "20261214032212_ai_chat_quota.sql",
+    "20261214160822_phase3_assessment_finalization.sql"
+  ],
+  "passed": 52,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "exact_atomic_cloud_package_and_ledger",
+      "pass": true
+    },
+    {
+      "name": "deployed_order_upgrade_preserves_every_existing_field",
+      "pass": true
+    },
+    {
+      "name": "anon_guest_raw_keys_and_composite_denied",
+      "pass": true
+    },
+    {
+      "name": "authenticated_11111111-1111-4111-8111-111111111111_raw_keys_and_composite_denied",
+      "pass": true
+    },
+    {
+      "name": "authenticated_22222222-2222-4222-8222-222222222222_raw_keys_and_composite_denied",
+      "pass": true
+    },
+    {
+      "name": "all_four_published_courses_and_71_lessons_remain_visible_without_approving_translations",
+      "pass": true
+    },
+    {
+      "name": "withdrawn_and_hash_changed_demo_release_hidden",
+      "pass": true
+    },
+    {
+      "name": "invalid_catalog_pagination_denied",
+      "pass": true
+    },
+    {
+      "name": "camelcase_and_nested_keys_quarantined",
+      "pass": true
+    },
+    {
+      "name": "reading_begin_and_review_denied_before_submit",
+      "pass": true
+    },
+    {
+      "name": "reading_public_content_has_no_answer_material",
+      "pass": true
+    },
+    {
+      "name": "reading_forged_owner_score_and_cross_account_denied",
+      "pass": true
+    },
+    {
+      "name": "reading_server_score_and_idempotency",
+      "pass": true
+    },
+    {
+      "name": "reading_post_submit_review_owned_and_immutable",
+      "pass": true
+    },
+    {
+      "name": "listening_begin_and_review_denied_before_submit",
+      "pass": true
+    },
+    {
+      "name": "listening_public_content_has_no_answer_material",
+      "pass": true
+    },
+    {
+      "name": "listening_forged_owner_score_and_cross_account_denied",
+      "pass": true
+    },
+    {
+      "name": "listening_server_score_and_idempotency",
+      "pass": true
+    },
+    {
+      "name": "listening_post_submit_review_owned_and_immutable",
+      "pass": true
+    },
+    {
+      "name": "quiz_begin_and_review_denied_before_submit",
+      "pass": true
+    },
+    {
+      "name": "quiz_forged_owner_score_and_cross_account_denied",
+      "pass": true
+    },
+    {
+      "name": "quiz_server_score_and_idempotency",
+      "pass": true
+    },
+    {
+      "name": "quiz_post_submit_review_owned_and_immutable",
+      "pass": true
+    },
+    {
+      "name": "grammar_begin_and_review_denied_before_submit",
+      "pass": true
+    },
+    {
+      "name": "grammar_forged_owner_score_and_cross_account_denied",
+      "pass": true
+    },
+    {
+      "name": "grammar_server_score_and_idempotency",
+      "pass": true
+    },
+    {
+      "name": "grammar_post_submit_review_owned_and_immutable",
+      "pass": true
+    },
+    {
+      "name": "dictation_begin_and_review_denied_before_submit",
+      "pass": true
+    },
+    {
+      "name": "dictation_public_content_has_no_answer_material",
+      "pass": true
+    },
+    {
+      "name": "dictation_forged_owner_score_and_cross_account_denied",
+      "pass": true
+    },
+    {
+      "name": "dictation_server_score_and_idempotency",
+      "pass": true
+    },
+    {
+      "name": "dictation_post_submit_review_owned_and_immutable",
+      "pass": true
+    },
+    {
+      "name": "ipa_begin_and_review_denied_before_submit",
+      "pass": true
+    },
+    {
+      "name": "ipa_public_content_has_no_answer_material",
+      "pass": true
+    },
+    {
+      "name": "ipa_forged_owner_score_and_cross_account_denied",
+      "pass": true
+    },
+    {
+      "name": "ipa_server_score_and_idempotency",
+      "pass": true
+    },
+    {
+      "name": "ipa_post_submit_review_owned_and_immutable",
+      "pass": true
+    },
+    {
+      "name": "quiz_results_direct_mutation_grants_denied",
+      "pass": true
+    },
+    {
+      "name": "quiz_answers_direct_mutation_grants_denied",
+      "pass": true
+    },
+    {
+      "name": "reading_results_direct_mutation_grants_denied",
+      "pass": true
+    },
+    {
+      "name": "listening_results_direct_mutation_grants_denied",
+      "pass": true
+    },
+    {
+      "name": "dictation_submissions_direct_mutation_grants_denied",
+      "pass": true
+    },
+    {
+      "name": "writing_submissions_direct_mutation_grants_denied",
+      "pass": true
+    },
+    {
+      "name": "speaking_practice_records_direct_mutation_grants_denied",
+      "pass": true
+    },
+    {
+      "name": "wrong_and_unanswered_are_not_correct",
+      "pass": true
+    },
+    {
+      "name": "expired_or_changed_content_cannot_submit",
+      "pass": true
+    },
+    {
+      "name": "no_identity_no_consent_anonymous_auth_denied",
+      "pass": true
+    },
+    {
+      "name": "all_public_and_private_tables_have_rls",
+      "pass": true
+    },
+    {
+      "name": "onboarding_v1_and_v2_both_valid_without_fake_assessment",
+      "pass": true
+    },
+    {
+      "name": "onboarding_v2_idempotency_and_cross_owner_denied",
+      "pass": true
+    },
+    {
+      "name": "onboarding_v2_invalid_choices_targets_duplicates_rejected",
+      "pass": true
+    },
+    {
+      "name": "local_physical_backup_restores_exact_premigration_data_and_grants",
+      "pass": true
+    }
+  ],
+  "cloud_mutations": false,
+  "full_catalog_fixture": {
+    "lessons": 71,
+    "words": 860,
+    "grammar_questions": 7246
+  }
+}

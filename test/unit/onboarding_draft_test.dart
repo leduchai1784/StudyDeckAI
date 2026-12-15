@@ -16,7 +16,9 @@ void main() {
         survey.answer(SurveyStep.goal, ' ', 'x'), throwsArgumentError);
     expect(survey.draft!.id, id);
     await survey.answer(SurveyStep.level, 'Self assessed', 'x');
-    await survey.answer(SurveyStep.referral, 'Friend', 'x');
+    await survey.answer(SurveyStep.target, 'B2', 'x');
+    await survey.answer(SurveyStep.skills, 'Reading', 'x');
+    await survey.answer(SurveyStep.preferences, 'Flashcards', 'x');
     await survey.answer(SurveyStep.time, '15 invalid units', 'x');
     expect(survey.draft!.complete, isFalse);
     expect(survey.resumePath, SurveyStep.time.path);
@@ -35,7 +37,9 @@ void main() {
     expect(resumed.draft!.id, original);
     await resumed.answer(SurveyStep.level, 'Tự đánh giá', '📚');
     await resumed.answer(SurveyStep.time, '15 phút/ngày', '⏱️');
-    await resumed.answer(SurveyStep.referral, 'Bạn bè', '📱');
+    await resumed.answer(SurveyStep.target, 'B2', '');
+    await resumed.answer(SurveyStep.skills, 'Reading', '');
+    await resumed.answer(SurveyStep.preferences, 'Flashcards', '');
     final completed = resumed.draft!.id;
     await resumed.prepareGoogle(fromSurvey: true);
 

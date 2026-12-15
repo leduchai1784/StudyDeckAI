@@ -2,7 +2,7 @@ import '../core/storage/user_scope.dart';
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import '../models/edu_word.dart';
-import '../features/skills/reading/data/reading_sample_cluster.dart';
+import '../features/skills/reading/data/reading_sample_words.dart';
 import 'flashcard_progress_service.dart';
 import 'cloud_learning_catalog.dart';
 
@@ -55,7 +55,7 @@ class EduwordsService {
 
     // Personal deck combines self-added custom words AND favorited/starred words from any level
     final List<EduWord> personalList = [...customWords];
-    final sampleWords = ReadingSampleCluster.words;
+    final sampleWords = ReadingSampleWords.words;
     for (final word in sampleWords) {
       if (favoriteIds.contains(word.id) &&
           !personalList.any((item) => item.id == word.id)) {

@@ -151,7 +151,7 @@ void main() {
         expect(find.text('Lưu thay đổi').hitTestable(), findsOneWidget);
         final date = tester.getRect(find.byType(TextField).at(2));
         final save = tester.getRect(find.byType(FilledButton));
-        expect(save.top - date.bottom, closeTo(AppSpace.s24, 1));
+        expect(save.top - date.bottom, closeTo(AppSpace.s16, 1));
         expect(tester.takeException(), isNull);
         expect(update, isNull);
         await closeEditor(tester);

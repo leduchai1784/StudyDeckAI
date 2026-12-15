@@ -7,6 +7,20 @@ import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 
+Object? publicProjection(Object? value) {
+  if (value is Map) {
+    return {
+      for (final e in value.entries)
+        if (!{'correctIndex', 'explanation'}.contains(e.key))
+          e.key: publicProjection(e.value)
+    };
+  }
+  if (value is List) {
+    return value.map(publicProjection).toList();
+  }
+  return value;
+}
+
 void main() {
   http.Response jsonResponse(http.Request request, String body, int status) =>
       http.Response(body, status,
@@ -25,16 +39,17 @@ void main() {
           },
       ];
 
-  test('paginated transport preserves all real grammar IDs, bodies and order',
+  test(
+      'paginated public RPC preserves grammar IDs, theory and order without keys',
       () async {
-    final payloads =
-        jsonDecode(File('assets/data/grammar_lessons.json').readAsStringSync())
-            as List;
+    final payloads = publicProjection(jsonDecode(
+        File('assets/data/grammar_lessons.json').readAsStringSync())) as List;
     final rows = rowsFor(payloads, 'grammar_lesson');
     final offsets = <int>[];
     final client = SupabaseClient('https://catalog.invalid', 'public-test',
         httpClient: MockClient((request) async {
-      expect(request.method, 'GET');
+      expect(request.method,
+          request.url.path.endsWith('/courses') ? 'GET' : 'POST');
       if (request.url.path.endsWith('/courses')) {
         expect(request.url.queryParameters['topic'],
             'eq.studydeck.catalog.v1.grammar');
@@ -52,11 +67,11 @@ void main() {
             ]),
             200);
       }
-      expect(request.url.queryParameters['course_id'], 'eq.course-grammar');
-      expect(request.url.queryParameters['order'],
-          'order_index.asc.nullslast,id.asc.nullslast');
-      final offset = int.parse(request.url.queryParameters['offset'] ?? '0');
-      final limit = int.parse(request.url.queryParameters['limit'] ?? '10');
+      expect(request.url.path, '/rest/v1/rpc/get_catalog_lessons');
+      final page = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(page['p_course_id'], 'course-grammar');
+      final offset = page['p_offset'] as int;
+      final limit = page['p_limit'] as int;
       offsets.add(offset);
       return jsonResponse(
           request, jsonEncode(rows.skip(offset).take(limit).toList()), 200);
@@ -90,7 +105,7 @@ void main() {
             ]),
             200);
       }
-      final offset = int.parse(request.url.queryParameters['offset'] ?? '0');
+      final offset = (jsonDecode(request.body) as Map)['p_offset'] as int;
       return jsonResponse(
           request, jsonEncode(rows.skip(offset).take(10).toList()), 200);
     }));

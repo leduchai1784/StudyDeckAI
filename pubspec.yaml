@@ -78,4 +78,15 @@ flutter:
     - assets/icons/
     - assets/animations/
     - assets/audio/
-    - assets/data/
+    # Exam keys remain in the repository for tooling; never bundle them in app.
+    - assets/data/eduwords.json
+    - assets/data/ielts_topics.json
+    - assets/data/ielts_open_topics.json
+    - assets/data/speaking_forecast_part1.json
+    - assets/data/speaking_forecast_part1_compulsory.json
+    - assets/data/speaking_forecast_part2_3.json
+    - assets/data/writing_translation_buoc1.json
+    - assets/data/writing_translation_buoc2.json
+    - assets/data/writing_translation_buoc3.json
+    - assets/data/writing_translation_buoc4.json
+    - assets/data/writing_translation_buoc5.json

@@ -1,0 +1,159 @@
+import 'dart:math';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/storage/user_scope.dart';
+
+/// Answers-only transport. The server derives owner, score and review eligibility.
+class AssessmentService {
+  AssessmentService(this._client, {UserScope? scope})
+      : _lease = (scope ?? UserScope.instance).capture();
+
+  final SupabaseClient _client;
+  final UserLease _lease;
+
+  Future<List<Map<String, dynamic>>> listAssessments(String kind,
+      {int offset = 0}) async {
+    _lease.validate();
+    final response = await _client.rpc('list_server_assessments', params: {
+      'p_kind': kind,
+      'p_offset': offset,
+      'p_limit': 20,
+    });
+    _lease.validate();
+    if (response is! List) {
+      throw const FormatException('Invalid assessment catalog');
+    }
+    return response.map((r) => Map<String, dynamic>.from(r as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> getContent(
+      String kind, String resourceId) async {
+    _lease.validate();
+    final response = await _client.rpc('get_server_assessment', params: {
+      'p_kind': kind,
+      'p_resource_id': resourceId,
+    });
+    _lease.validate();
+    if (response is! Map ||
+        response['resource_id'] != resourceId ||
+        response['kind'] != kind ||
+        response['questions'] is! List ||
+        response['sections'] is! List ||
+        !_publicContent(response)) {
+      throw const FormatException('Invalid public assessment');
+    }
+    return Map<String, dynamic>.from(response);
+  }
+
+  static bool _publicContent(Object? value) {
+    if (value is Map) {
+      for (final entry in value.entries) {
+        final key = entry.key
+            .toString()
+            .replaceAll(RegExp('[^a-zA-Z0-9]'), '')
+            .toLowerCase();
+        if (const {
+              'answer',
+              'correctanswer',
+              'correctindex',
+              'answerkey',
+              'alternatives',
+              'alternativeanswers',
+              'explanation',
+              'transcript',
+              'fulltranscript',
+              'transcriptevidence',
+              'targettext',
+              'targetword'
+            }.contains(key) ||
+            !_publicContent(entry.value)) {
+          return false;
+        }
+      }
+    } else if (value is List) {
+      return value.every(_publicContent);
+    }
+    return true;
+  }
+
+  static String submissionKey() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  Future<String> beginAttempt(String kind, String resourceId, String key,
+      {String? unitId}) async {
+    _lease.validate(writing: true);
+    final response = await _client.rpc('begin_assessment_attempt', params: {
+      'p_kind': kind,
+      'p_resource_id': resourceId,
+      'p_submission_key': key,
+      'p_unit_id': unitId,
+    });
+    _lease.validate();
+    if (response is! String || response.isEmpty) {
+      throw const FormatException('Invalid assessment attempt');
+    }
+    return response;
+  }
+
+  Future<Map<String, dynamic>> submitAnswers(
+      String attemptId, Map<String, String> answers) async {
+    _lease.validate(writing: true);
+    final response = await _client.rpc('submit_assessment_answers', params: {
+      'p_attempt_id': attemptId,
+      'p_answers': answers,
+    });
+    _lease.validate();
+    return validateOutcome(response);
+  }
+
+  static Map<String, dynamic> validateOutcome(Object? response) {
+    if (response is! Map) {
+      throw const FormatException('Invalid assessment result');
+    }
+    final data = Map<String, dynamic>.from(response);
+    const fields = {
+      'result_id',
+      'score',
+      'total_questions',
+      'band_score',
+      'score_origin',
+    };
+    if (data.length != fields.length ||
+        !fields.containsAll(data.keys) ||
+        data['result_id'] is! String ||
+        data['score'] is! int ||
+        data['total_questions'] is! int ||
+        data['band_score'] != null ||
+        data['score_origin'] != 'server_exact_v1' ||
+        (data['total_questions'] as int) < 1 ||
+        (data['score'] as int) < 0 ||
+        (data['score'] as int) > (data['total_questions'] as int)) {
+      throw const FormatException('Invalid assessment result');
+    }
+    return data;
+  }
+
+  Future<Map<String, dynamic>> getReview(String attemptId) async {
+    _lease.validate(writing: true);
+    final response = await _client.rpc('get_assessment_review', params: {
+      'p_attempt_id': attemptId,
+    });
+    _lease.validate();
+    if (response is! Map ||
+        response['attempt_id'] != attemptId ||
+        response['questions'] is! Map ||
+        response['transcripts'] is! Map ||
+        response['submitted_answers'] is! Map) {
+      throw const FormatException('Invalid assessment review');
+    }
+    return Map<String, dynamic>.from(response);
+  }
+}

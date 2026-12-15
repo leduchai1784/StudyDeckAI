@@ -35,7 +35,7 @@ class _SpeakingShadowingLibraryScreenState
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -44,7 +44,7 @@ class _SpeakingShadowingLibraryScreenState
           'Luyện Ngữ Điệu Shadowing',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
               ),
         ),
         actions: [
@@ -55,20 +55,20 @@ class _SpeakingShadowingLibraryScreenState
               color: AppTheme.tintIndigoBg,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                  color: AppTheme.brandPrimary.withValues(alpha: 0.2)),
+                  color: AppColors.of(context).primary.withValues(alpha: 0.2)),
             ),
             child: Wrap(
               runSpacing: AppSpace.s8,
               children: [
-                const Icon(Icons.record_voice_over_rounded,
+                Icon(Icons.record_voice_over_rounded,
                     size: AppDimensions.iconExtraSmall,
-                    color: AppTheme.brandPrimary),
+                    color: AppColors.of(context).primary),
                 const SizedBox(width: 5),
                 Text(
                   '${allExercises.length} Chủ đề',
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                       ),
                 ),
               ],
@@ -96,7 +96,7 @@ class _SpeakingShadowingLibraryScreenState
                       selected: isSelected,
                       onSelected: (_) =>
                           setState(() => _selectedFilterIndex = idx),
-                      selectedColor: AppTheme.brandPrimary,
+                      selectedColor: AppColors.of(context).primary,
                       backgroundColor: Colors.white,
                       labelStyle:
                           Theme.of(context).textTheme.bodySmall!.copyWith(
@@ -111,7 +111,7 @@ class _SpeakingShadowingLibraryScreenState
                         borderRadius: BorderRadius.circular(8),
                         side: BorderSide(
                           color: isSelected
-                              ? AppTheme.brandPrimary
+                              ? AppColors.of(context).primary
                               : const Color(0xFFE2E8F0),
                         ),
                       ),
@@ -201,7 +201,7 @@ class _SpeakingShadowingLibraryScreenState
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
                         color: isIelts
-                            ? AppTheme.brandPrimary
+                            ? AppColors.of(context).primary
                             : const Color(0xFF16A34A),
                       ),
                 ),
@@ -237,7 +237,7 @@ class _SpeakingShadowingLibraryScreenState
             exercise.title,
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
           const SizedBox(height: AppSpace.s4),
@@ -282,7 +282,7 @@ class _SpeakingShadowingLibraryScreenState
                     size: AppDimensions.iconExtraSmall),
                 label: const Text('Bắt đầu'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brandPrimary,
+                  backgroundColor: AppColors.of(context).primary,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   padding:

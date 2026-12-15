@@ -6,13 +6,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum SurveyStep {
   goal('/survey-goal'),
   level('/survey-level'),
+  target('/survey-target'),
+  skills('/survey-skills'),
   time('/survey-time'),
-  referral('/survey-referral');
+  preferences('/survey-preferences');
 
   const SurveyStep(this.path);
   final String path;
 
   static const resultPath = '/survey-summary';
+  // Compatibility for old imports/deep links; no seventh question.
+  static const referral = preferences;
 }
 
 enum DraftStatus { inProgress, completed, pendingAuthentication, pendingSync }
@@ -27,21 +31,23 @@ class OnboardingDraft {
     required this.createdAt,
     required this.updatedAt,
     this.dismissedBy = const {},
+    this.legacyAnswers = const {},
   });
 
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
   final String id;
   final Map<SurveyStep, SurveyAnswer> answers;
   final DraftStatus status;
   final DateTime createdAt;
   final DateTime updatedAt;
   final Set<String> dismissedBy;
+  final Map<String, dynamic> legacyAnswers;
 
   bool get complete =>
       answers.length == SurveyStep.values.length && studyMinutes != null;
 
   int? get studyMinutes {
-    final match = RegExp(r'^(5|10|15|30) phút/ngày$')
+    final match = RegExp(r'^(5|10|15|30|60) phút/ngày$')
         .firstMatch(answers[SurveyStep.time]?.title ?? '');
     return match == null ? null : int.parse(match.group(1)!);
   }
@@ -68,6 +74,7 @@ class OnboardingDraft {
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
         'dismissedBy': dismissedBy.toList(),
+        if (legacyAnswers.isNotEmpty) 'legacyAnswers': legacyAnswers,
         'answers': {
           for (final entry in answers.entries)
             entry.key.name: {
@@ -78,7 +85,10 @@ class OnboardingDraft {
       };
 
   static OnboardingDraft? parse(Object? value) {
-    if (value is! Map || value['schemaVersion'] != schemaVersion) return null;
+    if (value is! Map ||
+        !const [1, schemaVersion].contains(value['schemaVersion'])) {
+      return null;
+    }
     final id = value['draftId'];
     final rawAnswers = value['answers'];
     final createdAt = DateTime.tryParse(value['createdAt']?.toString() ?? '');
@@ -116,6 +126,11 @@ class OnboardingDraft {
           ? Set<String>.unmodifiable(
               (value['dismissedBy'] as List).whereType<String>())
           : const {},
+      legacyAnswers: value['schemaVersion'] == 1
+          ? Map<String, dynamic>.from(rawAnswers)
+          : value['legacyAnswers'] is Map
+              ? Map<String, dynamic>.from(value['legacyAnswers'] as Map)
+              : const {},
     );
     return draft.complete ? draft : draft.withStatus(DraftStatus.inProgress);
   }
@@ -127,6 +142,7 @@ class OnboardingDraft {
         createdAt: createdAt,
         updatedAt: DateTime.now().toUtc(),
         dismissedBy: dismissedBy,
+        legacyAnswers: legacyAnswers,
       );
 }
 
@@ -211,6 +227,7 @@ class SurveyService {
       status: DraftStatus.inProgress,
       createdAt: previous?.createdAt ?? now,
       updatedAt: now,
+      legacyAnswers: previous?.legacyAnswers ?? const {},
     );
     return result.complete ? result.withStatus(DraftStatus.completed) : result;
   }
@@ -240,10 +257,29 @@ class SurveyService {
     final scope = _scope;
     return _update((next) {
       final previous = next[scope];
-      next[scope] = _makeDraft({
+      final answers = <SurveyStep, SurveyAnswer>{
         ...?previous?.answers,
         step: (title: title, icon: icon),
-      }, previous);
+      };
+      if (step == SurveyStep.goal &&
+          (previous?.answers[step]?.title == 'Chinh phục IELTS') !=
+              (title == 'Chinh phục IELTS')) {
+        answers.remove(SurveyStep.target);
+      }
+      next[scope] = _makeDraft(answers, previous);
+    });
+  }
+
+  /// Multi-select may clear its last choice; incomplete drafts stay resumable.
+  Future<void> setAnswer(SurveyStep step, String title, String icon) {
+    if (title.isNotEmpty) return answer(step, title, icon);
+    final scope = _scope;
+    return _update((next) {
+      final previous = next[scope];
+      if (previous == null) return;
+      final answers = Map<SurveyStep, SurveyAnswer>.of(previous.answers)
+        ..remove(step);
+      next[scope] = _makeDraft(answers, previous);
     });
   }
 
@@ -266,6 +302,7 @@ class SurveyService {
           createdAt: guest.createdAt,
           updatedAt: DateTime.now().toUtc(),
           dismissedBy: {...guest.dismissedBy, userId},
+          legacyAnswers: guest.legacyAnswers,
         );
       });
 

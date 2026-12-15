@@ -13,6 +13,8 @@ import '../../../services/eduwords_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/flashcard_progress_service.dart';
 import 'course_list_screen.dart';
+import '../widgets/content_sources_button.dart';
+import '../../../shared/widgets/app_back_button.dart';
 
 class LearningRoadmapScreen extends StatefulWidget {
   const LearningRoadmapScreen(
@@ -26,111 +28,54 @@ class LearningRoadmapScreen extends StatefulWidget {
 }
 
 class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
-  late int _selectedTab;
-  late bool _grammarVisited;
+  bool get _isCefr => widget.initialTab == 'cefr';
   Future<Map<String, List<EduWord>>>? _wordsByLevel;
   Future<List<dynamic>>? _ieltsTopics;
   bool _openingLevel = false;
 
-  int _tabIndex(String? tab) => switch (tab) {
-        'cefr' => 1,
-        'grammar' => 2,
-        _ => 0,
-      };
-
   @override
   void initState() {
     super.initState();
-    _selectedTab = _tabIndex(widget.initialTab);
-    _grammarVisited = _selectedTab == 2;
     if (!widget.showOverview) _loadCatalog();
   }
 
   void _loadCatalog() {
-    _wordsByLevel ??= EduwordsService().fetchWordsByLevel();
-    _ieltsTopics ??= CloudLearningCatalog.enabled
-        ? CloudLearningCatalog.instance.ieltsTopics()
-        : rootBundle
-            .loadString('assets/data/ielts_open_topics.json')
-            .then((data) => jsonDecode(data) as List<dynamic>);
+    if (_isCefr) {
+      _wordsByLevel ??= EduwordsService()
+          .fetchWordsByLevel()
+          .timeout(const Duration(seconds: 20));
+    } else if (widget.initialTab != 'grammar') {
+      _ieltsTopics ??= CloudLearningCatalog.enabled
+          ? CloudLearningCatalog.instance
+              .ieltsTopics()
+              .timeout(const Duration(seconds: 20))
+          : rootBundle
+              .loadString('assets/data/ielts_open_topics.json')
+              .then((data) => jsonDecode(data) as List<dynamic>);
+    }
   }
 
   @override
   void didUpdateWidget(covariant LearningRoadmapScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.showOverview) _loadCatalog();
-    if (oldWidget.initialTab != widget.initialTab) {
-      _selectedTab = _tabIndex(widget.initialTab);
-      if (_selectedTab == 2) _grammarVisited = true;
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     if (widget.showOverview) return const LearningOverview();
+    if (widget.initialTab == 'grammar') return const CourseListScreen();
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
-      appBar: AppBar(title: const Text('Lộ trình của bạn')),
+      backgroundColor: AppColors.backgroundOf(context),
+      appBar: AppBar(
+        leading: AppBackButton(
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go('/learning')),
+        title: Text(_isCefr ? 'Từ vựng · CEFR' : 'Từ vựng · IELTS'),
+      ),
       body: ResponsiveContent(
           child: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment(value: 0, label: Text('IELTS')),
-                    ButtonSegment(value: 1, label: Text('CEFR')),
-                    ButtonSegment(
-                        value: 2,
-                        label: Text(
-                          'Ngữ pháp',
-                        )),
-                  ],
-                  selected: {_selectedTab},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (selection) {
-                    final index = selection.first;
-                    setState(() {
-                      _selectedTab = index;
-                      if (index == 2) _grammarVisited = true;
-                    });
-                    final tab = ['ielts', 'cefr', 'grammar'][index];
-                    context.go('/learning?tab=$tab');
-                  },
-                  style: SegmentedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    selectedBackgroundColor: AppTheme.chipIndigoBg,
-                    selectedForegroundColor: AppTheme.brandPrimary,
-                    foregroundColor: AppTheme.brandTextSecondary,
-                    side: const BorderSide(color: AppTheme.brandBorder),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.small)),
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: IndexedStack(
-                index: _selectedTab,
-                children: [
-                  TickerMode(enabled: _selectedTab == 0, child: _buildIelts()),
-                  TickerMode(enabled: _selectedTab == 1, child: _buildCefr()),
-                  if (_grammarVisited)
-                    TickerMode(
-                      enabled: _selectedTab == 2,
-                      child: CourseListScreen(
-                          showAppBar: false, active: _selectedTab == 2),
-                    )
-                  else
-                    const SizedBox.shrink(),
-                ],
-              ),
-            ),
-          ],
-        ),
+        child: _isCefr ? _buildCefr() : _buildIelts(),
       )),
     );
   }
@@ -152,12 +97,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
           children: [
             _buildIntro('Từ vựng IELTS', '${topics.length} chủ đề',
                 Icons.school_outlined, AppTheme.tintIndigoBg),
-            if (CloudLearningCatalog.enabled)
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
-                child: Text(
-                    'Kho demo do chủ dự án cung cấp. Word Atlas: đã chọn nghĩa/ví dụ và thêm bản dịch AI; bản dịch đang chờ rà soát.\nWord Atlas contributors — CC BY 4.0\nhttps://github.com/designfuchen/word-atlas\nhttps://creativecommons.org/licenses/by/4.0/'),
-              ),
+            const ContentSourcesButton(),
             const SizedBox(height: AppSpace.s16),
             for (final raw in topics) ...[
               Builder(builder: (context) {
@@ -276,18 +216,16 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
                 Text(title,
                     style: Theme.of(context).textTheme.titleLarge!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextPrimary)),
+                        color: AppColors.of(context).onSurface)),
                 const SizedBox(height: AppSpace.s4),
                 Text(subtitle,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium!
-                        .copyWith(color: AppTheme.brandTextSecondary)),
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                        color: AppColors.of(context).onSurfaceVariant)),
               ],
             ),
           ),
           const SizedBox(width: AppSpace.s12),
-          Icon(icon, size: 40, color: AppTheme.brandPrimary),
+          Icon(icon, size: 40, color: AppColors.of(context).primary),
         ],
       ),
     );
@@ -301,10 +239,10 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
       required Color iconColor,
       required VoidCallback onTap}) {
     return Material(
-      color: AppTheme.brandSurface,
+      color: AppColors.of(context).surface,
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppTheme.brandBorder)),
+          side: BorderSide(color: AppColors.of(context).outlineVariant)),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.card),
         onTap: onTap,
@@ -328,18 +266,16 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
                     Text(title,
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandTextPrimary)),
+                            color: AppColors.of(context).onSurface)),
                     const SizedBox(height: AppSpace.s4),
                     Text(subtitle,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall!
-                            .copyWith(color: AppTheme.brandTextSecondary)),
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                            color: AppColors.of(context).onSurfaceVariant)),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded,
-                  color: AppTheme.brandTextMuted),
+              Icon(Icons.chevron_right_rounded,
+                  color: AppColors.of(context).onSurfaceVariant),
             ],
           ),
         ),

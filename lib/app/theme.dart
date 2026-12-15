@@ -1,13 +1,22 @@
 import 'package:flutter/material.dart';
-import '../shared/responsive/breakpoints.dart';
+import 'design_system/app_colors.dart';
+import 'design_system/app_typography.dart';
+import 'design_system/app_radius.dart';
+import 'design_system/app_icons.dart';
+export 'design_system/app_colors.dart';
+export 'design_system/app_typography.dart';
+export 'design_system/app_spacing.dart';
+export 'design_system/app_radius.dart';
+export 'design_system/app_icons.dart';
 
 class AppTheme {
   // ============================================================
   // StudyDeck Design System Core Tokens (design-system.md)
   // ============================================================
   static const Color primary =
-      Color(0xFF4F46E5); // Indigo — CTA chính, active state
-  static const Color primaryContainer = Color(0xFFEEEDFE);
+      AppColors.primary; // Indigo — CTA chính, active state
+  static const Color primaryDark = AppColors.primaryDark;
+  static const Color primaryContainer = AppColors.primaryContainer;
   static const Color onPrimary = Color(0xFFFFFFFF);
   static const Color onPrimaryContainer = primary;
 
@@ -19,8 +28,7 @@ class AppTheme {
   static const Color tertiaryFixedDim = Color(0xFFFFB95F);
   static const Color tertiaryContainer = Color(0xFF885500);
 
-  static const Color background =
-      Color(0xFFF9FAFB); // Nền màn hình mặc định (#F9FAFB)
+  static const Color background = AppColors.background; // Nền màn hình mặc định
   static const Color surface = Color(0xFFFFFFFF); // Nền card, surface (#FFFFFF)
   static const Color surfaceContainerLowest = Color(0xFFFFFFFF);
   static const Color surfaceContainerLow = Color(0xFFF6F2FF);
@@ -28,7 +36,7 @@ class AppTheme {
   static const Color surfaceContainerHigh = Color(0xFFE9E5FF);
   static const Color surfaceContainerHighest = Color(0xFFE3DFFF);
 
-  static const Color onSurface = Color(0xFF1E1B4B);
+  static const Color onSurface = AppColors.text;
   static const Color onSurfaceVariant = Color(0xFF6B7280);
   static const Color outline = Color(0xFF9AA0AE);
   static const Color outlineVariant = Color(0xFFE2E2EA);
@@ -38,7 +46,7 @@ class AppTheme {
   // StudyDeck Brand Palette (Theo bảng màu chuẩn thiết kế)
   // ============================================================
   static const Color brandPrimary =
-      Color(0xFF4F46E5); // Nút chính, thanh điều hướng, logo
+      primary; // Nút chính và thanh điều hướng; giữ nguyên logo asset
   static const Color brandPrimaryLight =
       Color(0xFFC7D2FE); // Nền avatar, hover state
   static const Color brandAccent =
@@ -49,13 +57,12 @@ class AppTheme {
       Color(0xFF10B981); // Đáp án đúng, hoàn thành nhiệm vụ
   static const Color brandError = error; // Đáp án sai, cảnh báo
   static const Color brandTextPrimary =
-      Color(0xFF1E1B4B); // Tiêu đề, văn bản quan trọng
+      onSurface; // Tiêu đề, văn bản quan trọng
   static const Color brandTextSecondary =
       Color(0xFF6B7280); // Mô tả phụ, placeholder
   static const Color brandTextMuted =
       Color(0xFF6B7280); // Caption, timestamp, icon inactive
-  static const Color brandBackground =
-      Color(0xFFF9FAFB); // Nền màn hình mặc định
+  static const Color brandBackground = background; // Nền màn hình mặc định
   static const Color brandSurface = Color(0xFFFFFFFF); // Nền card mặc định
   static const Color brandBorder = Color(0xFFE2E2EA); // Viền card 1px mặc định
 
@@ -68,8 +75,8 @@ class AppTheme {
   static const Color tintAmberText = Color(0xFF92400E);
   static const Color tintPurpleBg = Color(0xFFF3EAFB);
   static const Color tintPurpleText = Color(0xFF7C3AED);
-  static const Color chipIndigoBg = Color(0xFFEEEDFE);
-  static const Color chipIndigoText = Color(0xFF4F46E5);
+  static const Color chipIndigoBg = primaryContainer;
+  static const Color chipIndigoText = primary;
 
   // Accessible answer/status roles reuse the existing semantic palette.
   static const Color success = tintGreenText;
@@ -87,6 +94,7 @@ class AppTheme {
   /// Phonetic / IPA text style ensuring complete support for IPA Extension characters
   /// (e.g. /jʌŋ/, /əˈdʒʌst/, /æ/, /θ/, /ʃ/, /ʒ/, etc.) without missing-glyph tofu boxes.
   static TextStyle ipaStyle({
+    BuildContext? context,
     double fontSize = 16,
     FontWeight fontWeight = FontWeight.w500,
     Color? color,
@@ -97,69 +105,38 @@ class AppTheme {
       fontFamilyFallback: const ['Noto Sans', 'Roboto', 'sans-serif'],
       fontSize: fontSize,
       fontWeight: fontWeight,
-      color: color ?? onSurfaceVariant,
+      color: color ??
+          (context == null
+              ? onSurfaceVariant
+              : AppColors.of(context).onSurfaceVariant),
       letterSpacing: letterSpacing ?? 0.5,
     );
   }
 
-  /// One canonical TextTheme, also used by context-free presentation helpers.
-  static final TextTheme textTheme = _buildTextTheme();
+  static final TextTheme textTheme = AppTypography.light;
 
-  static TextTheme _buildTextTheme() {
-    TextStyle text(double size, FontWeight weight, {Color color = onSurface}) =>
-        TextStyle(
-            fontFamily: 'BeVietnamPro',
-            fontSize: size,
-            fontWeight: weight,
-            height: 1.5,
-            color: color);
-    return const TextTheme().copyWith(
-      displayLarge:
-          text(36, FontWeight.w700).copyWith(height: 1.2, letterSpacing: -1),
-      displayMedium:
-          text(32, FontWeight.w700).copyWith(height: 1.25, letterSpacing: -0.8),
-      displaySmall: text(28, FontWeight.w700).copyWith(height: 1.25),
-      headlineLarge: text(28, FontWeight.w700),
-      headlineMedium: text(24, FontWeight.w700),
-      headlineSmall: text(22, FontWeight.w700),
-      titleLarge: text(20, FontWeight.w600),
-      titleMedium: text(16, FontWeight.w600),
-      titleSmall: text(14, FontWeight.w600),
-      bodyLarge: text(16, FontWeight.w400),
-      bodyMedium: text(14, FontWeight.w400, color: onSurfaceVariant),
-      bodySmall: text(12, FontWeight.w400, color: onSurfaceVariant),
-      labelLarge: text(14, FontWeight.w600),
-      labelMedium: text(12, FontWeight.w600),
-      labelSmall: text(12, FontWeight.w500, color: onSurfaceVariant),
-    );
-  }
+  static ThemeData get lightTheme => _build(AppColors.light);
+  static ThemeData get darkTheme => _build(AppColors.dark);
 
-  static ThemeData get lightTheme {
-    const scheme = ColorScheme.light(
-      primary: primary,
-      onPrimary: onPrimary,
-      primaryContainer: primaryContainer,
-      onPrimaryContainer: primary,
-      secondary: secondary,
-      onSecondary: surface,
-      secondaryContainer: secondaryContainer,
-      onSecondaryContainer: onSecondaryContainer,
-      surface: surface,
-      onSurface: onSurface,
-      onSurfaceVariant: onSurfaceVariant,
-      outline: outline,
-      outlineVariant: outlineVariant,
-      error: error,
-      onError: surface,
-      errorContainer: Color(0xFFFEE2E2),
-      onErrorContainer: Color(0xFF991B1B),
-    );
+  static ThemeData _build(ColorScheme scheme) {
+    final primary = scheme.primary;
+    final onPrimary = scheme.onPrimary;
+    final primaryContainer = scheme.primaryContainer;
+    final surface = scheme.surface;
+    final onSurface = scheme.onSurface;
+    final onSurfaceVariant = scheme.onSurfaceVariant;
+    final outlineVariant = scheme.outlineVariant;
+    final brandBorder = scheme.outlineVariant;
+    final background = scheme.brightness == Brightness.dark
+        ? const Color(0xFF101223)
+        : AppColors.background;
     final base = ThemeData(
         useMaterial3: true,
         colorScheme: scheme,
+        brightness: scheme.brightness,
         fontFamily: 'BeVietnamPro',
         scaffoldBackgroundColor: background);
-    final type = textTheme;
+    final type = AppTypography.forScheme(scheme);
     final buttonShape = RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.button));
     final buttonStyle = ButtonStyle(
@@ -203,7 +180,7 @@ class AppTheme {
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.card),
-              side: const BorderSide(color: brandBorder))),
+              side: BorderSide(color: brandBorder))),
       inputDecorationTheme: InputDecorationTheme(
           constraints:
               const BoxConstraints(minHeight: AppDimensions.inputMinHeight),
@@ -214,17 +191,17 @@ class AppTheme {
               borderRadius: BorderRadius.circular(AppRadius.input)),
           enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.input),
-              borderSide: const BorderSide(color: brandBorder)),
+              borderSide: BorderSide(color: brandBorder)),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.input),
-              borderSide: const BorderSide(color: primary, width: 2))),
+              borderSide: BorderSide(color: primary, width: 2))),
       dialogTheme: DialogThemeData(
           backgroundColor: surface,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.hero))),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
           backgroundColor: surface,
-          shape: RoundedRectangleBorder(
+          shape: const RoundedRectangleBorder(
               borderRadius:
                   BorderRadius.vertical(top: Radius.circular(AppRadius.hero))),
           clipBehavior: Clip.antiAlias),
@@ -255,36 +232,18 @@ class AppTheme {
                       : onSurfaceVariant)),
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow),
       listTileTheme:
-          const ListTileThemeData(minVerticalPadding: 12, iconColor: primary),
-      dividerTheme: const DividerThemeData(color: brandBorder, thickness: 1),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: primary),
+          ListTileThemeData(minVerticalPadding: 12, iconColor: primary),
+      dividerTheme: DividerThemeData(color: brandBorder, thickness: 1),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
       snackBarTheme: SnackBarThemeData(
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.input))),
       actionIconTheme: ActionIconThemeData(
-          backButtonIconBuilder: (_) => const Icon(Icons.chevron_left_rounded,
-              size: AppDimensions.iconLarge)),
+          backButtonIconBuilder: (_) =>
+              const Icon(AppIcons.back, size: AppDimensions.navigationIcon)),
     );
   }
-
-  // Compatibility API. A complete dark palette has not shipped; do not claim
-  // system dark-mode support by showing a partly dark application.
-  static ThemeData get darkTheme => lightTheme;
-}
-
-abstract final class AppSpace {
-  static const double s4 = 4,
-      s8 = 8,
-      s12 = 12,
-      s16 = 16,
-      s20 = 20,
-      s24 = 24,
-      s32 = 32,
-      s40 = 40;
-  static const double pageWidth = 960, readingWidth = 640;
-  static double pagePadding(double width) =>
-      width >= Breakpoints.mobileMax ? s24 : s20;
 }
 
 /// Logical-pixel component geometry; never multiply these by devicePixelRatio.
@@ -294,6 +253,7 @@ abstract final class AppDimensions {
       iconMedium = 24,
       iconLarge = 28,
       iconExtraLarge = 32;
+  static const double navigationIcon = iconLarge;
   static const double iconContainerSmall = 32,
       iconContainerMedium = 40,
       iconContainerLarge = 48,
@@ -309,10 +269,6 @@ abstract final class AppDimensions {
   static const double navigationMinHeight = 80, cardPadding = 16, gridGap = 16;
 }
 
-abstract final class AppRadius {
-  static const double small = 8, input = 12, button = 14, card = 20, hero = 24;
-}
-
 /// Semantic category accents. Foregrounds meet 4.5:1 on their paired tint.
 enum LearningArea {
   vocabulary,
@@ -322,6 +278,32 @@ enum LearningArea {
   writing,
   speaking,
   ai;
+
+  Color foregroundFor(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.light
+          ? foreground
+          : switch (this) {
+              vocabulary => const Color(0xFF6EE7B7),
+              grammar => const Color(0xFFFCD34D),
+              listening => const Color(0xFF93C5FD),
+              reading => const Color(0xFFC4B5FD),
+              writing => const Color(0xFFFDBA74),
+              speaking => const Color(0xFFF9A8D4),
+              ai => AppColors.of(context).primary,
+            };
+
+  Color backgroundFor(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.light
+          ? background
+          : switch (this) {
+              vocabulary => const Color(0xFF12382D),
+              grammar => const Color(0xFF3B301B),
+              listening => const Color(0xFF1A304A),
+              reading => const Color(0xFF302443),
+              writing => const Color(0xFF402A1C),
+              speaking => const Color(0xFF402139),
+              ai => AppColors.of(context).primaryContainer,
+            };
 
   Color get foreground => switch (this) {
         vocabulary => AppTheme.tintGreenText,

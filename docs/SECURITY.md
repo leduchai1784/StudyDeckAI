@@ -1,5 +1,11 @@
 # Phase 2 — Security Hardening
 
+## Current accepted boundary — 2026-12-14
+
+**Phase 2 DONE after final SEC-001–004 review; Phase 3 Database & Authentication active/PARTIAL by owner instruction.** Current chat boundary: Flutter authenticated SDK→Supabase Edge `ai-gateway` v5→server Gemini. Handler verifies bearer online with Auth, rejects anonymous/body identity, bounds input/history/output/deadlines, returns safe errors and reserves consent-gated durable duplicate/quota before generation. No privileged client/direct Flutter provider credential; non-chat AI business operations unavailable. `verify_jwt=false` leaves verification with the reviewed handler, not anonymous access. Historical diagnostic Python requires no deployment.
+
+[Final evidence and limitations](PHASE2_COMPLETION_REPORT.md): 9 executed live negative/method probes PASS; fresh authenticated subset unexecuted without saved emulator session, prior real integration retained. Source/log/existing APK scans zero findings within coverage; historical rotation owner-attested. No paid generation or Cloud write here. **Dated disabled-client/no-Edge/no-quota/active-Phase-2 statements below are historical, superseded by this section.**
+
 ## Current authority — strict Phase 2 (2026-12-13)
 
 Only Phase 2 security infrastructure is authorized. Flutter AiGateway.disabled remains unchanged; no actual provider adapter/call, real AI output or paid operation is enabled. Owner confirms historical exposed-key revocation/rotation; this is owner-attested, not a provider account audit. Current architecture and security acceptance are below; older cloud-staging/deployment proposals are historical. [Phase 2 completion report](PHASE2_COMPLETION_REPORT.md).

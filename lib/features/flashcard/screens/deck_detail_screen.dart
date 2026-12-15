@@ -7,6 +7,9 @@ import '../../../models/user_deck_progress.dart';
 import '../../../services/eduwords_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/widgets/app_back_button.dart';
+import '../../../shared/widgets/learning_ui.dart';
+import '../../../services/cloud_learning_catalog.dart';
+import '../deck_words.dart';
 
 class DeckDetailScreen extends StatefulWidget {
   final String deckId;
@@ -27,6 +30,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
   final FlashcardProgressService _progressService = FlashcardProgressService();
 
   bool _isLoading = true;
+  bool _loadError = false;
   List<EduWord> _allWords = [];
   UserDeckProgress? _progress;
   List<QuizSession> _quizSessions = [];
@@ -38,22 +42,32 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
   }
 
   Future<void> _loadDeckData() async {
-    setState(() => _isLoading = true);
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = false;
+    });
+    try {
+      final upperKey = widget.deckId.toUpperCase();
+      final grouped = await _eduwordsService
+          .fetchWordsByLevel()
+          .timeout(const Duration(seconds: 20));
+      final words = wordsForDeck(grouped, upperKey);
 
-    final upperKey = widget.deckId.toUpperCase();
-    final grouped = await _eduwordsService.fetchWordsByLevel();
-    final words = grouped[upperKey] ?? [];
+      final progress = await _progressService.getDeckProgress(upperKey);
+      final quizSessions = await _progressService.getQuizSessions(upperKey);
 
-    final progress = await _progressService.getDeckProgress(upperKey);
-    final quizSessions = await _progressService.getQuizSessions(upperKey);
-
-    if (mounted) {
-      setState(() {
-        _allWords = words;
-        _progress = progress;
-        _quizSessions = quizSessions;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _allWords = words;
+          _progress = progress;
+          _quizSessions = quizSessions;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadError = true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -84,22 +98,23 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppTheme.brandSurface,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0,
         leading: const AppBackButton(),
         title: Text(
           widget.deckTitle,
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
                 fontWeight: FontWeight.bold,
               ),
         ),
         centerTitle: false,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: AppTheme.brandTextMuted),
+            icon: Icon(Icons.refresh,
+                color: AppColors.of(context).onSurfaceVariant),
             onPressed: _loadDeckData,
           ),
         ],
@@ -107,64 +122,78 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
       body: ResponsiveContent(
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
-              : SafeArea(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.all(
-                        AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // 1. Quick Stats Grid
-                        _buildStatsRow(),
-                        const SizedBox(height: 22),
+              : _loadError
+                  ? LearningStatePanel(
+                      kind: LearningStateKind.error,
+                      onRetry: () {
+                        CloudLearningCatalog.instance.clearCache();
+                        _loadDeckData();
+                      })
+                  : _allWords.isEmpty
+                      ? const LearningStatePanel(kind: LearningStateKind.empty)
+                      : SafeArea(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.all(AppSpace.pagePadding(
+                                MediaQuery.sizeOf(context).width)),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // 1. Quick Stats Grid
+                                _buildStatsRow(),
+                                const SizedBox(height: 22),
 
-                        // 3. Title Section
-                        Text(
-                          'LỰA CHỌN ÔN TẬP & LUYỆN TẬP',
-                          style:
-                              Theme.of(context).textTheme.labelMedium!.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextSecondary,
-                                    letterSpacing: 0.8,
-                                  ),
-                        ),
-                        const SizedBox(height: AppSpace.s12),
+                                // 3. Title Section
+                                Text(
+                                  'LỰA CHỌN ÔN TẬP & LUYỆN TẬP',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium!
+                                      .copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
+                                        letterSpacing: 0.8,
+                                      ),
+                                ),
+                                const SizedBox(height: AppSpace.s12),
 
-                        // Thẻ 1: Ôn lại toàn bộ
-                        _buildActionCard(
-                          icon: Icons.sync_rounded,
-                          iconColor: AppTheme.brandPrimary,
-                          badgeTag: 'Tất cả thẻ',
-                          badgeColor: AppTheme.chipIndigoBg,
-                          badgeTextColor: AppTheme.brandPrimary,
-                          title: 'Ôn lại toàn bộ',
-                          subtitle:
-                              'Luyện tập lại tất cả ${_allWords.length} flashcard từ đầu. Tiến độ 100% của bộ thẻ vẫn được bảo toàn.',
-                          extraInfo: '${_allWords.length} thẻ flashcard',
-                          onTap: _startReviewAll,
-                        ),
-                        const SizedBox(height: AppSpace.s12),
+                                // Thẻ 1: Ôn lại toàn bộ
+                                _buildActionCard(
+                                  icon: Icons.sync_rounded,
+                                  iconColor: AppColors.of(context).primary,
+                                  badgeTag: 'Tất cả thẻ',
+                                  badgeColor:
+                                      AppColors.of(context).primaryContainer,
+                                  badgeTextColor: AppColors.of(context).primary,
+                                  title: 'Ôn lại toàn bộ',
+                                  subtitle:
+                                      'Luyện tập lại tất cả ${_allWords.length} flashcard từ đầu. Tiến độ 100% của bộ thẻ vẫn được bảo toàn.',
+                                  extraInfo:
+                                      '${_allWords.length} thẻ flashcard',
+                                  onTap: _startReviewAll,
+                                ),
+                                const SizedBox(height: AppSpace.s12),
 
-                        // Thẻ 2: Làm bài kiểm tra
-                        _buildActionCard(
-                          icon: Icons.quiz_outlined,
-                          iconColor: const Color(0xFF0D9488),
-                          badgeTag: 'Trắc nghiệm',
-                          badgeColor: const Color(0xFFCCFBF1),
-                          badgeTextColor: const Color(0xFF0F766E),
-                          title: 'Làm bài kiểm tra',
-                          subtitle:
-                              'Thử thách trí nhớ với 10-20 câu hỏi trắc nghiệm nhanh, chấm điểm và đánh giá mức độ ghi nhớ.',
-                          extraInfo: _quizSessions.isNotEmpty
-                              ? 'Điểm cao nhất: ${_quizSessions.map((e) => e.score).reduce((a, b) => a > b ? a : b).toInt()}/100'
-                              : 'Chưa có bài kiểm tra nào',
-                          onTap: _startQuiz,
-                        ),
-                        const SizedBox(height: AppSpace.s16),
-                      ],
-                    ),
-                  ),
-                )),
+                                // Thẻ 2: Làm bài kiểm tra
+                                _buildActionCard(
+                                  icon: Icons.quiz_outlined,
+                                  iconColor: const Color(0xFF0D9488),
+                                  badgeTag: 'Trắc nghiệm',
+                                  badgeColor: const Color(0xFFCCFBF1),
+                                  badgeTextColor: const Color(0xFF0F766E),
+                                  title: 'Làm bài kiểm tra',
+                                  subtitle:
+                                      'Thử thách trí nhớ với 10-20 câu hỏi trắc nghiệm nhanh, chấm điểm và đánh giá mức độ ghi nhớ.',
+                                  extraInfo: _quizSessions.isNotEmpty
+                                      ? 'Điểm cao nhất: ${_quizSessions.map((e) => e.score).reduce((a, b) => a > b ? a : b).toInt()}/100'
+                                      : 'Chưa có bài kiểm tra nào',
+                                  onTap: _startQuiz,
+                                ),
+                                const SizedBox(height: AppSpace.s16),
+                              ],
+                            ),
+                          ),
+                        )),
     );
   }
 
@@ -183,7 +212,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
             title: 'Tổng số thẻ',
             value: '$totalCards',
             icon: Icons.layers_outlined,
-            iconColor: AppTheme.brandPrimary,
+            iconColor: AppColors.of(context).primary,
           ),
         ),
         const SizedBox(width: 10),
@@ -226,9 +255,9 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
       ),
       child: Column(
         children: [
@@ -238,14 +267,14 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
             value,
             style: Theme.of(context).textTheme.titleSmall!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
           const SizedBox(height: 2),
           Text(
             title,
             style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                  color: AppTheme.brandTextMuted,
+                  color: AppColors.of(context).onSurfaceVariant,
                 ),
           ),
         ],
@@ -273,10 +302,10 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: AppColors.of(context).surface,
             borderRadius: BorderRadius.circular(AppRadius.card),
             border: Border.all(
-              color: AppTheme.brandBorder,
+              color: AppColors.of(context).outlineVariant,
               width: 1.0,
             ),
           ),
@@ -312,7 +341,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                                 .titleMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                 ),
                           ),
                         ),
@@ -340,7 +369,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                     Text(
                       subtitle,
                       style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                            color: AppTheme.brandTextSecondary,
+                            color: AppColors.of(context).onSurfaceVariant,
                             height: 1.35,
                           ),
                     ),
@@ -348,17 +377,19 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                     Wrap(
                       runSpacing: AppSpace.s8,
                       children: [
-                        const Icon(Icons.info_outline,
+                        Icon(Icons.info_outline,
                             size: AppDimensions.iconExtraSmall,
-                            color: AppTheme.brandTextMuted),
+                            color: AppColors.of(context).onSurfaceVariant),
                         const SizedBox(width: AppSpace.s4),
                         Text(
                           extraInfo,
-                          style:
-                              Theme.of(context).textTheme.labelMedium!.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: AppTheme.brandTextMuted,
-                                  ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium!
+                              .copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.of(context).onSurfaceVariant,
+                              ),
                         ),
                       ],
                     ),
@@ -372,14 +403,15 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: AppTheme.background,
+                  color: AppColors.backgroundOf(context),
                   borderRadius: BorderRadius.circular(AppRadius.small),
-                  border: Border.all(color: AppTheme.outlineVariant),
+                  border:
+                      Border.all(color: AppColors.of(context).outlineVariant),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: AppDimensions.iconExtraSmall,
-                  color: AppTheme.onSurfaceVariant,
+                  color: AppColors.of(context).onSurfaceVariant,
                 ),
               ),
             ],

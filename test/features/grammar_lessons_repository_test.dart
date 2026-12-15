@@ -1,7 +1,10 @@
+import 'catalog_fixture.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
+import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 
 void main() {
+  useCatalogFixture();
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('GrammarLessonsRepository Tests', () {
@@ -11,7 +14,8 @@ void main() {
       repository.clearCache();
     });
 
-    test('Loads all 31 grammar lessons from assets/data/grammar_lessons.json', () async {
+    test('Loads all 31 grammar lessons from assets/data/grammar_lessons.json',
+        () async {
       final lessons = await repository.getAllLessons();
       expect(lessons.length, 31);
     });
@@ -53,26 +57,38 @@ void main() {
         expect(l.id, isNotEmpty);
         expect(l.slug, isNotEmpty);
         expect(l.title, isNotEmpty);
-        expect(l.theorySections, isNotEmpty, reason: 'Lesson ${l.id} should have theorySections');
-        expect(l.questions, isNotEmpty, reason: 'Lesson ${l.id} should have questions');
+        expect(l.theorySections, isNotEmpty,
+            reason: 'Lesson ${l.id} should have theorySections');
+        expect(l.questions, isNotEmpty,
+            reason: 'Lesson ${l.id} should have questions');
 
         for (final q in l.questions) {
           expect(q.id, isNotEmpty);
           expect(q.questionText, isNotEmpty);
-          expect(q.options.length, greaterThanOrEqualTo(2), reason: 'Question ${q.id} in ${l.id} should have at least 2 options');
-          expect(q.correctIndex, inInclusiveRange(0, q.options.length - 1));
-          expect(q.explanation, isNotEmpty);
+          expect(q.options.length, greaterThanOrEqualTo(2),
+              reason:
+                  'Question ${q.id} in ${l.id} should have at least 2 options');
+          if (CloudLearningCatalog.enabled) {
+            expect(q.hasAnswerKey, isFalse);
+            expect(q.correctIndex, -1);
+            expect(q.explanation, isEmpty);
+          } else {
+            expect(q.correctIndex, inInclusiveRange(0, q.options.length - 1));
+            expect(q.explanation, isNotEmpty);
+          }
         }
       }
     });
 
-    test('In-memory cache returns cached instance on subsequent calls', () async {
+    test('In-memory cache returns cached instance on subsequent calls',
+        () async {
       final firstCall = await repository.getAllLessons();
       final secondCall = await repository.getAllLessons();
       expect(identical(firstCall, secondCall), isTrue);
     });
 
-    test('Groups 25 reference lessons accurately into 6 official parts', () async {
+    test('Groups 25 reference lessons accurately into 6 official parts',
+        () async {
       final grouped = await repository.getGroupedReferenceLessons();
       expect(grouped.keys.length, 6);
       expect(grouped.keys.toList()..sort(), [1, 2, 3, 4, 5, 6]);
@@ -90,12 +106,15 @@ void main() {
       expect(totalGrouped, 25);
     });
 
-    test('Validates subtopics structure, theory tables and mixed review quizzes', () async {
+    test(
+        'Validates subtopics structure, theory tables and mixed review quizzes',
+        () async {
       final lessons = await repository.getAllLessons();
       int grandTotalQuestions = 0;
 
       for (final l in lessons) {
-        expect(l.subtopics, isNotEmpty, reason: 'Lesson ${l.id} must have subtopics');
+        expect(l.subtopics, isNotEmpty,
+            reason: 'Lesson ${l.id} must have subtopics');
 
         int lessonSubtopicQCount = 0;
         bool hasMixedReview = false;
@@ -114,7 +133,8 @@ void main() {
         }
 
         expect(lessonSubtopicQCount, l.questions.length,
-            reason: 'Subtopics questions sum must equal lesson questions in ${l.id}');
+            reason:
+                'Subtopics questions sum must equal lesson questions in ${l.id}');
         if (hasMixedReview) {
           expect(l.subtopics.any((s) => s.isMixedReview), isTrue);
         }
@@ -124,7 +144,9 @@ void main() {
 
       // 24 of 25 reference lessons have a dedicated mixed review subtopic
       final refLessons = lessons.where((l) => l.category == 'reference');
-      final refWithMixed = refLessons.where((l) => l.subtopics.any((s) => s.isMixedReview)).length;
+      final refWithMixed = refLessons
+          .where((l) => l.subtopics.any((s) => s.isMixedReview))
+          .length;
       expect(refWithMixed, 24);
 
       expect(grandTotalQuestions, 7246);

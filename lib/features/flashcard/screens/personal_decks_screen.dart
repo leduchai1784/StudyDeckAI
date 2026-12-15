@@ -22,12 +22,12 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
   List<UserCustomDeck> _decks = [];
   Map<String, List<EduWord>> _wordsByDeck = {};
 
-  final List<Color> _presetColors = const [
+  final List<Color> _presetColors = [
     AppTheme.tintPurpleText, // 0xFF7C3AED (Purple)
     AppTheme.tintIndigoText, // 0xFF2563EB (Indigo)
     AppTheme.tintGreenText, // 0xFF0F9D58 (Green)
     AppTheme.tintAmberText, // 0xFFB45309 (Amber)
-    AppTheme.brandPrimary, // 0xFF4F46E5 (Primary)
+    AppColors.primary, // Stable user-selected deck color, independent of theme.
     AppTheme.brandSuccess, // 0xFF10B981 (Success Emerald)
   ];
 
@@ -69,7 +69,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.surfaceContainerLowest,
+      backgroundColor: AppColors.of(context).surfaceContainerLowest,
       shape: const RoundedRectangleBorder(
         borderRadius:
             BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
@@ -94,7 +94,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppTheme.outlineVariant.withValues(alpha: 0.6),
+                        color: AppColors.of(context)
+                            .outlineVariant
+                            .withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -107,16 +109,14 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                         : 'Chỉnh Sửa Bộ Thẻ',
                     style: Theme.of(context).textTheme.titleLarge!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.onSurface,
+                          color: AppColors.of(context).onSurface,
                         ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Tạo không gian riêng để lưu từ vựng theo từng chủ đề hoặc mục tiêu học tập.',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium!
-                        .copyWith(color: AppTheme.onSurfaceVariant),
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                        color: AppColors.of(context).onSurfaceVariant),
                   ),
                   const SizedBox(height: 18),
 
@@ -124,7 +124,8 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                   Text(
                     'TÊN BỘ THẺ *',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.bold, color: AppTheme.outline),
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.of(context).outline),
                   ),
                   const SizedBox(height: 6),
                   TextField(
@@ -135,27 +136,29 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                       hintStyle: Theme.of(context)
                           .textTheme
                           .bodyMedium!
-                          .copyWith(color: AppTheme.outline),
+                          .copyWith(color: AppColors.of(context).outline),
                       filled: true,
-                      fillColor: AppTheme.surfaceContainerLow,
+                      fillColor: AppColors.of(context).surfaceContainerLow,
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 12),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.input),
                         borderSide: BorderSide(
-                            color:
-                                AppTheme.outlineVariant.withValues(alpha: 0.4)),
+                            color: AppColors.of(context)
+                                .outlineVariant
+                                .withValues(alpha: 0.4)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.input),
                         borderSide: BorderSide(
-                            color:
-                                AppTheme.outlineVariant.withValues(alpha: 0.4)),
+                            color: AppColors.of(context)
+                                .outlineVariant
+                                .withValues(alpha: 0.4)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.input),
-                        borderSide: const BorderSide(
-                            color: AppTheme.brandPrimary, width: 1.5),
+                        borderSide: BorderSide(
+                            color: AppColors.of(context).primary, width: 1.5),
                       ),
                     ),
                   ),
@@ -166,7 +169,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                     'MÔ TẢ / CHỦ ĐỀ',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextSecondary),
+                        color: AppColors.of(context).onSurfaceVariant),
                   ),
                   const SizedBox(height: 6),
                   TextField(
@@ -177,25 +180,26 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                       hintStyle: Theme.of(context)
                           .textTheme
                           .bodyMedium!
-                          .copyWith(color: AppTheme.brandTextMuted),
+                          .copyWith(
+                              color: AppColors.of(context).onSurfaceVariant),
                       filled: true,
-                      fillColor: AppTheme.brandBackground,
+                      fillColor: AppColors.backgroundOf(context),
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 12),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.input),
-                        borderSide:
-                            const BorderSide(color: AppTheme.brandBorder),
+                        borderSide: BorderSide(
+                            color: AppColors.of(context).outlineVariant),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.input),
-                        borderSide:
-                            const BorderSide(color: AppTheme.brandBorder),
+                        borderSide: BorderSide(
+                            color: AppColors.of(context).outlineVariant),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.input),
-                        borderSide: const BorderSide(
-                            color: AppTheme.brandPrimary, width: 1.5),
+                        borderSide: BorderSide(
+                            color: AppColors.of(context).primary, width: 1.5),
                       ),
                     ),
                   ),
@@ -205,7 +209,8 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                   Text(
                     'MÀU ĐẠI DIỆN',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.bold, color: AppTheme.outline),
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.of(context).outline),
                   ),
                   const SizedBox(height: AppSpace.s8),
                   Row(
@@ -228,7 +233,8 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                   ? Border.all(
                                       color: Colors.black87, width: 2.5)
                                   : Border.all(
-                                      color: AppTheme.surface, width: 1.5),
+                                      color: AppColors.of(context).surface,
+                                      width: 1.5),
                               boxShadow: isSelected
                                   ? [
                                       BoxShadow(
@@ -240,8 +246,8 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                   : [],
                             ),
                             child: isSelected
-                                ? const Icon(Icons.check,
-                                    color: AppTheme.surface,
+                                ? Icon(Icons.check,
+                                    color: AppColors.of(context).surface,
                                     size: AppDimensions.iconSmall)
                                 : null,
                           ),
@@ -283,8 +289,8 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                         _loadDecksAndWords();
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandPrimary,
-                        foregroundColor: AppTheme.surface,
+                        backgroundColor: AppColors.of(context).primary,
+                        foregroundColor: AppColors.of(context).surface,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -368,8 +374,8 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.error,
-              foregroundColor: AppTheme.surface,
+              backgroundColor: AppColors.of(context).error,
+              foregroundColor: AppColors.of(context).surface,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
             ),
@@ -388,25 +394,25 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: AppTheme.brandSurface,
+        backgroundColor: AppColors.of(context).surface,
         leading: AppBackButton(
           onPressed: () => context.pop(true),
         ),
         title: Text(
           'Bộ thẻ của bạn',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                color: AppTheme.brandTextPrimary,
+                color: AppColors.of(context).onSurface,
                 fontWeight: FontWeight.bold,
               ),
         ),
         centerTitle: false,
         actions: [
           IconButton(
-            icon: const Icon(Icons.create_new_folder_outlined,
-                color: AppTheme.brandPrimary),
+            icon: Icon(Icons.create_new_folder_outlined,
+                color: AppColors.of(context).primary),
             tooltip: 'Tạo Deck mới',
             onPressed: () => _showCreateDeckSheet(),
           ),
@@ -432,8 +438,10 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                     size: AppDimensions.iconSmall),
                                 label: const Text('Tạo Deck mới'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.brandPrimary,
-                                  foregroundColor: AppTheme.surface,
+                                  backgroundColor:
+                                      AppColors.of(context).primary,
+                                  foregroundColor:
+                                      AppColors.of(context).surface,
                                   elevation: 0,
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 12),
@@ -447,21 +455,23 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                             Expanded(
                               child: OutlinedButton.icon(
                                 onPressed: () => _navigateToAddWord(),
-                                icon: const Icon(Icons.post_add_rounded,
+                                icon: Icon(Icons.post_add_rounded,
                                     size: AppDimensions.iconSmall,
-                                    color: AppTheme.brandTextPrimary),
+                                    color: AppColors.of(context).onSurface),
                                 label: Text(
                                   'Thêm từ vựng',
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleSmall!
                                       .copyWith(
-                                          color: AppTheme.brandTextPrimary,
+                                          color:
+                                              AppColors.of(context).onSurface,
                                           fontWeight: FontWeight.bold),
                                 ),
                                 style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(
-                                      color: AppTheme.brandBorder),
+                                  side: BorderSide(
+                                      color:
+                                          AppColors.of(context).outlineVariant),
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 12),
                                   shape: RoundedRectangleBorder(
@@ -477,12 +487,14 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                         // Section Title
                         Text(
                           'DANH SÁCH BỘ THẺ CỦA BẠN',
-                          style:
-                              Theme.of(context).textTheme.labelMedium!.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextSecondary,
-                                    letterSpacing: 0.8,
-                                  ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium!
+                              .copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.of(context).onSurfaceVariant,
+                                letterSpacing: 0.8,
+                              ),
                         ),
                         const SizedBox(height: AppSpace.s12),
 
@@ -509,11 +521,12 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
 
                               return Container(
                                 decoration: BoxDecoration(
-                                  color: AppTheme.brandSurface,
+                                  color: AppColors.of(context).surface,
                                   borderRadius:
                                       BorderRadius.circular(AppRadius.card),
-                                  border:
-                                      Border.all(color: AppTheme.brandBorder),
+                                  border: Border.all(
+                                      color:
+                                          AppColors.of(context).outlineVariant),
                                 ),
                                 child: Padding(
                                   padding: const EdgeInsets.all(16.0),
@@ -553,8 +566,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                       .copyWith(
                                                         fontWeight:
                                                             FontWeight.bold,
-                                                        color: AppTheme
-                                                            .brandTextPrimary,
+                                                        color: AppColors.of(
+                                                                context)
+                                                            .onSurface,
                                                       ),
                                                 ),
                                                 const SizedBox(height: 2),
@@ -566,16 +580,18 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                       .textTheme
                                                       .bodySmall!
                                                       .copyWith(
-                                                          color: AppTheme
-                                                              .brandTextSecondary),
+                                                          color: AppColors.of(
+                                                                  context)
+                                                              .onSurfaceVariant),
                                                 ),
                                               ],
                                             ),
                                           ),
                                           PopupMenuButton<String>(
-                                            icon: const Icon(Icons.more_vert,
+                                            icon: Icon(Icons.more_vert,
                                                 size: AppDimensions.iconSmall,
-                                                color: AppTheme.brandTextMuted),
+                                                color: AppColors.of(context)
+                                                    .onSurfaceVariant),
                                             onSelected: (val) {
                                               if (val == 'edit') {
                                                 _showCreateDeckSheet(deck);
@@ -604,12 +620,12 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                   child: Wrap(
                                                     runSpacing: AppSpace.s8,
                                                     children: [
-                                                      const Icon(
-                                                          Icons.delete_outline,
+                                                      Icon(Icons.delete_outline,
                                                           size: AppDimensions
                                                               .iconSmall,
-                                                          color: AppTheme
-                                                              .brandError),
+                                                          color: AppColors.of(
+                                                                  context)
+                                                              .error),
                                                       const SizedBox(
                                                           width: AppSpace.s8),
                                                       Text('Xoá bộ thẻ',
@@ -618,8 +634,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                               .textTheme
                                                               .bodyMedium!
                                                               .copyWith(
-                                                                  color: AppTheme
-                                                                      .brandError)),
+                                                                  color: AppColors.of(
+                                                                          context)
+                                                                      .error)),
                                                     ],
                                                   ),
                                                 ),
@@ -665,10 +682,10 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                           ElevatedButton.icon(
                                             onPressed: () =>
                                                 _reviewDeck(deck, words),
-                                            icon: const Icon(
-                                                Icons.play_arrow_rounded,
+                                            icon: Icon(Icons.play_arrow_rounded,
                                                 size: AppDimensions.iconSmall,
-                                                color: AppTheme.surface),
+                                                color: AppColors.of(context)
+                                                    .surface),
                                             label: Text(
                                               'Học bộ này',
                                               style: Theme.of(context)
@@ -677,7 +694,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                   .copyWith(
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      color: AppTheme.surface),
+                                                      color:
+                                                          AppColors.of(context)
+                                                              .surface),
                                             ),
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: deckColor,
@@ -694,11 +713,11 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                           OutlinedButton.icon(
                                             onPressed: () =>
                                                 _navigateToAddWord(deck.id),
-                                            icon: const Icon(Icons.add,
+                                            icon: Icon(Icons.add,
                                                 size: AppDimensions
                                                     .iconExtraSmall,
-                                                color:
-                                                    AppTheme.brandTextPrimary),
+                                                color: AppColors.of(context)
+                                                    .onSurface),
                                             label: Text(
                                               'Thêm từ',
                                               style: Theme.of(context)
@@ -707,16 +726,18 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                   .copyWith(
                                                       fontWeight:
                                                           FontWeight.w600,
-                                                      color: AppTheme
-                                                          .brandTextPrimary),
+                                                      color:
+                                                          AppColors.of(context)
+                                                              .onSurface),
                                             ),
                                             style: OutlinedButton.styleFrom(
                                               padding:
                                                   const EdgeInsets.symmetric(
                                                       vertical: 10,
                                                       horizontal: 12),
-                                              side: const BorderSide(
-                                                  color: AppTheme.brandBorder),
+                                              side: BorderSide(
+                                                  color: AppColors.of(context)
+                                                      .outlineVariant),
                                               shape: RoundedRectangleBorder(
                                                   borderRadius:
                                                       BorderRadius.circular(

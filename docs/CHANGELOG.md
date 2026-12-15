@@ -1,5 +1,69 @@
 # Changelog
 
+## Expanded vocabulary Cloud import verified through CLI — 2026-12-15
+
+- Owner requested CLI fallback. Installed/pinned CLI 2.79.0, reused existing authenticated session and linked the single authorized StudyDeckAI project; no additional ChatGPT connection needed. Added `tool/import_expanded_vocabulary.py` and 4 passing local snapshot-comparison tests.
+- Downloaded catalog snapshot once for local comparison, uploaded only the missing 2 courses/23 lessons/15,099 vocabulary in **217 transactions / 51 calls**, maximum actual query 1,385,636 bytes. **25/25 verification calls PASS**; final snapshot totals **7 courses / 95 lessons / 15,960 vocabulary**. All old catalog columns and learner aggregate hashes/counts unchanged.
+- Releases remain pending_review, app_ready/expert_approved false. Raw sources/plans/identities/QA flags preserved; receipts/snapshots/SQL/result stored only in ignored scratch. No app hookup, migration/DDL/RLS changes, learner writes, provider calls, deployment, commit/push or phase acceptance. [Completion evidence](EXPANDED_VOCABULARY_IMPORT.md).
+
+## Expanded import resumed, bounded transport verified — 2026-12-15
+
+- Added `tool/prepare_expanded_transport.py` and `tool/test_expanded_transport.py`: validate original hashes, preserve payload/lesson identities, prepare 217 atomic requests <=1,298,098 bytes with guarded resumable metadata appends, plus 25 bounded read-only verification requests. Originals remain intact; artifacts stay Git-ignored.
+- Final disposable PostgreSQL checks **4 PASS in 27.473 seconds**, including both full real datasets, complete replay, old-row/history preservation, conflicts and schema compatibility; CEFR normalizer `--check` PASS. Earlier timeout/diagnostic interruption and revised verification approach are recorded in the checkpoint.
+- Cloud import BLOCKED by absent Supabase SQL connection and unavailable browser host in this session. No fresh Cloud snapshot or writes. Next: connect, fetch catalog once, compare locally and upload missing batches. No app changes, migration, provider request, commit/push or phase advance. [Checkpoint](EXPANDED_VOCABULARY_IMPORT.md).
+
+## Saved expanded vocabulary checkpoint — 2026-12-15
+
+- Owner paused due to low remaining usage. Direct Supabase SQL connection now works; completed fresh schema/count/hash preflight, no Cloud write statements executed. Counts remain 5 courses / 72 lessons / 861 vocabulary, 2 users / 2 onboarding.
+- Recorded exact remaining blocker: execute_sql query limit ~2 MB versus large lesson metadata/bundles; transport adjustment is not implemented/tested. Saved baseline hashes and continuation instructions in [checkpoint](EXPANDED_VOCABULARY_IMPORT.md). Existing datasets, app edits, plans and phase states preserved; no commit/push.
+
+## Expanded vocabulary import preparation — 2026-12-15
+
+- Two owner-requested Codex workers prepared lossless topic/CEFR normalization, stable UUID mappings, source citations, missing-field/quality flags and resumable insert-only SQL for 15,099 records. Raw sources and existing work preserved.
+- Local topic agent reports 17 passing checks; independent CEFR agent reports 23 passing checks; root normalizer check PASS. No Cloud import statement executed: native large-text entry/paste failed, then its pipe disconnected. Fresh Cloud still 5/72/861 rows in courses/lessons/vocabulary. [Checkpoint](EXPANDED_VOCABULARY_IMPORT.md); no app hookup, migration, commit/push or phase acceptance.
+
+## Phase 3 acceptance review — 2026-12-15
+
+- Read-only Cloud review confirms missing catalog/assessment RPCs, onboarding limited to 30 minutes despite the current 60-minute choice, and retained answer/transcript column privileges; no learner answers were fetched. Phase 3 remains PARTIAL / NOT PASS.
+- Current focused Flutter 118 PASS; local finalization DB 52 PASS; static assessment boundary PASS; analyzer no issues. Retained two-user RLS evidence does not confirm session restoration after restart. Updated current state/tasks and [review](phase3/ACCEPTANCE_REVIEW_20261215.md). No app/Cloud implementation change, commit/push or phase advance.
+
+## Saved foundation rewrite checkpoint — 2026-12-14
+
+- Paused on owner request. Saved current tokens/component/theme-migration work and explicit unfinished/error state in [DESIGN_FOUNDATION_CHECKPOINT.md](DESIGN_FOUNDATION_CHECKPOINT.md).
+- Current revision has not passed analyze/tests/build; previous UI results do not certify it. Preserved all working-tree changes; no commit/push or Cloud mutation.
+
+## Visual refinement after owner feedback — 2026-12-14
+
+- Referenced Busuu/ELSA/Duolingo information organization; reduced visual weight and redundant headings, compacted login policies, made survey cards content-sized and Continue sticky/full-width.
+- Inspected six rendered Flutter views; 207 selected tests PASS, final APK installed. Inherited analyzer findings remain; owner/global visual acceptance still open. [Sources and results](DIRECT_UI_UPDATE.md).
+
+## Direct entry-screen follow-up — 2026-12-14
+
+- Included Welcome, branded login/accessibility of policy links, four survey layouts/progress and summary in the direct Flutter edit. Preserved auth, draft and navigation behavior.
+- 189 selected tests PASS; old logout label corrected in test without removing assertions. APK built/installed; Welcome→goal survey observed on emulator. Real Google/full native flow remain unverified. [Evidence](DIRECT_UI_UPDATE.md).
+
+## Direct Flutter UI update — 2026-12-14
+
+- Applied requested Indigo palette, reusable headings on four tabs, clearer Learning cards and unavailable AI labels. Fixed Home section action overflow at 320px/200% text; kept existing behavior/data.
+- Final selected regression 86 PASS; debug APK built/installed. Analyze retains 1 warning/3 infos; app opens Welcome, four-tab native review after login remains unverified. [Evidence](DIRECT_UI_UPDATE.md). No commit/Cloud change or phase acceptance.
+
+## Final Phase 2 security acceptance / Phase 3 opening — 2026-12-14
+
+- Reviewed SEC-001–004 against deployed Edge v5/current Flutter/private quota; conditional owner acceptance applied: Phase 2 DONE, Phase 3 active/PARTIAL. No second backend/new infrastructure.
+- Reran 31 Flutter, 10 Deno, 13 local quota and 14 scanner tests: PASS. Nine executed live negative/method probes PASS; authenticated subset unexecuted without saved session. Retained prior actual Google/Gemini success. Source/log/existing APK scans zero findings; analyzer 0 errors/1 warning/3 infos.
+- Added no-generation read-only probe/evidence; Phase 3 read-only snapshot and 29 recorded local SQL checks verified. Cloud retains answer/transcript SELECT grants; quarantine/DTO remediation remains local, a Phase 3 database acceptance blocker. Local suite includes seven migrations versus four recorded in Cloud. Updated final report/current state/roadmap/tasks/security/gaps while preserving concurrent UI/audit edits. No commit/push/deploy, Cloud write or provider generation. [Details](PHASE2_COMPLETION_REPORT.md).
+
+## Screen-flow audit — 2026-12-14
+
+- Checked installed-emulator CEFR navigation and selected current-source routing/auth/layout tests; retained all application edits.
+- Recorded stale Welcome/entry/login test assertions, source UX gaps and analyzer findings with actual results and verification limits in [SCREEN_FLOW_AUDIT.md](SCREEN_FLOW_AUDIT.md). Updated current state, gaps and existing UI-01/QA-01 backlog; no Cloud/source/phase acceptance change.
+
+## Recommendation data readiness audit — 2026-12-14
+
+- Read-only Python inventory of all 15 asset JSON files, separate dataset and progress/log services; no app/data/Cloud/provider mutations.
+- Recorded 860 words, 31 grammar lessons/168 subtopics/7,246 questions, 1,901 repeated payload occurrences excluding ID and 120–672 minute grammar units. Separate 350 DRAFT outlines and 12 synthetic profiles do not establish real training data.
+- Baseline/content-based ingredients available; trained personalization and real learning efficacy remain unverified. No Flutter checks run or phase acceptance change. [Report](RECOMMENDATION_DATA_READINESS.md).
+
 ## Phase 2 owner acceptance and documentation update — 2026-12-14
 
 - Recorded explicit owner acceptance of Phase 2 as DONE; reconciled earlier local hardening evidence with later actual Auth/chat/quota reports without fabricating additional verification.
@@ -194,3 +258,32 @@ Phase 5 remains PARTIAL. Normal emulator startup exposed a confirmed cloud API b
 - Sửa thêm `speaking_practice_screen.dart`: recorder lỗi không bật timer giả; mounted guard sau transcription. Format các file Dart thuộc batch AI bằng Dart SDK thực tế (wrapper `dart format` bị treo, đã dừng và chạy SDK executable).
 - Kiểm chứng: `flutter analyze --no-pub` PASS; `flutter test --no-pub` 98 PASS (gồm 25 AI tests); `python -m unittest discover -s tool -p 'test_*.py'` 9 PASS; `flutter build apk --debug --no-pub` PASS; `python tool/scan_secrets.py` và `--apk build/app/outputs/flutter-apk/app-debug.apk` 0 findings. Lần gọi unittest theo tên module ban đầu lỗi import do tool directory chưa trên sys.path; chạy discovery đúng thư mục đã PASS.
 - Giới hạn: scanner mẫu hữu hạn; APK scan so sánh khóa fallback lịch sử, không kiểm chứng toàn bộ secrets. Khóa đã commit cần owner revoke/rotate. Chưa có AI server/quota/live provider, chưa test UI/recording trên thiết bị; account-scoped history/progress vẫn là DATA-01. Không migration, commit, push, deploy hoặc sửa production.
+
+## UI-01 / QA-01 — screenshot UI applied, 2026-12-15
+
+Owner authorized applying the isolated Welcome/survey presentation draft into the app. Four files compared then applied: onboarding_screen.dart, survey_question_screen.dart, selection_card.dart, survey_progress_header.dart. Existing main changes preserved. Login test changed only the final CTA finder to match Hoàn thành khảo sát; all auth/account isolation assertions retained. No auth, stored answer, route, service or Cloud changes.
+
+Final checks: selected onboarding/entry/login/components suite 124 PASS; actual widget visual capture 8 PASS; full flutter analyze --no-pub no issues, exit 0; git diff --check exit 0. Formatter completed four files, then telemetry write was denied. Initial test had one outdated final-button finder failure (corrected); initial analyze included this task's incomplete backup .dart files (renamed .dart.bak), final analyze clean. APK generated successfully despite SDK XML warning and wrapper exit 1; artifact installed via adb install -r Success and launched. Native Welcome screenshot observed; no data clear/uninstall/sign-in or desktop window interaction. No commit/push/deploy/migration or phase advance.
+
+Logs: scratch/screenshot-ui-tests-final.log, scratch/screenshot-ui-analyze-final.log, scratch/screenshot-ui-build.log, scratch/screenshot-ui-capture.log. Native evidence: scratch/screenshot-ui-native.png; eight widget captures scratch/entry-screenshot-applied-*.png. Private backup: scratch/screenshot-ui-before-apply. IMPLEMENTED/LOCAL_VERIFIED; native Welcome rendering only observed. Full native survey/OAuth, physical devices and remaining reference screens unverified; UI-01 overall remains PARTIAL.
+
+## UI-01 / QA-01 — selection-aware survey progress, 2026-12-15
+
+Owner requested progress-bar behavior when selecting. SurveyQuestionScreen now derives completedSteps from valid persisted draft answers; SurveyProgressHeader passes these to OnboardingProgressBar. Opening a question does not complete it: unanswered current segment is outlined, valid answered segments fill purple after successful save; removing all multi-select answers clears its segment; Back retains answered segments. Options are validated against the current goal, so incompatible targets do not count. Transitions use 180ms and respect reduced motion. Accessibility announces answered count and current step. Existing callers without completedSteps preserve their behavior.
+
+Modified three presentation files and extended onboarding_six_steps_test.dart with persisted-selection, deselection, Back and rendered segment-color checks. Initial selected regression 124 PASS; initial analyzer had one redundant test import, removed. Build APK PASS, adb install -r Success and app launched on emulator-5554 without data clearing or desktop-window interaction. Final focused regression/analyze evidence: scratch/survey-progress-tests-final.log and scratch/survey-progress-analyze-final.log; broader selected run: scratch/survey-progress-tests.log; build: scratch/survey-progress-build.log. No service/schema/auth changes, commit/push/deploy or phase advance. Native selection interaction, real OAuth and physical-device checks unverified; overall UI-01 remains PARTIAL.
+
+Final selection-progress verification: focused onboarding suite **74 PASS** including segment colors, full analyzer **no issues / exit 0**. Broader pre-final-import cleanup regression **124 PASS**; test rerun counts are not additive. APK build/install succeeded.
+
+
+## UI-01 / QA-01 — navigation UI stopped checkpoint, 2026-12-15
+
+Owner limited this agent to its existing UI batch and required checkpoint/STOP if displayed quota or context cannot be measured. Both percentages are unavailable, so source edits are saved and work stopped. Shared chevron28/touch48, onboarding badges48/icon24 and bounded peer Listening/Reading UI are IMPLEMENTED/PARTIAL. Selected test run was deliberately interrupted after 411 observed completed cases; no complete PASS. Final analyzer/build/install/native checks remain unverified. No main app/session data, Cloud/provider or Git publication actions. Ownership, files/hashes, logs, exact next commands and limits: [NAVIGATION_UI_CHECKPOINT.md](NAVIGATION_UI_CHECKPOINT.md).
+
+
+Navigation checkpoint verification update (2026-12-15): peer's Listening/Reading unit tests 7 PASS, final full analyzer no issues/exit0; all 19 scoped file hashes unchanged. Larger selected regression remains interrupted after 411 observed cases; native/build/install still unverified. Awaiting displayed quota/context percentages under owner stop rule; stopped at updated [checkpoint](NAVIGATION_UI_CHECKPOINT.md). No new source/app/session/Cloud/Git changes.
+
+
+## UI-01 / QA-01 — bounded navigation standardization delivered, 2026-12-15
+
+Shared chevron28/touch48, icon badges48/icon24 and bounded peer Reading/Listening presentation IMPLEMENTED/LOCAL_VERIFIED: selected regression 700 PASS; peer unit regressions 7 PASS; analyzer no issues; scoped diff check clean. Main APK build PASS/install-r Success/launched. Native onboarding Light/Dark and back action observed in isolated package; other private screens/device/backend/owner acceptance remain unverified. Existing app/session data preserved; no Cloud/provider/Git publication/phase advance. Current owner stop rule is only displayed 5h quota <=10%, latest direct Herdr observation16%; previous context/15% rules superseded. Full files/results/remaining limits/next steps: [checkpoint](NAVIGATION_UI_CHECKPOINT.md).

@@ -1,7 +1,51 @@
 import 'package:flutter/material.dart';
 import '../../app/theme.dart';
-import 'custom_button.dart';
+import 'learning_state_kind.dart';
+import 'foundation_buttons.dart';
+export 'learning_state_kind.dart';
 import 'app_back_button.dart';
+
+/// Content-sized heading shared by the four main destinations.
+class LearningPageHeader extends StatelessWidget {
+  const LearningPageHeader({
+    super.key,
+    required this.title,
+    this.description,
+    this.eyebrow,
+    this.action,
+  });
+
+  final String title;
+  final String? description;
+  final String? eyebrow;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (eyebrow != null) ...[
+        Text(eyebrow!,
+            style: type.labelLarge
+                ?.copyWith(color: AppColors.of(context).primary)),
+        const SizedBox(height: AppSpace.s8),
+      ],
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+            child: Semantics(
+                header: true, child: Text(title, style: type.headlineMedium))),
+        if (action != null) ...[
+          const SizedBox(width: AppSpace.s12),
+          action!,
+        ],
+      ]),
+      if (description != null) ...[
+        const SizedBox(height: AppSpace.s8),
+        Text(description!, style: type.bodyMedium),
+      ],
+    ]);
+  }
+}
 
 /// Shared page rhythm, flexible content height and bounded tablet reading width.
 class LearningPage extends StatelessWidget {
@@ -60,14 +104,22 @@ class LearningSection extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
       padding: const EdgeInsets.only(top: AppSpace.s24, bottom: AppSpace.s12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(
-              child: Semantics(
-                  header: true,
-                  child: Text(title,
-                      style: Theme.of(context).textTheme.titleLarge))),
-          if (action != null) action!
-        ]),
+        LayoutBuilder(builder: (context, constraints) {
+          final heading = Semantics(
+              header: true,
+              child:
+                  Text(title, style: Theme.of(context).textTheme.titleLarge));
+          final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+          if (action != null && constraints.maxWidth / scale < 240) {
+            return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [heading, action!]);
+          }
+          return Row(children: [
+            Expanded(child: heading),
+            if (action != null) action!,
+          ]);
+        }),
         if (description != null) ...[
           const SizedBox(height: AppSpace.s4),
           Text(description!)
@@ -117,21 +169,18 @@ class LearningGrid extends StatelessWidget {
       });
 }
 
-enum LearningStateKind {
-  initial,
-  loading,
-  refreshing,
-  empty,
-  offline,
-  error,
-  unauthorized,
-  sessionExpired,
-  unavailable,
-  permissionDenied
+/// Compatibility adapter for existing feature screens.
+class LearningStatePanel extends AppStatePanel {
+  const LearningStatePanel(
+      {super.key,
+      required super.kind,
+      super.title,
+      super.message,
+      super.onRetry});
 }
 
-class LearningStatePanel extends StatelessWidget {
-  const LearningStatePanel(
+class AppStatePanel extends StatelessWidget {
+  const AppStatePanel(
       {super.key, required this.kind, this.title, this.message, this.onRetry});
   final LearningStateKind kind;
   final String? title;
@@ -215,12 +264,11 @@ class LearningStatePanel extends StatelessWidget {
                   Text(message ?? detail, textAlign: TextAlign.center),
                   if (onRetry != null && !loading) ...[
                     const SizedBox(height: AppSpace.s16),
-                    CustomButton(
+                    SecondaryButton(
                         label: kind == LearningStateKind.unauthorized ||
                                 kind == LearningStateKind.sessionExpired
                             ? 'Đăng nhập lại'
                             : 'Thử lại',
-                        secondary: true,
                         onPressed: onRetry),
                   ],
                 ]))));

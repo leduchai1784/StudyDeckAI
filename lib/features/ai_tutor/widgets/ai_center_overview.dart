@@ -77,27 +77,29 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
     final type = Theme.of(context).textTheme;
     final available = _ai.isAvailable;
     return LearningPage(title: 'StudyDeck AI', showAppBar: false, children: [
-      Row(children: [
-        Expanded(child: Text('StudyDeck AI', style: type.headlineSmall)),
-        IconButton(
+      LearningPageHeader(
+        title: 'StudyDeck AI',
+        description: 'Hỏi đáp và luyện tập tiếng Anh cùng AI.',
+        action: IconButton(
             tooltip: 'Lịch sử hội thoại',
             onPressed: () => context.push('/ai-tutor'),
-            icon: const Icon(Icons.history_rounded, color: AppTheme.primary)),
-      ]),
-      const SizedBox(height: AppSpace.s16),
+            icon: Icon(Icons.history_rounded,
+                color: AppColors.of(context).primary)),
+      ),
+      const SizedBox(height: AppSpace.s24),
       Card(
-          color: AppTheme.primaryContainer,
+          color: AppColors.of(context).primaryContainer,
           child: Padding(
-            padding: const EdgeInsets.all(AppSpace.s16),
+            padding: const EdgeInsets.all(AppSpace.s20),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(children: [
-                    const Icon(Icons.auto_awesome_outlined,
+                    Icon(Icons.auto_awesome_outlined,
                         size: AppDimensions.iconMedium,
-                        color: AppTheme.primary),
+                        color: AppColors.of(context).primary),
                     const SizedBox(width: AppSpace.s12),
-                    Text('AI Tutor', style: type.titleMedium),
+                    Expanded(child: Text('AI Tutor', style: type.titleMedium)),
                   ]),
                   const SizedBox(height: AppSpace.s12),
                   Text('Bạn muốn hỏi gì hôm nay?', style: type.titleLarge),
@@ -177,17 +179,17 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
         padding: const EdgeInsets.only(top: AppSpace.s20, bottom: AppSpace.s8),
         child: Semantics(
             header: true,
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+            child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
       );
 
   Widget _icon(IconData icon, LearningArea area) => Container(
         width: AppDimensions.iconContainerMedium,
         height: AppDimensions.iconContainerMedium,
         decoration: BoxDecoration(
-            color: area.background,
+            color: area.backgroundFor(context),
             borderRadius: BorderRadius.circular(AppRadius.small)),
-        child:
-            Icon(icon, color: area.foreground, size: AppDimensions.iconMedium),
+        child: Icon(icon,
+            color: area.foregroundFor(context), size: AppDimensions.iconMedium),
       );
 
   Widget _personalization(
@@ -208,6 +210,9 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                     const SizedBox(height: AppSpace.s4),
                     Text(description,
                         style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: AppSpace.s4),
+                    Text('Chưa khả dụng',
+                        style: Theme.of(context).textTheme.labelSmall),
                   ])),
             ]),
           )));

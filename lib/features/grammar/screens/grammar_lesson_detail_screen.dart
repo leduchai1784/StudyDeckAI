@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../services/roadmap_progress_service.dart';
-import '../data/grammar_lessons_data.dart';
+import '../../../services/assessment_service.dart';
+import '../../../services/cloud_learning_catalog.dart';
+import '../../../core/network/supabase_service.dart';
 import '../data/grammar_lessons_repository.dart';
 import '../models/grammar_lesson_model.dart';
 import '../widgets/grammar_answer_option.dart';
@@ -39,9 +41,84 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
   // subtopicId -> (questionIndex -> selectedOptionIndex)
   final Map<String, Map<int, int>> _subtopicAnswers = {};
+  final Map<String, String> _submissionKeys = {};
+  final Map<String, String> _attemptIds = {};
+  final Map<String, Map<String, dynamic>> _serverReviews = {};
+  bool _submitting = false;
+  String? _submissionError;
+  AssessmentService? _assessment;
+
+  bool _reviewed(String subtopicId) =>
+      !CloudLearningCatalog.enabled || _serverReviews.containsKey(subtopicId);
+
+  GrammarQuestion _reviewQuestion(GrammarQuestion question) {
+    final review = _serverReviews[_currentSubtopic?.id];
+    final key = (review?['questions'] as Map?)?[question.id];
+    if (key is! Map) return question;
+    final index = int.tryParse(key['answer'].toString());
+    if (index == null || index < 0 || index >= question.options.length) {
+      return question;
+    }
+    return GrammarQuestion(
+        id: question.id,
+        questionText: question.questionText,
+        options: question.options,
+        correctIndex: index,
+        explanation: key['explanation'] as String? ?? '');
+  }
+
+  Future<void> _submitSubtopic() async {
+    final sub = _currentSubtopic;
+    final lesson = _lesson;
+    if (sub == null || lesson == null || _submitting || _reviewed(sub.id)) {
+      return;
+    }
+    final answers = Map<int, int>.from(_currentAnswers);
+    if (answers.length != sub.questions.length) {
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _submissionError = null;
+    });
+    try {
+      final service =
+          _assessment ??= AssessmentService(SupabaseService.instance.client);
+      final key =
+          _submissionKeys.putIfAbsent(sub.id, AssessmentService.submissionKey);
+      final attempt = _attemptIds[sub.id] ??
+          await service.beginAttempt('grammar', lesson.id, key, unitId: sub.id);
+      _attemptIds[sub.id] = attempt;
+      await service.submitAnswers(attempt, {
+        for (final entry in answers.entries)
+          sub.questions[entry.key].id: entry.value.toString(),
+      });
+      final review = await service.getReview(attempt);
+      final reviewed = review['questions'] as Map;
+      for (final question in sub.questions) {
+        final item = reviewed[question.id];
+        final index =
+            item is Map ? int.tryParse(item['answer'].toString()) : null;
+        if (index == null || index < 0 || index >= question.options.length) {
+          throw const FormatException('Invalid grammar review');
+        }
+      }
+      if (!mounted) return;
+      setState(() => _serverReviews[sub.id] = review);
+      _checkTotalLessonCompletion();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _submissionError =
+            'Chưa thể xác nhận kết quả. Đáp án đã chọn được giữ lại; vui lòng thử lại.');
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
 
   bool _isLessonCompleted = false;
   bool _isLoading = true;
+  bool _loadError = false;
 
   @override
   void initState() {
@@ -55,39 +132,47 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   Future<void> _loadLesson() async {
-    final repoLesson =
-        await GrammarLessonsRepository.instance.getLessonById(widget.lessonId);
-    final fallbackLesson = GrammarLessonsData.getLessonById(widget.lessonId);
-    final fallbackFirst = GrammarLessonsData.getAllLessons().first;
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = false;
+    });
+    try {
+      final repoLesson = await GrammarLessonsRepository.instance
+          .getLessonById(widget.lessonId)
+          .timeout(const Duration(seconds: 20));
 
-    final isSample = widget.lessonId == 'sample_a2_comparatives' ||
-        widget.lessonId == 'sample-a2-comparatives';
-    final resolved =
-        isSample ? repoLesson : (repoLesson ?? fallbackLesson ?? fallbackFirst);
+      if (mounted) {
+        setState(() {
+          _lesson = repoLesson;
+          _isLoading = false;
+          _activeSubtopicIndex = widget.initialSubtopicIndex;
+          _currentQuestionIndex = 0;
+        });
+        _checkInitialCompletion();
 
-    if (mounted) {
-      setState(() {
-        _lesson = resolved;
-        _isLoading = false;
-        _activeSubtopicIndex = widget.initialSubtopicIndex;
-        _currentQuestionIndex = 0;
-      });
-      _checkInitialCompletion();
-
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_subtopicScrollController.hasClients && _activeSubtopicIndex > 0) {
-          _subtopicScrollController.animateTo(
-            (_activeSubtopicIndex * 120.0)
-                .clamp(0.0, _subtopicScrollController.position.maxScrollExtent),
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeInOut,
-          );
-        }
-      });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_subtopicScrollController.hasClients &&
+              _activeSubtopicIndex > 0) {
+            _subtopicScrollController.animateTo(
+              (_activeSubtopicIndex * 120.0).clamp(
+                  0.0, _subtopicScrollController.position.maxScrollExtent),
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+            );
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadError = true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   Future<void> _checkInitialCompletion() async {
+    // Retain local history, but do not present it as server-verified completion.
+    if (CloudLearningCatalog.enabled) return;
     try {
       final allCompleted = await _roadmapService.getAllCompletedLessonIds();
       if (mounted && _lesson != null && allCompleted.contains(_lesson!.id)) {
@@ -141,6 +226,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   void _onSelectSubtopic(int index) {
+    if (_submitting) return;
     if (index == _activeSubtopicIndex) return;
     setState(() {
       _activeSubtopicIndex = index;
@@ -168,7 +254,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     final sub = _currentSubtopic;
     if (sub == null) return;
     final answers = _subtopicAnswers.putIfAbsent(sub.id, () => {});
-    if (answers.containsKey(qIndex)) return; // Khóa sau khi đã chọn
+    if (_submitting ||
+        _serverReviews.containsKey(sub.id) ||
+        _attemptIds.containsKey(sub.id)) {
+      return;
+    }
+    if (!CloudLearningCatalog.enabled && answers.containsKey(qIndex)) return;
 
     setState(() {
       answers[qIndex] = optIndex;
@@ -187,7 +278,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     for (final sub in _effectiveSubtopics) {
       totalQuestions += sub.questions.length;
       final answers = _subtopicAnswers[sub.id];
-      if (answers != null) {
+      if (answers != null && _reviewed(sub.id)) {
         totalAnswered += answers.length;
       }
     }
@@ -212,8 +303,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle_rounded,
-                  color: AppTheme.surface, size: AppDimensions.iconSmall),
+              Icon(Icons.check_circle_rounded,
+                  color: AppColors.of(context).surface,
+                  size: AppDimensions.iconSmall),
               const SizedBox(width: AppSpace.s8),
               Expanded(
                 child: Text(
@@ -232,18 +324,31 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_loadError) {
+      return LearningPage(
+          title: 'Bài học ngữ pháp',
+          showBackButton: true,
+          children: [
+            LearningStatePanel(
+                kind: LearningStateKind.error,
+                onRetry: () {
+                  GrammarLessonsRepository.instance.clearCache();
+                  _loadLesson();
+                }),
+          ]);
+    }
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: AppTheme.brandBackground,
+        backgroundColor: AppColors.backgroundOf(context),
         appBar: AppBar(
-          backgroundColor: AppTheme.surface,
+          backgroundColor: AppColors.of(context).surface,
           elevation: 0,
           leading: const AppBackButton(),
           title: Text(
             'Bài học ngữ pháp',
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
         ),
@@ -256,16 +361,16 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     final lesson = _lesson;
     if (lesson == null) {
       return Scaffold(
-        backgroundColor: AppTheme.brandBackground,
+        backgroundColor: AppColors.backgroundOf(context),
         appBar: AppBar(
-          backgroundColor: AppTheme.surface,
+          backgroundColor: AppColors.of(context).surface,
           elevation: 0,
           leading: const AppBackButton(),
           title: Text(
             'Bài học ngữ pháp',
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
         ),
@@ -281,7 +386,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     final int questionCount = currentSub?.questions.length ?? 0;
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         leading: const AppBackButton(),
         title: const Text('Ngữ pháp'),
@@ -309,11 +414,13 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         children: [
           // Subtopic Selector (Pinned cleanly on top of content)
           Container(
-            color: AppTheme.surface,
+            color: AppColors.of(context).surface,
             child: _buildSubtopicSelector(),
           ),
-          const Divider(
-              height: 1, thickness: 1, color: AppTheme.outlineVariant),
+          Divider(
+              height: 1,
+              thickness: 1,
+              color: AppColors.of(context).outlineVariant),
 
           // Tab content area
           Expanded(
@@ -360,17 +467,17 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           Color textColor;
 
           if (isSelected) {
-            bgColor = AppTheme.brandPrimary;
-            borderColor = AppTheme.brandPrimary;
-            textColor = AppTheme.surface;
+            bgColor = AppColors.of(context).primary;
+            borderColor = AppColors.of(context).primary;
+            textColor = AppColors.of(context).surface;
           } else if (isReview) {
             bgColor = AppTheme.tintAmberBg;
             borderColor = AppTheme.tintAmberBg;
             textColor = AppTheme.tintAmberText;
           } else {
-            bgColor = AppTheme.background;
-            borderColor = AppTheme.outlineVariant;
-            textColor = AppTheme.onSurfaceVariant;
+            bgColor = AppColors.backgroundOf(context);
+            borderColor = AppColors.of(context).outlineVariant;
+            textColor = AppColors.of(context).onSurfaceVariant;
           }
 
           return InkWell(
@@ -391,7 +498,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                       Icons.star_rounded,
                       size: AppDimensions.iconExtraSmall,
                       color: isSelected
-                          ? AppTheme.surface
+                          ? AppColors.of(context).surface
                           : AppTheme.tintAmberText,
                     ),
                     const SizedBox(width: AppSpace.s4),
@@ -401,8 +508,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                           horizontal: 4, vertical: 1),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppTheme.surface.withValues(alpha: 0.2)
-                            : AppTheme.outlineVariant,
+                            ? AppColors.of(context)
+                                .surface
+                                .withValues(alpha: 0.2)
+                            : AppColors.of(context).outlineVariant,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -411,8 +520,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: isSelected
-                                      ? AppTheme.surface
-                                      : AppTheme.onSurface,
+                                      ? AppColors.of(context).surface
+                                      : AppColors.of(context).onSurface,
                                 ),
                       ),
                     ),
@@ -465,7 +574,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             subtopic.title,
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                   height: 1.35,
                 ),
           ),
@@ -510,8 +619,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.workspace_premium_rounded,
-                      color: AppTheme.brandPrimary,
+                  Icon(Icons.workspace_premium_rounded,
+                      color: AppColors.of(context).primary,
                       size: AppDimensions.iconMedium),
                   const SizedBox(width: 10),
                   Expanded(
@@ -543,8 +652,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               label: Text(
                   'Làm bài tập mục này (${subtopic.questions.length} câu)'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.brandPrimary,
-                foregroundColor: AppTheme.surface,
+                backgroundColor: AppColors.of(context).primary,
+                foregroundColor: AppColors.of(context).surface,
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -566,14 +675,14 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppTheme.outlineVariant),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
       ),
       child: Text(
         content,
         style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-              color: AppTheme.onSurface,
+              color: AppColors.of(context).onSurface,
               height: 1.5,
             ),
       ),
@@ -584,9 +693,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppTheme.outlineVariant),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -594,14 +703,15 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: const BoxDecoration(
-              color: AppTheme.background,
-              borderRadius: BorderRadius.only(
+            decoration: BoxDecoration(
+              color: AppColors.backgroundOf(context),
+              borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(12),
                 topRight: Radius.circular(12),
               ),
-              border:
-                  Border(bottom: BorderSide(color: AppTheme.outlineVariant)),
+              border: Border(
+                  bottom:
+                      BorderSide(color: AppColors.of(context).outlineVariant)),
             ),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -623,15 +733,15 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               dataRowMaxHeight: double.infinity,
               headingRowHeight:
                   64 * MediaQuery.textScalerOf(context).scale(12) / 12,
-              headingRowColor:
-                  WidgetStateProperty.all(AppTheme.primaryContainer),
+              headingRowColor: WidgetStateProperty.all(
+                  AppColors.of(context).primaryContainer),
               headingTextStyle:
                   Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.primary,
+                        color: AppColors.of(context).primary,
                       ),
               dataTextStyle: Theme.of(context).textTheme.bodySmall!.copyWith(
-                    color: AppTheme.onSurface,
+                    color: AppColors.of(context).onSurface,
                   ),
               columnSpacing: 18,
               horizontalMargin: 14,
@@ -643,7 +753,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 final List<String> r = entry.value;
                 return DataRow(
                   color: WidgetStateProperty.all(
-                    rIdx.isEven ? AppTheme.surface : AppTheme.background,
+                    rIdx.isEven
+                        ? AppColors.of(context).surface
+                        : AppColors.backgroundOf(context),
                   ),
                   cells: List.generate(
                     table.headers.length,
@@ -661,8 +773,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                                           ? FontWeight.w600
                                           : FontWeight.normal,
                                       color: colIdx == 0
-                                          ? AppTheme.onSurface
-                                          : AppTheme.onSurface,
+                                          ? AppColors.of(context).onSurface
+                                          : AppColors.of(context).onSurface,
                                     ),
                           ),
                         ),
@@ -682,9 +794,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppTheme.outlineVariant),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -693,9 +805,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.background,
+              color: AppColors.backgroundOf(context),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppTheme.outlineVariant),
+              border: Border.all(color: AppColors.of(context).outlineVariant),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -704,17 +816,15 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                   r.title,
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.onSurface,
+                        color: AppColors.of(context).onSurface,
                       ),
                 ),
                 if (r.usage.isNotEmpty) ...[
                   const SizedBox(height: AppSpace.s4),
                   Text(
                     r.usage,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall!
-                        .copyWith(color: AppTheme.onSurfaceVariant),
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                        color: AppColors.of(context).onSurfaceVariant),
                   ),
                 ],
                 if (r.formula.isNotEmpty) ...[
@@ -723,14 +833,14 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryContainer,
+                      color: AppColors.of(context).primaryContainer,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       'Công thức: ${r.formula}',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.primary,
+                            color: AppColors.of(context).primary,
                           ),
                     ),
                   ),
@@ -817,14 +927,14 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.menu_book_rounded,
-                  size: 48, color: AppTheme.onSurfaceVariant),
+              Icon(Icons.menu_book_rounded,
+                  size: 48, color: AppColors.of(context).onSurfaceVariant),
               const SizedBox(height: AppSpace.s12),
               Text(
                 'Mục này tập trung vào phần lý thuyết',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.onSurfaceVariant),
+                    color: AppColors.of(context).onSurfaceVariant),
               ),
               const SizedBox(height: 6),
               Text(
@@ -833,7 +943,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall!
-                    .copyWith(color: AppTheme.onSurfaceVariant),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
               ),
               const SizedBox(height: AppSpace.s16),
               ElevatedButton(
@@ -843,8 +953,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brandPrimary,
-                  foregroundColor: AppTheme.surface,
+                  backgroundColor: AppColors.of(context).primary,
+                  foregroundColor: AppColors.of(context).surface,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.button)),
                 ),
@@ -861,15 +971,17 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       _currentQuestionIndex = questions.length - 1;
     }
 
-    final q = questions[_currentQuestionIndex];
+    final q = _reviewQuestion(questions[_currentQuestionIndex]);
     final answers = _currentAnswers;
     final selectedOpt = answers[_currentQuestionIndex];
-    final isAnswered = selectedOpt != null;
+    final isAnswered = selectedOpt != null && _reviewed(subtopic.id);
     final isCorrect = isAnswered && selectedOpt == q.correctIndex;
 
     int correctCount = 0;
     answers.forEach((qIdx, optIdx) {
-      if (qIdx < questions.length && optIdx == questions[qIdx].correctIndex) {
+      if (_reviewed(subtopic.id) &&
+          qIdx < questions.length &&
+          optIdx == _reviewQuestion(questions[qIdx]).correctIndex) {
         correctCount++;
       }
     });
@@ -890,7 +1002,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 'CÂU ${_currentQuestionIndex + 1} / ${questions.length}',
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.brandPrimary,
+                      color: AppColors.of(context).primary,
                       letterSpacing: 0.5,
                     ),
               ),
@@ -904,7 +1016,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
-                      'Đúng: $correctCount/${answers.length}',
+                      _reviewed(subtopic.id)
+                          ? 'Đúng: $correctCount/${answers.length}'
+                          : 'Đã chọn: ${answers.length}/${questions.length}',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.bold,
                             color: AppTheme.success,
@@ -919,16 +1033,17 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryContainer,
+                        color: AppColors.of(context).primaryContainer,
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: AppTheme.brandPrimaryLight),
+                        border: Border.all(
+                            color: AppColors.of(context).primaryContainer),
                       ),
                       child: Wrap(
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const Icon(Icons.grid_view_rounded,
+                          Icon(Icons.grid_view_rounded,
                               size: AppDimensions.iconExtraSmall,
-                              color: AppTheme.brandPrimary),
+                              color: AppColors.of(context).primary),
                           const SizedBox(width: AppSpace.s4),
                           Text(
                             'Xem tất cả',
@@ -937,7 +1052,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandPrimary,
+                                  color: AppColors.of(context).primary,
                                 ),
                           ),
                         ],
@@ -956,14 +1071,31 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             child: LinearProgressIndicator(
               value: (_currentQuestionIndex + 1) / questions.length,
               minHeight: 5,
-              backgroundColor: AppTheme.outlineVariant,
+              backgroundColor: AppColors.of(context).outlineVariant,
               valueColor:
-                  const AlwaysStoppedAnimation<Color>(AppTheme.brandPrimary),
+                  AlwaysStoppedAnimation<Color>(AppColors.of(context).primary),
             ),
           ),
           const SizedBox(height: AppSpace.s12),
 
           // Horizontal Question Jumper (Auto-scrolling)
+          if (CloudLearningCatalog.enabled && !_reviewed(subtopic.id)) ...[
+            Text('Nộp đủ câu trong mục để xem đáp án và giải thích.',
+                style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: AppSpace.s8),
+            FilledButton(
+                onPressed: !_submitting && answers.length == questions.length
+                    ? _submitSubtopic
+                    : null,
+                child: Text(_submitting ? 'Đang xác nhận…' : 'Nộp bài')),
+            if (_submissionError != null)
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
+                  child: Text(_submissionError!,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error))),
+            const SizedBox(height: AppSpace.s12),
+          ],
           _buildQuestionJumper(questions.length, answers),
           const SizedBox(height: 14),
 
@@ -971,25 +1103,25 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppTheme.surface,
+              color: AppColors.of(context).surface,
               borderRadius: BorderRadius.circular(AppRadius.card),
-              border: Border.all(color: AppTheme.outlineVariant),
+              border: Border.all(color: AppColors.of(context).outlineVariant),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.help_outline_rounded,
+                    Icon(Icons.help_outline_rounded,
                         size: AppDimensions.iconExtraSmall,
-                        color: AppTheme.onSurfaceVariant),
+                        color: AppColors.of(context).onSurfaceVariant),
                     const SizedBox(width: 6),
                     Expanded(
                         child: Text(
                       'Chọn đáp án đúng nhất để hoàn thành câu:',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.onSurfaceVariant,
+                            color: AppColors.of(context).onSurfaceVariant,
                           ),
                     )),
                   ],
@@ -999,7 +1131,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                   q.questionText,
                   style: Theme.of(context).textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextPrimary,
+                        color: AppColors.of(context).onSurface,
                         height: 1.45,
                       ),
                 ),
@@ -1098,35 +1230,36 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         separatorBuilder: (context, index) => const SizedBox(width: 6),
         itemBuilder: (context, index) {
           final bool isCurrent = index == _currentQuestionIndex;
-          final bool isAnswered = answers.containsKey(index);
+          final bool isAnswered = answers.containsKey(index) &&
+              _reviewed(_currentSubtopic?.id ?? '');
           final questions = _currentSubtopic?.questions;
           final bool isCorrect = isAnswered &&
               questions != null &&
               index < questions.length &&
-              answers[index] == questions[index].correctIndex;
+              answers[index] == _reviewQuestion(questions[index]).correctIndex;
 
           Color bgColor;
           Color borderColor;
           Color textColor;
 
           if (isCurrent) {
-            bgColor = AppTheme.brandPrimary;
-            borderColor = AppTheme.brandPrimary;
-            textColor = AppTheme.surface;
+            bgColor = AppColors.of(context).primary;
+            borderColor = AppColors.of(context).primary;
+            textColor = AppColors.of(context).surface;
           } else if (isAnswered) {
             if (isCorrect) {
               bgColor = AppTheme.successContainer;
               borderColor = AppTheme.successContainer;
               textColor = AppTheme.success;
             } else {
-              bgColor = AppTheme.errorContainer;
-              borderColor = AppTheme.errorContainer;
-              textColor = AppTheme.error;
+              bgColor = AppColors.of(context).errorContainer;
+              borderColor = AppColors.of(context).errorContainer;
+              textColor = AppColors.of(context).error;
             }
           } else {
-            bgColor = AppTheme.background;
-            borderColor = AppTheme.outlineVariant;
-            textColor = AppTheme.onSurfaceVariant;
+            bgColor = AppColors.backgroundOf(context);
+            borderColor = AppColors.of(context).outlineVariant;
+            textColor = AppColors.of(context).onSurfaceVariant;
           }
 
           return InkWell(
@@ -1173,9 +1306,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * 0.72,
           ),
-          decoration: const BoxDecoration(
-            color: AppTheme.surface,
-            borderRadius: BorderRadius.only(
+          decoration: BoxDecoration(
+            color: AppColors.of(context).surface,
+            borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(16),
               topRight: Radius.circular(16),
             ),
@@ -1194,7 +1327,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: AppTheme.outlineVariant,
+                    color: AppColors.of(context).outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1207,14 +1340,14 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                     'Danh sách câu hỏi (${questions.length} câu)',
                     style: Theme.of(context).textTheme.titleMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandTextPrimary,
+                          color: AppColors.of(context).onSurface,
                         ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.close_rounded,
+                    icon: Icon(Icons.close_rounded,
                         size: AppDimensions.iconSmall,
-                        color: AppTheme.onSurfaceVariant),
+                        color: AppColors.of(context).onSurfaceVariant),
                     padding: EdgeInsets.zero,
                     constraints:
                         const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -1229,16 +1362,16 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 children: [
                   _buildLegendItem(
                       AppTheme.successContainer, AppTheme.success, 'Đúng'),
-                  _buildLegendItem(
-                      AppTheme.errorContainer, AppTheme.error, 'Sai'),
-                  _buildLegendItem(
-                      AppTheme.brandPrimary, AppTheme.surface, 'Đang làm'),
-                  _buildLegendItem(AppTheme.background,
-                      AppTheme.onSurfaceVariant, 'Chưa làm'),
+                  _buildLegendItem(AppColors.of(context).errorContainer,
+                      AppColors.of(context).error, 'Sai'),
+                  _buildLegendItem(AppColors.of(context).primary,
+                      AppColors.of(context).surface, 'Đang làm'),
+                  _buildLegendItem(AppColors.backgroundOf(context),
+                      AppColors.of(context).onSurfaceVariant, 'Chưa làm'),
                 ],
               ),
               const SizedBox(height: AppSpace.s12),
-              const Divider(height: 1, color: AppTheme.outlineVariant),
+              Divider(height: 1, color: AppColors.of(context).outlineVariant),
               const SizedBox(height: AppSpace.s12),
               // Grid
               Expanded(
@@ -1253,32 +1386,34 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                   ),
                   itemBuilder: (context, idx) {
                     final bool isCurrent = idx == _currentQuestionIndex;
-                    final bool isAnswered = answers.containsKey(idx);
+                    final bool isAnswered = answers.containsKey(idx) &&
+                        _reviewed(_currentSubtopic?.id ?? '');
                     final bool isCorrect = isAnswered &&
-                        answers[idx] == questions[idx].correctIndex;
+                        answers[idx] ==
+                            _reviewQuestion(questions[idx]).correctIndex;
 
                     Color bg;
                     Color border;
                     Color text;
 
                     if (isCurrent) {
-                      bg = AppTheme.brandPrimary;
-                      border = AppTheme.brandPrimary;
-                      text = AppTheme.surface;
+                      bg = AppColors.of(context).primary;
+                      border = AppColors.of(context).primary;
+                      text = AppColors.of(context).surface;
                     } else if (isAnswered) {
                       if (isCorrect) {
                         bg = AppTheme.successContainer;
                         border = AppTheme.successContainer;
                         text = AppTheme.success;
                       } else {
-                        bg = AppTheme.errorContainer;
-                        border = AppTheme.errorContainer;
-                        text = AppTheme.error;
+                        bg = AppColors.of(context).errorContainer;
+                        border = AppColors.of(context).errorContainer;
+                        text = AppColors.of(context).error;
                       }
                     } else {
-                      bg = AppTheme.background;
-                      border = AppTheme.outlineVariant;
-                      text = AppTheme.onSurfaceVariant;
+                      bg = AppColors.backgroundOf(context);
+                      border = AppColors.of(context).outlineVariant;
+                      text = AppColors.of(context).onSurfaceVariant;
                     }
 
                     return InkWell(
@@ -1329,7 +1464,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(3),
-            border: Border.all(color: AppTheme.outlineVariant, width: 0.5),
+            border: Border.all(
+                color: AppColors.of(context).outlineVariant, width: 0.5),
           ),
         ),
         const SizedBox(width: AppSpace.s4),
@@ -1367,7 +1503,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                     setState(() => _currentQuestionIndex--);
                     _scrollToActiveQuestion(_currentQuestionIndex);
                   },
-                  icon: const Icon(Icons.arrow_back_rounded),
+                  icon: const Icon(AppIcons.back,
+                      size: AppDimensions.navigationIcon),
                   label: const Text('Câu trước'),
                 ),
               CustomButton(

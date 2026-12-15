@@ -375,13 +375,20 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     final answeredQ = _userAnswers.length;
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Color(0xFF1E293B)),
+          tooltip: 'Đóng',
+          constraints: const BoxConstraints.tightFor(
+            width: AppDimensions.touchTarget,
+            height: AppDimensions.touchTarget,
+          ),
+          icon: Icon(Icons.close_rounded,
+              size: AppDimensions.navigationIcon,
+              color: AppColors.of(context).onSurface),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
@@ -391,14 +398,15 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
             Text(
               widget.test.title,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                  fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.of(context).onSurface),
             ),
             Text(
               widget.test.subtitle,
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
-                  .copyWith(color: const Color(0xFF64748B)),
+                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
             ),
           ],
         ),
@@ -408,22 +416,22 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: AppColors.of(context).errorContainer,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFCA5A5)),
+                border: Border.all(color: AppColors.of(context).error),
               ),
               child: Wrap(
                 runSpacing: AppSpace.s8,
                 children: [
-                  const Icon(Icons.timer_outlined,
+                  Icon(Icons.timer_outlined,
                       size: AppDimensions.iconExtraSmall,
-                      color: Color(0xFFDC2626)),
+                      color: AppColors.of(context).onErrorContainer),
                   const SizedBox(width: 3),
                   Text(
                     _formatTime(_realTestRemainingSeconds),
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFFDC2626),
+                          color: AppColors.of(context).onErrorContainer,
                         ),
                   ),
                 ],
@@ -433,17 +441,18 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
             padding: const EdgeInsets.only(right: 14.0),
             child: TextButton.icon(
               onPressed: _confirmSubmit,
-              icon: const Icon(Icons.check_circle_outline_rounded,
-                  size: AppDimensions.iconExtraSmall, color: Color(0xFF4F46E5)),
+              icon: Icon(Icons.check_circle_outline_rounded,
+                  size: AppDimensions.iconExtraSmall,
+                  color: AppColors.of(context).onPrimaryContainer),
               label: Text(
                 'Nộp bài',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      color: const Color(0xFF4F46E5),
+                      color: AppColors.of(context).onPrimaryContainer,
                       fontWeight: FontWeight.bold,
                     ),
               ),
               style: TextButton.styleFrom(
-                backgroundColor: const Color(0xFFEEF2FF),
+                backgroundColor: AppColors.of(context).primaryContainer,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.button)),
                 padding:

@@ -137,13 +137,13 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                                 ? FontWeight.bold
                                 : FontWeight.normal,
                             color: isSelected
-                                ? AppTheme.brandPrimary
+                                ? AppColors.of(context).primary
                                 : const Color(0xFF1E293B),
                           ),
                     ),
                     trailing: isSelected
-                        ? const Icon(Icons.check_rounded,
-                            color: AppTheme.brandPrimary,
+                        ? Icon(Icons.check_rounded,
+                            color: AppColors.of(context).primary,
                             size: AppDimensions.iconSmall)
                         : null,
                     onTap: () {
@@ -226,7 +226,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                     return ChoiceChip(
                       label: Text(b),
                       selected: isSelected,
-                      selectedColor: AppTheme.brandPrimary,
+                      selectedColor: AppColors.of(context).primary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -414,12 +414,13 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 7.5),
                         decoration: BoxDecoration(
-                          color:
-                              isSelected ? AppTheme.brandPrimary : Colors.white,
+                          color: isSelected
+                              ? AppColors.of(context).primary
+                              : Colors.white,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: isSelected
-                                ? AppTheme.brandPrimary
+                                ? AppColors.of(context).primary
                                 : const Color(0xFFE2E8F0),
                           ),
                         ),
@@ -471,7 +472,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandPrimary,
+                                  color: AppColors.of(context).primary,
                                 ),
                       ),
                     ),
@@ -767,12 +768,13 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 7),
                       decoration: BoxDecoration(
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                         borderRadius: BorderRadius.circular(8),
                         boxShadow: [
                           BoxShadow(
-                            color:
-                                AppTheme.brandPrimary.withValues(alpha: 0.25),
+                            color: AppColors.of(context)
+                                .primary
+                                .withValues(alpha: 0.25),
                             blurRadius: 4,
                             offset: const Offset(0, 1),
                           ),

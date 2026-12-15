@@ -106,7 +106,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
               'Part 2: Chủ Đề',
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
+                    color: AppColors.of(context).onSurface,
                   ),
             ),
             Text(
@@ -174,8 +174,9 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                           focusedBorder: OutlineInputBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.input),
-                            borderSide: const BorderSide(
-                                color: AppTheme.brandPrimary, width: 1.5),
+                            borderSide: BorderSide(
+                                color: AppColors.of(context).primary,
+                                width: 1.5),
                           ),
                         ),
                       ),
@@ -193,7 +194,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                 .titleSmall!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextSecondary,
+                                  color: AppColors.of(context).onSurfaceVariant,
                                 ),
                           ),
                           if (_searchQuery.isNotEmpty)
@@ -211,7 +212,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                     .labelMedium!
                                     .copyWith(
                                       fontWeight: FontWeight.w600,
-                                      color: AppTheme.brandPrimary,
+                                      color: AppColors.of(context).primary,
                                     ),
                               ),
                             ),
@@ -403,7 +404,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                 ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.brandPrimary,
+                            backgroundColor: AppColors.of(context).primary,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
@@ -457,7 +458,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                   .copyWith(
                                     fontWeight: FontWeight.w600,
                                     color: isExpanded
-                                        ? AppTheme.brandPrimary
+                                        ? AppColors.of(context).primary
                                         : const Color(0xFF64748B),
                                   ),
                             ),
@@ -468,7 +469,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                   : Icons.keyboard_arrow_down_rounded,
                               size: AppDimensions.iconSmall,
                               color: isExpanded
-                                  ? AppTheme.brandPrimary
+                                  ? AppColors.of(context).primary
                                   : const Color(0xFF64748B),
                             ),
                           ],
@@ -524,7 +525,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                   .titleSmall!
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandPrimary,
+                                    color: AppColors.of(context).primary,
                                   ),
                             ),
                             Expanded(

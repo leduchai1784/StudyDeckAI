@@ -1,9 +1,13 @@
+import 'catalog_fixture.dart';
+import 'dart:convert';
+import 'dart:io';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
+import 'package:studydeck_ai/features/grammar/models/grammar_lesson_model.dart';
 import 'package:studydeck_ai/features/skills/reading/data/reading_sample_cluster.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_result_model.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_test_model.dart';
@@ -16,6 +20,7 @@ import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 
 void main() {
+  useCatalogFixture();
   setUp(() => UserScope.instance.selectForTesting('owner-a'));
   testWidgets(
       'draft grammar keeps completion without counting towards the daily goal',
@@ -110,14 +115,22 @@ void main() {
     }
   });
 
-  testWidgets('sample grammar is available with explanations', (tester) async {
-    final lesson = await tester.runAsync(() => GrammarLessonsRepository.instance
-        .getLessonById(ReadingSampleCluster.grammarId));
-    expect(lesson?.subtopics.single.questions.length, 3);
+  testWidgets('archived sample grammar is preserved but not bundled',
+      (tester) async {
+    final source = jsonDecode(
+            File('assets/data/grammar_sample_cluster.json').readAsStringSync())
+        as List;
+    final lesson =
+        GrammarLessonModel.fromJson(source.single as Map<String, dynamic>);
+    expect(lesson.subtopics.single.questions.length, 3);
     expect(
-        lesson?.subtopics.single.questions
+        lesson.subtopics.single.questions
             .every((q) => q.explanation.isNotEmpty),
         isTrue);
+    final bundled = await tester.runAsync(() => GrammarLessonsRepository
+        .instance
+        .getLessonById(ReadingSampleCluster.grammarId));
+    expect(bundled, isNull);
   });
 
   testWidgets(

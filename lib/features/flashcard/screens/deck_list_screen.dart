@@ -38,57 +38,57 @@ class _DeckListScreenState extends State<DeckListScreen> {
   Map<String, UserDeckProgress> _deckProgressMap = {};
   Set<int> _favoriteWordIds = {};
 
-  final List<Map<String, dynamic>> _levelDecksConfig = [
-    {
-      'level': 'PERSONAL',
-      'levelLabel': 'Bộ thẻ Cá Nhân',
-      'title': 'Bộ từ của bản thân',
-      'badgeColor': AppTheme.tintPurpleBg,
-      'badgeTextColor': AppTheme.tintPurpleText,
-    },
-    {
-      'level': 'A1',
-      'levelLabel': 'A1 - Cơ bản',
-      'title': 'Từ vựng Cấp A1 - Sơ Cấp',
-      'badgeColor': AppTheme.tintGreenBg,
-      'badgeTextColor': AppTheme.tintGreenText,
-    },
-    {
-      'level': 'A2',
-      'levelLabel': 'A2 - Sơ cấp',
-      'title': 'Từ vựng Cấp A2 - Sơ Trung Cấp',
-      'badgeColor': AppTheme.tintIndigoBg,
-      'badgeTextColor': AppTheme.tintIndigoText,
-    },
-    {
-      'level': 'B1',
-      'levelLabel': 'B1 - Trung cấp',
-      'title': 'Từ vựng Cấp B1 - Trung Cấp',
-      'badgeColor': AppTheme.chipIndigoBg,
-      'badgeTextColor': AppTheme.brandPrimary,
-    },
-    {
-      'level': 'B2',
-      'levelLabel': 'B2 - Trung cao cấp',
-      'title': 'Từ vựng Cấp B2 - Trung Cao Cấp',
-      'badgeColor': AppTheme.tintAmberBg,
-      'badgeTextColor': AppTheme.tintAmberText,
-    },
-    {
-      'level': 'C1',
-      'levelLabel': 'C1 - Cao cấp',
-      'title': 'Từ vựng Cấp C1 - Cao Cấp',
-      'badgeColor': AppTheme.tintPurpleBg,
-      'badgeTextColor': AppTheme.tintPurpleText,
-    },
-    {
-      'level': 'C2',
-      'levelLabel': 'C2 - Tinh hoa',
-      'title': 'Từ vựng Cấp C2 - Thành Thạo',
-      'badgeColor': AppTheme.tintGreenBg,
-      'badgeTextColor': AppTheme.tintGreenText,
-    },
-  ];
+  List<Map<String, dynamic>> get _levelDecksConfig => [
+        {
+          'level': 'PERSONAL',
+          'levelLabel': 'Bộ thẻ Cá Nhân',
+          'title': 'Bộ từ của bản thân',
+          'badgeColor': AppTheme.tintPurpleBg,
+          'badgeTextColor': AppTheme.tintPurpleText,
+        },
+        {
+          'level': 'A1',
+          'levelLabel': 'A1 - Cơ bản',
+          'title': 'Từ vựng Cấp A1 - Sơ Cấp',
+          'badgeColor': AppTheme.tintGreenBg,
+          'badgeTextColor': AppTheme.tintGreenText,
+        },
+        {
+          'level': 'A2',
+          'levelLabel': 'A2 - Sơ cấp',
+          'title': 'Từ vựng Cấp A2 - Sơ Trung Cấp',
+          'badgeColor': AppTheme.tintIndigoBg,
+          'badgeTextColor': AppTheme.tintIndigoText,
+        },
+        {
+          'level': 'B1',
+          'levelLabel': 'B1 - Trung cấp',
+          'title': 'Từ vựng Cấp B1 - Trung Cấp',
+          'badgeColor': AppColors.of(context).primaryContainer,
+          'badgeTextColor': AppColors.of(context).primary,
+        },
+        {
+          'level': 'B2',
+          'levelLabel': 'B2 - Trung cao cấp',
+          'title': 'Từ vựng Cấp B2 - Trung Cao Cấp',
+          'badgeColor': AppTheme.tintAmberBg,
+          'badgeTextColor': AppTheme.tintAmberText,
+        },
+        {
+          'level': 'C1',
+          'levelLabel': 'C1 - Cao cấp',
+          'title': 'Từ vựng Cấp C1 - Cao Cấp',
+          'badgeColor': AppTheme.tintPurpleBg,
+          'badgeTextColor': AppTheme.tintPurpleText,
+        },
+        {
+          'level': 'C2',
+          'levelLabel': 'C2 - Tinh hoa',
+          'title': 'Từ vựng Cấp C2 - Thành Thạo',
+          'badgeColor': AppTheme.tintGreenBg,
+          'badgeTextColor': AppTheme.tintGreenText,
+        },
+      ];
 
   @override
   void initState() {
@@ -309,7 +309,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
       case 'A2':
         return {'bg': AppTheme.tintIndigoBg, 'text': AppTheme.tintIndigoText};
       case 'B1':
-        return {'bg': AppTheme.chipIndigoBg, 'text': AppTheme.brandPrimary};
+        return {
+          'bg': AppColors.of(context).primaryContainer,
+          'text': AppColors.of(context).primary
+        };
       case 'B2':
         return {'bg': AppTheme.tintAmberBg, 'text': AppTheme.tintAmberText};
       case 'C1':
@@ -317,7 +320,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
       case 'C2':
         return {'bg': AppTheme.tintGreenBg, 'text': AppTheme.tintGreenText};
       default:
-        return {'bg': AppTheme.tintIndigoBg, 'text': AppTheme.brandPrimary};
+        return {
+          'bg': AppTheme.tintIndigoBg,
+          'text': AppColors.of(context).primary
+        };
     }
   }
 
@@ -378,7 +384,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
 
       final choice = await showModalBottomSheet<String>(
         context: context,
-        backgroundColor: AppTheme.surfaceContainerLowest,
+        backgroundColor: AppColors.of(context).surfaceContainerLowest,
         shape: const RoundedRectangleBorder(
           borderRadius:
               BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
@@ -396,7 +402,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppTheme.outlineVariant.withValues(alpha: 0.6),
+                        color: AppColors.of(context)
+                            .outlineVariant
+                            .withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -406,14 +414,14 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     title,
                     style: Theme.of(context).textTheme.titleLarge!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.onSurface,
+                          color: AppColors.of(context).onSurface,
                         ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Bạn đang học dở bộ thẻ này ($cardNumber/$totalCards thẻ). Bạn muốn tiếp tục hay học lại từ đầu?',
                     style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          color: AppTheme.onSurfaceVariant,
+                          color: AppColors.of(context).onSurfaceVariant,
                         ),
                   ),
                   const SizedBox(height: AppSpace.s20),
@@ -421,12 +429,12 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       onPressed: () => Navigator.pop(ctx, 'resume'),
-                      icon: const Icon(Icons.play_arrow_rounded,
-                          color: AppTheme.surface),
+                      icon: Icon(Icons.play_arrow_rounded,
+                          color: AppColors.of(context).surface),
                       label: Text('Tiếp tục học (Từ thẻ $cardNumber)'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandPrimary,
-                        foregroundColor: AppTheme.surface,
+                        backgroundColor: AppColors.of(context).primary,
+                        foregroundColor: AppColors.of(context).surface,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -440,13 +448,14 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () => Navigator.pop(ctx, 'restart'),
-                      icon: const Icon(Icons.refresh_rounded,
-                          color: AppTheme.brandTextPrimary),
+                      icon: Icon(Icons.refresh_rounded,
+                          color: AppColors.of(context).onSurface),
                       label: const Text('Học lại từ thẻ đầu tiên'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.brandTextPrimary,
+                        foregroundColor: AppColors.of(context).onSurface,
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: const BorderSide(color: AppTheme.brandBorder),
+                        side: BorderSide(
+                            color: AppColors.of(context).outlineVariant),
                         shape: RoundedRectangleBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.button)),
@@ -515,10 +524,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
         return StatefulBuilder(
           builder: (modalContext, setModalState) {
             return Container(
-              decoration: const BoxDecoration(
-                color: AppTheme.brandSurface,
-                borderRadius:
-                    BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
+              decoration: BoxDecoration(
+                color: AppColors.of(context).surface,
+                borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.hero)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               child: SafeArea(
@@ -534,7 +543,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         width: 36,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppTheme.brandBorder,
+                          color: AppColors.of(context).outlineVariant,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -549,9 +558,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
                             child: Text('Bộ lọc tìm kiếm',
                                 style: Theme.of(context).textTheme.titleLarge)),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded,
+                          icon: Icon(Icons.close_rounded,
                               size: AppDimensions.iconSmall,
-                              color: AppTheme.brandTextSecondary),
+                              color: AppColors.of(context).onSurfaceVariant),
                           onPressed: () => Navigator.pop(ctx),
                           padding: EdgeInsets.zero,
                           constraints:
@@ -566,7 +575,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       'HIỂN THỊ NỘI DUNG',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandTextSecondary,
+                            color: AppColors.of(context).onSurfaceVariant,
                             letterSpacing: 0.8,
                           ),
                     ),
@@ -604,7 +613,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       'CẤP ĐỘ / BỘ THẺ',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandTextSecondary,
+                            color: AppColors.of(context).onSurfaceVariant,
                             letterSpacing: 0.8,
                           ),
                     ),
@@ -640,7 +649,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       'TRẠNG THÁI TIẾN ĐỘ',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandTextSecondary,
+                            color: AppColors.of(context).onSurfaceVariant,
                             letterSpacing: 0.8,
                           ),
                     ),
@@ -689,9 +698,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
                               });
                             },
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppTheme.brandTextPrimary,
-                              side:
-                                  const BorderSide(color: AppTheme.brandBorder),
+                              foregroundColor: AppColors.of(context).onSurface,
+                              side: BorderSide(
+                                  color: AppColors.of(context).outlineVariant),
                               padding: const EdgeInsets.symmetric(vertical: 13),
                               shape: RoundedRectangleBorder(
                                   borderRadius:
@@ -718,8 +727,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
                               Navigator.pop(ctx);
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.brandPrimary,
-                              foregroundColor: AppTheme.surface,
+                              backgroundColor: AppColors.of(context).primary,
+                              foregroundColor: AppColors.of(context).surface,
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(vertical: 13),
                               shape: RoundedRectangleBorder(
@@ -758,10 +767,14 @@ class _DeckListScreenState extends State<DeckListScreen> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.chipIndigoBg : AppTheme.brandBackground,
+          color: isSelected
+              ? AppColors.of(context).primaryContainer
+              : AppColors.backgroundOf(context),
           borderRadius: BorderRadius.circular(AppRadius.input),
           border: Border.all(
-            color: isSelected ? AppTheme.brandPrimary : AppTheme.brandBorder,
+            color: isSelected
+                ? AppColors.of(context).primary
+                : AppColors.of(context).outlineVariant,
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -773,8 +786,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
                 icon,
                 size: AppDimensions.iconExtraSmall,
                 color: isSelected
-                    ? AppTheme.brandPrimary
-                    : AppTheme.brandTextSecondary,
+                    ? AppColors.of(context).primary
+                    : AppColors.of(context).onSurfaceVariant,
               ),
               const SizedBox(width: 6),
             ],
@@ -784,8 +797,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
               style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     color: isSelected
-                        ? AppTheme.brandPrimary
-                        : AppTheme.brandTextPrimary,
+                        ? AppColors.of(context).primary
+                        : AppColors.of(context).onSurface,
                   ),
             )),
           ],
@@ -807,10 +820,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
           builder: (modalContext, setModalState) {
             final isCurrentFav = _favoriteWordIds.contains(word.id);
             return Container(
-              decoration: const BoxDecoration(
-                color: AppTheme.brandSurface,
-                borderRadius:
-                    BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
+              decoration: BoxDecoration(
+                color: AppColors.of(context).surface,
+                borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.hero)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               child: SafeArea(
@@ -825,7 +838,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         width: 36,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppTheme.brandBorder,
+                          color: AppColors.of(context).outlineVariant,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -860,7 +873,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.chipIndigoBg,
+                              color: AppColors.of(context).primaryContainer,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -869,7 +882,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                                   .textTheme
                                   .labelMedium!
                                   .copyWith(
-                                    color: AppTheme.brandPrimary,
+                                    color: AppColors.of(context).primary,
                                     fontWeight: FontWeight.bold,
                                     fontStyle: FontStyle.italic,
                                   ),
@@ -883,7 +896,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                                 : Icons.star_outline_rounded,
                             color: isCurrentFav
                                 ? AppTheme.brandAccent
-                                : AppTheme.brandTextSecondary,
+                                : AppColors.of(context).onSurfaceVariant,
                             size: AppDimensions.iconMedium,
                           ),
                           onPressed: () async {
@@ -892,9 +905,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
                           },
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded,
+                          icon: Icon(Icons.close_rounded,
                               size: AppDimensions.iconSmall,
-                              color: AppTheme.brandTextSecondary),
+                              color: AppColors.of(context).onSurfaceVariant),
                           onPressed: () => Navigator.pop(ctx),
                         ),
                       ],
@@ -915,7 +928,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                                     .headlineMedium!
                                     .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.brandTextPrimary,
+                                      color: AppColors.of(context).onSurface,
                                     ),
                               ),
                               if (word.transcription.isNotEmpty) ...[
@@ -923,8 +936,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
                                 Text(
                                   word.formattedTranscription,
                                   style: AppTheme.ipaStyle(
+                                    context: context,
                                     fontSize: 14.5,
-                                    color: AppTheme.brandTextSecondary,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -938,8 +953,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
                               size: AppDimensions.iconSmall),
                           label: const Text('Phát âm'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.chipIndigoBg,
-                            foregroundColor: AppTheme.brandPrimary,
+                            backgroundColor:
+                                AppColors.of(context).primaryContainer,
+                            foregroundColor: AppColors.of(context).primary,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                                 borderRadius:
@@ -949,7 +965,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       ],
                     ),
                     const SizedBox(height: AppSpace.s16),
-                    const Divider(color: AppTheme.brandBorder, height: 1),
+                    Divider(
+                        color: AppColors.of(context).outlineVariant, height: 1),
                     const SizedBox(height: 14),
 
                     // Meaning
@@ -959,7 +976,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                           : 'GIẢI NGHĨA TIẾNG ANH',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandTextSecondary,
+                            color: AppColors.of(context).onSurfaceVariant,
                             letterSpacing: 0.8,
                           ),
                     ),
@@ -968,7 +985,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       word.displayMeaning,
                       style: Theme.of(context).textTheme.titleLarge!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandPrimary,
+                            color: AppColors.of(context).primary,
                           ),
                     ),
                     const SizedBox(height: 14),
@@ -982,7 +999,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextSecondary,
+                                  color: AppColors.of(context).onSurfaceVariant,
                                   letterSpacing: 0.8,
                                 ),
                       ),
@@ -994,7 +1011,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                               .textTheme
                               .bodyMedium!
                               .copyWith(
-                                  color: AppTheme.brandTextPrimary,
+                                  color: AppColors.of(context).onSurface,
                                   height: 1.35),
                         ),
                       if (word.videscription.isNotEmpty) ...[
@@ -1005,7 +1022,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                               .textTheme
                               .bodyMedium!
                               .copyWith(
-                                  color: AppTheme.brandTextSecondary,
+                                  color: AppColors.of(context).onSurfaceVariant,
                                   height: 1.35),
                         ),
                       ],
@@ -1019,7 +1036,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandTextSecondary,
+                                  color: AppColors.of(context).onSurfaceVariant,
                                   letterSpacing: 0.8,
                                 ),
                       ),
@@ -1028,16 +1045,17 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppTheme.brandBackground,
+                          color: AppColors.backgroundOf(context),
                           borderRadius: BorderRadius.circular(AppRadius.input),
-                          border: Border.all(color: AppTheme.brandBorder),
+                          border: Border.all(
+                              color: AppColors.of(context).outlineVariant),
                         ),
                         child: Text(
                           word.example,
                           style:
                               Theme.of(context).textTheme.bodyMedium!.copyWith(
                                     fontStyle: FontStyle.italic,
-                                    color: AppTheme.brandTextPrimary,
+                                    color: AppColors.of(context).onSurface,
                                     height: 1.4,
                                   ),
                         ),
@@ -1093,15 +1111,15 @@ class _DeckListScreenState extends State<DeckListScreen> {
                                   0;
                           _handleDeckTap(word.level, title, count);
                         },
-                        icon: const Icon(Icons.school_rounded,
-                            color: AppTheme.surface,
+                        icon: Icon(Icons.school_rounded,
+                            color: AppColors.of(context).surface,
                             size: AppDimensions.iconSmall),
                         label: Text(word.customDeckId == 'SAMPLE_LIBRARY'
                             ? 'Học bộ thẻ Thư viện cộng đồng'
                             : 'Học bộ thẻ ${word.level.toUpperCase()}'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.brandPrimary,
-                          foregroundColor: AppTheme.surface,
+                          backgroundColor: AppColors.of(context).primary,
+                          foregroundColor: AppColors.of(context).surface,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(
@@ -1126,9 +1144,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: AppColors.of(context).outlineVariant),
       ),
       child: Material(
         color: Colors.transparent,
@@ -1156,7 +1174,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                                   .titleMedium!
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: AppTheme.brandTextPrimary,
+                                    color: AppColors.of(context).onSurface,
                                   ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1178,7 +1196,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                                     .copyWith(
                                       fontWeight: FontWeight.w700,
                                       fontStyle: FontStyle.italic,
-                                      color: AppTheme.brandPrimary,
+                                      color: AppColors.of(context).primary,
                                     ),
                               ),
                             ),
@@ -1189,8 +1207,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
                               child: Text(
                                 word.formattedTranscription,
                                 style: AppTheme.ipaStyle(
+                                  context: context,
                                   fontSize: 13.5,
-                                  color: AppTheme.brandTextSecondary,
+                                  color: AppColors.of(context).onSurfaceVariant,
                                   fontWeight: FontWeight.w500,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -1201,8 +1220,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.volume_up_rounded,
-                          color: AppTheme.brandPrimary,
+                      icon: Icon(Icons.volume_up_rounded,
+                          color: AppColors.of(context).primary,
                           size: AppDimensions.iconMedium),
                       onPressed: () => _ttsService.speak(word.title),
                       tooltip: 'Phát âm',
@@ -1216,7 +1235,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                         isFav ? Icons.star_rounded : Icons.star_outline_rounded,
                         color: isFav
                             ? AppTheme.brandAccent
-                            : AppTheme.brandTextMuted,
+                            : AppColors.of(context).onSurfaceVariant,
                         size: AppDimensions.iconMedium,
                       ),
                       onPressed: () => _toggleFavorite(word.id),
@@ -1234,7 +1253,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                   word.displayMeaning,
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.brandPrimary,
+                        color: AppColors.of(context).primary,
                       ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -1323,14 +1342,14 @@ class _DeckListScreenState extends State<DeckListScreen> {
         statusBadge = Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
-            color: AppTheme.brandBackground,
+            color: AppColors.backgroundOf(context),
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: AppColors.of(context).outlineVariant),
           ),
           child: Text(
             'CHƯA HỌC',
             style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                  color: AppTheme.brandTextSecondary,
+                  color: AppColors.of(context).onSurfaceVariant,
                   fontWeight: FontWeight.bold,
                 ),
           ),
@@ -1340,12 +1359,12 @@ class _DeckListScreenState extends State<DeckListScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
           color: isCompleted
               ? AppTheme.success.withValues(alpha: 0.4)
-              : AppTheme.brandBorder,
+              : AppColors.of(context).outlineVariant,
           width: 1.0,
         ),
       ),
@@ -1386,9 +1405,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       const SizedBox(width: AppSpace.s8),
                       statusBadge,
                     ],
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward_ios_rounded,
-                      color: AppTheme.brandTextMuted,
+                      color: AppColors.of(context).onSurfaceVariant,
                       size: AppDimensions.iconExtraSmall,
                     ),
                   ],
@@ -1400,7 +1419,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                   title,
                   style: Theme.of(context).textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandTextPrimary,
+                        color: AppColors.of(context).onSurface,
                       ),
                 ),
                 const SizedBox(height: AppSpace.s4),
@@ -1415,7 +1434,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                               ? '$count thẻ • Đã học ${progress.completedCards}/$count'
                               : '$count thẻ')),
                   style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                        color: AppTheme.brandTextSecondary,
+                        color: AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
                 const SizedBox(height: AppSpace.s12),
@@ -1435,7 +1454,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       Text(
                         'Tiến độ',
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                              color: AppTheme.brandTextSecondary,
+                              color: AppColors.of(context).onSurfaceVariant,
                             ),
                       ),
                       Text(
@@ -1456,7 +1475,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     child: LinearProgressIndicator(
                       value: progressRatio,
                       minHeight: 5,
-                      backgroundColor: AppTheme.brandBorder,
+                      backgroundColor: AppColors.of(context).outlineVariant,
                       valueColor:
                           AlwaysStoppedAnimation<Color>(statusThemeColor),
                     ),
@@ -1477,10 +1496,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
     return Container(
       padding: const EdgeInsets.only(left: 10, right: 4, top: 4, bottom: 4),
       decoration: BoxDecoration(
-        color: AppTheme.chipIndigoBg,
+        color: AppColors.of(context).primaryContainer,
         borderRadius: BorderRadius.circular(AppRadius.input),
-        border:
-            Border.all(color: AppTheme.brandPrimary.withValues(alpha: 0.25)),
+        border: Border.all(
+            color: AppColors.of(context).primary.withValues(alpha: 0.25)),
       ),
       child: Wrap(
         runSpacing: AppSpace.s8,
@@ -1489,18 +1508,18 @@ class _DeckListScreenState extends State<DeckListScreen> {
             label,
             style: Theme.of(context).textTheme.labelMedium!.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.brandPrimary,
+                  color: AppColors.of(context).primary,
                 ),
           ),
           const SizedBox(width: AppSpace.s4),
           InkWell(
             onTap: onRemove,
             borderRadius: BorderRadius.circular(AppRadius.card),
-            child: const Padding(
-              padding: EdgeInsets.all(2.0),
+            child: Padding(
+              padding: const EdgeInsets.all(2.0),
               child: Icon(Icons.close_rounded,
                   size: AppDimensions.iconExtraSmall,
-                  color: AppTheme.brandPrimary),
+                  color: AppColors.of(context).primary),
             ),
           ),
         ],
@@ -1516,8 +1535,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
           padding: const EdgeInsets.symmetric(vertical: 48.0),
           child: Column(
             children: [
-              const Icon(Icons.search_off_rounded,
-                  size: 48, color: AppTheme.brandTextMuted),
+              Icon(Icons.search_off_rounded,
+                  size: 48, color: AppColors.of(context).onSurfaceVariant),
               const SizedBox(height: AppSpace.s12),
               Text(
                 _searchQuery.isNotEmpty
@@ -1525,7 +1544,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     : 'Không có bộ thẻ nào phù hợp với bộ lọc đã chọn',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      color: AppTheme.brandTextSecondary,
+                      color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
             ],
@@ -1545,7 +1564,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
               'Danh sách bộ thẻ (${decks.length})',
               style: Theme.of(context).textTheme.titleSmall!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
+                    color: AppColors.of(context).onSurface,
                   ),
             ),
           ],
@@ -1569,8 +1588,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
           padding: const EdgeInsets.symmetric(vertical: 48.0),
           child: Column(
             children: [
-              const Icon(Icons.search_off_rounded,
-                  size: 48, color: AppTheme.brandTextMuted),
+              Icon(Icons.search_off_rounded,
+                  size: 48, color: AppColors.of(context).onSurfaceVariant),
               const SizedBox(height: AppSpace.s12),
               Text(
                 _searchQuery.isNotEmpty
@@ -1578,7 +1597,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     : 'Không có từ vựng nào phù hợp với bộ lọc đã chọn',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      color: AppTheme.brandTextSecondary,
+                      color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
             ],
@@ -1598,7 +1617,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
               'Danh sách từ vựng (${words.length} từ)',
               style: Theme.of(context).textTheme.titleSmall!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandTextPrimary,
+                    color: AppColors.of(context).onSurface,
                   ),
             ),
           ],
@@ -1630,7 +1649,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
             'Tất cả bộ thẻ cấp độ',
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandTextPrimary,
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
           const SizedBox(height: AppSpace.s12),
@@ -1652,14 +1671,14 @@ class _DeckListScreenState extends State<DeckListScreen> {
           padding: const EdgeInsets.symmetric(vertical: 48.0),
           child: Column(
             children: [
-              const Icon(Icons.search_off_rounded,
-                  size: 48, color: AppTheme.brandTextMuted),
+              Icon(Icons.search_off_rounded,
+                  size: 48, color: AppColors.of(context).onSurfaceVariant),
               const SizedBox(height: AppSpace.s12),
               Text(
                 'Không tìm thấy bộ thẻ hoặc từ vựng nào phù hợp với "$_searchQuery"',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      color: AppTheme.brandTextSecondary,
+                      color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
             ],
@@ -1681,7 +1700,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                 'Bộ thẻ (${decks.length})',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.brandTextPrimary,
+                      color: AppColors.of(context).onSurface,
                     ),
               ),
               if (_filterType == 'all')
@@ -1691,7 +1710,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     'Xem chỉ bộ thẻ',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.brandPrimary,
+                          color: AppColors.of(context).primary,
                         ),
                   ),
                 ),
@@ -1718,7 +1737,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                 'Từ vựng tìm thấy (${words.length} từ)',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.brandTextPrimary,
+                      color: AppColors.of(context).onSurface,
                     ),
               ),
               if (_filterType == 'all')
@@ -1728,7 +1747,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     'Xem chỉ từ vựng',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.brandPrimary,
+                          color: AppColors.of(context).primary,
                         ),
                   ),
                 ),
@@ -1750,9 +1769,9 @@ class _DeckListScreenState extends State<DeckListScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: AppTheme.brandBackground,
-        body: ResponsiveContent(
+      return Scaffold(
+        backgroundColor: AppColors.backgroundOf(context),
+        body: const ResponsiveContent(
             child: Center(
           child: CircularProgressIndicator(),
         )),
@@ -1783,9 +1802,10 @@ class _DeckListScreenState extends State<DeckListScreen> {
               child: Container(
                 constraints: const BoxConstraints(minHeight: 52),
                 decoration: BoxDecoration(
-                  color: AppTheme.surfaceContainerLowest,
+                  color: AppColors.of(context).surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(AppRadius.input),
-                  border: Border.all(color: AppTheme.brandBorder),
+                  border:
+                      Border.all(color: AppColors.of(context).outlineVariant),
                 ),
                 child: TextField(
                   controller: _searchController,
@@ -1798,15 +1818,15 @@ class _DeckListScreenState extends State<DeckListScreen> {
                             ? 'Tìm bộ thẻ theo tên, cấp độ...'
                             : 'Tìm kiếm từ vựng, bộ thẻ...'),
                     hintStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          color: AppTheme.brandTextMuted,
+                          color: AppColors.of(context).onSurfaceVariant,
                         ),
-                    prefixIcon: const Icon(Icons.search,
-                        color: AppTheme.brandTextMuted,
+                    prefixIcon: Icon(Icons.search,
+                        color: AppColors.of(context).onSurfaceVariant,
                         size: AppDimensions.iconSmall),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear_rounded,
-                                color: AppTheme.brandTextSecondary,
+                            icon: Icon(Icons.clear_rounded,
+                                color: AppColors.of(context).onSurfaceVariant,
                                 size: AppDimensions.iconSmall),
                             onPressed: () {
                               _searchController.clear();
@@ -1828,13 +1848,13 @@ class _DeckListScreenState extends State<DeckListScreen> {
               constraints: const BoxConstraints(minHeight: 52),
               decoration: BoxDecoration(
                 color: hasActiveCustomFilters
-                    ? AppTheme.chipIndigoBg
-                    : AppTheme.surfaceContainerLowest,
+                    ? AppColors.of(context).primaryContainer
+                    : AppColors.of(context).surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(AppRadius.input),
                 border: Border.all(
                   color: hasActiveCustomFilters
-                      ? AppTheme.brandPrimary
-                      : AppTheme.brandBorder,
+                      ? AppColors.of(context).primary
+                      : AppColors.of(context).outlineVariant,
                   width: hasActiveCustomFilters ? 1.5 : 1.0,
                 ),
               ),
@@ -1845,8 +1865,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
                     icon: Icon(
                       Icons.tune,
                       color: hasActiveCustomFilters
-                          ? AppTheme.brandPrimary
-                          : AppTheme.brandTextPrimary,
+                          ? AppColors.of(context).primary
+                          : AppColors.of(context).onSurface,
                       size: AppDimensions.iconSmall,
                     ),
                     onPressed: _showFilterBottomSheet,
@@ -1859,8 +1879,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       child: Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppTheme.brandPrimary,
+                        decoration: BoxDecoration(
+                          color: AppColors.of(context).primary,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -1914,7 +1934,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       'Xóa lọc',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.brandPrimary,
+                            color: AppColors.of(context).primary,
                           ),
                     ),
                   ),
