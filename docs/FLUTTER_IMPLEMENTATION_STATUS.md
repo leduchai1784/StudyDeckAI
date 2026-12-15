@@ -1,5 +1,27 @@
 # Codex 2 — Flutter Functional MVP
 
+## Resumed Learning Hub / physical-device test APK — 2026-12-16
+
+Owner resumed the saved HUB-01 batch, then requested an APK for testing on a
+physical device. Both remaining preview failures are resolved: selected-detail
+requests in the two widget tests now start in `runAsync`, including the route
+pump, so SDK isolate decoding runs on the real event loop. Production code and
+pending-content gates are unchanged. Added braces to the existing wait loops
+to resolve two analyzer infos.
+
+Final relevant regression: **77 PASS / 0 FAIL**, across 13 catalog, paging,
+preview, navigation, selected-topic local-save, module-audit, Listening and route
+test files (`scratch/phase7-resume-regression.log`). Whole analyzer **No issues
+found, 24.0s**; working-tree secret scan **0 findings**; diff check PASS.
+These results do not replace the earlier failing whole-suite baseline below.
+
+APK debug build **PASS, 39.0s**, `build/app/outputs/flutter-apk/app-debug.apk`,
+194,204,532 bytes. Owner requested physical-device testing; this batch did not
+install the APK or run native eight-module or study/save/resume acceptance.
+Phase7 remains **PARTIAL**, with independent R1/R2 re-review, native verification
+and owner acceptance pending. No Cloud/provider/backend changes or phase advance.
+Shared CURRENT_STATE/TASKS/CHANGELOG remain peer-owned; this report is the handoff.
+
 ## Saved work-in-progress checkpoint — owner requested pause, 2026-12-16
 
 Phase7 implementation is **PARTIAL**, saved for continuation; not accepted or

@@ -86,13 +86,19 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 150)));
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('Education & Learning'));
+    // The selected payload is decoded by the SDK on a real isolate.
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Education & Learning'));
+      await tester.pump();
+    });
     for (var attempt = 0; attempt < 40; attempt++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 100));
       if (find.textContaining('Chờ duyệt nội dung').evaluate().isNotEmpty ||
-          find.text('Thử lại').evaluate().isNotEmpty) break;
+          find.text('Thử lại').evaluate().isNotEmpty) {
+        break;
+      }
     }
     await tester.pumpAndSettle();
     if (CloudLearningCatalog.enabled) {

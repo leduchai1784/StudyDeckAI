@@ -34,13 +34,20 @@ void main() {
       expect(find.text('CEFR-J $level'), findsOneWidget);
     }
     expect(find.text('Từ vựng C1'), findsNothing);
-    await tester.tap(find.text('CEFR-J A1'));
+    // Start the selected-detail request in the real event loop: SDK decoding
+    // of the bundled payload uses an isolate, outside the widget fake clock.
+    await tester.runAsync(() async {
+      await tester.tap(find.text('CEFR-J A1'));
+      await tester.pump();
+    });
     for (var attempt = 0; attempt < 40; attempt++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 100));
       if (find.textContaining('Chờ duyệt nội dung').evaluate().isNotEmpty ||
-          find.text('Thử lại').evaluate().isNotEmpty) break;
+          find.text('Thử lại').evaluate().isNotEmpty) {
+        break;
+      }
     }
     await tester.pumpAndSettle();
     expect(find.textContaining('Chờ duyệt nội dung'), findsOneWidget);
