@@ -50,7 +50,7 @@ class SurveyStepLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(child: LayoutBuilder(builder: (context, viewport) {
-          final compact = step == 1 && viewport.maxHeight < 900;
+          final compact = viewport.maxHeight < 900;
           final pagePadding =
               AppSpace.pagePadding(MediaQuery.sizeOf(context).width);
           return SingleChildScrollView(
@@ -70,7 +70,7 @@ class SurveyStepLayout extends StatelessWidget {
                           currentStep: step,
                           completedSteps: completedSteps,
                           onBack: onBack),
-                      const SizedBox(height: AppSpace.s24),
+                      SizedBox(height: compact ? AppSpace.s16 : AppSpace.s24),
                       Semantics(
                           header: true,
                           child: Text(title,
@@ -82,18 +82,39 @@ class SurveyStepLayout extends StatelessWidget {
                         const SizedBox(height: AppSpace.s12),
                         Semantics(liveRegion: true, child: Text(notice!)),
                       ],
-                      const SizedBox(height: AppSpace.s24),
+                      SizedBox(height: compact ? AppSpace.s16 : AppSpace.s24),
                       LayoutBuilder(builder: (context, constraints) {
-                        final height = compact ? 56.0 : 80.0;
+                        final grid = step == 4 &&
+                            options.length == 7 &&
+                            constraints.maxWidth /
+                                    MediaQuery.textScalerOf(context).scale(1) >=
+                                280;
+                        final width = grid
+                            ? (constraints.maxWidth - AppSpace.s12) / 2
+                            : constraints.maxWidth;
+                        final height = _choiceHeight(context, width,
+                            compact: compact, grid: grid);
                         return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               for (var index = 0;
                                   index < options.length;
-                                  index++) ...[
-                                _choice(context, index, height,
-                                    compact: compact),
-                                if (index < options.length - 1)
+                                  index += grid ? 2 : 1) ...[
+                                if (grid && index + 1 < options.length)
+                                  Row(children: [
+                                    Expanded(
+                                        child: _choice(context, index, height,
+                                            compact: compact)),
+                                    const SizedBox(width: AppSpace.s12),
+                                    Expanded(
+                                        child: _choice(
+                                            context, index + 1, height,
+                                            compact: compact)),
+                                  ])
+                                else
+                                  _choice(context, index, height,
+                                      compact: compact),
+                                if (index + (grid ? 2 : 1) < options.length)
                                   const SizedBox(height: AppSpace.s12),
                               ],
                             ]);
@@ -105,13 +126,56 @@ class SurveyStepLayout extends StatelessWidget {
                           loading: saving,
                           onPressed:
                               canContinue && !saving ? onContinue : null),
-                      SizedBox(height: compact ? AppSpace.s8 : AppSpace.s16),
+                      if (!compact) const SizedBox(height: AppSpace.s16),
                     ]),
               ),
             )),
           );
         })),
       );
+
+  // Measure using the same typography and available text width as the cards.
+  // A shared minimum aligns siblings while allowing scaled text to grow.
+  double _choiceHeight(BuildContext context, double width,
+      {required bool compact, required bool grid}) {
+    final padding = compact ? AppSpace.s12 : AppSpace.s16;
+    final gap = compact ? AppSpace.s8 : AppSpace.s16;
+    final trailingGap = compact ? AppSpace.s8 : AppSpace.s12;
+    final textWidth =
+        (width - padding * 2 - AppDimensions.iconMedium * 2 - gap - trailingGap)
+            .clamp(1.0, double.infinity);
+    final typography = Theme.of(context).textTheme;
+    double textHeight(String text, TextStyle? style, double availableWidth) {
+      final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context))
+        ..layout(maxWidth: availableWidth);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    var height = grid ? 72.0 : (compact ? 56.0 : 80.0);
+    for (var index = 0; index < options.length; index++) {
+      final option = options[index];
+      final availableWidth = grid && index == options.length - 1
+          ? textWidth + width + AppSpace.s12
+          : textWidth;
+      var content = textHeight(
+          option['title'] as String, typography.titleMedium, availableWidth);
+      if (!(compact && step == 1) && option['subtitle'] is String) {
+        content += AppSpace.s4 +
+            textHeight(option['subtitle'] as String, typography.bodyMedium,
+                availableWidth);
+      }
+      final needed = content.clamp(AppDimensions.iconMedium, double.infinity) +
+          padding * 2;
+      if (needed > height) height = needed;
+    }
+    return height;
+  }
 
   Widget _choice(BuildContext context, int index, double minHeight,
       {bool compact = false}) {
@@ -120,7 +184,7 @@ class SurveyStepLayout extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Semantics(
         key: ValueKey('survey-choice-$index'),
-        hint: compact ? option['subtitle'] as String? : null,
+        hint: compact && step == 1 ? option['subtitle'] as String? : null,
         selected: selected,
         inMutuallyExclusiveGroup: true,
         button: true,
@@ -140,15 +204,13 @@ class SurveyStepLayout extends StatelessWidget {
                         padding: EdgeInsets.all(
                             compact ? AppSpace.s12 : AppSpace.s16),
                         child: Row(
-                            crossAxisAlignment:
-                                !compact && option['subtitle'] is! String
-                                    ? CrossAxisAlignment.center
-                                    : CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Icon(option['icon'] as IconData,
                                   color: colors.primary,
                                   size: AppDimensions.iconMedium),
-                              const SizedBox(width: AppSpace.s16),
+                              SizedBox(
+                                  width: compact ? AppSpace.s8 : AppSpace.s16),
                               Expanded(
                                   child: Column(
                                       crossAxisAlignment:
@@ -158,7 +220,7 @@ class SurveyStepLayout extends StatelessWidget {
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleMedium),
-                                    if (!compact &&
+                                    if (!(compact && step == 1) &&
                                         option['subtitle'] is String) ...[
                                       const SizedBox(height: AppSpace.s4),
                                       Text(option['subtitle'] as String,
@@ -167,7 +229,8 @@ class SurveyStepLayout extends StatelessWidget {
                                               .bodyMedium),
                                     ],
                                   ])),
-                              const SizedBox(width: AppSpace.s12),
+                              SizedBox(
+                                  width: compact ? AppSpace.s8 : AppSpace.s12),
                               ExcludeSemantics(
                                   child: Icon(
                                       selected

@@ -1,5 +1,21 @@
 # Codex 2 — Flutter Functional MVP
 
+## Continued Antigravity survey layout task — 2026-12-16
+
+Owner explicitly transferred the right-hand agy task after it stopped at
+planning due to quota. Four questions now have equal-height sibling choices;
+priority uses six skills in two columns and a full-width final choice, with
+vertical scrolling fallback for narrow/enlarged-text screens. Existing theme,
+answer codes, draft/auth/navigation behavior retained.
+
+**124 focused tests PASS**, **7 real-font raster checks PASS**; reviewed goal,
+level and priority images. Whole analyzer clean64.8s; secret scan0; diff/format
+checks PASS. All four questions fit 360×800 / 390×844 / 412×915 light/dark with
+safe areas and full labels/Continue visible. 280/320px at200% text remains
+readable and scrollable. Release APK result and remaining limits are in
+[survey layout handoff](SURVEY_EQUAL_CARDS_LAYOUT.md). No new native/Cloud-save
+or independent review acceptance, and no phase DONE inferred.
+
 ## Resumed Learning Hub / physical-device test APK — 2026-12-16
 
 Owner resumed the saved HUB-01 batch, then requested an APK for testing on a

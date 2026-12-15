@@ -117,8 +117,10 @@ void main() {
           expect(rect.left, rects.first.left);
           expect(rect.width, rects.first.width);
         }
-        // Long choices grow rather than forcing empty space into short choices.
-        expect(rects[1].height, greaterThan(rects.first.height));
+        // Owner-requested equal siblings grow together for the longest label.
+        for (final rect in rects.skip(1)) {
+          expect(rect.height, closeTo(rects.first.height, .01));
+        }
         for (var i = 1; i < rects.length; i++) {
           expect(rects[i].top - rects[i - 1].bottom, closeTo(12, .01));
         }
