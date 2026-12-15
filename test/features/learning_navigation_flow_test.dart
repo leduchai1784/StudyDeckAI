@@ -187,15 +187,22 @@ void main() {
                 ? (params['course_id'] as String).replaceFirst('eq.', '')
                 : params['p_course_id'] as String;
             final rows = topics[ns]!;
-            final offset = isGet
-                ? int.parse(params['offset'] as String)
+            var offset = isGet
+                ? int.parse(params['offset'] as String? ?? '0')
                 : params['p_offset'] as int;
-            final limit = isGet
+            var limit = isGet
                 ? int.parse(params['limit'] as String)
                 : params['p_limit'] as int;
+            if (isGet && params['id'] != null) {
+              offset = int.parse((params['id'] as String).split('-').last);
+              limit = 1;
+            }
             result = [
               for (var i = offset; i < rows.length && i < offset + limit; i++)
                 {
+                  'id': '$ns-$i',
+                  'course_id': ns,
+                  'title': rows[i]['title'],
                   'order_index': i,
                   'content': jsonEncode({
                     'format': 'studydeck.catalog.lesson.v1',
@@ -286,18 +293,16 @@ void main() {
       final router = await open(tester, legacy);
       expect(router.routeInformationProvider.value.uri.path,
           '/learning/vocabulary');
-      for (final level in ['A1', 'A2', 'B1', 'B2']) {
+      for (final level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) {
         expect(find.text('Từ vựng $level'), findsOneWidget);
       }
-      expect(find.text('Từ vựng C1'), findsNothing);
-      expect(find.text('Từ vựng C2'), findsNothing);
       expect(find.byType(SegmentedButton<int>), findsNothing);
       await tester.tap(find.text('Từ vựng A1'));
       await settle(tester);
       expect(find.byType(IeltsTopicScreen), findsOneWidget);
       expect(find.byType(DeckDetailScreen), findsNothing);
       expect(find.text('Bắt đầu học'), findsNothing);
-      expect(find.textContaining('Chế độ học sẽ mở'), findsOneWidget);
+      expect(find.text('Học bộ thẻ'), findsOneWidget);
       await tester.tap(find.byTooltip('Quay lại'));
       await settle(tester);
       expect(router.routeInformationProvider.value.uri.path,
@@ -313,6 +318,8 @@ void main() {
     expect(router.routeInformationProvider.value.uri.path, '/learning/ielts');
     expect(find.byType(SegmentedButton<int>), findsNothing);
     expect(find.textContaining('Word Atlas contributors'), findsNothing);
+    await tester.tap(find.text('IELTS Open · Chờ duyệt'));
+    await settle(tester);
     await tester.tap(find.text('Nguồn & giấy phép'));
     await settle(tester);
     expect(find.textContaining('Word Atlas contributors'), findsOneWidget);

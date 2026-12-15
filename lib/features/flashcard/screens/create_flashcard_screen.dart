@@ -5,6 +5,7 @@ import '../../../app/theme.dart';
 import '../../../models/user_custom_deck.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/widgets/app_back_button.dart';
+import '../../../shared/widgets/learning_ui.dart';
 
 class CreateFlashcardScreen extends StatefulWidget {
   final String? preselectedDeckId;
@@ -32,6 +33,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
   List<UserCustomDeck> _decks = [];
   String? _selectedDeckId;
   bool _isLoadingDecks = true;
+  bool _loadError = false;
   bool _isSubmitting = false;
 
   @override
@@ -41,18 +43,32 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
   }
 
   Future<void> _loadDecks() async {
-    final decks = await _progressService.getCustomDecks();
-    if (mounted) {
-      setState(() {
-        _decks = decks;
-        if (widget.preselectedDeckId != null &&
-            decks.any((d) => d.id == widget.preselectedDeckId)) {
-          _selectedDeckId = widget.preselectedDeckId;
-        } else if (decks.isNotEmpty) {
-          _selectedDeckId = decks.first.id;
-        }
-        _isLoadingDecks = false;
-      });
+    if (!mounted) return;
+    setState(() {
+      _isLoadingDecks = true;
+      _loadError = false;
+    });
+    try {
+      final decks = await _progressService.getCustomDecks();
+      if (mounted) {
+        setState(() {
+          _decks = decks;
+          if (widget.preselectedDeckId != null &&
+              decks.any((d) => d.id == widget.preselectedDeckId)) {
+            _selectedDeckId = widget.preselectedDeckId;
+          } else if (decks.isNotEmpty) {
+            _selectedDeckId = decks.first.id;
+          }
+          _isLoadingDecks = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoadingDecks = false;
+          _loadError = true;
+        });
+      }
     }
   }
 
@@ -126,9 +142,21 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
             onPressed: () async {
               final name = nameController.text.trim();
               if (name.isNotEmpty) {
-                final newDeck =
-                    await _progressService.createCustomDeck(name: name);
-                if (ctx.mounted) Navigator.pop(ctx, newDeck);
+                try {
+                  final newDeck =
+                      await _progressService.createCustomDeck(name: name);
+                  if (ctx.mounted) Navigator.pop(ctx, newDeck);
+                } catch (_) {
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                            'Không thể tạo bộ thẻ trên thiết bị. Vui lòng thử lại.'),
+                      ),
+                    );
+                  }
+                }
               }
             },
             style: ElevatedButton.styleFrom(
@@ -153,53 +181,70 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
   }
 
   Future<void> _submitForm() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
 
     setState(() => _isSubmitting = true);
 
-    await _progressService.addCustomWord(
-      title: _titleController.text,
-      viword: _viwordController.text,
-      transcription: _transcriptionController.text.isNotEmpty
-          ? _transcriptionController.text
-          : null,
-      description: _descriptionController.text.isNotEmpty
-          ? _descriptionController.text
-          : null,
-      videscription: _videscriptionController.text.isNotEmpty
-          ? _videscriptionController.text
-          : null,
-      example:
-          _exampleController.text.isNotEmpty ? _exampleController.text : null,
-      customDeckId: _selectedDeckId,
-    );
-
-    final selectedDeckName = _decks
-        .firstWhere(
-          (d) => d.id == _selectedDeckId,
-          orElse: () =>
-              UserCustomDeck(id: '', name: 'Bộ thẻ', createdAt: DateTime.now()),
-        )
-        .name;
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Icon(Icons.check_circle, color: AppColors.of(context).surface),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                    '🎉 Đã thêm từ "${_titleController.text}" vào "$selectedDeckName"!'),
-              ),
-            ],
-          ),
-          backgroundColor: const Color(0xFF10B981),
-          behavior: SnackBarBehavior.floating,
-        ),
+    try {
+      await _progressService.addCustomWord(
+        title: _titleController.text,
+        viword: _viwordController.text,
+        transcription: _transcriptionController.text.isNotEmpty
+            ? _transcriptionController.text
+            : null,
+        description: _descriptionController.text.isNotEmpty
+            ? _descriptionController.text
+            : null,
+        videscription: _videscriptionController.text.isNotEmpty
+            ? _videscriptionController.text
+            : null,
+        example:
+            _exampleController.text.isNotEmpty ? _exampleController.text : null,
+        customDeckId: _selectedDeckId,
       );
-      context.pop(true);
+
+      final selectedDeckName = _decks
+          .firstWhere(
+            (d) => d.id == _selectedDeckId,
+            orElse: () => UserCustomDeck(
+                id: '', name: 'Bộ thẻ', createdAt: DateTime.now()),
+          )
+          .name;
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.check_circle, color: AppColors.of(context).surface),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                      '🎉 Đã thêm từ "${_titleController.text}" vào "$selectedDeckName"!'),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFF10B981),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        if (context.canPop()) {
+          context.pop(true);
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content:
+                Text('Chưa lưu được từ vựng trên thiết bị. Vui lòng thử lại.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
     }
   }
 
@@ -222,242 +267,253 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
       body: ResponsiveContent(
           child: _isLoadingDecks
               ? const Center(child: CircularProgressIndicator())
-              : SafeArea(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.all(
-                        AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // 0. CHỌN DECK ĐỂ LƯU
-                          SizedBox(
-                            width: double.infinity,
-                            child: Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                Text(
-                                  'CHỌN BỘ THẺ (DECK) MUỐN LƯU *',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium!
-                                      .copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.of(context)
-                                            .onSurfaceVariant,
-                                        letterSpacing: 0.5,
-                                      ),
-                                ),
-                                InkWell(
-                                  onTap: _quickCreateDeck,
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 4, vertical: 2),
-                                    child: Wrap(
-                                      runSpacing: AppSpace.s8,
-                                      children: [
-                                        Icon(Icons.add,
-                                            size: AppDimensions.iconExtraSmall,
-                                            color:
-                                                AppColors.of(context).primary),
-                                        const SizedBox(width: 2),
-                                        Text(
-                                          '+ Tạo Deck mới',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelMedium!
-                                              .copyWith(
-                                                fontWeight: FontWeight.bold,
-                                                color: AppColors.of(context)
-                                                    .primary,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.of(context).surface,
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.card),
-                              border: Border.all(
-                                  color: AppColors.of(context).outlineVariant),
-                            ),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<String>(
-                                value: _selectedDeckId,
-                                isExpanded: true,
-                                icon: Icon(Icons.arrow_drop_down,
-                                    color:
-                                        AppColors.of(context).onSurfaceVariant),
-                                items: _decks.map((deck) {
-                                  final deckColor = Color(deck.colorValue);
-                                  return DropdownMenuItem<String>(
-                                    value: deck.id,
-                                    child: Wrap(
-                                      runSpacing: AppSpace.s8,
-                                      children: [
-                                        Container(
-                                          width: 10,
-                                          height: 10,
-                                          decoration: BoxDecoration(
-                                            color: deckColor,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Text(
-                                          deck.name,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleSmall!
-                                              .copyWith(
-                                                fontWeight: FontWeight.w600,
-                                                color: AppColors.of(context)
-                                                    .onSurface,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }).toList(),
-                                onChanged: (newId) {
-                                  if (newId != null) {
-                                    setState(() => _selectedDeckId = newId);
-                                  }
-                                },
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-
-                          // 1. Từ tiếng Anh
-                          _buildInputField(
-                            controller: _titleController,
-                            label: 'Từ vựng Tiếng Anh *',
-                            hint:
-                                'Ví dụ: Resilient, Innovation, Perseverance...',
-                            icon: Icons.font_download_outlined,
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'Vui lòng nhập từ tiếng Anh';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: AppSpace.s16),
-
-                          // 2. Nghĩa tiếng Việt
-                          _buildInputField(
-                            controller: _viwordController,
-                            label: 'Nghĩa Tiếng Việt *',
-                            hint:
-                                'Ví dụ: Kiên cường, Sự đổi mới, Sự kiên trì...',
-                            icon: Icons.translate_outlined,
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'Vui lòng nhập nghĩa tiếng Việt';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: AppSpace.s16),
-
-                          // 3. Phiên âm IPA
-                          _buildInputField(
-                            controller: _transcriptionController,
-                            label: 'Phiên âm IPA (Tùy chọn)',
-                            hint: 'Ví dụ: /rɪˈzɪliənt/',
-                            icon: Icons.record_voice_over_outlined,
-                          ),
-                          const SizedBox(height: AppSpace.s16),
-
-                          // 4. Định nghĩa Tiếng Anh
-                          _buildInputField(
-                            controller: _descriptionController,
-                            label: 'Định nghĩa Tiếng Anh (Tùy chọn)',
-                            hint:
-                                'Ví dụ: able to withstand or recover quickly from difficult conditions',
-                            icon: Icons.description_outlined,
-                            maxLines: 2,
-                          ),
-                          const SizedBox(height: AppSpace.s16),
-
-                          // 5. Định nghĩa Tiếng Việt
-                          _buildInputField(
-                            controller: _videscriptionController,
-                            label: 'Giải thích Tiếng Việt (Tùy chọn)',
-                            hint:
-                                'Ví dụ: có khả năng phục hồi nhanh chóng sau khó khăn',
-                            icon: Icons.format_align_left_outlined,
-                            maxLines: 2,
-                          ),
-                          const SizedBox(height: AppSpace.s16),
-
-                          // 6. Ví dụ câu
-                          _buildInputField(
-                            controller: _exampleController,
-                            label: 'Ví dụ câu (Tùy chọn)',
-                            hint:
-                                'Ví dụ: She is resilient in the face of adversity.',
-                            icon: Icons.chat_bubble_outline,
-                            maxLines: 2,
-                          ),
-                          const SizedBox(height: 28),
-
-                          // Submit Button
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(
-                                minHeight: AppDimensions.buttonMinHeight,
-                                minWidth: double.infinity),
-                            child: ElevatedButton(
-                              onPressed: _isSubmitting ? null : _submitForm,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.of(context).primary,
-                                foregroundColor: AppColors.of(context).surface,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.button),
-                                ),
-                              ),
-                              child: _isSubmitting
-                                  ? SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        color: AppColors.of(context).surface,
-                                      ),
-                                    )
-                                  : Text(
-                                      'Lưu từ vựng',
+              : _loadError
+                  ? LearningStatePanel(
+                      kind: LearningStateKind.error,
+                      message: 'Không thể tải danh sách bộ thẻ trên thiết bị.',
+                      onRetry: _loadDecks,
+                    )
+                  : SafeArea(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.all(AppSpace.pagePadding(
+                            MediaQuery.sizeOf(context).width)),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // 0. CHỌN DECK ĐỂ LƯU
+                              SizedBox(
+                                width: double.infinity,
+                                child: Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    Text(
+                                      'CHỌN BỘ THẺ (DECK) MUỐN LƯU *',
                                       style: Theme.of(context)
                                           .textTheme
-                                          .titleMedium!
+                                          .labelMedium!
                                           .copyWith(
                                             fontWeight: FontWeight.bold,
+                                            color: AppColors.of(context)
+                                                .onSurfaceVariant,
+                                            letterSpacing: 0.5,
                                           ),
                                     ),
-                            ),
+                                    InkWell(
+                                      onTap: _quickCreateDeck,
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 4, vertical: 2),
+                                        child: Wrap(
+                                          runSpacing: AppSpace.s8,
+                                          children: [
+                                            Icon(Icons.add,
+                                                size: AppDimensions
+                                                    .iconExtraSmall,
+                                                color: AppColors.of(context)
+                                                    .primary),
+                                            const SizedBox(width: 2),
+                                            Text(
+                                              '+ Tạo Deck mới',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .labelMedium!
+                                                  .copyWith(
+                                                    fontWeight: FontWeight.bold,
+                                                    color: AppColors.of(context)
+                                                        .primary,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: AppColors.of(context).surface,
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.card),
+                                  border: Border.all(
+                                      color:
+                                          AppColors.of(context).outlineVariant),
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    value: _selectedDeckId,
+                                    isExpanded: true,
+                                    icon: Icon(Icons.arrow_drop_down,
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant),
+                                    items: _decks.map((deck) {
+                                      final deckColor = Color(deck.colorValue);
+                                      return DropdownMenuItem<String>(
+                                        value: deck.id,
+                                        child: Wrap(
+                                          runSpacing: AppSpace.s8,
+                                          children: [
+                                            Container(
+                                              width: 10,
+                                              height: 10,
+                                              decoration: BoxDecoration(
+                                                color: deckColor,
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Text(
+                                              deck.name,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleSmall!
+                                                  .copyWith(
+                                                    fontWeight: FontWeight.w600,
+                                                    color: AppColors.of(context)
+                                                        .onSurface,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }).toList(),
+                                    onChanged: (newId) {
+                                      if (newId != null) {
+                                        setState(() => _selectedDeckId = newId);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+
+                              // 1. Từ tiếng Anh
+                              _buildInputField(
+                                controller: _titleController,
+                                label: 'Từ vựng Tiếng Anh *',
+                                hint:
+                                    'Ví dụ: Resilient, Innovation, Perseverance...',
+                                icon: Icons.font_download_outlined,
+                                validator: (val) {
+                                  if (val == null || val.trim().isEmpty) {
+                                    return 'Vui lòng nhập từ tiếng Anh';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: AppSpace.s16),
+
+                              // 2. Nghĩa tiếng Việt
+                              _buildInputField(
+                                controller: _viwordController,
+                                label: 'Nghĩa Tiếng Việt *',
+                                hint:
+                                    'Ví dụ: Kiên cường, Sự đổi mới, Sự kiên trì...',
+                                icon: Icons.translate_outlined,
+                                validator: (val) {
+                                  if (val == null || val.trim().isEmpty) {
+                                    return 'Vui lòng nhập nghĩa tiếng Việt';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: AppSpace.s16),
+
+                              // 3. Phiên âm IPA
+                              _buildInputField(
+                                controller: _transcriptionController,
+                                label: 'Phiên âm IPA (Tùy chọn)',
+                                hint: 'Ví dụ: /rɪˈzɪliənt/',
+                                icon: Icons.record_voice_over_outlined,
+                              ),
+                              const SizedBox(height: AppSpace.s16),
+
+                              // 4. Định nghĩa Tiếng Anh
+                              _buildInputField(
+                                controller: _descriptionController,
+                                label: 'Định nghĩa Tiếng Anh (Tùy chọn)',
+                                hint:
+                                    'Ví dụ: able to withstand or recover quickly from difficult conditions',
+                                icon: Icons.description_outlined,
+                                maxLines: 2,
+                              ),
+                              const SizedBox(height: AppSpace.s16),
+
+                              // 5. Định nghĩa Tiếng Việt
+                              _buildInputField(
+                                controller: _videscriptionController,
+                                label: 'Giải thích Tiếng Việt (Tùy chọn)',
+                                hint:
+                                    'Ví dụ: có khả năng phục hồi nhanh chóng sau khó khăn',
+                                icon: Icons.format_align_left_outlined,
+                                maxLines: 2,
+                              ),
+                              const SizedBox(height: AppSpace.s16),
+
+                              // 6. Ví dụ câu
+                              _buildInputField(
+                                controller: _exampleController,
+                                label: 'Ví dụ câu (Tùy chọn)',
+                                hint:
+                                    'Ví dụ: She is resilient in the face of adversity.',
+                                icon: Icons.chat_bubble_outline,
+                                maxLines: 2,
+                              ),
+                              const SizedBox(height: 28),
+
+                              // Submit Button
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                    minHeight: AppDimensions.buttonMinHeight,
+                                    minWidth: double.infinity),
+                                child: ElevatedButton(
+                                  onPressed: _isSubmitting ? null : _submitForm,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor:
+                                        AppColors.of(context).primary,
+                                    foregroundColor:
+                                        AppColors.of(context).surface,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                          AppRadius.button),
+                                    ),
+                                  ),
+                                  child: _isSubmitting
+                                      ? SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            color:
+                                                AppColors.of(context).surface,
+                                          ),
+                                        )
+                                      : Text(
+                                          'Lưu từ vựng',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium!
+                                              .copyWith(
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                        ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                )),
+                    )),
     );
   }
 

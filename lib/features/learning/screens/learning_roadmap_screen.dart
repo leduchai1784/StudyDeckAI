@@ -1,5 +1,6 @@
 import '../../../shared/responsive/responsive_builder.dart';
 import '../widgets/learning_overview.dart';
+import '../widgets/vocabulary_catalog_browser.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -37,7 +38,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
   @override
   void initState() {
     super.initState();
-    if (!widget.showOverview) _loadCatalog();
+    if (!widget.showOverview && !CloudLearningCatalog.enabled) _loadCatalog();
   }
 
   void _loadCatalog() {
@@ -65,7 +66,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
   @override
   void didUpdateWidget(covariant LearningRoadmapScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.showOverview) _loadCatalog();
+    if (!widget.showOverview && !CloudLearningCatalog.enabled) _loadCatalog();
   }
 
   @override
@@ -82,7 +83,11 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
       ),
       body: ResponsiveContent(
           child: SafeArea(
-        child: _isCefr ? _buildCefr() : _buildIelts(),
+        child: CloudLearningCatalog.enabled
+            ? VocabularyCatalogBrowser(key: ValueKey(_isCefr), cefr: _isCefr)
+            : _isCefr
+                ? _buildCefr()
+                : _buildIelts(),
       )),
     );
   }

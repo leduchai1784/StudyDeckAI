@@ -19,6 +19,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
   final FlashcardProgressService _progressService = FlashcardProgressService();
 
   bool _isLoading = true;
+  bool _loadError = false;
   List<UserCustomDeck> _decks = [];
   Map<String, List<EduWord>> _wordsByDeck = {};
 
@@ -38,24 +39,38 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
   }
 
   Future<void> _loadDecksAndWords() async {
-    setState(() => _isLoading = true);
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = false;
+    });
 
-    final decks = await _progressService.getCustomDecks();
-    final allCustomWords = await _progressService.getCustomWords();
+    try {
+      final service = _progressService;
+      final decks = await service.getCustomDecks();
+      final allCustomWords = await service.getCustomWords();
 
-    final Map<String, List<EduWord>> map = {};
-    for (final deck in decks) {
-      map[deck.id] = allCustomWords
-          .where((w) => (w.customDeckId ?? 'default_personal') == deck.id)
-          .toList();
-    }
+      final Map<String, List<EduWord>> map = {};
+      for (final deck in decks) {
+        map[deck.id] = allCustomWords
+            .where((w) => (w.customDeckId ?? 'default_personal') == deck.id)
+            .toList();
+      }
 
-    if (mounted) {
-      setState(() {
-        _decks = decks;
-        _wordsByDeck = map;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _decks = decks;
+          _wordsByDeck = map;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadError = true;
+        });
+      }
     }
   }
 
@@ -267,26 +282,38 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
 
                         Navigator.pop(ctx);
 
-                        if (deckToEdit == null) {
-                          await _progressService.createCustomDeck(
-                            name: name,
-                            description: descController.text.trim(),
-                            colorValue: selectedColor,
-                          );
-                        } else {
-                          final all = await _progressService.getCustomDecks();
-                          final idx =
-                              all.indexWhere((d) => d.id == deckToEdit.id);
-                          if (idx != -1) {
-                            all[idx] = deckToEdit.copyWith(
+                        try {
+                          final service = _progressService;
+                          if (deckToEdit == null) {
+                            await service.createCustomDeck(
                               name: name,
                               description: descController.text.trim(),
                               colorValue: selectedColor,
                             );
-                            await _progressService.saveCustomDecks(all);
+                          } else {
+                            final all = await service.getCustomDecks();
+                            final idx =
+                                all.indexWhere((d) => d.id == deckToEdit.id);
+                            if (idx != -1) {
+                              all[idx] = deckToEdit.copyWith(
+                                name: name,
+                                description: descController.text.trim(),
+                                colorValue: selectedColor,
+                              );
+                              await service.saveCustomDecks(all);
+                            }
+                          }
+                          await _loadDecksAndWords();
+                        } catch (_) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                    'Không thể lưu bộ thẻ trên thiết bị. Vui lòng thử lại.'),
+                              ),
+                            );
                           }
                         }
-                        _loadDecksAndWords();
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.of(context).primary,
@@ -386,8 +413,19 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
     );
 
     if (confirmed == true) {
-      await _progressService.deleteCustomDeck(deck.id);
-      _loadDecksAndWords();
+      try {
+        await _progressService.deleteCustomDeck(deck.id);
+        await _loadDecksAndWords();
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content:
+                  Text('Không thể xoá bộ thẻ trên thiết bị. Vui lòng thử lại.'),
+            ),
+          );
+        }
+      }
     }
   }
 
@@ -399,7 +437,13 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
         elevation: 0,
         backgroundColor: AppColors.of(context).surface,
         leading: AppBackButton(
-          onPressed: () => context.pop(true),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop(true);
+            } else {
+              context.go('/learning');
+            }
+          },
         ),
         title: Text(
           'Bộ thẻ của bạn',
@@ -421,342 +465,365 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
       body: ResponsiveContent(
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
-              : SafeArea(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.all(
-                        AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Quick Action Buttons
-                        Row(
+              : _loadError
+                  ? LearningStatePanel(
+                      kind: LearningStateKind.error,
+                      message: 'Không thể tải danh sách bộ thẻ trên thiết bị.',
+                      onRetry: _loadDecksAndWords,
+                    )
+                  : SafeArea(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.all(AppSpace.pagePadding(
+                            MediaQuery.sizeOf(context).width)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: ElevatedButton.icon(
-                                onPressed: () => _showCreateDeckSheet(),
-                                icon: const Icon(Icons.add_rounded,
-                                    size: AppDimensions.iconSmall),
-                                label: const Text('Tạo Deck mới'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                      AppColors.of(context).primary,
-                                  foregroundColor:
-                                      AppColors.of(context).surface,
-                                  elevation: 0,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 12),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                          AppRadius.button)),
+                            // Quick Action Buttons
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    onPressed: () => _showCreateDeckSheet(),
+                                    icon: const Icon(Icons.add_rounded,
+                                        size: AppDimensions.iconSmall),
+                                    label: const Text('Tạo Deck mới'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor:
+                                          AppColors.of(context).primary,
+                                      foregroundColor:
+                                          AppColors.of(context).surface,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 12),
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                              AppRadius.button)),
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => _navigateToAddWord(),
+                                    icon: Icon(Icons.post_add_rounded,
+                                        size: AppDimensions.iconSmall,
+                                        color: AppColors.of(context).onSurface),
+                                    label: Text(
+                                      'Thêm từ vựng',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall!
+                                          .copyWith(
+                                              color: AppColors.of(context)
+                                                  .onSurface,
+                                              fontWeight: FontWeight.bold),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      side: BorderSide(
+                                          color: AppColors.of(context)
+                                              .outlineVariant),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 12),
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                              AppRadius.button)),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () => _navigateToAddWord(),
-                                icon: Icon(Icons.post_add_rounded,
-                                    size: AppDimensions.iconSmall,
-                                    color: AppColors.of(context).onSurface),
-                                label: Text(
-                                  'Thêm từ vựng',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleSmall!
-                                      .copyWith(
-                                          color:
-                                              AppColors.of(context).onSurface,
-                                          fontWeight: FontWeight.bold),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  side: BorderSide(
-                                      color:
-                                          AppColors.of(context).outlineVariant),
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 12),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                          AppRadius.button)),
-                                ),
-                              ),
+                            const SizedBox(height: 22),
+
+                            // Section Title
+                            Text(
+                              'DANH SÁCH BỘ THẺ CỦA BẠN',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium!
+                                  .copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
+                                    letterSpacing: 0.8,
+                                  ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 22),
+                            const SizedBox(height: AppSpace.s12),
 
-                        // Section Title
-                        Text(
-                          'DANH SÁCH BỘ THẺ CỦA BẠN',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium!
-                              .copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.of(context).onSurfaceVariant,
-                                letterSpacing: 0.8,
-                              ),
-                        ),
-                        const SizedBox(height: AppSpace.s12),
-
-                        // Decks List
-                        if (_decks.isEmpty)
-                          const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(40.0),
-                              child: Text(
-                                  'Chưa có bộ thẻ nào. Hãy bấm "Tạo Deck mới" bên trên!'),
-                            ),
-                          )
-                        else
-                          ListView.separated(
-                            physics: const NeverScrollableScrollPhysics(),
-                            shrinkWrap: true,
-                            itemCount: _decks.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: AppSpace.s12),
-                            itemBuilder: (context, index) {
-                              final deck = _decks[index];
-                              final words = _wordsByDeck[deck.id] ?? [];
-                              final deckColor = Color(deck.colorValue);
-
-                              return Container(
-                                decoration: BoxDecoration(
-                                  color: AppColors.of(context).surface,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.card),
-                                  border: Border.all(
-                                      color:
-                                          AppColors.of(context).outlineVariant),
-                                ),
+                            // Decks List
+                            if (_decks.isEmpty)
+                              const Center(
                                 child: Padding(
-                                  padding: const EdgeInsets.all(16.0),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      // Deck Header Row
-                                      Row(
+                                  padding: EdgeInsets.all(40.0),
+                                  child: Text(
+                                      'Chưa có bộ thẻ nào. Hãy bấm "Tạo Deck mới" bên trên!'),
+                                ),
+                              )
+                            else
+                              ListView.separated(
+                                physics: const NeverScrollableScrollPhysics(),
+                                shrinkWrap: true,
+                                itemCount: _decks.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: AppSpace.s12),
+                                itemBuilder: (context, index) {
+                                  final deck = _decks[index];
+                                  final words = _wordsByDeck[deck.id] ?? [];
+                                  final deckColor = Color(deck.colorValue);
+
+                                  return Container(
+                                    decoration: BoxDecoration(
+                                      color: AppColors.of(context).surface,
+                                      borderRadius:
+                                          BorderRadius.circular(AppRadius.card),
+                                      border: Border.all(
+                                          color: AppColors.of(context)
+                                              .outlineVariant),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(16.0),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Container(
-                                            width: 38,
-                                            height: 38,
-                                            decoration: BoxDecoration(
-                                              color: deckColor.withValues(
-                                                  alpha: 0.15),
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      AppRadius.small),
-                                            ),
-                                            child: Icon(
-                                                Icons.folder_special_rounded,
-                                                color: deckColor,
-                                                size: AppDimensions.iconMedium),
-                                          ),
-                                          const SizedBox(width: AppSpace.s12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  deck.name,
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .titleMedium!
-                                                      .copyWith(
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                        color: AppColors.of(
-                                                                context)
-                                                            .onSurface,
-                                                      ),
+                                          // Deck Header Row
+                                          Row(
+                                            children: [
+                                              Container(
+                                                width: 38,
+                                                height: 38,
+                                                decoration: BoxDecoration(
+                                                  color: deckColor.withValues(
+                                                      alpha: 0.15),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          AppRadius.small),
                                                 ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  deck.description.isNotEmpty
-                                                      ? deck.description
-                                                      : 'Tạo lúc: ${deck.createdAt.day}/${deck.createdAt.month}/${deck.createdAt.year}',
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .bodySmall!
-                                                      .copyWith(
-                                                          color: AppColors.of(
-                                                                  context)
-                                                              .onSurfaceVariant),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          PopupMenuButton<String>(
-                                            icon: Icon(Icons.more_vert,
-                                                size: AppDimensions.iconSmall,
-                                                color: AppColors.of(context)
-                                                    .onSurfaceVariant),
-                                            onSelected: (val) {
-                                              if (val == 'edit') {
-                                                _showCreateDeckSheet(deck);
-                                              } else if (val == 'delete') {
-                                                _confirmDeleteDeck(deck);
-                                              }
-                                            },
-                                            itemBuilder: (context) => [
-                                              const PopupMenuItem(
-                                                value: 'edit',
-                                                child: Wrap(
-                                                  runSpacing: AppSpace.s8,
+                                                child: Icon(
+                                                    Icons
+                                                        .folder_special_rounded,
+                                                    color: deckColor,
+                                                    size: AppDimensions
+                                                        .iconMedium),
+                                              ),
+                                              const SizedBox(
+                                                  width: AppSpace.s12),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
                                                   children: [
-                                                    Icon(Icons.edit_outlined,
-                                                        size: AppDimensions
-                                                            .iconSmall),
-                                                    SizedBox(
-                                                        width: AppSpace.s8),
-                                                    Text('Đổi tên & mô tả'),
+                                                    Text(
+                                                      deck.name,
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .titleMedium!
+                                                          .copyWith(
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                            color: AppColors.of(
+                                                                    context)
+                                                                .onSurface,
+                                                          ),
+                                                    ),
+                                                    const SizedBox(height: 2),
+                                                    Text(
+                                                      deck.description
+                                                              .isNotEmpty
+                                                          ? deck.description
+                                                          : 'Tạo lúc: ${deck.createdAt.day}/${deck.createdAt.month}/${deck.createdAt.year}',
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .bodySmall!
+                                                          .copyWith(
+                                                              color: AppColors.of(
+                                                                      context)
+                                                                  .onSurfaceVariant),
+                                                    ),
                                                   ],
                                                 ),
                                               ),
-                                              if (_decks.length > 1)
-                                                PopupMenuItem(
-                                                  value: 'delete',
-                                                  child: Wrap(
-                                                    runSpacing: AppSpace.s8,
-                                                    children: [
-                                                      Icon(Icons.delete_outline,
-                                                          size: AppDimensions
-                                                              .iconSmall,
+                                              PopupMenuButton<String>(
+                                                icon: Icon(Icons.more_vert,
+                                                    size:
+                                                        AppDimensions.iconSmall,
+                                                    color: AppColors.of(context)
+                                                        .onSurfaceVariant),
+                                                onSelected: (val) {
+                                                  if (val == 'edit') {
+                                                    _showCreateDeckSheet(deck);
+                                                  } else if (val == 'delete') {
+                                                    _confirmDeleteDeck(deck);
+                                                  }
+                                                },
+                                                itemBuilder: (context) => [
+                                                  const PopupMenuItem(
+                                                    value: 'edit',
+                                                    child: Wrap(
+                                                      runSpacing: AppSpace.s8,
+                                                      children: [
+                                                        Icon(
+                                                            Icons.edit_outlined,
+                                                            size: AppDimensions
+                                                                .iconSmall),
+                                                        SizedBox(
+                                                            width: AppSpace.s8),
+                                                        Text('Đổi tên & mô tả'),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  if (_decks.length > 1)
+                                                    PopupMenuItem(
+                                                      value: 'delete',
+                                                      child: Wrap(
+                                                        runSpacing: AppSpace.s8,
+                                                        children: [
+                                                          Icon(
+                                                              Icons
+                                                                  .delete_outline,
+                                                              size: AppDimensions
+                                                                  .iconSmall,
+                                                              color: AppColors.of(
+                                                                      context)
+                                                                  .error),
+                                                          const SizedBox(
+                                                              width:
+                                                                  AppSpace.s8),
+                                                          Text('Xoá bộ thẻ',
+                                                              style: Theme.of(
+                                                                      context)
+                                                                  .textTheme
+                                                                  .bodyMedium!
+                                                                  .copyWith(
+                                                                      color: AppColors.of(
+                                                                              context)
+                                                                          .error)),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: AppSpace.s12),
+
+                                          // Badge & Word Count Row
+                                          Wrap(
+                                            runSpacing: AppSpace.s8,
+                                            children: [
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 8,
+                                                        vertical: 3),
+                                                decoration: BoxDecoration(
+                                                  color: deckColor.withValues(
+                                                      alpha: 0.12),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          AppRadius.card),
+                                                ),
+                                                child: Text(
+                                                  '${words.length} thẻ từ vựng',
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .labelMedium!
+                                                      .copyWith(
+                                                        color: deckColor,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 14),
+
+                                          // Actions Row: [ Học bộ này ] + [ + Thêm từ ]
+                                          LearningGrid(
+                                            compact: true,
+                                            children: [
+                                              ElevatedButton.icon(
+                                                onPressed: () =>
+                                                    _reviewDeck(deck, words),
+                                                icon: Icon(
+                                                    Icons.play_arrow_rounded,
+                                                    size:
+                                                        AppDimensions.iconSmall,
+                                                    color: AppColors.of(context)
+                                                        .surface),
+                                                label: Text(
+                                                  'Học bộ này',
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .titleSmall!
+                                                      .copyWith(
+                                                          fontWeight:
+                                                              FontWeight.bold,
                                                           color: AppColors.of(
                                                                   context)
-                                                              .error),
-                                                      const SizedBox(
-                                                          width: AppSpace.s8),
-                                                      Text('Xoá bộ thẻ',
-                                                          style: Theme.of(
-                                                                  context)
-                                                              .textTheme
-                                                              .bodyMedium!
-                                                              .copyWith(
-                                                                  color: AppColors.of(
-                                                                          context)
-                                                                      .error)),
-                                                    ],
-                                                  ),
+                                                              .surface),
                                                 ),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: deckColor,
+                                                  elevation: 0,
+                                                  padding: const EdgeInsets
+                                                      .symmetric(vertical: 10),
+                                                  shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              AppRadius
+                                                                  .button)),
+                                                ),
+                                              ),
+                                              OutlinedButton.icon(
+                                                onPressed: () =>
+                                                    _navigateToAddWord(deck.id),
+                                                icon: Icon(Icons.add,
+                                                    size: AppDimensions
+                                                        .iconExtraSmall,
+                                                    color: AppColors.of(context)
+                                                        .onSurface),
+                                                label: Text(
+                                                  'Thêm từ',
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .titleSmall!
+                                                      .copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: AppColors.of(
+                                                                  context)
+                                                              .onSurface),
+                                                ),
+                                                style: OutlinedButton.styleFrom(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      vertical: 10,
+                                                      horizontal: 12),
+                                                  side: BorderSide(
+                                                      color:
+                                                          AppColors.of(context)
+                                                              .outlineVariant),
+                                                  shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              AppRadius
+                                                                  .button)),
+                                                ),
+                                              ),
                                             ],
                                           ),
                                         ],
                                       ),
-                                      const SizedBox(height: AppSpace.s12),
-
-                                      // Badge & Word Count Row
-                                      Wrap(
-                                        runSpacing: AppSpace.s8,
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              color: deckColor.withValues(
-                                                  alpha: 0.12),
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      AppRadius.card),
-                                            ),
-                                            child: Text(
-                                              '${words.length} thẻ từ vựng',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .labelMedium!
-                                                  .copyWith(
-                                                    color: deckColor,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 14),
-
-                                      // Actions Row: [ Học bộ này ] + [ + Thêm từ ]
-                                      LearningGrid(
-                                        compact: true,
-                                        children: [
-                                          ElevatedButton.icon(
-                                            onPressed: () =>
-                                                _reviewDeck(deck, words),
-                                            icon: Icon(Icons.play_arrow_rounded,
-                                                size: AppDimensions.iconSmall,
-                                                color: AppColors.of(context)
-                                                    .surface),
-                                            label: Text(
-                                              'Học bộ này',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .titleSmall!
-                                                  .copyWith(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      color:
-                                                          AppColors.of(context)
-                                                              .surface),
-                                            ),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: deckColor,
-                                              elevation: 0,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      vertical: 10),
-                                              shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                          AppRadius.button)),
-                                            ),
-                                          ),
-                                          OutlinedButton.icon(
-                                            onPressed: () =>
-                                                _navigateToAddWord(deck.id),
-                                            icon: Icon(Icons.add,
-                                                size: AppDimensions
-                                                    .iconExtraSmall,
-                                                color: AppColors.of(context)
-                                                    .onSurface),
-                                            label: Text(
-                                              'Thêm từ',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .titleSmall!
-                                                  .copyWith(
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      color:
-                                                          AppColors.of(context)
-                                                              .onSurface),
-                                            ),
-                                            style: OutlinedButton.styleFrom(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      vertical: 10,
-                                                      horizontal: 12),
-                                              side: BorderSide(
-                                                  color: AppColors.of(context)
-                                                      .outlineVariant),
-                                              shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                          AppRadius.button)),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        const SizedBox(height: AppSpace.s20),
-                      ],
-                    ),
-                  ),
-                )),
+                                    ),
+                                  );
+                                },
+                              ),
+                            const SizedBox(height: AppSpace.s20),
+                          ],
+                        ),
+                      ),
+                    )),
     );
   }
 }

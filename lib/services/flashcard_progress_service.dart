@@ -32,6 +32,39 @@ class FlashcardProgressService {
   static const String _cardStatsPrefix = 'studydeck_card_stats_v1_';
   static const String _quizResultsPrefix = 'studydeck_quiz_results_v1_';
 
+  /// One existing owner-scoped preferences transaction for a study response.
+  /// Self-rating stays local; it is not a trusted assessment/server event.
+  Future<void> recordStudyResponse(
+          {required EduWord word,
+          required String deckId,
+          required int totalCards,
+          required int cardIndex,
+          required bool isMastered,
+          required bool studyMode,
+          required bool completesSession}) =>
+      _storage.run(() async {
+        final target = (word.customDeckId?.isNotEmpty == true)
+            ? word.customDeckId!
+            : word.level.isNotEmpty
+                ? word.level
+                : deckId;
+        await updateCardAnswerGlobal(word.id, isMastered, targetDeckId: target);
+        if (deckId != target && deckId != 'SM2_REVIEW') {
+          await updateCardAnswer(deckId, word.id, isMastered);
+        }
+        if (studyMode) {
+          await recordDeckCardStudied(
+              deckId, totalCards, cardIndex, isMastered);
+        }
+        if (completesSession) {
+          if (studyMode) {
+            await recordDeckCompletion(deckId, totalCards);
+          } else {
+            await incrementDeckReviewCount(deckId);
+          }
+        }
+      });
+
   // ==========================================
   // 1. DECK PROGRESS PERSISTENCE
   // ==========================================

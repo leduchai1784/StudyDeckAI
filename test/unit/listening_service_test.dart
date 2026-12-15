@@ -76,6 +76,8 @@ void main() {
         return testsRows.skip(offset).take(limit).toList();
       }
       if (req.url.path.endsWith('/listening_sections')) {
+        expect(req.url.queryParameters['select'],
+            isNot(contains('full_transcript')));
         return [
           {
             'id': 'cam10_test1_part1',
@@ -89,6 +91,15 @@ void main() {
         ].skip(offset).take(limit).toList();
       }
       if (req.url.path.endsWith('/listening_questions')) {
+        final select = req.url.queryParameters['select']!;
+        for (final key in [
+          'correct_answer',
+          'alternative_answers',
+          'explanation',
+          'transcript_evidence'
+        ]) {
+          expect(select, isNot(contains(key)));
+        }
         return [
           {
             'id': 'cam10_test1_part1_q1',
@@ -137,7 +148,8 @@ void main() {
     expect(detail.sections.length, 1);
     expect(detail.sections.first.questions.length, 2);
     expect(detail.sections.first.questions[1].type, QuestionType.matching);
-    expect(detail.sections.first.questions[0].checkAnswer('miller'), isTrue);
+    expect(detail.sections.first.questions[0].correctAnswer, isEmpty);
+    expect(detail.sections.first.fullTranscript, isEmpty);
   });
 
   test('paginates dictation exercises, lazy sentences, and IPA pairs',
@@ -161,30 +173,8 @@ void main() {
         ].skip(offset).take(limit).toList();
       }
       if (req.url.path.endsWith('/dictation_sentences')) {
-        return [
-          {
-            'id': 10,
-            'exercise_id': 'dict_01',
-            'sentence_number': 1,
-            'target_text': 'Good morning everyone.',
-            'hint': '',
-            'translation_vi': 'Chào buổi sáng mọi người.',
-            'audio_url': null,
-            'time_start': 0.5,
-            'time_end': 2.5,
-          },
-          {
-            'id': 11,
-            'exercise_id': 'dict_01',
-            'sentence_number': 2,
-            'target_text': 'Robots assist humans.',
-            'hint': 'R_____ a_____ h_____.',
-            'translation_vi': 'Robot hỗ trợ con người.',
-            'audio_url': null,
-            'time_start': null,
-            'time_end': null,
-          },
-        ].skip(offset).take(limit).toList();
+        fail(
+            'Protected target transcript must not be requested before safe API');
       }
       if (req.url.path.endsWith('/ipa_categories')) {
         return [
@@ -223,9 +213,8 @@ void main() {
     expect(dictList.first.totalSentences, 2);
     expect(dictList.first.difficultyTier, 'Dễ');
 
-    final dictDetail = await service.fetchDictationDetail(dictList.first);
-    expect(dictDetail.sentences.length, 2);
-    expect(dictDetail.sentences.first.effectiveHint, 'G___ m______ e________');
+    await expectLater(service.fetchDictationDetail(dictList.first),
+        throwsA(isA<ListeningAssessmentUnavailable>()));
 
     final ipa = await service.fetchIpaCategories();
     expect(ipa.length, 1);

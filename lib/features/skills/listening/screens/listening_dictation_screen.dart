@@ -105,6 +105,13 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           _playCurrentSentence(isSlow: false);
         }
       });
+    } on ListeningAssessmentUnavailable {
+      if (!mounted) return;
+      setState(() {
+        _loadError =
+            'Chép chính tả chưa khả dụng: đang chờ dịch vụ bài tập an toàn.';
+        _isLoadingDetail = false;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() {

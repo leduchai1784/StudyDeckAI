@@ -4,6 +4,10 @@ import '../core/network/supabase_service.dart';
 import '../features/skills/listening/models/dictation_model.dart';
 import '../features/skills/listening/models/listening_test_model.dart';
 
+class ListeningAssessmentUnavailable implements Exception {
+  const ListeningAssessmentUnavailable();
+}
+
 /// Loads public Listening catalog data (Cambridge tests, Dictation, IPA) from
 /// Supabase Data API using explicit ascending pagination and lazy detail fetches.
 class ListeningService {
@@ -16,6 +20,8 @@ class ListeningService {
 
   final SupabaseClient? _client;
   final int pageSize;
+  // No safe audio/prompt-only dictation attempt endpoint is deployed yet.
+  bool get dictationPracticeAvailable => false;
 
   List<ListeningTest>? _testsCache;
   final Map<String, ListeningTest> _testDetailsCache = {};
@@ -81,7 +87,7 @@ class ListeningService {
     final secRows = await _fetchAllPages((offset, limit) => client
         .from('listening_sections')
         .select(
-          'id,test_id,part_number,section_title,section_instruction,audio_url,full_transcript',
+          'id,test_id,part_number,section_title,section_instruction,audio_url',
         )
         .eq('test_id', summary.id)
         .order('part_number', ascending: true)
@@ -97,8 +103,7 @@ class ListeningService {
     final qRows = await _fetchAllPages((offset, limit) => client
         .from('listening_questions')
         .select(
-          'id,section_id,question_number,question_type,question_text,options,'
-          'correct_answer,alternative_answers,explanation,audio_timestamp_seconds,transcript_evidence',
+          'id,section_id,question_number,question_type,question_text,options,audio_timestamp_seconds',
         )
         .inFilter('section_id', sectionIds)
         .order('section_id', ascending: true)
@@ -110,13 +115,34 @@ class ListeningService {
       final secId = qRow['section_id']?.toString() ?? '';
       questionsBySection
           .putIfAbsent(secId, () => <ListeningQuestion>[])
-          .add(ListeningQuestion.fromRow(qRow));
+          .add(ListeningQuestion.fromRow({
+            for (final key in [
+              'id',
+              'section_id',
+              'question_number',
+              'question_type',
+              'question_text',
+              'options',
+              'audio_timestamp_seconds'
+            ])
+              if (qRow.containsKey(key)) key: qRow[key]
+          }));
     }
 
     final sections = secRows.map((sRow) {
       final secId = sRow['id'].toString();
       final qs = questionsBySection[secId] ?? const <ListeningQuestion>[];
-      return ListeningSection.fromRow(sRow, questions: qs);
+      return ListeningSection.fromRow({
+        for (final key in [
+          'id',
+          'test_id',
+          'part_number',
+          'section_title',
+          'section_instruction',
+          'audio_url'
+        ])
+          if (sRow.containsKey(key)) key: sRow[key]
+      }, questions: qs);
     }).toList(growable: false);
 
     final detailed = summary.copyWithSections(sections);
@@ -145,6 +171,9 @@ class ListeningService {
     DictationExercise summary, {
     bool forceRefresh = false,
   }) async {
+    if (!dictationPracticeAvailable) {
+      throw const ListeningAssessmentUnavailable();
+    }
     if (!forceRefresh && summary.sentences.isNotEmpty) return summary;
     if (!forceRefresh && _dictationDetailsCache.containsKey(summary.id)) {
       return _dictationDetailsCache[summary.id]!;

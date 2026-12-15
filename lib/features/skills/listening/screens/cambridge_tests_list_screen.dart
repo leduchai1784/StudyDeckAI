@@ -78,29 +78,9 @@ class CambridgeTestsListScreen extends StatelessWidget {
     }
   }
 
-  String _getViewCount(ListeningTest test) {
-    switch (test.id) {
-      case 'cam10_test1':
-        return '45.1k lượt làm';
-      case 'cam10_test2':
-        return '45.2k lượt làm';
-      case 'cam10_test3':
-        return '45.3k lượt làm';
-      case 'cam10_test4':
-        return '45.4k lượt làm';
-      case 'cam11_test1':
-        return '46.1k lượt làm';
-      case 'cam11_test2':
-        return '46.2k lượt làm';
-      case 'cam11_test3':
-        return '46.3k lượt làm';
-      case 'cam11_test4':
-        return '46.4k lượt làm';
-      case 'cam20_test1':
-        return '54.8k lượt làm';
-      default:
-        return '43.5k lượt làm';
-    }
+  String _getQuestionSummary(ListeningTest test) {
+    final total = test.totalQuestions;
+    return total > 0 ? '$total câu hỏi' : 'Bản nghe & câu hỏi';
   }
 
   @override
@@ -200,7 +180,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
 
   Widget _buildTestCard(BuildContext context, ListeningTest test) {
     final formattedSubtitle = _formatSubtitle(test);
-    final viewCount = _getViewCount(test);
+    final questionSummary = _getQuestionSummary(test);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -253,11 +233,11 @@ class CambridgeTestsListScreen extends StatelessWidget {
                       ),
                 ),
               ),
-              const Icon(Icons.volume_up_outlined,
+              const Icon(Icons.quiz_outlined,
                   size: AppDimensions.iconExtraSmall, color: Color(0xFF64748B)),
               const SizedBox(width: AppSpace.s4),
               Text(
-                viewCount,
+                questionSummary,
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       fontWeight: FontWeight.w500,
                       color: const Color(0xFF64748B),

@@ -1,5 +1,100 @@
 # Codex 2 — Flutter Functional MVP
 
+## Saved work-in-progress checkpoint — owner requested pause, 2026-12-16
+
+Phase7 implementation is **PARTIAL**, saved for continuation; not accepted or
+release-ready. No Phase7 APK build/install/native module smoke has run yet.
+Next session must resume here rather than repeat Phase5 or extended cleaning.
+
+- Initial focused32 tests PASS (`scratch/phase7-focused-tests-v2.log`).
+- Whole analyzer clean31.2s before the final two review fixes
+  (`scratch/phase7-analyze-v3.log`); rerun on checkpoint sources.
+- Broad features/unit suite:973 PASS /547 FAIL /8 skipped. Many failures show
+  missing Supabase initialization in older tests; this is **not** a full-suite
+  PASS and no verified baseline comparison establishes every failure as old.
+- Subsequent focused run59 PASS /2 FAIL. Latest review/audit subset12 PASS /2
+  FAIL (`scratch/phase7-review-fixes-v2.log`). Remaining failures are expanded
+  CEFR preview and IELTS Open preview widget tests (expected preview label
+  absent). Direct bundled-fixture summary/detail transport probe passes1;
+  investigate UI loading/timeout/state rather than weakening preview gates.
+- Reviewer P2 R1/R2 implemented: loader reloads when same mounted widget's full
+  summary changes and suppresses old data while waiting; release-invalidated
+  paging Retry restarts at offset0 while transient failure retries same offset.
+  Two new regressions PASS within latest subset; independent re-review pending.
+- Independent module-audit contribution integrated locally;5 isolated tests
+  PASS, scoped analyzer clean. Retained A-owned screen/form/dialog operations
+  keep original leases and reject writes after account switch to B.
+
+Resume: resolve both preview tests; hand back the two changed catalog widgets
+to reviewer; run final analyze/relevant regression, freeze source marker, build
+and install APK, smoke all8 modules and one allowed local study/save/resume
+flow. Update this report and publish next checkpoint. Preserve authentication
+acceptance backlog and backend assessment/event/server-paging dependencies.
+Local private logs/markers remain ignored in scratch; no secrets/screenshots,
+user records or scratch files belong in Git.
+
+## Owner acceptance / Phase7 authorization — 2026-12-16
+
+Owner conditionally accepts **Phase5 UI-01 / Design System / Navigation within
+MVP scope** at commit `2c9800d5e4640b0ab8fe55a1916b09845350a0bf`, acknowledging187
+regression tests, clean analyzer, APK build/install and bounded native navigation/
+Android Back. Fresh Google OAuth, cancellation/restart, wider responsive/dark-mode
+and accessibility acceptance remain in the backlog and are **not recorded PASS**.
+Owner explicitly authorizes **Phase7 / HUB-01 Learning Hub MVP**; this does not mark
+Phase6 or the entire Functional MVP DONE. Earlier pending-acceptance paragraphs
+below are historical for Phase5 and are superseded only by this bounded decision.
+
+Active work: audit eight modules and replace eager vocabulary namespace loading
+with metadata pages/selected detail/bounded cache, retaining pending policy and
+backend dependency limits. No Codex1-owned source or contract changes.
+
+### Phase7 implementation checkpoint (verification in progress)
+
+Vocabulary catalog now uses `VocabularyCatalogPage` / `VocabularyTopicSummary`:
+PostgREST list requests select only `id,title,order_index`, with range paging
+(default10, maximum50); only the selected lesson requests `content`. The normal
+CEFR/IELTS browser no longer loads an expanded namespace of words. Detail cache
+is LRU, at most2 topics /1000 words, with single-flight requests, failure retry
+and generation invalidation. Selected lesson is bound to course/lesson/order,
+envelope external ID and payload ID; release is checked before/after fetching.
+This is actual paging on existing public tables, **not** a deployed ContentRef
+resolver/cursor API. Each selected topic is still one JSON payload; word-level
+server paging remains a backend request. Existing Home/due/legacy deep links may
+still load the bounded old860-word catalog; no15960-word aggregate is introduced.
+
+Original CEFR180 and IELTS Legacy300 retain original deck/word IDs and saved
+resume index. Open/expanded and individually pending/rejected words remain
+preview-only. Selected-topic study avoids reloading the global word catalog.
+Ordinary flashcard responses now await one existing owner-scoped local storage
+transaction before advancing or completing. Failure retains the card; completion
+is recorded once, before the success screen. These are local self-ratings and
+SRS progress, not trusted scores or successful server learning-event writes.
+Card Blast's older per-word callbacks remain a separate legacy path.
+
+Listening public detail transport no longer requests `correct_answer`,
+`answer_alternatives`, explanations, transcript evidence or full transcripts;
+DTO parsing also strips unexpected protected fields. Listening grading and
+Dictation target-text detail fail closed while safe assessment APIs are absent.
+Public question/audio viewing and IPA reference remain available. Missing audio
+does not fabricate transcript-derived speech.
+
+| Module | Status | Usable scope and remaining dependency |
+|---|---|---|
+| IELTS Vocabulary | PARTIAL | Legacy self-practice, topic/detail/back/local resume; Open/expanded preview only |
+| CEFR Vocabulary | PARTIAL | Original self-practice and local resume; expanded CEFR-J preview only |
+| Grammar | PARTIAL | Public sanitized catalog/lesson/practice; trusted begin/submit/review backend blocked |
+| Flashcards | IMPLEMENTED | Device-local personal decks, selected-topic study, SRS/resume; cross-device event sync blocked |
+| Reading | PARTIAL | Public tests/passages/questions; missing source prompts labelled; trusted assessment unavailable |
+| Listening | PARTIAL | Public catalog/questions and supplied audio, IPA; grading/dictation target transcript blocked |
+| Writing | PARTIAL | Real prompts and local writing/translation practice; AI grading/event sync unavailable |
+| Speaking | PARTIAL | Imported forecast/part prompts and local practice; AI evaluation unavailable; recording/audio acceptance pending |
+
+These classifications describe bounded client functionality, not module/phase
+DONE. See the independent [module audit](LEARNING_HUB_MODULES_AUDIT.md) for the
+additional non-overlapping local fixes; its historical transport evidence is
+not a new Cloud verification in this batch. Recommendation eligibility and
+expert approval are unchanged.
+
 2026-12-15. **UI-01 / Phase 5: IMPLEMENTED, local verification and bounded device
 smoke; owner acceptance pending. Functional MVP end-to-end remains PARTIAL.**
 No phase is marked DONE. This is the Flutter state/task/changelog handoff to the

@@ -1,4 +1,6 @@
 import 'catalog_fixture.dart';
+import 'package:studydeck_ai/models/vocabulary_catalog.dart';
+import 'package:studydeck_ai/features/learning/screens/vocabulary_topic_loader.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/features/learning/screens/learning_roadmap_screen.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
-import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
 import 'package:studydeck_ai/services/eduwords_service.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
@@ -57,8 +58,8 @@ void main() {
               const LearningRoadmapScreen(initialTab: 'ielts')),
       GoRoute(
           path: '/ielts-topic',
-          builder: (context, state) =>
-              IeltsTopicScreen(topic: state.extra! as Map<String, dynamic>)),
+          builder: (context, state) => VocabularyTopicLoader(
+              summary: state.extra! as VocabularyTopicSummary)),
       GoRoute(
           path: '/flashcard-review',
           builder: (context, state) {
@@ -71,15 +72,28 @@ void main() {
     ]);
     addTearDown(router.dispose);
     if (CloudLearningCatalog.enabled) {
-      await tester.runAsync(
-          () => CloudLearningCatalog.instance.expandedTopicPreview());
+      await tester
+          .runAsync(() => CloudLearningCatalog.instance.expandedTopicPreview());
     }
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester
         .runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
     await tester.pumpAndSettle();
     expect(find.byType(SegmentedButton<int>), findsNothing);
+    if (CloudLearningCatalog.enabled) {
+      await tester.tap(find.text('IELTS Open · Chờ duyệt'));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text('Education & Learning'));
+    for (var attempt = 0; attempt < 40; attempt++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.textContaining('Chờ duyệt nội dung').evaluate().isNotEmpty ||
+          find.text('Thử lại').evaluate().isNotEmpty) break;
+    }
     await tester.pumpAndSettle();
     if (CloudLearningCatalog.enabled) {
       expect(find.textContaining('Chờ duyệt nội dung'), findsOneWidget);

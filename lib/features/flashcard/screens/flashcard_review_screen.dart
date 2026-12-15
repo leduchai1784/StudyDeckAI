@@ -56,6 +56,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   bool _isFlipped = false;
   int _masteredCount = 0;
   int _reviewCount = 0;
+  bool _savingAnswer = false;
   bool _isCompleted = false;
   final Set<int> _starredWordIds = {};
   FlashcardStudyMode _currentStudyMode = FlashcardStudyMode.flipCard;
@@ -118,11 +119,13 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       _loadError = false;
     });
     try {
-      final grouped = await _eduwordsService
-          .fetchWordsByLevel()
-          .timeout(const Duration(seconds: 20));
-      final favIds = await _progressService.getFavoriteWordIds();
       final levelKey = widget.level.toUpperCase();
+      final grouped = widget.customWords != null && levelKey != 'SM2_REVIEW'
+          ? <String, List<EduWord>>{}
+          : await _eduwordsService
+              .fetchWordsByLevel()
+              .timeout(const Duration(seconds: 20));
+      final favIds = await _progressService.getFavoriteWordIds();
       var list = wordsForDeck(grouped, levelKey);
       if (levelKey == 'SM2_REVIEW') {
         final due = await _progressService.getGlobalDueFlashcardsSummary(
@@ -219,78 +222,63 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
   }
 
-  void _answerCard(bool isMastered) {
-    _ttsService.stop();
-    if (_isFlipped) {
-      _flipController.reset();
-      _isFlipped = false;
+  Future<void> _answerCard(bool isMastered) async {
+    if (_savingAnswer ||
+        _isCompleted ||
+        _words.isEmpty ||
+        _currentIndex >= _words.length) {
+      return;
     }
+    setState(() => _savingAnswer = true);
+    try {
+      _ttsService.stop();
+      if (_isFlipped) {
+        _flipController.reset();
+        _isFlipped = false;
+      }
 
-    if (_words.isNotEmpty && _currentIndex < _words.length) {
       final currentWord = _words[_currentIndex];
-      final targetDeckId = (currentWord.customDeckId != null &&
-              currentWord.customDeckId!.isNotEmpty)
-          ? currentWord.customDeckId!
-          : (currentWord.level.isNotEmpty ? currentWord.level : widget.level);
-
-      _progressService.updateCardAnswerGlobal(
-        currentWord.id,
-        isMastered,
-        targetDeckId: targetDeckId,
+      await _progressService.recordStudyResponse(
+        word: currentWord,
+        deckId: widget.level,
+        totalCards: _originalDeckWords.length,
+        cardIndex: _currentIndex,
+        isMastered: isMastered,
+        studyMode: widget.mode == 'study',
+        completesSession: _currentIndex + 1 >= _words.length,
       );
-
-      if (widget.level != targetDeckId && widget.level != 'SM2_REVIEW') {
-        _progressService.updateCardAnswer(
-            widget.level, currentWord.id, isMastered);
-      }
-
-      if (widget.mode == 'study') {
-        _progressService.recordDeckCardStudied(
-          widget.level,
-          _originalDeckWords.length,
-          _currentIndex,
-          isMastered,
-        );
-      }
-
       if (!isMastered) {
-        if (!_unmasteredWords.any((w) => w.id == currentWord.id)) {
+        if (!_unmasteredWords.any((word) => word.id == currentWord.id)) {
           _unmasteredWords.add(currentWord);
         }
       } else {
-        _unmasteredWords.removeWhere((w) => w.id == currentWord.id);
+        _unmasteredWords.removeWhere((word) => word.id == currentWord.id);
       }
-    }
+      if (!mounted) return;
+      if (isMastered) {
+        _masteredCount++;
+      } else {
+        _reviewCount++;
+      }
 
-    if (isMastered) {
-      _masteredCount++;
-    } else {
-      _reviewCount++;
-    }
-
-    if (_currentIndex + 1 < _words.length) {
-      setState(() {
-        _currentIndex++;
-      });
-      _triggerAutoPlayIfEnabled();
-    } else {
-      setState(() {
-        _isCompleted = true;
-      });
-      _onDeckCompleted();
-    }
-  }
-
-  Future<void> _onDeckCompleted() async {
-    if (widget.mode == 'study') {
-      await _progressService.recordDeckCompletion(
-        widget.level,
-        _originalDeckWords.isNotEmpty
-            ? _originalDeckWords.length
-            : _words.length,
-      );
-    } else {
-      await _progressService.incrementDeckReviewCount(widget.level);
+      if (_currentIndex + 1 < _words.length) {
+        setState(() {
+          _currentIndex++;
+        });
+        _triggerAutoPlayIfEnabled();
+      } else {
+        setState(() {
+          _isCompleted = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content:
+                Text('Chưa lưu được tiến độ trên thiết bị. Hãy thử lại.')));
+      }
+    } finally {
+      if (mounted) setState(() => _savingAnswer = false);
     }
   }
 
@@ -435,6 +423,16 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_savingAnswer) {
+      return const PopScope(
+          canPop: false,
+          child: Scaffold(
+              body: Center(
+                  child: LearningStatePanel(
+                      kind: LearningStateKind.loading,
+                      title: 'Đang lưu trên thiết bị'))));
+    }
+
     if (_loadError || (!_isLoading && _words.isEmpty)) {
       return LearningPage(
           title: widget.levelTitle,
@@ -773,9 +771,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                   const SizedBox(width: AppSpace.s12),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () async {
-                        await _onDeckCompleted();
-                        if (!mounted) return;
+                      onPressed: () {
                         context.pop(true);
                       },
                       style: ElevatedButton.styleFrom(

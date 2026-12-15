@@ -26,6 +26,9 @@ class ListeningTestScreen extends StatefulWidget {
 }
 
 class _ListeningTestScreenState extends State<ListeningTestScreen> {
+  // Until authenticated begin/submit/review exists, this is public reference
+  // practice only; do not manufacture a client Band/result from stripped keys.
+  bool get _assessmentAvailable => false;
   // Audio Engines: Real Audio Player + TTS Fallback
   final AudioPlayer _audioPlayer = AudioPlayer();
   final FlutterTts _flutterTts = FlutterTts();
@@ -110,6 +113,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   }
 
   void _startExamTimer() {
+    if (!_assessmentAvailable) return;
     _examTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
       setState(() {
@@ -166,6 +170,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   }
 
   void _autoSubmitOnTimeUp() {
+    if (!_assessmentAvailable) return;
     _stopAllAudio();
     _examTimer?.cancel();
     final timeSpent = DateTime.now().difference(_startTime).inSeconds;
@@ -270,6 +275,12 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   }
 
   Future<void> _playFallbackTts(ListeningSection sec) async {
+    if (sec.cleanTranscript.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'Phần này chưa có audio khả dụng. Không có bản đọc thay thế.')));
+      return;
+    }
     try {
       await _audioPlayer.stop();
     } catch (_) {}
@@ -343,6 +354,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   }
 
   void _confirmSubmit() {
+    if (!_assessmentAvailable) return;
     final totalQ = _test.totalQuestions;
     final answeredQ = _userAnswers.length;
 
@@ -520,12 +532,12 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 14.0),
             child: TextButton.icon(
-              onPressed: _confirmSubmit,
+              onPressed: _assessmentAvailable ? _confirmSubmit : null,
               icon: Icon(Icons.check_circle_outline_rounded,
                   size: AppDimensions.iconExtraSmall,
                   color: AppColors.of(context).onPrimaryContainer),
               label: Text(
-                'Nộp bài',
+                _assessmentAvailable ? 'Nộp bài' : 'Chưa mở chấm bài',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       color: AppColors.of(context).onPrimaryContainer,
                       fontWeight: FontWeight.bold,
@@ -1036,7 +1048,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
             // Submit Button
             Expanded(
               child: ElevatedButton(
-                onPressed: _confirmSubmit,
+                onPressed: _assessmentAvailable ? _confirmSubmit : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF4F46E5),
                   foregroundColor: Colors.white,
@@ -1046,7 +1058,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 child: Text(
-                  'Nộp bài thi',
+                  _assessmentAvailable ? 'Nộp bài thi' : 'Chưa mở chấm bài',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.bold,
                       ),

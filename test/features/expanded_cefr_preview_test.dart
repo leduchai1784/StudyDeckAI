@@ -1,9 +1,10 @@
 import 'catalog_fixture.dart';
+import 'package:studydeck_ai/models/vocabulary_catalog.dart';
+import 'package:studydeck_ai/features/learning/screens/vocabulary_topic_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studydeck_ai/features/learning/screens/learning_roadmap_screen.dart';
-import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 
 void main() {
@@ -19,17 +20,28 @@ void main() {
               const LearningRoadmapScreen(initialTab: 'cefr')),
       GoRoute(
           path: '/ielts-topic',
-          builder: (context, state) =>
-              IeltsTopicScreen(topic: state.extra! as Map<String, dynamic>)),
+          builder: (context, state) => VocabularyTopicLoader(
+              summary: state.extra! as VocabularyTopicSummary)),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CEFR mở rộng · Chờ duyệt'));
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)));
     await tester.pumpAndSettle();
     for (final level in ['A1', 'A2', 'B1', 'B2']) {
       expect(find.text('CEFR-J $level'), findsOneWidget);
     }
     expect(find.text('Từ vựng C1'), findsNothing);
     await tester.tap(find.text('CEFR-J A1'));
+    for (var attempt = 0; attempt < 40; attempt++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.textContaining('Chờ duyệt nội dung').evaluate().isNotEmpty ||
+          find.text('Thử lại').evaluate().isNotEmpty) break;
+    }
     await tester.pumpAndSettle();
     expect(find.textContaining('Chờ duyệt nội dung'), findsOneWidget);
     expect(find.text('Học bộ thẻ'), findsNothing);

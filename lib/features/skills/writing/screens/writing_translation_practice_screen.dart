@@ -59,12 +59,20 @@ class _WritingTranslationPracticeScreenState
   }
 
   Future<void> _loadProgress() async {
-    final completed = await _repository
-        .getCompletedSentenceIndices(widget.exercise.exerciseId);
-    if (mounted) {
-      setState(() {
-        _completedSentenceIndices = completed;
-      });
+    try {
+      final completed = await _repository
+          .getCompletedSentenceIndices(widget.exercise.exerciseId);
+      if (mounted) {
+        setState(() {
+          _completedSentenceIndices = completed;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _completedSentenceIndices = {};
+        });
+      }
     }
   }
 

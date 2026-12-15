@@ -19,11 +19,17 @@ class IeltsTopicScreen extends StatefulWidget {
 class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
   bool _opening = false;
   Map<String, dynamic> get topic => widget.topic;
-  bool get _isPreview => topic['catalog_preview'] == true;
+  bool get _isPreview =>
+      topic['catalog_preview'] == true ||
+      (topic['words'] as List).any((word) => const [
+            'pending',
+            'pending_review',
+            'rejected'
+          ].contains(word['review_status']));
 
   Future<void> _study() async {
     if (_opening || _isPreview) return;
-    _opening = true;
+    setState(() => _opening = true);
     try {
       final id = topic['id'] as String;
       final progress = await FlashcardProgressService().getDeckProgress(id);
@@ -39,8 +45,13 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
             ? progress!.lastStudiedIndex
             : 0,
       });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Chưa mở được bộ thẻ. Vui lòng thử lại.')));
+      }
     } finally {
-      _opening = false;
+      if (mounted) setState(() => _opening = false);
     }
   }
 
@@ -76,11 +87,16 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
                   const Text(
                       'Chờ duyệt nội dung · Bạn có thể xem toàn bộ từ vựng. '
                       'Chế độ học sẽ mở sau khi nội dung được duyệt.')
-                else
+                else if (words.isEmpty)
+                  const Text('Bộ thẻ chưa có từ vựng.')
+                else ...[
+                  const Text(
+                      'Tự ôn · Tiến độ lưu trên thiết bị, không phải điểm đánh giá.'),
                   FilledButton.icon(
-                      onPressed: _study,
+                      onPressed: _opening ? null : _study,
                       icon: const Icon(Icons.play_arrow),
-                      label: const Text('Học bộ thẻ')),
+                      label: Text(_opening ? 'Đang mở…' : 'Học bộ thẻ')),
+                ],
                 const SizedBox(height: AppSpace.s16),
               ],
             );

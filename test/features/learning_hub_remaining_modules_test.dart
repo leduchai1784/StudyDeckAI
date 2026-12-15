@@ -1,0 +1,261 @@
+import 'catalog_fixture.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/flashcard/screens/create_flashcard_screen.dart';
+import 'package:studydeck_ai/features/flashcard/screens/personal_decks_screen.dart';
+import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
+import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
+import 'package:studydeck_ai/features/skills/listening/models/listening_test_model.dart';
+import 'package:studydeck_ai/features/skills/listening/screens/cambridge_tests_list_screen.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_translation_repository.dart';
+import 'package:studydeck_ai/features/skills/writing/models/writing_translation_model.dart';
+import 'package:studydeck_ai/features/skills/writing/screens/writing_translation_practice_screen.dart';
+import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/roadmap_progress_service.dart';
+
+void main() {
+  useCatalogFixture();
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('hub-audit-user-a');
+    GrammarLessonsRepository.instance.clearCache();
+  });
+
+  testWidgets(
+      'CambridgeTestsListScreen shows real question count and no fabricated view stats',
+      (tester) async {
+    const sampleTest = ListeningTest(
+      id: 'cam10_test1',
+      title: 'Cambridge 10 Test 1',
+      subtitle: 'Part 1 - 4',
+      bookSeries: 10,
+      bandTarget: 'Band 6.0 - 7.5',
+      durationMinutes: 30,
+      declaredTotalQuestions: 40,
+      sections: [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const CambridgeTestsListScreen(
+          volume: 10,
+          tests: [sampleTest],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cambridge 10 Test 1'), findsOneWidget);
+    expect(find.text('40 câu hỏi'), findsOneWidget);
+    expect(find.textContaining('lượt làm'), findsNothing);
+    expect(find.textContaining('45.1k'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'CourseListScreen does not render unverified local completion badges in Cloud mode',
+      (tester) async {
+    await tester.runAsync(() async {
+      await GrammarLessonsRepository.instance.getAllLessons();
+    });
+    await RoadmapProgressService().recordLessonCompleted(
+      'grm_01_word_forms',
+      durationMinutes: 15,
+      lessonTitle: 'Word Forms',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const CourseListScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Từ Loại & Cấu Tạo Từ'), findsOneWidget);
+    await tester.tap(find.text('Từ Loại & Cấu Tạo Từ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đã xong'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'PersonalDecksScreen recovers from corrupt envelope and fails closed on A->B switch while create sheet is open',
+      (tester) async {
+    final ownerKey =
+        'user:${Uri.encodeComponent('hub-audit-user-a')}:private:v1';
+    SharedPreferences.setMockInitialValues({ownerKey: '{corrupt-json'});
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const PersonalDecksScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Không thể tải danh sách bộ thẻ trên thiết bị.'),
+      findsOneWidget,
+    );
+
+    SharedPreferences.setMockInitialValues({});
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Không thể tải danh sách bộ thẻ trên thiết bị.'),
+      findsNothing,
+    );
+    expect(find.text('DANH SÁCH BỘ THẺ CỦA BẠN'), findsOneWidget);
+
+    // Open Create Deck sheet while owned by User A
+    await tester.tap(find.text('Tạo Deck mới').first);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'Retained A Deck');
+
+    // Switch active account A -> B while retained sheet is open
+    UserScope.instance.selectForTesting('hub-audit-user-b');
+    await tester.pump();
+
+    await tester.tap(find.text('Tạo Bộ Thẻ Mới'));
+    await tester.pumpAndSettle();
+
+    // Must fail closed on stale lease and NEVER write A's retained deck into B
+    expect(
+      find.text('Không thể lưu bộ thẻ trên thiết bị. Vui lòng thử lại.'),
+      findsOneWidget,
+    );
+    final decksForB = await FlashcardProgressService().getCustomDecks();
+    expect(decksForB.any((d) => d.name == 'Retained A Deck'), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'CreateFlashcardScreen resets submitting state on write error and fails closed on A->B switch without writing into B',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const CreateFlashcardScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Meticulous');
+    await tester.enterText(fields.at(1), 'Tỉ mỉ, kỹ lưỡng');
+
+    // 1. Corrupt private envelope right before submit
+    final ownerKey =
+        'user:${Uri.encodeComponent('hub-audit-user-a')}:private:v1';
+    SharedPreferences.setMockInitialValues({ownerKey: '{corrupt-envelope'});
+
+    final saveBtn = find.text('Lưu từ vựng');
+    await tester.ensureVisible(saveBtn);
+    await tester.tap(saveBtn);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Chưa lưu được từ vựng trên thiết bị. Vui lòng thử lại.'),
+      findsOneWidget,
+    );
+    expect(find.text('Lưu từ vựng'), findsOneWidget);
+
+    // Dismiss the previous error SnackBar so it does not obscure the Save button
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // 2. Restore clean storage, then switch A -> B on the retained form and submit
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('hub-audit-user-b');
+    await tester.pump();
+
+    await tester.ensureVisible(saveBtn);
+    await tester.tap(saveBtn);
+    await tester.pumpAndSettle();
+
+    // Stale A lease must reject write with error SnackBar; B must remain untouched
+    expect(
+      find.text('Chưa lưu được từ vựng trên thiết bị. Vui lòng thử lại.'),
+      findsOneWidget,
+    );
+    final wordsForB = await FlashcardProgressService().getCustomWords();
+    expect(wordsForB, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'WritingTranslationPracticeScreen handles corrupt local progress and fails closed on A->B switch without writing into B',
+      (tester) async {
+    final ownerKey =
+        'user:${Uri.encodeComponent('hub-audit-user-a')}:private:v1';
+    SharedPreferences.setMockInitialValues({ownerKey: '{corrupt-envelope'});
+
+    const exercise = WritingTranslationExercise(
+      id: 'buoc1-audit',
+      exerciseId: 'buoc1-audit',
+      title: 'Audit Translation',
+      topic: WritingTranslationTopicInfo(
+        en: 'Education',
+        question: 'Translate basic sentences',
+        taskType: 'Bước 1',
+      ),
+      bandTarget: 'Bước 1',
+      step: 1,
+      orderIndex: 1,
+      sentences: [
+        WritingTranslationSentence(
+          vi: 'Học mỗi ngày.',
+          hint: 'Study every day.',
+          answer: 'Study every day.',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const WritingTranslationPracticeScreen(exercise: exercise),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Học mỗi ngày.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Restore clean storage, type A's answer, switch A -> B before tapping submit
+    SharedPreferences.setMockInitialValues({});
+    await tester.enterText(find.byType(TextField), 'Study every day.');
+
+    UserScope.instance.selectForTesting('hub-audit-user-b');
+    await tester.pump();
+
+    final submitBtn = find.text('NỘP (ENTER)');
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Chưa lưu được tiến độ. Vui lòng thử lại.'),
+      findsOneWidget,
+    );
+    final completedForB = await WritingTranslationRepository.instance
+        .getCompletedSentenceIndices('buoc1-audit');
+    expect(completedForB, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+}

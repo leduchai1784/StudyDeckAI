@@ -53,6 +53,8 @@ import '../../features/skills/writing/models/writing_translation_model.dart';
 import '../../features/skills/writing/models/writing_model.dart';
 import '../../shared/layouts/mobile_scaffold.dart';
 import 'route_arguments.dart';
+import '../../models/vocabulary_catalog.dart';
+import '../../features/learning/screens/vocabulary_topic_loader.dart';
 
 const legacyPasswordPaths = [
   '/change-password',
@@ -64,6 +66,7 @@ bool _hasPayload<T>(GoRouterState state, String field) =>
     RouteArguments(state.extra).value<T>(field) != null;
 
 bool _hasVocabularyTopic(GoRouterState state) {
+  if (state.extra is VocabularyTopicSummary) return true;
   final topic = state.extra;
   if (topic is! Map<String, dynamic>) return false;
   final args = RouteArguments(topic);
@@ -277,8 +280,10 @@ List<RouteBase> get userRoutes => [
         path: '/ielts-topic',
         redirect: (context, state) =>
             _hasVocabularyTopic(state) ? null : '/learning',
-        builder: (context, state) =>
-            IeltsTopicScreen(topic: state.extra! as Map<String, dynamic>),
+        builder: (context, state) => state.extra is VocabularyTopicSummary
+            ? VocabularyTopicLoader(
+                summary: state.extra! as VocabularyTopicSummary)
+            : IeltsTopicScreen(topic: state.extra! as Map<String, dynamic>),
       ),
       GoRoute(
         path: '/flashcard-review',

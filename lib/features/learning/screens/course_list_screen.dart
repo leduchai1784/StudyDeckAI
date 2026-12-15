@@ -3,6 +3,7 @@ import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
+import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../grammar/data/grammar_lessons_repository.dart';
 import '../../grammar/models/grammar_lesson_model.dart';
@@ -142,7 +143,9 @@ class _CourseListScreenState extends State<CourseListScreen> {
       });
     }
     try {
-      final completed = await _roadmapService.getAllCompletedLessonIds();
+      final completed = CloudLearningCatalog.enabled
+          ? <String>{}
+          : await _roadmapService.getAllCompletedLessonIds();
       final ref = await GrammarLessonsRepository.instance
           .getReferenceLessons()
           .timeout(const Duration(seconds: 20));

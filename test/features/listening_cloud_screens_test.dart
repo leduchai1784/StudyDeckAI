@@ -175,6 +175,8 @@ void main() {
     expect(find.text('Part 1: Booking'), findsOneWidget);
     expect(find.text('Customer Name: [1]'), findsOneWidget);
     expect(find.text('B. local animals'), findsOneWidget);
+    expect(find.text('Chưa mở chấm bài'), findsWidgets);
+    expect(find.text('Nộp bài & Xem điểm'), findsNothing);
   });
 
   testWidgets('ListeningHubScreen surfaces DB error and retries cleanly',

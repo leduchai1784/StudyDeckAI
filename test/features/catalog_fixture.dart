@@ -70,15 +70,22 @@ void useCatalogFixture() {
                 ? (params['course_id'] as String).replaceFirst('eq.', '')
                 : params['p_course_id'] as String;
             final data = catalogs[ns]!;
-            final offset = isGet
-                ? int.parse(params['offset'] as String)
+            var offset = isGet
+                ? int.parse(params['offset'] as String? ?? '0')
                 : params['p_offset'] as int;
-            final limit = isGet
+            var limit = isGet
                 ? int.parse(params['limit'] as String)
                 : params['p_limit'] as int;
+            if (isGet && params['id'] != null) {
+              offset = int.parse((params['id'] as String).split('-').last);
+              limit = 1;
+            }
             body = [
               for (var i = offset; i < data.length && i < offset + limit; i++)
                 {
+                  'id': '$ns-$i',
+                  'course_id': ns,
+                  'title': data[i]['title'],
                   'order_index': i,
                   'content': jsonEncode({
                     'format': 'studydeck.catalog.lesson.v1',
