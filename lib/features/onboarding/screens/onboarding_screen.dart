@@ -102,15 +102,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         FilledButton(
                             onPressed: () =>
                                 context.push(_setup.survey.resumePath),
-                            child: const Wrap(
-                                alignment: WrapAlignment.center,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: AppSpace.s8,
-                                children: [
-                                  Text('Bắt đầu ngay'),
-                                  Icon(Icons.arrow_forward_rounded,
-                                      size: AppDimensions.iconSmall)
-                                ])),
+                            child: const Text('Bắt đầu ngay')),
                         const SizedBox(height: AppSpace.s4),
                         Wrap(
                             alignment: WrapAlignment.center,

@@ -122,7 +122,6 @@ class SurveyStepLayout extends StatelessWidget {
                       SizedBox(height: compact ? AppSpace.s16 : AppSpace.s24),
                       CustomButton(
                           label: saving ? 'Đang lưu…' : 'Tiếp tục',
-                          icon: Icons.arrow_forward,
                           loading: saving,
                           onPressed:
                               canContinue && !saving ? onContinue : null),

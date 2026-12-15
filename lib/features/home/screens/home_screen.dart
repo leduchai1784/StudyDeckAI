@@ -280,15 +280,7 @@ class HomeFoundation extends StatelessWidget {
                     style: FilledButton.styleFrom(
                         backgroundColor: AppColors.of(context).surface,
                         foregroundColor: AppColors.of(context).primary),
-                    child: const Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: AppSpace.s8,
-                        children: [
-                          Text('Bắt đầu học'),
-                          Icon(Icons.arrow_forward_rounded,
-                              size: AppDimensions.iconSmall)
-                        ]),
+                    child: const Text('Bắt đầu học'),
                   ),
                 ]),
           )),

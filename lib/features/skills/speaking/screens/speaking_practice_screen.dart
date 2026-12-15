@@ -548,12 +548,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   const SizedBox(width: AppSpace.s8),
                   OutlinedButton.icon(
                     onPressed: _isEvaluating ? null : _nextQuestion,
-                    icon: Icon(
-                      _currentIndex < totalQ - 1
-                          ? Icons.arrow_forward_rounded
-                          : Icons.check_circle_outline_rounded,
-                      size: AppDimensions.iconExtraSmall,
-                    ),
+                    icon: _currentIndex < totalQ - 1
+                        ? null
+                        : const Icon(Icons.check_circle_outline_rounded,
+                            size: AppDimensions.iconExtraSmall),
                     label: Text(
                       _currentIndex < totalQ - 1 ? 'Câu tiếp' : 'Xong',
                       style: Theme.of(context)
@@ -602,18 +600,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   ),
                   const SizedBox(width: AppSpace.s8),
                   Expanded(
-                    child: ElevatedButton.icon(
+                    child: ElevatedButton(
                       onPressed: _nextQuestion,
-                      icon: const Icon(Icons.arrow_forward_rounded,
-                          size: AppDimensions.iconSmall),
-                      label: Text(
-                        _currentIndex < totalQ - 1
-                            ? 'Chuyển sang câu hỏi tiếp theo'
-                            : 'Hoàn thành bài luyện nói',
-                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF10B981),
                         foregroundColor: Colors.white,
@@ -623,6 +611,14 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                             borderRadius:
                                 BorderRadius.circular(AppRadius.button)),
                         elevation: 0,
+                      ),
+                      child: Text(
+                        _currentIndex < totalQ - 1
+                            ? 'Chuyển sang câu hỏi tiếp theo'
+                            : 'Hoàn thành bài luyện nói',
+                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                       ),
                     ),
                   ),

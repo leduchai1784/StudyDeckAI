@@ -1176,12 +1176,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       onPressed: _currentIndex < totalSentences - 1
                           ? _nextSentence
                           : _showFinishConfirmation,
-                      icon: Icon(
-                        _currentIndex < totalSentences - 1
-                            ? Icons.arrow_forward_rounded
-                            : Icons.check_circle_outline_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                      ),
+                      icon: _currentIndex < totalSentences - 1
+                          ? null
+                          : const Icon(Icons.check_circle_outline_rounded,
+                              size: AppDimensions.iconExtraSmall),
                       label: Text(_currentIndex < totalSentences - 1
                           ? 'Sau'
                           : 'Nộp bài'),
@@ -1840,7 +1838,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           ],
 
           if (nextExercise != null) ...[
-            ElevatedButton.icon(
+            ElevatedButton(
               onPressed: () {
                 _stopAllAudio();
                 Navigator.pushReplacement(
@@ -1850,14 +1848,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           ListeningDictationScreen(exercise: nextExercise)),
                 );
               },
-              icon: const Icon(Icons.arrow_forward_rounded,
-                  size: AppDimensions.iconSmall),
-              label: Text(
-                'Bài tiếp theo: ${nextExercise.title}',
-                style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.of(context).primary,
                 foregroundColor: Colors.white,
@@ -1866,6 +1856,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 padding:
                     const EdgeInsets.symmetric(vertical: 13, horizontal: 16),
                 elevation: 0,
+              ),
+              child: Text(
+                'Bài tiếp theo: ${nextExercise.title}',
+                style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
               ),
             ),
             const SizedBox(height: 10),

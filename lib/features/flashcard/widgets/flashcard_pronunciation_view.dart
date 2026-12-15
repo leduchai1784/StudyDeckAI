@@ -453,16 +453,13 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: ElevatedButton.icon(
+                  child: ElevatedButton(
                     onPressed: _submitted
                         ? null
                         : () {
                             final score = _evaluationResult!.accuracyScore;
                             _confirmResult(score >= 60.0);
                           },
-                    icon: const Icon(Icons.arrow_forward_rounded,
-                        size: AppDimensions.iconSmall),
-                    label: const Text('Tiếp tục'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.of(context).primary,
                       foregroundColor: AppColors.of(context).surface,
@@ -472,6 +469,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                       ),
                       elevation: 0,
                     ),
+                    child: const Text('Tiếp tục'),
                   ),
                 ),
               ],

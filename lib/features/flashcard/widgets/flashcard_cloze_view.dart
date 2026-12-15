@@ -757,9 +757,6 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                     .titleMedium!
                     .copyWith(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(width: 6),
-              const Icon(Icons.arrow_forward_rounded,
-                  size: AppDimensions.iconSmall),
             ],
           ),
         ),

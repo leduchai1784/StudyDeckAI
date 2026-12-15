@@ -643,14 +643,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           Container(
             width: double.infinity,
             margin: const EdgeInsets.only(top: 6, bottom: 20),
-            child: ElevatedButton.icon(
+            child: ElevatedButton(
               onPressed: () {
                 _tabController.animateTo(1);
               },
-              icon: const Icon(Icons.arrow_forward_rounded,
-                  size: AppDimensions.iconExtraSmall),
-              label: Text(
-                  'Làm bài tập mục này (${subtopic.questions.length} câu)'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.of(context).primary,
                 foregroundColor: AppColors.of(context).surface,
@@ -662,6 +658,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                       fontWeight: FontWeight.bold,
                     ),
               ),
+              child: Text(
+                  'Làm bài tập mục này (${subtopic.questions.length} câu)'),
             ),
           ),
           const SizedBox(height: 30),

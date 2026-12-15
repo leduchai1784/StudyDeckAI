@@ -1,5 +1,24 @@
 # Codex 2 — Flutter Functional MVP
 
+## Labelled action buttons without forward arrows — 2026-12-16
+
+Owner requested removing arrows from buttons. Removed decorative forward icons
+and their spacing from survey Continue, Welcome/Home start actions, flashcard
+Typing/Listening/Cloze/Quiz/Pronunciation Continue, grammar exercise navigation,
+Speaking next-question and Dictation next-sentence/next-exercise buttons.
+Callbacks, labels, loading/disabled states and finish/check icons remain intact;
+back/icon-only navigation and catalog-row chevrons retain their meaning.
+
+Existing focused tests **94 PASS / 0 FAIL, 18s** across eight entry/survey/Home/
+flashcard/local-save/Listening/Speaking files. Final analyzer **No issues found,
+10.5s**; formatter and diff checks PASS. The first analyzer run reported four
+argument-order infos, corrected by moving `child` last. No new tests were added
+for this presentation-only change. Release APK build PASS88.4s; install-r
+Success and cold launch Status ok3163ms on emulator-5554, preserving app data.
+APK SHA256 `5bf35a9e6674cb4bfce5b731d62748ea67e654984ee4a42e89546efe1ccc3035`.
+Secret scan0; native launch observed, full native button traversal unverified.
+No auth, learner data, Cloud/provider/backend or phase-acceptance change.
+
 ## Continued Antigravity survey layout task — 2026-12-16
 
 Owner explicitly transferred the right-hand agy task after it stopped at
