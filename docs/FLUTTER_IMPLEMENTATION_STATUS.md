@@ -1,5 +1,22 @@
 # Codex 2 — Flutter Functional MVP
 
+## Survey completion button wording — 2026-12-16
+
+Owner requested the summary CTA **Hoàn thành khảo sát**. Replaced the previous
+learning-plan/start-study label and updated existing guest/login and confirmed
+save test expectations. Label only; the guest action opens Google login, then
+existing consent/draft-claim/account-conflict handling applies. Authenticated
+completion marks the draft for sync, calls the onboarding-priority RPC, verifies
+the stored responses and clears the synced draft before routing Home. It does
+not generate an AI plan or directly launch a lesson. Failures retain the draft.
+
+Focused existing auth/login regression **37 PASS, 40s**, including guest OAuth
+cancel/retry and confirmed-save-before-Home behavior. Analyzer clean12.6s;
+Secret scan0; diff check PASS. Release build PASS82.2s; emulator-5554 install-r
+Success and cold launch Status ok4133ms, data retained. Native launch only;
+no fresh real-account completion test. No Cloud/backend changes
+or new live account-save/phase acceptance claim.
+
 ## Labelled action buttons without forward arrows — 2026-12-16
 
 Owner requested removing arrows from buttons. Removed decorative forward icons

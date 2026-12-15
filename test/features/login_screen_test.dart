@@ -268,7 +268,7 @@ void main() {
     expect(path(), '/survey-summary');
     expect(setup.survey.draft!.answers[SurveyStep.goal], savedGoal);
 
-    await tap('Lưu lộ trình và bắt đầu học');
+    await tap('Hoàn thành khảo sát');
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('Lưu lộ trình học tập của bạn'), findsOneWidget);
     await tester.ensureVisible(find.byTooltip('Đóng'));
@@ -281,7 +281,7 @@ void main() {
     expect(setup.survey.draft!.responses['level'], beforeEdit['level']);
     expect(setup.survey.draft!.responses['time'], beforeEdit['time']);
 
-    await tap('Lưu lộ trình và bắt đầu học');
+    await tap('Hoàn thành khảo sát');
     canLaunch = true;
     expect(tester.widget<LoginScreen>(find.byType(LoginScreen).last).entry,
         AuthEntryPoint.onboardingCompleted);
@@ -302,7 +302,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(setup.survey.draft?.id, originalDraft);
     expect(setup.oauthBusy, isFalse);
-    await tap('Lưu lộ trình và bắt đầu học');
+    await tap('Hoàn thành khảo sát');
     expect(path(), '/login');
     expect(tester.widget<Checkbox>(find.byType(Checkbox).first).onChanged,
         isNotNull);

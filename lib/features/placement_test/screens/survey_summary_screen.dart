@@ -110,7 +110,7 @@ class _SurveySummaryScreenState extends State<SurveySummaryScreen> {
                           const SizedBox(height: AppSpace.s12),
                         ],
                         PrimaryButton(
-                          label: 'Lưu lộ trình và bắt đầu học',
+                          label: 'Hoàn thành khảo sát',
                           loading: _submitting && _setup.hasValidSession,
                           onPressed: draft?.complete == true && !_submitting
                               ? _continue

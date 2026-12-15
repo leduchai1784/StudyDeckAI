@@ -433,7 +433,7 @@ void main() {
     await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
     await tester.pumpAndSettle();
-    expect(find.text('Lưu lộ trình và bắt đầu học'), findsOneWidget);
+    expect(find.text('Hoàn thành khảo sát'), findsOneWidget);
     expect(find.text('Đăng nhập để lưu'), findsNothing);
     final submit =
         tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed!;
