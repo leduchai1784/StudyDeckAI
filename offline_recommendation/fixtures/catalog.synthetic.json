@@ -1,0 +1,362 @@
+[
+  {
+    "content_id": "fixture.a1.vocabulary",
+    "content_type": "deck",
+    "title": "Synthetic A1 vocabulary contract fixture",
+    "level": "A1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 5,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  },
+  {
+    "content_id": "fixture.a1.grammar",
+    "content_type": "lesson",
+    "title": "Synthetic A1 grammar contract fixture",
+    "level": "A1",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 15,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  },
+  {
+    "content_id": "fixture.a2.vocabulary",
+    "content_type": "deck",
+    "title": "Synthetic A2 vocabulary contract fixture",
+    "level": "A2",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 5,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  },
+  {
+    "content_id": "fixture.a2.grammar",
+    "content_type": "lesson",
+    "title": "Synthetic A2 grammar contract fixture",
+    "level": "A2",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 15,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  },
+  {
+    "content_id": "fixture.b1.vocabulary",
+    "content_type": "deck",
+    "title": "Synthetic B1 vocabulary contract fixture",
+    "level": "B1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 5,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  },
+  {
+    "content_id": "fixture.b1.grammar",
+    "content_type": "lesson",
+    "title": "Synthetic B1 grammar contract fixture",
+    "level": "B1",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 15,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  },
+  {
+    "content_id": "fixture.b2.vocabulary",
+    "content_type": "deck",
+    "title": "Synthetic B2 vocabulary contract fixture",
+    "level": "B2",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 5,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  },
+  {
+    "content_id": "fixture.b2.grammar",
+    "content_type": "lesson",
+    "title": "Synthetic B2 grammar contract fixture",
+    "level": "B2",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 15,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  },
+  {
+    "content_id": "fixture.c1.vocabulary",
+    "content_type": "deck",
+    "title": "Synthetic C1 vocabulary contract fixture",
+    "level": "C1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 5,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  },
+  {
+    "content_id": "fixture.c1.grammar",
+    "content_type": "lesson",
+    "title": "Synthetic C1 grammar contract fixture",
+    "level": "C1",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 15,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  },
+  {
+    "content_id": "fixture.c2.vocabulary",
+    "content_type": "deck",
+    "title": "Synthetic C2 vocabulary contract fixture",
+    "level": "C2",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 5,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  },
+  {
+    "content_id": "fixture.c2.grammar",
+    "content_type": "lesson",
+    "title": "Synthetic C2 grammar contract fixture",
+    "level": "C2",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "daily",
+      "travel",
+      "work",
+      "ielts",
+      "beginner"
+    ],
+    "minutes": 15,
+    "prerequisites": [],
+    "review_status": "approved",
+    "rights_verified": true,
+    "usable": true,
+    "app_ready": true,
+    "expert_approved": true,
+    "access_allowed": true,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": true
+  }
+]

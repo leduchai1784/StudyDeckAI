@@ -1,0 +1,762 @@
+{
+  "format": "rec-metadata-audit.v1",
+  "real_words_audited": 860,
+  "grammar_lessons": 31,
+  "grammar_subtopics": 168,
+  "declared_duration_range": [
+    120,
+    672
+  ],
+  "declared_duration_total": 8697,
+  "duration_empirically_verified": false,
+  "ceiling_1_2_times_question_count_matches": 26,
+  "cleaning_handoff_applied": false,
+  "cleaning_handoff_sha256": null,
+  "feature_status_counts": {
+    "cefr": {
+      "original": 860,
+      "missing": 31
+    },
+    "topic": {
+      "missing": 211,
+      "original": 680
+    },
+    "skill": {
+      "derived": 891
+    },
+    "tags": {
+      "missing": 891
+    },
+    "difficulty": {
+      "missing": 891
+    },
+    "prerequisites": {
+      "missing": 891
+    },
+    "estimated_minutes": {
+      "missing": 860,
+      "original": 31
+    }
+  },
+  "unit_proposals": {
+    "vocabulary_logical_view": 21,
+    "grammar_subtopic_proposal": 168
+  },
+  "expanded_15099": "pending_review; no activation/group materialization; awaiting cleaning owner handoff",
+  "expanded_real_words_inspected": 15099,
+  "expanded_metadata_by_lesson": [
+    {
+      "content_id": "14ee78d1-5930-5a25-82c4-fd11dbef7664",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 266,
+      "review_status": "pending_review",
+      "source_content_sha256": "c4557928900904075c801fb8a109ad560107f016701dd7864ddd5926b3fe342b",
+      "normalized_cefr_available": 266,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 266
+        },
+        "topic": {
+          "original": 266
+        },
+        "skill": {
+          "derived": 266
+        },
+        "tags": {
+          "missing": 266
+        },
+        "difficulty": {
+          "missing": 266
+        },
+        "prerequisites": {
+          "missing": 266
+        },
+        "estimated_minutes": {
+          "missing": 266
+        }
+      }
+    },
+    {
+      "content_id": "2ed6c93e-40a5-5c05-bd1e-287e7cc17226",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 228,
+      "review_status": "pending_review",
+      "source_content_sha256": "e289d0045245e1c7eefb03623a332c713f6288b31a197466cacee0eb9c693f58",
+      "normalized_cefr_available": 228,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 228
+        },
+        "topic": {
+          "original": 228
+        },
+        "skill": {
+          "derived": 228
+        },
+        "tags": {
+          "missing": 228
+        },
+        "difficulty": {
+          "missing": 228
+        },
+        "prerequisites": {
+          "missing": 228
+        },
+        "estimated_minutes": {
+          "missing": 228
+        }
+      }
+    },
+    {
+      "content_id": "30f21e5f-40a5-55fa-a542-092a9cacafb0",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 149,
+      "review_status": "pending_review",
+      "source_content_sha256": "d8ce3ee2d7074e4c871e107c63494e95d802ec6182b2ff0da9336001e34fdc2b",
+      "normalized_cefr_available": 149,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 149
+        },
+        "topic": {
+          "original": 149
+        },
+        "skill": {
+          "derived": 149
+        },
+        "tags": {
+          "missing": 149
+        },
+        "difficulty": {
+          "missing": 149
+        },
+        "prerequisites": {
+          "missing": 149
+        },
+        "estimated_minutes": {
+          "missing": 149
+        }
+      }
+    },
+    {
+      "content_id": "36b433ae-1bb6-53bb-b26d-83fd9791b7b6",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 1828,
+      "review_status": "pending_review",
+      "source_content_sha256": "e92d64b0063c98387e83181fff34dbebcb39f76e5d4986491a715fd923022afb",
+      "normalized_cefr_available": 1828,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 1828
+        },
+        "topic": {
+          "original": 1828
+        },
+        "skill": {
+          "derived": 1828
+        },
+        "tags": {
+          "missing": 1828
+        },
+        "difficulty": {
+          "missing": 1828
+        },
+        "prerequisites": {
+          "missing": 1828
+        },
+        "estimated_minutes": {
+          "missing": 1828
+        }
+      }
+    },
+    {
+      "content_id": "4ab08964-19c3-5611-878a-dc76cc8e5dbe",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 103,
+      "review_status": "pending_review",
+      "source_content_sha256": "ad9162a70990c5ee715db1756c5dc4eef525c0b2a8ea9ced7d8d441da054aa0b",
+      "normalized_cefr_available": 103,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 103
+        },
+        "topic": {
+          "original": 103
+        },
+        "skill": {
+          "derived": 103
+        },
+        "tags": {
+          "missing": 103
+        },
+        "difficulty": {
+          "missing": 103
+        },
+        "prerequisites": {
+          "missing": 103
+        },
+        "estimated_minutes": {
+          "missing": 103
+        }
+      }
+    },
+    {
+      "content_id": "4d1e5cfa-7aaa-55c6-87a1-02b38cc1e268",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 123,
+      "review_status": "pending_review",
+      "source_content_sha256": "1384ae8387aa3cadde4bd00dedfa2e69d88d4c63ef2ea4cbd134350091a98f6b",
+      "normalized_cefr_available": 123,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 123
+        },
+        "topic": {
+          "original": 123
+        },
+        "skill": {
+          "derived": 123
+        },
+        "tags": {
+          "missing": 123
+        },
+        "difficulty": {
+          "missing": 123
+        },
+        "prerequisites": {
+          "missing": 123
+        },
+        "estimated_minutes": {
+          "missing": 123
+        }
+      }
+    },
+    {
+      "content_id": "63ded360-4e3f-5823-abe2-c7cd9e7f775b",
+      "namespace": "studydeck.catalog.v1.expanded_cefr",
+      "word_count": 2445,
+      "review_status": "pending_review",
+      "source_content_sha256": "918d13ac430be691ac4924f8016cebeb9cdd868b01699392a66e27e7d7cce91e",
+      "normalized_cefr_available": 2445,
+      "feature_status_counts": {
+        "cefr": {
+          "original": 2445
+        },
+        "topic": {
+          "missing": 2445
+        },
+        "skill": {
+          "derived": 2445
+        },
+        "tags": {
+          "missing": 2445
+        },
+        "difficulty": {
+          "missing": 2445
+        },
+        "prerequisites": {
+          "missing": 2445
+        },
+        "estimated_minutes": {
+          "missing": 2445
+        }
+      }
+    },
+    {
+      "content_id": "7bb69704-9fec-5e41-8a0f-a5202b1bb21e",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 443,
+      "review_status": "pending_review",
+      "source_content_sha256": "b1733a3d3174c30daa294f2c622dde830b384664c501012f7bd94df09116f580",
+      "normalized_cefr_available": 443,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 443
+        },
+        "topic": {
+          "original": 443
+        },
+        "skill": {
+          "derived": 443
+        },
+        "tags": {
+          "missing": 443
+        },
+        "difficulty": {
+          "missing": 443
+        },
+        "prerequisites": {
+          "missing": 443
+        },
+        "estimated_minutes": {
+          "missing": 443
+        }
+      }
+    },
+    {
+      "content_id": "7c97ea46-d395-5872-a216-476b3a748ed1",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 381,
+      "review_status": "pending_review",
+      "source_content_sha256": "1e1a870380730b320fb5266dbda66e12476276014f13c94569aac7764fd20654",
+      "normalized_cefr_available": 381,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 381
+        },
+        "topic": {
+          "original": 381
+        },
+        "skill": {
+          "derived": 381
+        },
+        "tags": {
+          "missing": 381
+        },
+        "difficulty": {
+          "missing": 381
+        },
+        "prerequisites": {
+          "missing": 381
+        },
+        "estimated_minutes": {
+          "missing": 381
+        }
+      }
+    },
+    {
+      "content_id": "802ed58f-49da-590e-a8f6-ecf03dbffdd4",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 205,
+      "review_status": "pending_review",
+      "source_content_sha256": "396eb61aecae81e962bb57fe1b99ce930a6ab445df8d63e9df6d3d848385b99f",
+      "normalized_cefr_available": 205,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 205
+        },
+        "topic": {
+          "original": 205
+        },
+        "skill": {
+          "derived": 205
+        },
+        "tags": {
+          "missing": 205
+        },
+        "difficulty": {
+          "missing": 205
+        },
+        "prerequisites": {
+          "missing": 205
+        },
+        "estimated_minutes": {
+          "missing": 205
+        }
+      }
+    },
+    {
+      "content_id": "89eb4d99-cd50-502e-8572-639064eca501",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 414,
+      "review_status": "pending_review",
+      "source_content_sha256": "4725ec098de95fe7ca8600f0e537b5405eb9c75c68576610f4db6d8590cfb6a5",
+      "normalized_cefr_available": 414,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 414
+        },
+        "topic": {
+          "original": 414
+        },
+        "skill": {
+          "derived": 414
+        },
+        "tags": {
+          "missing": 414
+        },
+        "difficulty": {
+          "missing": 414
+        },
+        "prerequisites": {
+          "missing": 414
+        },
+        "estimated_minutes": {
+          "missing": 414
+        }
+      }
+    },
+    {
+      "content_id": "8dbac23e-a47b-592f-8a49-635a9b9ad335",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 300,
+      "review_status": "pending_review",
+      "source_content_sha256": "bbd2d294845043d39100e9623404d15c1fac2d2c5ba4f074bf52b22bc62b9358",
+      "normalized_cefr_available": 300,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 300
+        },
+        "topic": {
+          "original": 300
+        },
+        "skill": {
+          "derived": 300
+        },
+        "tags": {
+          "missing": 300
+        },
+        "difficulty": {
+          "missing": 300
+        },
+        "prerequisites": {
+          "missing": 300
+        },
+        "estimated_minutes": {
+          "missing": 300
+        }
+      }
+    },
+    {
+      "content_id": "a752a7a8-2bbf-5925-a9f5-a8f527c0a43c",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 378,
+      "review_status": "pending_review",
+      "source_content_sha256": "63b6b9150984996554081bc93651b59ff902739431308ef940de7afda3a97a44",
+      "normalized_cefr_available": 378,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 378
+        },
+        "topic": {
+          "original": 378
+        },
+        "skill": {
+          "derived": 378
+        },
+        "tags": {
+          "missing": 378
+        },
+        "difficulty": {
+          "missing": 378
+        },
+        "prerequisites": {
+          "missing": 378
+        },
+        "estimated_minutes": {
+          "missing": 378
+        }
+      }
+    },
+    {
+      "content_id": "a7c8f148-dd38-5af0-9071-ec09b8af9a3b",
+      "namespace": "studydeck.catalog.v1.expanded_cefr",
+      "word_count": 2779,
+      "review_status": "pending_review",
+      "source_content_sha256": "f6c4f75dd37260ea6b297c7c31ac60a25d508d3df60d1e4c2cbdd3a51d45cd91",
+      "normalized_cefr_available": 2779,
+      "feature_status_counts": {
+        "cefr": {
+          "original": 2779
+        },
+        "topic": {
+          "missing": 2779
+        },
+        "skill": {
+          "derived": 2779
+        },
+        "tags": {
+          "missing": 2779
+        },
+        "difficulty": {
+          "missing": 2779
+        },
+        "prerequisites": {
+          "missing": 2779
+        },
+        "estimated_minutes": {
+          "missing": 2779
+        }
+      }
+    },
+    {
+      "content_id": "ace26311-0a58-56d4-8c40-77641fefeada",
+      "namespace": "studydeck.catalog.v1.expanded_cefr",
+      "word_count": 1411,
+      "review_status": "pending_review",
+      "source_content_sha256": "72938ebefb9e744a4504fb845a295fda8d7330e1c18af280d1dab7aba51a4961",
+      "normalized_cefr_available": 1411,
+      "feature_status_counts": {
+        "cefr": {
+          "original": 1411
+        },
+        "topic": {
+          "missing": 1411
+        },
+        "skill": {
+          "derived": 1411
+        },
+        "tags": {
+          "missing": 1411
+        },
+        "difficulty": {
+          "missing": 1411
+        },
+        "prerequisites": {
+          "missing": 1411
+        },
+        "estimated_minutes": {
+          "missing": 1411
+        }
+      }
+    },
+    {
+      "content_id": "ba091417-f687-58bb-813a-a08ed638f180",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 364,
+      "review_status": "pending_review",
+      "source_content_sha256": "a727dddf6024577a616d87aebe9c5fb8a6d61f7d54ca05b6e203eecf3c2beafe",
+      "normalized_cefr_available": 364,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 364
+        },
+        "topic": {
+          "original": 364
+        },
+        "skill": {
+          "derived": 364
+        },
+        "tags": {
+          "missing": 364
+        },
+        "difficulty": {
+          "missing": 364
+        },
+        "prerequisites": {
+          "missing": 364
+        },
+        "estimated_minutes": {
+          "missing": 364
+        }
+      }
+    },
+    {
+      "content_id": "bc68d1ad-9b7b-5ede-947e-052c901f8769",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 325,
+      "review_status": "pending_review",
+      "source_content_sha256": "326308713be6a6a5423c3c6a69fbc2e9b3818df707dc47e55ff5d04984229df2",
+      "normalized_cefr_available": 325,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 325
+        },
+        "topic": {
+          "original": 325
+        },
+        "skill": {
+          "derived": 325
+        },
+        "tags": {
+          "missing": 325
+        },
+        "difficulty": {
+          "missing": 325
+        },
+        "prerequisites": {
+          "missing": 325
+        },
+        "estimated_minutes": {
+          "missing": 325
+        }
+      }
+    },
+    {
+      "content_id": "d5039136-8ec0-53e5-aaca-44d7d107c353",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 145,
+      "review_status": "pending_review",
+      "source_content_sha256": "c89806435e0e8b2e80e4c7d0c90acda0435aa786d2434bbbfbdc06e4a76aff5d",
+      "normalized_cefr_available": 145,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 145
+        },
+        "topic": {
+          "original": 145
+        },
+        "skill": {
+          "derived": 145
+        },
+        "tags": {
+          "missing": 145
+        },
+        "difficulty": {
+          "missing": 145
+        },
+        "prerequisites": {
+          "missing": 145
+        },
+        "estimated_minutes": {
+          "missing": 145
+        }
+      }
+    },
+    {
+      "content_id": "dae049d7-a8c0-500e-bff2-7326881a51ac",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 206,
+      "review_status": "pending_review",
+      "source_content_sha256": "62db71e23915eb785673d5635a5e2d69a369fbdc12ba903c663fef4402c5a401",
+      "normalized_cefr_available": 206,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 206
+        },
+        "topic": {
+          "original": 206
+        },
+        "skill": {
+          "derived": 206
+        },
+        "tags": {
+          "missing": 206
+        },
+        "difficulty": {
+          "missing": 206
+        },
+        "prerequisites": {
+          "missing": 206
+        },
+        "estimated_minutes": {
+          "missing": 206
+        }
+      }
+    },
+    {
+      "content_id": "e7719707-8adb-546f-9934-a09693aa0a63",
+      "namespace": "studydeck.catalog.v1.expanded_cefr",
+      "word_count": 1166,
+      "review_status": "pending_review",
+      "source_content_sha256": "304df77a2ed2e7d3bfce5b6ebb38b716cac490dddc38b301e0908ba8ecd6cb7e",
+      "normalized_cefr_available": 1166,
+      "feature_status_counts": {
+        "cefr": {
+          "original": 1166
+        },
+        "topic": {
+          "missing": 1166
+        },
+        "skill": {
+          "derived": 1166
+        },
+        "tags": {
+          "missing": 1166
+        },
+        "difficulty": {
+          "missing": 1166
+        },
+        "prerequisites": {
+          "missing": 1166
+        },
+        "estimated_minutes": {
+          "missing": 1166
+        }
+      }
+    },
+    {
+      "content_id": "ea9abf7a-63e4-57e2-9d06-7dba048aff95",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 100,
+      "review_status": "pending_review",
+      "source_content_sha256": "df6050e01d5402b8aa0c42e5434874b92e605ae6b0cfa9f44119a3e56fc93926",
+      "normalized_cefr_available": 100,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 100
+        },
+        "topic": {
+          "original": 100
+        },
+        "skill": {
+          "derived": 100
+        },
+        "tags": {
+          "missing": 100
+        },
+        "difficulty": {
+          "missing": 100
+        },
+        "prerequisites": {
+          "missing": 100
+        },
+        "estimated_minutes": {
+          "missing": 100
+        }
+      }
+    },
+    {
+      "content_id": "ee33ed45-a935-5a92-a1d4-30bd3c8c5a03",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 824,
+      "review_status": "pending_review",
+      "source_content_sha256": "da880c745eee891afa38f95216fdb2977b1205fcdc0b892840e6e6ed09c9aee8",
+      "normalized_cefr_available": 824,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 824
+        },
+        "topic": {
+          "original": 824
+        },
+        "skill": {
+          "derived": 824
+        },
+        "tags": {
+          "missing": 824
+        },
+        "difficulty": {
+          "missing": 824
+        },
+        "prerequisites": {
+          "missing": 824
+        },
+        "estimated_minutes": {
+          "missing": 824
+        }
+      }
+    },
+    {
+      "content_id": "f62e552f-e985-5baf-a5c8-939a51f50ad5",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 516,
+      "review_status": "pending_review",
+      "source_content_sha256": "2e6fa45c3f3e4e85264cf9b3cd9ee5ff21198d15e270c3a058f55bd1221c92f3",
+      "normalized_cefr_available": 516,
+      "feature_status_counts": {
+        "cefr": {
+          "estimated": 516
+        },
+        "topic": {
+          "original": 516
+        },
+        "skill": {
+          "derived": 516
+        },
+        "tags": {
+          "missing": 516
+        },
+        "difficulty": {
+          "missing": 516
+        },
+        "prerequisites": {
+          "missing": 516
+        },
+        "estimated_minutes": {
+          "missing": 516
+        }
+      }
+    }
+  ]
+}

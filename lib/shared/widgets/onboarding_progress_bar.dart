@@ -12,7 +12,7 @@ class OnboardingProgressBar extends StatelessWidget {
   final int currentStep;
   final int totalSteps;
 
-  /// One-based steps with valid, persisted answers. Null keeps legacy behavior.
+  /// Persisted-answer count for accessibility; visual progress follows the page.
   final Set<int>? completedSteps;
 
   @override
@@ -34,8 +34,7 @@ class OnboardingProgressBar extends StatelessWidget {
                         margin: EdgeInsets.only(
                             right: index < totalSteps - 1 ? 6 : 0),
                         decoration: BoxDecoration(
-                            color: (completedSteps?.contains(index + 1) ??
-                                    (index < currentStep))
+                            color: index < currentStep
                                 ? AppColors.of(context).primary
                                 : AppColors.of(context).primaryContainer,
                             border: index + 1 == currentStep

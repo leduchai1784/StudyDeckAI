@@ -1,5 +1,48 @@
 # Changelog
 
+## Speaking topics from database — 2026-12-15
+
+- Imported 112 reference topics / 576 questions using existing courses/lessons, preserving complete nested source/cue-card fields, app IDs and protected catalog/learner hashes. No new schema or learner writes.
+- Existing part/forecast screens now load real Cloud content with failure/retry; no mock fallback or generated views/band/trend metadata in those topics. AI judge shortcut labelled unavailable; no evaluation/provider scope expanded.
+- Python3+SQL3+Flutter19 and real Cloud1 checks PASS; analyzer clean, secret scan0 and answer-bank boundary PASS. Native module traversal and unrelated Roulette/Shadowing catalogs remain unverified/separate. [Evidence](SPEAKING_CATALOG_IMPORT.md).
+- Latest APK built18.7s, installed successfully and cold-launched on emulator-5554 (Status ok6497ms), retaining session/storage and earlier catalog changes. Source unchanged during build; native Speaking/audio verification remains separate.
+
+## Writing integration and resolved grammar download — 2026-12-15
+
+- Integrated peer completion: Writing imported 2 courses / 60 lessons (9 prompts + 51 translation lessons / 1,713 sentences) through 10 verified transactions, preserving original catalog/learner aggregates. Final Flutter19 + SQL4 PASS, scoped analyzer clean; ascending transport order fixed. Reference study only, missing images/hints explicit. [Writing report](WRITING_CATALOG_DOWNLOAD.md).
+- Grammar missing catalog RPC resolved by separately owner-approved bounded SQL: 31 sanitized lessons / 7,246 questions verified; peer SQL11 and Cloud1 PASS. Raw SELECT grants and trusted scoring remain separate dependencies. [Grammar report](GRAMMAR_CATALOG_DOWNLOAD.md).
+- Final Writing source bundle supersedes its first handoff but is already present in the installed combined APK; rechecked app-source marker and APK hash, no rebuild/source edit. Native Writing/Grammar traversal and phase acceptance remain unverified. This entry records peer evidence; no new Cloud/Git action.
+
+## Reading from database — 2026-12-15
+
+- Imported owner-authorized11 Reading tests/33 passages/440 public questions with deterministic test-scoped IDs, exact conflict checks and atomic replay; old Reading/results preserved. Answer keys remain in original local source, excluded from public upload and app banks.
+- Reading entries now use real Cloud catalog/search/detail with public-column/inventory validation and inert text rendering. Missing individual source text is explicit; no fabricated questions/score/history. Local5+SQL3+Flutter13 and real Cloud1 checks PASS; scoped analyzer/bank boundary clean. [Scope, evidence and final build limits](READING_CATALOG_IMPORT.md).
+- Final whole analyzer clean, secret scan0; stable combined APK built28.9s, installed successfully and cold-launched on emulator-5554 (Status ok5774ms). Device Reading traversal and trusted grading remain unverified.
+
+## New CEFR dataset in app — 2026-12-15
+
+- CEFR section now loads expanded CEFR-J A1–B2 / 7,801 actual Cloud words into labelled pending-review viewing. Shared detail lazily renders large word lists; source IDs/progress and Cloud metadata preserved.
+- 21 focused checks PASS; exact live dataset read PASS; analyzer clean. No Cloud migration/write, provider call or Git publication. [Checks and device status](CATALOG_DOWNLOAD_REPAIR.md).
+
+## Real IELTS topic downloads — 2026-12-15
+
+- Connected owner-requested 19 expanded topics / 7,298 words from Supabase to IELTS-by-topic with explicit pending-review viewing and existing study approval gate. Public vocabulary paging uses the Data API; grammar keeps the safe RPC, still missing on Cloud. No mock content, metadata promotion or Cloud write.
+- 18 focused tests PASS; real full expanded-topic read PASS; analyzer clean. Existing 860-word public catalog read also PASS. Device viewing remains unverified. [Results and limits](CATALOG_DOWNLOAD_REPAIR.md).
+
+## Consistent onboarding and Android checkpoint — 2026-12-15
+
+- Reused six existing questions, shared option validation, owner-scoped local drafts and existing RPCs. Welcome prioritizes Start; summary supports edits/repair and session-specific CTA; 60-minute unfinished drafts require explicit reselection. Completed profiles remain intact and route Home; partial server restoration preserves local edits. Legacy routes retained.
+- Regression 299 PASS/2 header FAIL, then repaired header and 4 responsive PASS; analyzer clean and secret scan zero findings. Built/installed APK and observed existing completed account restore directly Home on Android. Full guest native/OAuth/live save remain unverified; deployed four-field response contract blocks live six-question completion. No Cloud/schema/API/catalog/AI change or Git publication. [Detailed flow, commands and limits](ONBOARDING_FLOW_REWORK.md).
+
+## Windows sandbox maintenance — 2026-12-15
+
+- Owner-authorized repair selected MXC and disabled login-shell startup in Codex configuration, preserving Windows ExecutionPolicy/profile and permission boundaries. Both live peer probes passed cleanly; app-server restarted once after safe checkpoints. The interrupted +286 onboarding run is not a PASS result. [Evidence and limits](WINDOWS_SANDBOX_REPAIR.md).
+
+## Local Codex collaboration setup — 2026-12-15
+
+- Owner requested coordination of the two existing right-hand Codex panes. Named roles through installed Herdr, added local ignored operating instructions/per-agent state and an additive root AGENTS.md pointer; sent Builder/Reviewer assignments through Herdr without interrupting active implementation or changing layout/models.
+- Direct Codex cross-task messaging hit an active-writer error; Herdr successfully reached the actual pane occupants. Both independently acknowledged roles/peer claims; live identity/startup/state/diff checks PASS. Owner approved native command dialogs; no auto-approval. Shared summaries handed back to Builder after setup. No app source, Cloud, Git publication or phase changes. [Configuration](CODEX_COLLABORATION.md).
+
 ## Expanded vocabulary Cloud import verified through CLI — 2026-12-15
 
 - Owner requested CLI fallback. Installed/pinned CLI 2.79.0, reused existing authenticated session and linked the single authorized StudyDeckAI project; no additional ChatGPT connection needed. Added `tool/import_expanded_vocabulary.py` and 4 passing local snapshot-comparison tests.
@@ -287,3 +330,31 @@ Navigation checkpoint verification update (2026-12-15): peer's Listening/Reading
 ## UI-01 / QA-01 — bounded navigation standardization delivered, 2026-12-15
 
 Shared chevron28/touch48, icon badges48/icon24 and bounded peer Reading/Listening presentation IMPLEMENTED/LOCAL_VERIFIED: selected regression 700 PASS; peer unit regressions 7 PASS; analyzer no issues; scoped diff check clean. Main APK build PASS/install-r Success/launched. Native onboarding Light/Dark and back action observed in isolated package; other private screens/device/backend/owner acceptance remain unverified. Existing app/session data preserved; no Cloud/provider/Git publication/phase advance. Current owner stop rule is only displayed 5h quota <=10%, latest direct Herdr observation16%; previous context/15% rules superseded. Full files/results/remaining limits/next steps: [checkpoint](NAVIGATION_UI_CHECKPOINT.md).
+
+## Welcome actions restored - 2026-12-15
+
+Owner-selected rollback: restored Google sign-in and 'Khám phá lộ trình học' actions in onboarding_screen.dart, matching HEAD exactly. Updated existing login/size/visual-capture selectors. Focused login and responsive checks: 130 PASS; flutter analyze --no-pub: no issues. Survey/auth implementation preserved; no Cloud/Git publication. APK/device follow-up recorded in CURRENT_STATE.
+
+## Older Welcome presentation restored - 2026-12-15
+
+Owner requested one earlier version again: a52a987 Welcome flashcard illustration, three benefits, Bat dau ngay and Dang nhap actions restored. Current draft resume and login logic retained. Existing login/responsive tests: 130 PASS; capture selectors updated, capture suite unrun. Supersedes the Google/exploration rollback above.
+
+## Four-step survey restored - 2026-12-15
+
+Restored a52a987 goal/current-level/duration/referral survey and summary UI after explicit owner selection. Kept current draft/session/ownership/save guards; schema3 archives old raw answers and submits only the four restored fields. Updated existing flow, migration, auth, account and visual expectations; focused231 + route1 + account1 + raster7 PASS, analyzer clean. No Cloud/Git publication; native full-flow and real save unverified. See FOUR_STEP_ONBOARDING_RESTORE.md.
+
+## Practice-priority onboarding and Cloud - 2026-12-15
+
+Replaced referral with stable single practice priority; summary edits/drafts preserved; Home uses real first content after continue/due actions and falls back without AI. Existing preferred_skills reused via new authenticated RPC. Owner-authorized migration20261215142040 applied;8CloudchecksPASS and old learner hashes/RLS/grants unchanged. Final268Flutter+7raster+4SQLgroupsPASS, analyzer clean. No real user OAuth/save acceptance, Git publication or application deploy. See ONBOARDING_PRACTICE_PRIORITY.md.
+
+## Goal options and Back progress - 2026-12-15
+
+Compact question1 rows use full titles/natural heights with48px touch minimum; Continue fits common phone viewports. Visual progress follows the viewed question when going Back while draft completion/answers persist.190focusedFlutter+1font-rasterPASS; analyzer clean. No Cloud/Google contract changes. See ONBOARDING_GOAL_LAYOUT.md.
+
+## Unified question style with step3 - 2026-12-15
+
+Question1/2/4 now follow daily-time step typography and card rhythm. Choice labels16px across steps, natural row heights and centered single-line options. Goal remains within tested phone viewports, longer lists scroll.190focusedtests+7font-rasterPASS; no Cloud/auth/data changes. See ONBOARDING_STEP_STYLE.md.
+
+## 2026-12-15 — Backend functional MVP local checkpoint
+
+Added CLI-created local backend_auth_guard migration with anonymous-Auth rejection and consistent legacy priority projection;16 deployed-subset+16 full-source PostgreSQL checks PASS. Added direct Deno port of existing Recommendation engine with171 Python golden parity+2 defensive tests and13 event DTO checks; original40 offline tests unchanged PASS. Existing remediation49/priority4 groups/Gateway10 PASS; static bank boundary PASS, working-tree secret scan0. Added backend status/API contract and synthetic fixture/exporter. Fresh read-only Cloud inspection corrects historical ledger/RPC status; assessment/security rollout remains pending. Cleaning artifacts/142 patches and Flutter peer files preserved. No Cloud write/provider/deploy/commit/push/phase acceptance.

@@ -1,0 +1,110 @@
+import '../features/onboarding/domain/practice_priority.dart';
+import '../features/skills/speaking/data/speaking_forecast_repository.dart';
+import '../features/skills/writing/data/writing_catalog_repository.dart';
+import 'cloud_learning_catalog.dart';
+import 'listening_service.dart';
+import 'reading_catalog_service.dart';
+
+class FirstLessonSuggestion {
+  const FirstLessonSuggestion(
+      {required this.id, required this.title, required this.route, this.extra});
+  final String id, title, route;
+  final Object? extra;
+}
+
+/// One deterministic first-content suggestion. Never ranks history or calls AI.
+class FirstLessonService {
+  FirstLessonService(
+      {Future<FirstLessonSuggestion?> Function(PracticePriority)? load})
+      : _load = load ?? _fromCatalog;
+  final Future<FirstLessonSuggestion?> Function(PracticePriority) _load;
+
+  Future<FirstLessonSuggestion?> suggest(PracticePriority? priority,
+      {bool hasContinuing = false, int dueCount = 0}) async {
+    if (hasContinuing ||
+        dueCount > 0 ||
+        priority == null ||
+        priority == PracticePriority.noPreference) {
+      return null;
+    }
+    try {
+      final lesson = await _load(priority).timeout(const Duration(seconds: 6));
+      return lesson != null &&
+              lesson.id.trim().isNotEmpty &&
+              lesson.title.trim().isNotEmpty
+          ? lesson
+          : null;
+    } catch (_) {
+      return null; // Existing default remains usable on empty/offline catalogs.
+    }
+  }
+
+  static Future<FirstLessonSuggestion?> _fromCatalog(
+      PracticePriority priority) async {
+    switch (priority) {
+      case PracticePriority.vocabulary:
+      case PracticePriority.grammar:
+        final rows = await CloudLearningCatalog.instance
+            .load(priority == PracticePriority.grammar ? 'grammar' : 'cefr');
+        for (final row in rows) {
+          if (priority == PracticePriority.vocabulary &&
+              (row['words'] is! List || (row['words'] as List).isEmpty)) {
+            continue;
+          }
+          final id = row['id'] as String?;
+          final title = row['title'] as String?;
+          if (id == null || title == null) continue;
+          return FirstLessonSuggestion(
+              id: id,
+              title: title,
+              route: priority == PracticePriority.grammar
+                  ? '/grammar/lesson'
+                  : '/ielts-topic',
+              extra: priority == PracticePriority.grammar
+                  ? {'lessonId': id}
+                  : row);
+        }
+        return null;
+      case PracticePriority.reading:
+        final rows = await ReadingCatalogService().listTests();
+        if (rows.isEmpty) return null;
+        final lesson = rows.first;
+        return FirstLessonSuggestion(
+            id: lesson.id,
+            title: lesson.title,
+            route: Uri(path: '/reading', queryParameters: {'test': lesson.id})
+                .toString());
+      case PracticePriority.listening:
+        final rows = await ListeningService.effective.fetchTests();
+        if (rows.isEmpty) return null;
+        final lesson = rows.first;
+        return FirstLessonSuggestion(
+            id: lesson.id,
+            title: lesson.title,
+            route: '/listening/suggested',
+            extra: {'test': lesson});
+      case PracticePriority.speaking:
+        await SpeakingForecastRepository.ensureLoaded();
+        final rows = SpeakingForecastRepository.getAllTopics()
+            .where((t) => t.questions.isNotEmpty);
+        if (rows.isEmpty) return null;
+        final lesson = rows.first;
+        return FirstLessonSuggestion(
+            id: lesson.id,
+            title: lesson.title,
+            route: '/speaking/practice',
+            extra: {'topic': lesson});
+      case PracticePriority.writing:
+        final rows = await WritingCatalogRepository.instance.getPrompts();
+        if (rows.isEmpty) return null;
+        final lesson = rows.first;
+        return FirstLessonSuggestion(
+            id: lesson.id,
+            title: lesson.title,
+            route: '/writing/practice',
+            extra: {'prompt': lesson});
+      case PracticePriority.noPreference:
+        return null;
+    }
+  }
+}

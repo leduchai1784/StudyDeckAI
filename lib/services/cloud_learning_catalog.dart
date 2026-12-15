@@ -22,7 +22,23 @@ class CloudLearningCatalog {
 
   void clearCache() => _cache.clear();
 
-  Future<List<Map<String, dynamic>>> load(String namespace) async {
+  /// Owner-authorized read-only preview; never promotes a release to ready.
+  Future<List<Map<String, dynamic>>> expandedTopicPreview() =>
+      _load('expanded_topic', preview: true);
+
+  Future<List<Map<String, dynamic>>> expandedCefrPreview() =>
+      _load('expanded_cefr', preview: true);
+
+  Future<List<Map<String, dynamic>>> load(String namespace) => _load(namespace);
+
+  Future<List<Map<String, dynamic>>> _load(String namespace,
+      {bool preview = false}) async {
+    if (!const {'cefr', 'ielts_legacy', 'ielts_open', 'grammar'}
+            .contains(namespace) &&
+        !(preview &&
+            const {'expanded_topic', 'expanded_cefr'}.contains(namespace))) {
+      throw ArgumentError.value(namespace, 'namespace', 'Unsupported catalog');
+    }
     if (_cache.containsKey(namespace)) return _cache[namespace]!;
     if (pageSize <= 0) throw ArgumentError.value(pageSize, 'pageSize');
     final courses = await client
@@ -36,7 +52,7 @@ class CloudLearningCatalog {
     final release = jsonDecode(courses.single['description'] as String)
         as Map<String, dynamic>;
     if (release['format'] != 'studydeck.catalog.release.v1' ||
-        release['state'] != 'ready') {
+        release['state'] != (preview ? 'pending_review' : 'ready')) {
       throw const FormatException('Catalog release is not ready.');
     }
     final expectedCount = release['lesson_count'] as int;
@@ -46,11 +62,21 @@ class CloudLearningCatalog {
     final payloads = <Map<String, dynamic>>[];
     final seen = <Object>{};
     for (var offset = 0; offset < expectedCount; offset += pageSize) {
-      final response = await client.rpc('get_catalog_lessons', params: {
-        'p_course_id': courses.single['id'],
-        'p_offset': offset,
-        'p_limit': pageSize,
-      });
+      // Only the published vocabulary namespaces contain public word payloads.
+      // Grammar must use the server projection that removes scoring material.
+      final Object? response = namespace == 'grammar'
+          ? await client.rpc('get_catalog_lessons', params: {
+              'p_course_id': courses.single['id'],
+              'p_offset': offset,
+              'p_limit': pageSize,
+            })
+          : await client
+              .from('lessons')
+              .select('id,order_index,content')
+              .eq('course_id', courses.single['id'])
+              .order('order_index', ascending: true)
+              .order('id', ascending: true)
+              .range(offset, offset + pageSize - 1);
       if (response is! List) {
         throw const FormatException('Invalid public catalog page.');
       }
@@ -73,7 +99,7 @@ class CloudLearningCatalog {
               'Catalog payload or order is invalid: $namespace, '
               'index ${row['order_index']}, expected ${payloads.length}.');
         }
-        payloads.add(payload);
+        payloads.add(preview ? {...payload, 'catalog_preview': true} : payload);
       }
       if (rows.isEmpty) break;
     }

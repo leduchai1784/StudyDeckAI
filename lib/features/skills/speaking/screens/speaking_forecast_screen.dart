@@ -26,6 +26,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
 
   List<SpeakingTopic> _topics = [];
   bool _isLoading = true;
+  bool _loadFailed = false;
 
   // Set lưu trữ các topic ID đang mở rộng (Accordion)
   final Set<String> _expandedTopicIds = {};
@@ -43,7 +44,21 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
   }
 
   Future<void> _loadTopics() async {
-    await SpeakingForecastRepository.ensureLoaded();
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
+    try {
+      await SpeakingForecastRepository.ensureLoaded();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadFailed = true;
+        });
+      }
+      return;
+    }
     if (mounted) {
       final loaded = SpeakingForecastRepository.getAllTopics();
       setState(() {
@@ -391,254 +406,267 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
         ),
       ),
       body: ResponsiveContent(
-          child: _isLoading && _topics.isEmpty
-              ? const Center(child: CircularProgressIndicator())
-              : SingleChildScrollView(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 2. Part Filter Bar (Phong cách theieltsdictionary.com/practice/speaking/forecast)
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Wrap(
-                          runSpacing: AppSpace.s8,
-                          children: [
-                            // PART 1 BẮT BUỘC (2)
-                            _buildPartFilterButton(
-                              key: 'compulsory',
-                              label: 'PART 1 BẮT BUỘC ($countCompulsory)',
-                              activeBgColor: AppColors.of(context).primary,
-                              activeTextColor: Colors.white,
-                              activeBorderColor: AppColors.of(context).primary,
-                            ),
-                            const SizedBox(width: AppSpace.s8),
-
-                            // PART 1 CHỦ ĐỀ (44)
-                            _buildPartFilterButton(
-                              key: 'part1_topic',
-                              label: 'PART 1 CHỦ ĐỀ ($countPart1)',
-                              activeBgColor: AppColors.of(context).primary,
-                              activeTextColor: Colors.white,
-                              activeBorderColor: AppColors.of(context).primary,
-                            ),
-                            const SizedBox(width: AppSpace.s8),
-
-                            // PART 2 + 3 (66)
-                            _buildPartFilterButton(
-                              key: 'part2_3',
-                              label: 'PART 2 + 3 ($countPart23)',
-                              activeBgColor: const Color(0xFF7C3AED),
-                              activeTextColor: Colors.white,
-                              activeBorderColor: const Color(0xFF6D28D9),
-                            ),
-                            const SizedBox(width: AppSpace.s8),
-
-                            // Nút THI THẬT CỰC CĂNG (Đỏ cam nổi bật như ảnh)
-                            InkWell(
-                              onTap: _startMockExam,
-                              borderRadius: BorderRadius.circular(10),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 9),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFFEF4444),
-                                      Color(0xFFDC2626)
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                      color: const Color(0xFFB91C1C),
-                                      width: 1.5),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFFDC2626)
-                                          .withValues(alpha: 0.3),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Wrap(
-                                  runSpacing: AppSpace.s8,
-                                  children: [
-                                    Text('🔥 ',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyMedium!),
-                                    Text(
-                                      'THI THẬT CỰC CĂNG',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall!
-                                          .copyWith(
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.white,
-                                            letterSpacing: 0.3,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.s12),
-
-                      // 3. Search Bar
-                      TextField(
-                        controller: _searchController,
-                        onChanged: (val) =>
-                            setState(() => _searchQuery = val.trim()),
-                        decoration: InputDecoration(
-                          hintText:
-                              'Tìm chủ đề hoặc câu hỏi (Where you live, Routine, Music...)...',
-                          hintStyle: Theme.of(context)
-                              .textTheme
-                              .bodyMedium!
-                              .copyWith(color: const Color(0xFF94A3B8)),
-                          prefixIcon: const Icon(Icons.search_rounded,
-                              color: Color(0xFF94A3B8),
-                              size: AppDimensions.iconSmall),
-                          suffixIcon: _searchQuery.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.close_rounded,
-                                      size: AppDimensions.iconSmall,
-                                      color: Color(0xFF94A3B8)),
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    setState(() => _searchQuery = '');
-                                  },
-                                )
-                              : null,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 11),
-                          filled: true,
-                          fillColor: Colors.white,
-                          isDense: true,
-                          border: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.input),
-                            borderSide:
-                                const BorderSide(color: Color(0xFFE2E8F0)),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.input),
-                            borderSide:
-                                const BorderSide(color: Color(0xFFE2E8F0)),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.input),
-                            borderSide: BorderSide(
-                                color: AppColors.of(context).primary,
-                                width: 1.5),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.s12),
-
-                      // 5. Header Kết Quả
-                      Wrap(
-                        runSpacing: AppSpace.s8,
-                        alignment: WrapAlignment.spaceBetween,
+          child: _loadFailed
+              ? Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('Không thể tải chủ đề Speaking.'),
+                  TextButton(
+                      onPressed: _loadTopics, child: const Text('Thử lại')),
+                ]))
+              : _isLoading && _topics.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Danh sách chủ đề (${displayed.length})',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onSurfaceVariant,
+                          // 2. Part Filter Bar (Phong cách theieltsdictionary.com/practice/speaking/forecast)
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Wrap(
+                              runSpacing: AppSpace.s8,
+                              children: [
+                                // PART 1 BẮT BUỘC (2)
+                                _buildPartFilterButton(
+                                  key: 'compulsory',
+                                  label: 'PART 1 BẮT BUỘC ($countCompulsory)',
+                                  activeBgColor: AppColors.of(context).primary,
+                                  activeTextColor: Colors.white,
+                                  activeBorderColor:
+                                      AppColors.of(context).primary,
                                 ),
-                          ),
-                          if (_searchQuery.isNotEmpty)
-                            GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _searchQuery = '';
-                                  _searchController.clear();
-                                });
-                              },
-                              child: Text(
-                                'Đặt lại bộ lọc',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium!
-                                    .copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.of(context).primary,
+                                const SizedBox(width: AppSpace.s8),
+
+                                // PART 1 CHỦ ĐỀ (44)
+                                _buildPartFilterButton(
+                                  key: 'part1_topic',
+                                  label: 'PART 1 CHỦ ĐỀ ($countPart1)',
+                                  activeBgColor: AppColors.of(context).primary,
+                                  activeTextColor: Colors.white,
+                                  activeBorderColor:
+                                      AppColors.of(context).primary,
+                                ),
+                                const SizedBox(width: AppSpace.s8),
+
+                                // PART 2 + 3 (66)
+                                _buildPartFilterButton(
+                                  key: 'part2_3',
+                                  label: 'PART 2 + 3 ($countPart23)',
+                                  activeBgColor: const Color(0xFF7C3AED),
+                                  activeTextColor: Colors.white,
+                                  activeBorderColor: const Color(0xFF6D28D9),
+                                ),
+                                const SizedBox(width: AppSpace.s8),
+
+                                // Nút THI THẬT CỰC CĂNG (Đỏ cam nổi bật như ảnh)
+                                InkWell(
+                                  onTap: _startMockExam,
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 14, vertical: 9),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          Color(0xFFEF4444),
+                                          Color(0xFFDC2626)
+                                        ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                          color: const Color(0xFFB91C1C),
+                                          width: 1.5),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFFDC2626)
+                                              .withValues(alpha: 0.3),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
                                     ),
+                                    child: Wrap(
+                                      runSpacing: AppSpace.s8,
+                                      children: [
+                                        Text('🔥 ',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyMedium!),
+                                        Text(
+                                          'THI THẬT CỰC CĂNG',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleSmall!
+                                              .copyWith(
+                                                fontWeight: FontWeight.w600,
+                                                color: Colors.white,
+                                                letterSpacing: 0.3,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.s12),
+
+                          // 3. Search Bar
+                          TextField(
+                            controller: _searchController,
+                            onChanged: (val) =>
+                                setState(() => _searchQuery = val.trim()),
+                            decoration: InputDecoration(
+                              hintText:
+                                  'Tìm chủ đề hoặc câu hỏi (Where you live, Routine, Music...)...',
+                              hintStyle: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium!
+                                  .copyWith(color: const Color(0xFF94A3B8)),
+                              prefixIcon: const Icon(Icons.search_rounded,
+                                  color: Color(0xFF94A3B8),
+                                  size: AppDimensions.iconSmall),
+                              suffixIcon: _searchQuery.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.close_rounded,
+                                          size: AppDimensions.iconSmall,
+                                          color: Color(0xFF94A3B8)),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() => _searchQuery = '');
+                                      },
+                                    )
+                                  : null,
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 11),
+                              filled: true,
+                              fillColor: Colors.white,
+                              isDense: true,
+                              border: OutlineInputBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.input),
+                                borderSide:
+                                    const BorderSide(color: Color(0xFFE2E8F0)),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.input),
+                                borderSide:
+                                    const BorderSide(color: Color(0xFFE2E8F0)),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.input),
+                                borderSide: BorderSide(
+                                    color: AppColors.of(context).primary,
+                                    width: 1.5),
                               ),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-
-                      // 6. Danh Sách Topic Cards
-                      if (displayed.isEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(36),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
                           ),
-                          child: Column(
+                          const SizedBox(height: AppSpace.s12),
+
+                          // 5. Header Kết Quả
+                          Wrap(
+                            runSpacing: AppSpace.s8,
+                            alignment: WrapAlignment.spaceBetween,
                             children: [
-                              const Icon(Icons.search_off_rounded,
-                                  size: 44, color: Color(0xFF94A3B8)),
-                              const SizedBox(height: 10),
                               Text(
-                                _searchQuery.isNotEmpty
-                                    ? 'Không tìm thấy chủ đề nào cho "$_searchQuery"'
-                                    : 'Chưa có chủ đề nào trong bộ lọc này',
+                                'Danh sách chủ đề (${displayed.length})',
                                 style: Theme.of(context)
                                     .textTheme
-                                    .bodyMedium!
-                                    .copyWith(color: const Color(0xFF64748B)),
-                                textAlign: TextAlign.center,
+                                    .titleSmall!
+                                    .copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant,
+                                    ),
                               ),
-                              const SizedBox(height: AppSpace.s12),
-                              TextButton.icon(
-                                onPressed: () {
-                                  setState(() {
-                                    _searchQuery = '';
-                                    _searchController.clear();
-                                  });
-                                },
-                                icon: const Icon(Icons.refresh_rounded,
-                                    size: AppDimensions.iconExtraSmall),
-                                label: const Text('Xóa từ khóa tìm kiếm'),
-                              ),
+                              if (_searchQuery.isNotEmpty)
+                                GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      _searchQuery = '';
+                                      _searchController.clear();
+                                    });
+                                  },
+                                  child: Text(
+                                    'Đặt lại bộ lọc',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium!
+                                        .copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.of(context).primary,
+                                        ),
+                                  ),
+                                ),
                             ],
                           ),
-                        )
-                      else
-                        ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: displayed.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: AppSpace.s12),
-                          itemBuilder: (context, index) {
-                            final topic = displayed[index];
-                            final isExpanded =
-                                _expandedTopicIds.contains(topic.id);
-                            return _buildTopicCard(topic, index, isExpanded);
-                          },
-                        ),
-                      const SizedBox(height: AppSpace.s40),
-                    ],
-                  ),
-                )),
+                          const SizedBox(height: 10),
+
+                          // 6. Danh Sách Topic Cards
+                          if (displayed.isEmpty)
+                            Container(
+                              padding: const EdgeInsets.all(36),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: Column(
+                                children: [
+                                  const Icon(Icons.search_off_rounded,
+                                      size: 44, color: Color(0xFF94A3B8)),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    _searchQuery.isNotEmpty
+                                        ? 'Không tìm thấy chủ đề nào cho "$_searchQuery"'
+                                        : 'Chưa có chủ đề nào trong bộ lọc này',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium!
+                                        .copyWith(
+                                            color: const Color(0xFF64748B)),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: AppSpace.s12),
+                                  TextButton.icon(
+                                    onPressed: () {
+                                      setState(() {
+                                        _searchQuery = '';
+                                        _searchController.clear();
+                                      });
+                                    },
+                                    icon: const Icon(Icons.refresh_rounded,
+                                        size: AppDimensions.iconExtraSmall),
+                                    label: const Text('Xóa từ khóa tìm kiếm'),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else
+                            ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: displayed.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: AppSpace.s12),
+                              itemBuilder: (context, index) {
+                                final topic = displayed[index];
+                                final isExpanded =
+                                    _expandedTopicIds.contains(topic.id);
+                                return _buildTopicCard(
+                                    topic, index, isExpanded);
+                              },
+                            ),
+                          const SizedBox(height: AppSpace.s40),
+                        ],
+                      ),
+                    )),
     );
   }
 

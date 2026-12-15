@@ -7,8 +7,6 @@ import 'speaking_part1_compulsory_screen.dart';
 import 'speaking_part1_topics_screen.dart';
 import 'speaking_part2_3_screen.dart';
 import 'speaking_roulette_screen.dart';
-import 'speaking_practice_screen.dart';
-import '../data/speaking_mock_data.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 
 class SpeakingHubScreen extends StatelessWidget {
@@ -136,20 +134,12 @@ class SpeakingHubScreen extends StatelessWidget {
               icon: Icons.psychology_rounded,
               iconBgColor: const Color(0xFFECFDF5),
               iconColor: AppTheme.tintGreenText,
-              title: 'Giám Khảo AI',
-              subtitle: 'Phỏng vấn 1-1 và chấm 4 tiêu chí',
-              tagText: 'Chấm thi',
+              title: 'Chấm Speaking AI',
+              subtitle: 'Chưa khả dụng · Luyện với chủ đề tham khảo trước',
+              tagText: 'Chưa mở',
               onTap: () {
-                final sampleTopic = SpeakingMockData.forecastTopics.first;
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => SpeakingPracticeScreen(
-                      topic: sampleTopic,
-                      initialQuestionIndex: 0,
-                    ),
-                  ),
-                );
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Chấm Speaking AI chưa khả dụng.')));
               },
             ),
             const SizedBox(height: AppSpace.s12),

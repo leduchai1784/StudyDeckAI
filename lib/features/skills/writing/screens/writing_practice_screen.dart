@@ -587,8 +587,8 @@ In conclusion, I think online learning will become more popular in the future be
     _onTextChanged(demoText);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text(
-            'Đã dán bài mẫu Band 5.5 (có lỗi ngữ pháp & từ vựng thông dụng để AI chữa lỗi)!'),
+        content:
+            Text('Đã dán đoạn minh họa có lỗi để tự luyện; chưa có điểm chấm.'),
         backgroundColor: Color(0xFFD97706),
         behavior: SnackBarBehavior.floating,
       ),
@@ -803,7 +803,7 @@ In conclusion, I think online learning will become more popular in the future be
                           color: Color(0xFFD97706)),
                       const SizedBox(width: AppSpace.s4),
                       Text(
-                        'Xem dàn ý A.I',
+                        'Xem dàn ý tham khảo',
                         style: Theme.of(context)
                             .textTheme
                             .labelMedium!
@@ -825,6 +825,12 @@ In conclusion, I think online learning will become more popular in the future be
                   height: 1.4,
                 ),
           ),
+          if (widget.prompt.taskType == WritingTaskType.task1 &&
+              widget.prompt.imageUrl == null)
+            const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text(
+                    'Nguồn đề chưa có hình biểu đồ/bản đồ. Bạn có thể xem bài tham khảo; chưa đủ dữ liệu để làm đề hoàn chỉnh.')),
         ],
       ),
     );
@@ -1268,7 +1274,7 @@ In conclusion, I think online learning will become more popular in the future be
                         color: Color(0xFFB45309)),
                     const SizedBox(width: 5),
                     Text(
-                      'Thử bài mẫu Band 5.5 (Có lỗi)',
+                      'Đoạn minh họa có lỗi',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFFB45309)),
@@ -1296,7 +1302,7 @@ In conclusion, I think online learning will become more popular in the future be
                         color: Color(0xFF15803D)),
                     const SizedBox(width: 5),
                     Text(
-                      'Thử bài mẫu Band 8.0+',
+                      'Dán bài tham khảo',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF15803D)),
@@ -1481,7 +1487,7 @@ In conclusion, I think online learning will become more popular in the future be
 
           // Upgraded Essay Sample
           Text(
-            'Bài mẫu tham khảo Band 8.5+:',
+            'Bài viết tham khảo:',
             style: Theme.of(context).textTheme.titleSmall!.copyWith(
                 fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
           ),

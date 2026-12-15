@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:studydeck_ai/features/placement_test/screens/survey_summary_screen.dart';
+import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
+import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/auth/login/screens/learner_setup_screen.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
@@ -16,6 +20,7 @@ import 'package:studydeck_ai/models/user_profile.dart';
 import 'package:studydeck_ai/services/auth_service.dart';
 import 'package:studydeck_ai/services/learner_setup.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
+import 'package:studydeck_ai/features/onboarding/domain/onboarding_questions.dart';
 import 'package:studydeck_ai/services/user_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -308,6 +313,86 @@ void main() {
     expect(backend.saves, 0);
     expect((backend.rows[owner]!['responses'] as Map)['goal'], 'Existing goal');
   });
+  test(
+      'Unfinished server profile resumes first missing step without Cloud writes',
+      () async {
+    backend.rows[owner] = {
+      ..._row(owner),
+      'responses': {
+        'goal': 'Cơ hội nghề nghiệp & Thăng tiến',
+        'level': 'Giao tiếp được câu đơn giản'
+      }
+    };
+    final s = await start();
+    expect(s.status, SetupStatus.survey);
+    expect(survey.resumePath, SurveyStep.priority.path);
+    expect(survey.draft!.answers[SurveyStep.goal]!.title,
+        'Cơ hội nghề nghiệp & Thăng tiến');
+    expect(backend.saves, 0);
+  });
+
+  test(
+      '60-minute unfinished draft blocks submit; completed 60-minute profile stays ready',
+      () async {
+    backend.rows[owner] = _row(owner);
+    final s = await start();
+    await _answers(survey);
+    await survey.answer(SurveyStep.time, '60 phút/ngày', '');
+    expect(
+        AppRouter.redirectFor(s, SurveyStep.resultPath), SurveyStep.time.path);
+    await s.submitSurvey();
+    expect(s.status, SetupStatus.error);
+    expect(backend.saves, 0);
+    backend.rows[owner] = {
+      ..._row(owner, completed: true),
+      'study_minutes': 60
+    };
+    await s.refresh();
+    expect(s.status, SetupStatus.ready);
+    expect(survey.studyMinutes, 60);
+    expect(backend.rows[owner]!['study_minutes'], 60);
+    expect(backend.saves, 0);
+  });
+
+  test(
+      'Returning completed account ignores pending guest intent and redirects remain stable',
+      () async {
+    await _answers(survey);
+    await survey.prepareGoogle(fromSurvey: true);
+    final guestId = survey.guestDraft!.id;
+    backend.rows[owner] = _row(owner, completed: true);
+    final s = await start();
+    expect(s.status, SetupStatus.ready);
+    expect(survey.guestDraft!.id, guestId);
+    expect(survey.draft, isNull);
+    for (final path in [
+      '/entry',
+      '/login',
+      '/survey-summary',
+      ...SurveyStep.values.map((e) => e.path)
+    ]) {
+      final next = AppRouter.redirectFor(s, path);
+      expect(next, '/');
+      expect(AppRouter.redirectFor(s, next!), isNull);
+    }
+    expect(backend.saves, 0);
+  });
+
+  test(
+      'Partial guest draft is offered before default server duration is restored',
+      () async {
+    await survey.answer(SurveyStep.goal, 'Cơ hội nghề nghiệp & Thăng tiến', '');
+    final guestId = survey.draft!.id;
+    backend.rows[owner] = _row(owner);
+    final s = await start();
+    expect(s.status, SetupStatus.claimDraft);
+    await s.resolveGuestDraft(useDraft: true);
+    expect(s.status, SetupStatus.survey);
+    expect(survey.draft!.id, guestId);
+    expect(survey.resumePath, SurveyStep.level.path);
+    expect(backend.saves, 0);
+  });
+
   test('Duplicate survey submission does not start duplicate writes', () async {
     backend.rows[owner] = _row(owner);
     final s = await start();
@@ -316,6 +401,109 @@ void main() {
     expect(s.status, SetupStatus.ready);
     expect(backend.saves, 1);
   });
+
+  testWidgets(
+      'Authenticated summary submits once and opens Home only after confirmed save',
+      (tester) async {
+    backend.rows[owner] = _row(owner);
+    final s = (await tester.runAsync(() async {
+      final value = await start();
+      await _answers(survey);
+      return value;
+    }))!;
+    final router = GoRouter(
+        initialLocation: SurveyStep.resultPath,
+        refreshListenable: s,
+        redirect: (_, state) => AppRouter.redirectFor(s, state.matchedLocation),
+        routes: [
+          GoRoute(
+              path: SurveyStep.resultPath,
+              builder: (_, __) => SurveySummaryScreen(setup: s)),
+          GoRoute(
+              path: '/setup-loading',
+              builder: (_, __) => LearnerSetupScreen(setup: s)),
+          GoRoute(
+              path: '/setup-error',
+              builder: (_, __) => LearnerSetupScreen(setup: s)),
+          GoRoute(
+              path: '/',
+              builder: (_, __) => const Scaffold(body: Text('Verified Home'))),
+        ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
+    await tester.pumpAndSettle();
+    expect(find.text('Lưu lộ trình và bắt đầu học'), findsOneWidget);
+    expect(find.text('Đăng nhập để lưu'), findsNothing);
+    final submit =
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed!;
+    await tester.runAsync(() async {
+      final finished = Completer<void>();
+      void observe() {
+        if (!finished.isCompleted &&
+            const {SetupStatus.ready, SetupStatus.error}.contains(s.status)) {
+          finished.complete();
+        }
+      }
+
+      s.addListener(observe);
+      submit();
+      submit();
+      expect(find.text('Verified Home'), findsNothing);
+      await finished.future.timeout(const Duration(seconds: 5), onTimeout: () {
+        fail('Summary fixture timed out: status=${s.status}, '
+            'saves=${backend.saves}, reads=${backend.reads}, '
+            'draft=${survey.draft?.status}, valid=${survey.draft?.complete}');
+      });
+      s.removeListener(observe);
+    });
+    await tester.pumpAndSettle();
+    expect(backend.saves, 1);
+    expect(find.text('Verified Home'), findsOneWidget);
+    expect(survey.draft, isNull);
+    expect(survey.practicePriority, PracticePriority.vocabulary);
+    await tester.pumpWidget(const SizedBox());
+    await backend.client.auth.signOut(scope: SignOutScope.local);
+    await tester.pump();
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  for (final size in const [Size(320, 568), Size(390, 844)]) {
+    for (final dark in [false, true]) {
+      testWidgets(
+          'Summary $size dark=$dark large text and keyboard keeps CTA reachable',
+          (tester) async {
+        backend.rows[owner] = _row(owner);
+        final s = (await tester.runAsync(() async {
+          final value = await start();
+          await _answers(survey);
+          return value;
+        }))!;
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(MaterialApp(
+            theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+            builder: (_, child) => MediaQuery(
+                data: MediaQueryData(
+                    size: size,
+                    textScaler: const TextScaler.linear(2),
+                    viewInsets: const EdgeInsets.only(bottom: 180)),
+                child: child!),
+            home: SurveySummaryScreen(setup: s)));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byType(PrimaryButton));
+        final rect = tester.getRect(find.byType(PrimaryButton));
+        expect(rect.bottom, lessThanOrEqualTo(size.height - 180));
+        expect(rect.right, lessThanOrEqualTo(size.width));
+        await tester.ensureVisible(find.text('Ưu tiên luyện tập'));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await backend.client.auth.signOut(scope: SignOutScope.local);
+        await tester.pump();
+      });
+    }
+  }
   test(
       'Late profile read from A cannot replace B state and old presentation cache is cleared',
       () async {
@@ -406,6 +594,14 @@ void main() {
     expect(AppRouter.redirectFor(setup!, '/documents'), '/onboarding');
     expect(AppRouter.redirectFor(setup!, '/survey-summary'), '/survey-goal');
     expect(AppRouter.redirectFor(setup!, '/onboarding'), isNull);
+    await survey.answer(SurveyStep.goal, 'Luyện thi chứng chỉ quốc tế', '');
+    for (final retired in [
+      '/survey-target',
+      '/survey-skills',
+      '/survey-preferences'
+    ]) {
+      expect(AppRouter.redirectFor(setup!, retired), '/survey-level');
+    }
   });
   test(
       'Profile synchronization failure is reported and retry uses a session-derived RPC',
@@ -447,8 +643,14 @@ void main() {
 
 Future<void> _answers(SurveyService survey) async {
   for (final step in SurveyStep.values) {
-    await survey.answer(step,
-        step == SurveyStep.time ? '15 phút/ngày' : 'New ${step.name}', 'x');
+    await survey.answer(
+        step,
+        step == SurveyStep.time
+            ? '15 phút/ngày'
+            : OnboardingQuestion.forStep(step, goal: 'Chinh phục IELTS')
+                .options
+                .first,
+        'x');
   }
 }
 
@@ -579,13 +781,18 @@ class _Backend {
           return json({'message': 'PRIVATE_SENTINEL', 'code': 'network'}, 503);
         }
         return json([if (rows[id] != null) rows[id]]);
-      case '/rest/v1/rpc/complete_learner_onboarding':
+      case '/rest/v1/rpc/complete_learner_onboarding_priority':
         saves++;
         final args = jsonDecode(request.body) as Map<String, dynamic>;
         if (persistSave) {
           rows[args['p_expected_user_id']]!.addAll({
             'completed_draft_id': args['p_draft_id'],
             'responses': args['p_responses'],
+            'preferred_skills':
+                (args['p_responses'] as Map)['practice_priority'] ==
+                        'no_preference'
+                    ? []
+                    : [(args['p_responses'] as Map)['practice_priority']],
             'study_minutes': args['p_study_minutes'],
             'onboarding_completed_at': '2026-12-12T00:00:00Z'
           });

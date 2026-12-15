@@ -48,24 +48,24 @@ void main() {
               home: const OnboardingScreen()));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          for (final label in [
-            'Tiếp tục với Google',
-            'Khám phá lộ trình học'
-          ]) {
-            final button = find.widgetWithText(OutlinedButton, label);
+          for (final label in ['Đăng nhập', 'Bắt đầu ngay']) {
+            final button = find
+                .ancestor(
+                    of: find.text(label),
+                    matching: find.byWidgetPredicate(
+                        (widget) => widget is ButtonStyleButton))
+                .first;
             await tester.ensureVisible(button);
             await tester.pumpAndSettle();
             final rect = tester.getRect(button);
-            expect(rect.height,
-                greaterThanOrEqualTo(AppDimensions.buttonMinHeight));
+            expect(rect.height, greaterThanOrEqualTo(48));
             expect(rect.bottom, lessThanOrEqualTo(size.height));
             expect(rect.left, greaterThanOrEqualTo(0));
             expect(rect.right, lessThanOrEqualTo(size.width));
           }
-          expect(
-              find.text('Học tiếng Anh,\ntheo nhịp của bạn.'), findsOneWidget);
-          expect(find.text('Chính sách bảo mật'), findsOneWidget);
-          expect(find.text('Điều khoản sử dụng'), findsOneWidget);
+          expect(find.text('Học tiếng Anh\ntheo cách của bạn'), findsOneWidget);
+          expect(find.text('Ghi nhớ từ vựng hiệu quả'), findsOneWidget);
+          expect(find.text('Học theo mục tiêu'), findsOneWidget);
           expect(tester.takeException(), isNull);
         });
       }

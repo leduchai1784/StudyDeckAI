@@ -17,6 +17,7 @@ import 'package:studydeck_ai/features/onboarding/screens/onboarding_screen.dart'
 import 'package:studydeck_ai/features/placement_test/screens/survey_goal_screen.dart';
 import 'package:studydeck_ai/features/placement_test/screens/survey_current_level_screen.dart';
 import 'package:studydeck_ai/features/placement_test/screens/survey_time_screen.dart';
+import 'package:studydeck_ai/features/placement_test/screens/survey_summary_screen.dart';
 import 'package:studydeck_ai/features/onboarding/screens/survey_question_screen.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
 import 'package:studydeck_ai/features/onboarding/application/onboarding_controller.dart';
@@ -44,12 +45,10 @@ void main() {
     final survey = SurveyService();
     await survey.loadSurveyData();
     const selections = [
-      'Chinh phục IELTS',
-      'B1',
-      'IELTS 6.5',
-      'Listening · Writing',
+      'Luyện thi chứng chỉ quốc tế',
+      'Giao tiếp được câu đơn giản',
       '15 phút/ngày',
-      'Flashcards · AI conversations'
+      'reading'
     ];
     for (var index = 0; index < SurveyStep.values.length; index++) {
       await survey.answer(SurveyStep.values[index], selections[index], '');
@@ -62,10 +61,8 @@ void main() {
     'goal': () => const SurveyGoalScreen(),
     'level': () => const SurveyCurrentLevelScreen(),
     'time': () => const SurveyTimeScreen(),
-    'target': () => const SurveyQuestionScreen(step: SurveyStep.target),
-    'skills': () => const SurveyQuestionScreen(step: SurveyStep.skills),
-    'preferences': () =>
-        const SurveyQuestionScreen(step: SurveyStep.preferences),
+    'priority': () => const SurveyQuestionScreen(step: SurveyStep.priority),
+    'summary': () => const SurveySummaryScreen(),
   }.entries) {
     testWidgets('capture ${entry.key}', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -90,8 +87,8 @@ void main() {
                     theme: theme,
                     routerConfig: router))));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Tiếp tục với Google'));
-        await tester.tap(find.text('Tiếp tục với Google'));
+        await tester.ensureVisible(find.text('Đăng nhập'));
+        await tester.tap(find.text('Đăng nhập'));
       } else {
         await tester.pumpWidget(RepaintBoundary(
             key: key,

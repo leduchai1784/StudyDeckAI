@@ -1,5 +1,39 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+## CONTENT-01 / DB-01 / HUB-01 — Speaking topics, 2026-12-15
+
+112 topics / 576 questions uploaded and connected to existing Speaking part/forecast screens. Content transport INTEGRATION_VERIFIED, local app behavior LOCAL_VERIFIED: Python3+SQL3+Flutter19 PASS, actual full-source Cloud1 PASS, full analyzer clean. Preserved IDs/cue prompts/VI mappings; old catalog/learner hashes unchanged. No fake popularity or band target from these topic models; AI grading unavailable. No migration, provider call or phase DONE. Native module viewing and remaining Roulette/Shadowing catalog work stay separate. [Report](SPEAKING_CATALOG_IMPORT.md).
+
+Final APK build PASS18.7s on unchanged source bundle; install-r Success, cold launch Status ok6497ms. Native Speaking traversal/microphone/TTS remain unverified; no broader device or phase acceptance.
+
+## CONTENT-01 / DB-01 / HUB-01 — Writing and grammar completion integration, 2026-12-15
+
+Writing bounded import/download **INTEGRATION_VERIFIED**: 2 courses / 60 lessons, including 9 owner prompts and 51 translation lessons / 1,713 sentences; 10 transactions PASS, protected originals/learner aggregates unchanged. Peer final Flutter19 and SQL4 PASS, scoped analyzer clean11.0s. Reference self-practice only; missing Task 1 images/hints remain explicit. [Report](WRITING_CATALOG_DOWNLOAD.md).
+
+Grammar sanitized download **INTEGRATION_VERIFIED**, prior missing-RPC blocker resolved by separately owner-approved bounded repair: peer SQL11 + real Cloud1 PASS, 31 lessons / 7,246 questions. Existing raw SELECT grant/security and trusted-scoring dependencies remain open; this does not accept database security globally. [Report](GRAMMAR_CATALOG_DOWNLOAD.md). Final Writing source is included in the existing combined APK, independently rechecked via source marker/artifact hash; no rebuild. Native Writing/Grammar traversal and phase acceptance remain unverified; no shared task ID is globally DONE.
+
+## CONTENT-01 / DB-01 / HUB-01 — Reading set, 2026-12-15
+
+Owner-confirmed upload/display scope: 11/33/440 added; actual Reading totals12/34/441, preexisting rows/results retained. Content transport **INTEGRATION_VERIFIED**, app viewing IMPLEMENTED/LOCAL_VERIFIED. 5 preparation +3 SQL +13 Flutter checks PASS, full real-Cloud read1 PASS, scoped analyzer/static bank audit PASS. Source missing individual text on108 records; review/complete source before trusted grading. No server answer keys, scoring/progress/phase DONE inferred. Native view/combined APK pending peer source stability. [Report](READING_CATALOG_IMPORT.md).
+
+Final combined source frozen/unchanged across build: whole analyze clean7.9s, secret scan0, APK build PASS28.9s, install-r Success, cold launch Status ok5774ms. Native Reading traversal remains unverified; bounded install/launch does not accept the phase.
+
+## CONTENT-01 / HUB-01 — new CEFR viewing, 2026-12-15
+
+Owner requested new CEFR dataset in CEFR app section: IMPLEMENTED / LOCAL_VERIFIED / real transport INTEGRATION_VERIFIED for 7,801 words across A1–B2. 21 focused checks PASS; live exact level/word-ID/count/model check PASS; analyzer clean. Viewing remains labelled pending-review with official study gated; no data promotion, Cloud writes or phase acceptance. Build/device evidence and remaining limits in [report](CATALOG_DOWNLOAD_REPAIR.md).
+
+## CONTENT-01 / HUB-01 — IELTS topic viewing, 2026-12-15
+
+Owner-requested **19 topics / 7,298 words**: pending-review viewing IMPLEMENTED/LOCAL_VERIFIED, real transport INTEGRATION_VERIFIED. 18 focused tests PASS, live full-topic count/IDs/model parse PASS, analyzer clean. Preserve existing review metadata and official study gate; no new phase, expanded CEFR activation or Cloud writes. Device viewing/linguistic approval remain unverified; grammar safe RPC still BLOCKED. [Evidence](CATALOG_DOWNLOAD_REPAIR.md).
+
+## QA-01 — local two-Codex workflow, 2026-12-15
+
+Existing **AUTH-01 / UI-01 / QA-01** onboarding slice implemented and handed to independent reviewer at a stable source hash. 299 regression cases PASS with two 320dp header failures subsequently fixed and 4 responsive cases PASS; analyzer clean. Actual APK installed/opened existing completed account Home, preserving session/data. Remain PARTIAL/BLOCKED for real six-question save on old deployed four-field RPC, full guest native restart/OAuth and owner acceptance; no implicit Cloud rollout. [Handoff evidence](ONBOARDING_FLOW_REWORK.md).
+
+Maintenance follow-up **LOCAL_VERIFIED**: default MXC plus `login:false` passed in both existing peer sessions, with workspace access allowed and outside-workspace writes denied. Preserve the +286 onboarding log as INTERRUPTED; finish application checks independently after maintenance release. No new task/phase or Cloud/Git authorization. [Repair evidence](WINDOWS_SANDBOX_REPAIR.md).
+
+Owner-authorized setup **LOCAL_VERIFIED**: both existing right-hand sessions acknowledged Builder/Reviewer roles, read shared startup protocol and published nonoverlapping file/expensive-check claims. Herdr delivery/activity, identity/startup-pointer and scoped diff checks PASS. Builder owns onboarding implementation; Reviewer independently reviews and supplies test evidence after a stable handoff. No new product scope, phase, task ID, Cloud or Git publication; no onboarding acceptance implied. [Setup evidence and limits](CODEX_COLLABORATION.md).
+
 ## CONTENT-01 / DB-01 — expanded vocabulary import, 2026-12-15
 
 **INTEGRATION_VERIFIED for the bounded import.** Authenticated CLI/local snapshot comparison and 51 acknowledged calls/217 transactions added 7,298 topic + 7,801 CEFR records. Cloud totals **7 courses / 95 lessons / 15,960 vocabulary**; **25/25 verification calls PASS**, desired rows match and old catalog/learner aggregates unchanged. Local transport/comparison **8 tests PASS**. [Completion, receipts and retained limitations](EXPANDED_VOCABULARY_IMPORT.md). Releases remain pending_review; app activation, expert review, task/phase DONE and owner acceptance remain separate. No migration, learner writes, provider calls or Git publication.
@@ -353,3 +387,31 @@ Navigation checkpoint verification update (2026-12-15): peer's Listening/Reading
 ## UI-01 / QA-01 — bounded navigation standardization delivered, 2026-12-15
 
 Shared chevron28/touch48, icon badges48/icon24 and bounded peer Reading/Listening presentation IMPLEMENTED/LOCAL_VERIFIED: selected regression 700 PASS; peer unit regressions 7 PASS; analyzer no issues; scoped diff check clean. Main APK build PASS/install-r Success/launched. Native onboarding Light/Dark and back action observed in isolated package; other private screens/device/backend/owner acceptance remain unverified. Existing app/session data preserved; no Cloud/provider/Git publication/phase advance. Current owner stop rule is only displayed 5h quota <=10%, latest direct Herdr observation16%; previous context/15% rules superseded. Full files/results/remaining limits/next steps: [checkpoint](NAVIGATION_UI_CHECKPOINT.md).
+
+## UI-01 / QA-01 - Welcome rollback, 2026-12-15
+
+Owner selected prior Google / exploration Welcome actions. IMPLEMENTED / LOCAL_VERIFIED: screen matches current HEAD; 130 existing login/responsive tests PASS; whole analyzer clean. No phase acceptance implied. APK/device evidence in CURRENT_STATE; native guest/OAuth traversal remains unverified.
+
+## UI-01 / QA-01 - Earlier Welcome revision, 2026-12-15
+
+Owner-requested a52a987 presentation restored; current draft resume preserved. IMPLEMENTED / LOCAL_VERIFIED via 130 existing login/responsive tests. Earlier Google/exploration choice superseded. Native Welcome/OAuth and phase acceptance remain unverified.
+
+## UI-01 / AUTH-01 / QA-01 - Four-step restore, 2026-12-15
+
+Owner explicitly chose four steps; prior six-step presentation superseded for this slice. IMPLEMENTED / LOCAL_VERIFIED with 231 focused tests + retired-route1/account-switch1 + raster7 PASS and whole analyzer clean. Preserve schema1/2 raw drafts; no account overwrite or Cloud changes. Native guest/OAuth/real save and owner visual acceptance remain unverified. [Report](FOUR_STEP_ONBOARDING_RESTORE.md).
+
+## UI-01 / AUTH-01 / QA-01 - Practice priority, 2026-12-15
+
+Bounded owner-authorized question4 and deterministic first-content handoff IMPLEMENTED/LOCAL_VERIFIED: unchanged first3/foursteps/Google, no60min. Final268Flutter+7raster+4SQLgroups PASS; analyzer clean. Cloud migration20261215142040 APPLIED/8checksPASS, existing learner hashes and table RLS/grants preserved. Preserve old accounts; old referral drafts reselect only question4. Actual Google/save/native fullflow and owner acceptance remain unverified; no phase advance. [Report](ONBOARDING_PRACTICE_PRIORITY.md).
+
+## UI-01 / QA-01 - Goal sizing and Back progress, 2026-12-15
+
+Owner confirmed progress should track viewed step. IMPLEMENTED/LOCAL_VERIFIED: compact full goal choices and Continue fit tested phones, min48px targets, scroll fallback; Back moves progress while retaining answers.190Flutter+1font-rasterPASS; analyzer clean4.5s. Native manual flow and actual Google/save unverified; no new Cloud action or phase acceptance. [Report](ONBOARDING_GOAL_LAYOUT.md).
+
+## UI-01 / QA-01 - Step3 visual consistency, 2026-12-15
+
+Owner requested other question screens match daily-time step. IMPLEMENTED/LOCAL_VERIFIED shared typography/cards/spacing, natural per-choice height, goal fit retained using actual app fonts;190tests+7rastersPASS. No answer/auth/Cloud change or phase acceptance. Native manual traversal unverified. [Report](ONBOARDING_STEP_STYLE.md).
+
+## DB-01 / DB-03 / AUTH-01 / DATA-01 / REC-01 — functional MVP, 2026-12-15
+
+Phase3 stays PARTIAL. LOCAL_VERIFIED auth guard16+16 PostgreSQL cases; legacy RPC now derives practice priority and blocks anonymous Auth consistently with consent/profile RPCs. Local migration only. Fresh Cloud5-ledger/priority+grammar-present/assessment-missing status supersedes old snapshots. DATA-01 requires Codex2 account-switch/stale/queue/device evidence and durable server events; DTO validator13 PASS is not ingestion. REC-01 independent preparation permitted by latest owner: direct Deno port171 golden parity+2 checks, original40 unchanged PASS. No production eligibility relaxation. RAG-01 blocked authorized corpus/model/dimensions/ingestion+quota; AGENT-01 blocked accepted progress/recommendation/plan-confirmation persistence. Existing IDs retained, no phase DONE or Cloud/provider/Git action. [Detailed acceptance limits](BACKEND_MVP_STATUS.md), [contract](BACKEND_API_CONTRACT.md).

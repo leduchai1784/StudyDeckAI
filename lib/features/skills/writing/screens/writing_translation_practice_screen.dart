@@ -657,8 +657,8 @@ class _WritingTranslationPracticeScreenState
                               Expanded(
                                 child: Text(
                                   _isCorrect
-                                      ? '✓ Bạn đã gõ đúng tất cả các từ!'
-                                      : 'So sánh bài làm với câu chuẩn bên dưới:',
+                                      ? '✓ Bài làm khớp bản dịch tham khảo.'
+                                      : 'Đối chiếu bản dịch tham khảo bên dưới. Cách diễn đạt khác vẫn có thể phù hợp:',
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleSmall!

@@ -38,41 +38,48 @@ void main() {
     test('WritingTranslationStepMeta contains all 5 steps', () {
       expect(WritingTranslationStepMeta.allSteps.length, 5);
       for (int i = 1; i <= 5; i++) {
-        expect(WritingTranslationStepMeta.allSteps.any((s) => s.step == i), isTrue);
+        expect(WritingTranslationStepMeta.allSteps.any((s) => s.step == i),
+            isTrue);
       }
     });
 
-    test('WritingTranslationRepository loads all 5 steps with full coverage', () async {
-      final repo = WritingTranslationRepository.instance;
+    test('WritingTranslationRepository loads all 5 steps with full coverage',
+        () async {
+      final repo = WritingTranslationRepository(useCloud: false);
 
       // Bước 1: 8 topics
       final buoc1 = await repo.getExercisesByStep(1);
       expect(buoc1.length, 8);
-      final totalBuoc1Sentences = buoc1.fold<int>(0, (acc, e) => acc + e.sentences.length);
+      final totalBuoc1Sentences =
+          buoc1.fold<int>(0, (acc, e) => acc + e.sentences.length);
       expect(totalBuoc1Sentences, 200);
 
       // Bước 2: 15 topics
       final buoc2 = await repo.getExercisesByStep(2);
       expect(buoc2.length, 15);
-      final totalBuoc2Sentences = buoc2.fold<int>(0, (acc, e) => acc + e.sentences.length);
+      final totalBuoc2Sentences =
+          buoc2.fold<int>(0, (acc, e) => acc + e.sentences.length);
       expect(totalBuoc2Sentences, 675);
 
       // Bước 3: 15 topics
       final buoc3 = await repo.getExercisesByStep(3);
       expect(buoc3.length, 15);
-      final totalBuoc3Sentences = buoc3.fold<int>(0, (acc, e) => acc + e.sentences.length);
+      final totalBuoc3Sentences =
+          buoc3.fold<int>(0, (acc, e) => acc + e.sentences.length);
       expect(totalBuoc3Sentences, 525);
 
       // Bước 4: 10 topics
       final buoc4 = await repo.getExercisesByStep(4);
       expect(buoc4.length, 10);
-      final totalBuoc4Sentences = buoc4.fold<int>(0, (acc, e) => acc + e.sentences.length);
+      final totalBuoc4Sentences =
+          buoc4.fold<int>(0, (acc, e) => acc + e.sentences.length);
       expect(totalBuoc4Sentences, 243);
 
       // Bước 5: 3 topics
       final buoc5 = await repo.getExercisesByStep(5);
       expect(buoc5.length, 3);
-      final totalBuoc5Sentences = buoc5.fold<int>(0, (acc, e) => acc + e.sentences.length);
+      final totalBuoc5Sentences =
+          buoc5.fold<int>(0, (acc, e) => acc + e.sentences.length);
       expect(totalBuoc5Sentences, 70);
 
       // Total across all 5 steps
@@ -85,7 +92,7 @@ void main() {
     });
 
     test('getExerciseById finds exercise across steps', () async {
-      final repo = WritingTranslationRepository.instance;
+      final repo = WritingTranslationRepository(useCloud: false);
       final ex1 = await repo.getExerciseById('buoc1-simple-present');
       expect(ex1, isNotNull);
       expect(ex1!.title, 'Hiện tại đơn (Simple Present)');

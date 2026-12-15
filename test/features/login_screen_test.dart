@@ -12,6 +12,7 @@ import 'package:studydeck_ai/app/routes/app_router.dart';
 import 'package:studydeck_ai/features/auth/login/screens/login_screen.dart';
 import 'package:studydeck_ai/services/learner_setup.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
+import 'package:studydeck_ai/features/onboarding/domain/onboarding_questions.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -76,7 +77,7 @@ void main() {
               'age_declaration_at': '2026-01-01T00:00:00Z',
             });
             return http.Response('', 204, request: request);
-          case '/rest/v1/rpc/complete_learner_onboarding':
+          case '/rest/v1/rpc/complete_learner_onboarding_priority':
             saves++;
             if (failNextSave) {
               failNextSave = false;
@@ -87,6 +88,11 @@ void main() {
             setupRows[id]!.addAll({
               'completed_draft_id': args['p_draft_id'],
               'responses': args['p_responses'],
+              'preferred_skills':
+                  (args['p_responses'] as Map)['practice_priority'] ==
+                          'no_preference'
+                      ? []
+                      : [(args['p_responses'] as Map)['practice_priority']],
               'study_minutes': args['p_study_minutes'],
               'onboarding_completed_at': '2026-01-01T00:00:00Z',
             });
@@ -175,7 +181,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(path(), '/onboarding');
 
-    await tap('Tiếp tục với Google');
+    await tap('Đăng nhập');
     expect(
         find.text('Bắt đầu hành trình học tập').hitTestable(), findsOneWidget);
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -203,29 +209,54 @@ void main() {
     await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
 
-    await tap('Khám phá lộ trình học');
+    await tap('Bắt đầu ngay');
     expect(path(), '/survey-goal');
-    await tap('Chinh phục IELTS');
+    await tap('Luyện thi chứng chỉ quốc tế');
     await tap('Tiếp tục');
     expect(setup.survey.resumePath, '/survey-level');
     router.go('/entry');
     await tester.pumpAndSettle();
     expect(path(), '/onboarding');
-    await tap('Khám phá lộ trình học');
+    await tap('Bắt đầu ngay');
     expect(path(), '/survey-level');
     for (final answer in [
-      'B1',
-      'IELTS 6.5',
-      'Listening',
+      'Giao tiếp được câu đơn giản',
       '15 phút/ngày',
-      'Flashcards'
+      'Đọc'
     ]) {
       await tap(answer);
-      await tap(answer == 'Flashcards' ? 'Hoàn thành khảo sát' : 'Tiếp tục');
+      await tap('Tiếp tục');
     }
     expect(path(), '/survey-summary');
     expect(auth.currentSession, isNull);
     expect(setup.survey.draft?.studyMinutes, 15);
+
+    // Every edit returns to review and leaves other answers untouched.
+    final beforeEdit = setup.survey.draft!.responses;
+    await tap('Mục tiêu học tập');
+    await tap('Cơ hội nghề nghiệp & Thăng tiến');
+    await tap('Tiếp tục');
+    expect(path(), '/survey-summary');
+    expect(setup.survey.draft!.answers[SurveyStep.priority]!.title,
+        beforeEdit['practice_priority']);
+    expect(setup.survey.draft!.answers[SurveyStep.time]!.title,
+        beforeEdit['time']);
+    expect(setup.survey.draft!.complete, isTrue);
+    await tap('Ưu tiên luyện tập');
+    expect(path(), '/survey-priority');
+    await tap('Nghe');
+    await tap('Tiếp tục');
+    expect(path(), '/survey-summary');
+    expect(
+        setup.survey.draft!.answers[SurveyStep.priority]!.title, 'listening');
+    expect(setup.survey.draft!.answers[SurveyStep.level]!.title,
+        beforeEdit['level']);
+    await tap('Thời gian học mỗi ngày');
+    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.pumpAndSettle();
+    expect(path(), '/survey-summary');
+    expect(setup.survey.draft!.answers[SurveyStep.time]!.title,
+        beforeEdit['time']);
 
     // A completed anonymous draft resumes its review without repeating answers.
     final savedGoal = setup.survey.draft!.answers[SurveyStep.goal];
@@ -233,7 +264,7 @@ void main() {
     await setup.refresh();
     await tester.pumpAndSettle();
     expect(path(), '/onboarding');
-    await tap('Khám phá lộ trình học');
+    await tap('Bắt đầu ngay');
     expect(path(), '/survey-summary');
     expect(setup.survey.draft!.answers[SurveyStep.goal], savedGoal);
 
@@ -246,6 +277,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(path(), '/survey-summary');
     final originalDraft = setup.survey.draft!.id;
+    expect(setup.survey.draft!.practicePriority, PracticePriority.listening);
+    expect(setup.survey.draft!.responses['level'], beforeEdit['level']);
+    expect(setup.survey.draft!.responses['time'], beforeEdit['time']);
 
     await tap('Lưu lộ trình và bắt đầu học');
     canLaunch = true;
@@ -330,8 +364,14 @@ void main() {
       'completed_draft_id': 'saved-server-draft'
     };
     for (final step in SurveyStep.values) {
-      await setup.survey.answer(step,
-          step == SurveyStep.time ? '30 phút/ngày' : 'Bản nháp mới', '📚');
+      await setup.survey.answer(
+          step,
+          step == SurveyStep.time
+              ? '30 phút/ngày'
+              : OnboardingQuestion.forStep(step, goal: 'Chinh phục IELTS')
+                  .options
+                  .first,
+          '📚');
     }
     final separateGuest = setup.survey.guestDraft!.id;
     failProfileLoad = true;
@@ -367,12 +407,12 @@ void main() {
     await tester.pumpAndSettle();
     await setup.survey.prepareGoogle(fromSurvey: true);
     await googleCallback(returningUser);
-    expect(find.text('Lưu kết quả khảo sát?'), findsOneWidget);
-    await tap('Tiếp tục với kết quả này');
-    expect(path(), '/setup-conflict');
-    await tap('Giữ lộ trình hiện tại');
     expect(path(), '/');
     expect(saves, 2);
+    expect(setup.survey.guestDraft?.id, separateGuest);
+    // An explicit local claim can still exercise the existing conflict policy;
+    // ordinary returning login no longer interrupts Home with a guest draft.
+    await setup.survey.claimGuestDraft(returningUser);
     expect(setup.survey.draft?.id, separateGuest);
 
     await setup.submitSurvey();

@@ -6,9 +6,8 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme.dart';
+import '../../../../services/listening_service.dart';
 import '../models/dictation_model.dart';
-import '../data/listening_mock_data.dart';
-import '../data/dictation_archive_repository.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../ai_tutor/services/gemini_ai_tutor_service.dart';
 
@@ -28,6 +27,8 @@ class ListeningDictationScreen extends StatefulWidget {
 class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   final GeminiAiTutorService _aiService = GeminiAiTutorService();
   late DictationExercise _exercise;
+  bool _isLoadingDetail = false;
+  String? _loadError;
   final AudioPlayer _audioPlayer = AudioPlayer();
   final FlutterTts _flutterTts = FlutterTts();
   final TextEditingController _inputController = TextEditingController();
@@ -54,16 +55,63 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   @override
   void initState() {
     super.initState();
-    _exercise = widget.exercise ?? ListeningMockData.dictationExercises.first;
+    _exercise = widget.exercise ??
+        const DictationExercise(
+          id: '',
+          title: 'Chép chính tả',
+          bandLevel: 'Band 6.0 - 7.5',
+          sourceTopic: '',
+          durationMinutes: 5,
+          sentences: [],
+        );
     _initAudioPlayer();
     _initTts();
 
-    // Auto-play initial sentence after first frame
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _playCurrentSentence(isSlow: false);
-      }
+    if (_exercise.sentences.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _playCurrentSentence(isSlow: false);
+        }
+      });
+    } else {
+      _loadExerciseDetail();
+    }
+  }
+
+  Future<void> _loadExerciseDetail({bool forceRefresh = false}) async {
+    setState(() {
+      _isLoadingDetail = true;
+      _loadError = null;
     });
+    try {
+      DictationExercise target = _exercise;
+      if (target.id.isEmpty) {
+        final list = await ListeningService.effective
+            .fetchDictationExercises(forceRefresh: forceRefresh);
+        if (list.isEmpty) {
+          throw const FormatException('No dictation exercises on server.');
+        }
+        target = list.first;
+      }
+      final detailed = await ListeningService.effective
+          .fetchDictationDetail(target, forceRefresh: forceRefresh);
+      if (!mounted) return;
+      setState(() {
+        _exercise = detailed;
+        _isLoadingDetail = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _exercise.sentences.isNotEmpty) {
+          _playCurrentSentence(isSlow: false);
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Không thể tải nội dung bài chép chính tả từ máy chủ.';
+        _isLoadingDetail = false;
+      });
+    }
   }
 
   void _initAudioPlayer() {
@@ -612,7 +660,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   DictationExercise? _getNextExercise() {
-    final all = DictationArchiveRepository.allExercises;
+    final all = ListeningService.effective.cachedDictationExercises;
     if (all.isEmpty) return null;
     final currentIdx = all.indexWhere((e) => e.id == _exercise.id);
     if (currentIdx != -1 && currentIdx + 1 < all.length) {
@@ -720,6 +768,40 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoadingDetail || _loadError != null || _exercise.sentences.isEmpty) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundOf(context),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0.5,
+          leading: const AppBackButton(),
+          title: Text(
+            _exercise.title,
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+          ),
+        ),
+        body: ResponsiveContent(
+          child: Center(
+            child: _isLoadingDetail
+                ? const CircularProgressIndicator()
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_loadError ?? 'Chưa có câu luyện chính tả.'),
+                      const SizedBox(height: AppSpace.s8),
+                      TextButton(
+                        onPressed: () =>
+                            _loadExerciseDetail(forceRefresh: true),
+                        child: const Text('Thử lại'),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
+
     if (_isFinished) {
       return _buildFinishedScreen();
     }

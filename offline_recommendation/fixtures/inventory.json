@@ -1,0 +1,951 @@
+{
+  "snapshot_sha256": "dca7e5810975fb03734476b14164fa7a7d2b20f78c5a3c69b2f2f0185c488956",
+  "original_profiles_sha256": "4613c8004065ec6737e4984128f2f52de516af1ad214b08626825ded85e76bd7",
+  "profile_count": 24,
+  "synthetic": true,
+  "items": [
+    {
+      "content_id": "0b588d8c-0cb2-4147-bc6d-6c72fd8bab4e",
+      "source_id": "IELTS_OPEN_SOCIETY",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "8e6ccdb953a39821a0abf740808ca3d32c119cc48dcdc81c518e7715e2f234eb",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "0c644dab-f3f6-4ccd-aeb8-eee6364dcf89",
+      "source_id": "grm_08_modals",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "ecd47dc1991f2027b168b66e6e5ffbe3b4cf6fe539d782dcfd7daf8ed606cfba",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "0d92e9c7-6dbf-49d2-b851-7aedc29e742e",
+      "source_id": "grm_11_relative_clauses",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "d037aa048a1ac2389e14841272ed00c6c1be6abf115fc646079d9e5de71f0e22",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "0e21170b-c3ec-4aeb-a5f6-d0404be959b8",
+      "source_id": "IELTS_OPEN_GOVERNMENT",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "b099de296c1500ef0ba878d1cf3d2cc499d8b2a139dd3de78a8b7b4736fbc061",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "14ee78d1-5930-5a25-82c4-fd11dbef7664",
+      "source_id": "VOCAB_TOPIC_ECONOMY",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 266,
+      "subtopic_count": 0,
+      "source_payload_sha256": "c4557928900904075c801fb8a109ad560107f016701dd7864ddd5926b3fe342b",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "15e9cff5-a964-497a-80ff-4373fedb4763",
+      "source_id": "A2",
+      "namespace": "studydeck.catalog.v1.cefr",
+      "word_count": 30,
+      "subtopic_count": 0,
+      "source_payload_sha256": "673628f4da4c51d7748eeff6d8204099dd8e151beb7883efaabe6dde1ba03a54",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "16b6fc83-27a5-4965-9244-b11664137715",
+      "source_id": "grm_17_questions",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "85077a643124f47cf001ec13847e89bdc0059bd7da67473c2ecc71996124c20b",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "1ccdc582-8b00-4a04-99b4-1dac99125a87",
+      "source_id": "grm_18_cleft_emphasis",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 4,
+      "source_payload_sha256": "80b5ca39bfdc4fc2c58ba328e88c15a98afbcea09dcf8fdb51a5a46422e64781",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "1df2dda1-6f02-4166-9ae9-555d27ab3249",
+      "source_id": "IELTS_CITIES",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "b2719119009f0b67d75d96e7e73821f927c2b89b32bf9c86e1b951e35e02f91e",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "232470ee-b894-45b9-8766-7e12a2df8a42",
+      "source_id": "IELTS_OPEN_THINKING",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "bc1977d1fdb82ba448129daf8ec90ae4f06e34ea45cd341d676d611dddae0d25",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "2564909d-dea1-402b-8303-99e1118ad5b2",
+      "source_id": "IELTS_ENVIRONMENT",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "1cf7abece2bdb56b6f07ac7518f65cc04b9265e02d8cc1f965f90be60207e406",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "2b80371d-ec7b-4313-b113-3ced380b6087",
+      "source_id": "B1",
+      "namespace": "studydeck.catalog.v1.cefr",
+      "word_count": 30,
+      "subtopic_count": 0,
+      "source_payload_sha256": "7890a1a8725e6f121b790f4cf540cb548e1c988615a3de45ee2e9a0de988c078",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "2c9247b5-98be-44d6-abfd-e78bfb77e627",
+      "source_id": "IELTS_TECHNOLOGY",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "1388261d2b5b30e7190c40ae8021d2c53160e0f5c660113a6843614f5bd59f47",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "2ed6c93e-40a5-5c05-bd1e-287e7cc17226",
+      "source_id": "VOCAB_TOPIC_ARTS",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 228,
+      "subtopic_count": 0,
+      "source_payload_sha256": "e289d0045245e1c7eefb03623a332c713f6288b31a197466cacee0eb9c693f58",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "30f21e5f-40a5-55fa-a542-092a9cacafb0",
+      "source_id": "VOCAB_TOPIC_CITY",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 149,
+      "subtopic_count": 0,
+      "source_payload_sha256": "d8ce3ee2d7074e4c871e107c63494e95d802ec6182b2ff0da9336001e34fdc2b",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "321fa1f5-78a8-402f-8314-e1d492424a08",
+      "source_id": "grm_14_participle_clauses",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 4,
+      "source_payload_sha256": "86456cc7e81b3bf4fb1bc65c85d176b2b9f4b0c82cf5cefb178cbb03b63ea7de",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "33386252-8504-420e-97e7-2b3558e1415c",
+      "source_id": "grm_12_complex_sentences",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 9,
+      "source_payload_sha256": "47f0caff55f6ce2a0fde6a28dc09612b8e4cb5bd18cb3fd402bcdc0d4a282b7e",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "36b433ae-1bb6-53bb-b26d-83fd9791b7b6",
+      "source_id": "VOCAB_TOPIC_DAILY",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 1828,
+      "subtopic_count": 0,
+      "source_payload_sha256": "e92d64b0063c98387e83181fff34dbebcb39f76e5d4986491a715fd923022afb",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "38263e3c-dd45-48c9-85ef-3261b39bd40f",
+      "source_id": "IELTS_SOCIETY",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "2cf1c9261078bf561012ed67874002f55a2782283db6dbd7236560a96532a986",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "386a738f-c7b9-4400-9eeb-45b595ce062b",
+      "source_id": "IELTS_OPEN_DAILY",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "6540b069a3082bd63393e14f51072f655a6c325f614bae6f5f011d8609919c6b",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "39c83fb3-10a9-49fe-9c20-99b0d8cc09d2",
+      "source_id": "IELTS_CULTURE",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "341a03c33dd710ffc3eb47f06edc45ee2726c36ed999d01bd75e018c23158e57",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "39e68c7b-d310-4539-957d-51b68ee56ff1",
+      "source_id": "b7_gerund_infinitive",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 6,
+      "source_payload_sha256": "fc037212fa9615ab19ae6f7ef0dc01fa56a4dfb582c2ef30afeec6d7f4af1803",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "3d761231-d0f3-4c63-8ccc-44f969ed5a97",
+      "source_id": "grm_10_imperatives",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 4,
+      "source_payload_sha256": "e6912288dfd29279549d2b4b907c5a2d311660ca80286ccf09da76d73dba84d8",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "3e130ea3-5757-4db2-b182-f313fc326bdc",
+      "source_id": "grm_24_common_mistakes",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 4,
+      "source_payload_sha256": "0d5b9210cecadc70422ffd320735e1336e5b8fda2d058a45da6c94a3ef8ddb62",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "40adf254-4dc0-44e9-a295-7ac4be1ab8ab",
+      "source_id": "IELTS_TRANSPORT",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "1f3dd6627887f69225c938c4fc9420646501775bb9c1e390a4d5ea531260ec42",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "428d9567-94ab-40e2-9233-70365f200f3e",
+      "source_id": "IELTS_WORK",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "860d1ccdf6e8360c78c75169e4440a2742bffa6985903d34a6a67d1bb782279d",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "4391b7bf-d4c3-48c9-9690-75e320fb6df5",
+      "source_id": "grm_09_sv_agreement",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 4,
+      "source_payload_sha256": "e82943fc787a2fa3e3bdb2150c053e71b1abdbbb728a2711ad3026eddc72363c",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "4ab08964-19c3-5611-878a-dc76cc8e5dbe",
+      "source_id": "VOCAB_TOPIC_SPORT",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 103,
+      "subtopic_count": 0,
+      "source_payload_sha256": "ad9162a70990c5ee715db1756c5dc4eef525c0b2a8ea9ced7d8d441da054aa0b",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "4d1e5cfa-7aaa-55c6-87a1-02b38cc1e268",
+      "source_id": "VOCAB_TOPIC_HISTORY",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 123,
+      "subtopic_count": 0,
+      "source_payload_sha256": "1384ae8387aa3cadde4bd00dedfa2e69d88d4c63ef2ea4cbd134350091a98f6b",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "4e35f150-d258-43fa-af81-41b7af3fa916",
+      "source_id": "IELTS_EDUCATION",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "d8af119cc2b41d831f6975e5cb9f7c2371694319a06e0caddbe700f3dcbf49d6",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "5236596a-e2c0-4311-b128-8d8e944bf7bb",
+      "source_id": "C1",
+      "namespace": "studydeck.catalog.v1.cefr",
+      "word_count": 30,
+      "subtopic_count": 0,
+      "source_payload_sha256": "bef5fb3f37669d1af61aa84d2882302fc75c6d073d79178d6ad1d27cec626a61",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "53cf7d99-9125-4425-8163-6bcce7efc452",
+      "source_id": "grm_07_passive",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "103c5317e99155f478b8e749124b442b7a425b95848a38678fd4c92dbe659acd",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "56a633b5-cb86-4ed4-a4cb-6cf78fef318b",
+      "source_id": "IELTS_OPEN_MEDIA",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "6e0cabdf93e257c7d3a7474758960d0dbae84e7818db3598997c7210233c37a4",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "57e0b6a3-dd1b-4e5e-8723-2118ea6c0bce",
+      "source_id": "IELTS_MEDIA",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "2fb24c55e66934a094665566d75b3db910045f96866eec63a4874571a03a2732",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "5b68d888-f0ee-4f08-b8ef-7c936e228970",
+      "source_id": "IELTS_GOVERNMENT",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "f2d43cf9659cff3c10f63ad5da8edc708a3b9384af4c36bd3c46cc9b1e9743c4",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "5e651c57-b22e-46d5-b22a-89e334112b90",
+      "source_id": "IELTS_SCIENCE",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "50ca10430649c2f339c04ca4d11debf6f533031aa8d09ac7666dc38b387305b6",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "63cf98fa-bc6b-4701-bcaf-8d47013c54c6",
+      "source_id": "grm_01_word_forms",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "dde697ac92e516c389700d656f0d0eee1250baa847d7a2db2d2d3f12ed22b821",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "63ded360-4e3f-5823-abe2-c7cd9e7f775b",
+      "source_id": "CEFR_B1",
+      "namespace": "studydeck.catalog.v1.expanded_cefr",
+      "word_count": 2445,
+      "subtopic_count": 0,
+      "source_payload_sha256": "918d13ac430be691ac4924f8016cebeb9cdd868b01699392a66e27e7d7cce91e",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "6c9ae57e-add6-4820-b500-3618796987d3",
+      "source_id": "IELTS_OPEN_ECONOMY",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "d0da200ceaea7131026267f86658ca23f5018e0436853c081e6ded47247efffc",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "6f90f15a-b6e8-441f-97b4-c424f63efb39",
+      "source_id": "b10_nominalization",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "4e3f3de9a13ea782c9cf694095495a8ad648ed3645678c7917cc47bb47e0346c",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "70a3be23-c162-45d7-b01c-1d68212055b7",
+      "source_id": "IELTS_LEISURE",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "8e8174b35386e31070ceacd8969801b73687eba48eea538c2bbe945e8f21e5a2",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "714d693a-234b-49cd-8698-5d42bf721e39",
+      "source_id": "b2_tenses_v2",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 10,
+      "source_payload_sha256": "c876712189173b53f1b58133f364df35e73c0c0a2dfa706d856d45cc0850bd39",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "7302f081-aac8-481d-95ec-c5b2e1ea94eb",
+      "source_id": "b9_quantifiers",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "7c2e505268990d83999dcc2ad3c959484d930de8bb00c1acf7006b7a68f789d4",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "7598fdcd-6e75-47ba-a2f6-e17b3d04f0d8",
+      "source_id": "IELTS_OPEN_HISTORY",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "0732ddf30025980adb3b0696cb754e30998e732f304b2ce563e7dbeecaa2bcdf",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "7bb69704-9fec-5e41-8a0f-a5202b1bb21e",
+      "source_id": "VOCAB_TOPIC_NATURE",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 443,
+      "subtopic_count": 0,
+      "source_payload_sha256": "b1733a3d3174c30daa294f2c622dde830b384664c501012f7bd94df09116f580",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "7c97ea46-d395-5872-a216-476b3a748ed1",
+      "source_id": "VOCAB_TOPIC_HEALTH",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 381,
+      "subtopic_count": 0,
+      "source_payload_sha256": "1e1a870380730b320fb5266dbda66e12476276014f13c94569aac7764fd20654",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "802ed58f-49da-590e-a8f6-ecf03dbffdd4",
+      "source_id": "VOCAB_TOPIC_GOVERNMENT",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 205,
+      "subtopic_count": 0,
+      "source_payload_sha256": "396eb61aecae81e962bb57fe1b99ce930a6ab445df8d63e9df6d3d848385b99f",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "8194b4a3-1ae3-4905-b195-5fa26c9d2820",
+      "source_id": "grm_21_linking_words",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "8773c8c90635f01533c6dd1ddfbd720d81eac19e1322bbedd6d7a13a7ba76d29",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "8426e8d5-297f-4fdd-8fc9-17bd75bc4c6f",
+      "source_id": "IELTS_OPEN_TRAVEL",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "e795cec489d47e9ca68e3cd2f9a85d755a57d0b831cb8398c7ea0daa40fa39c6",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "882a6e22-1b48-4b20-bae6-2cd90eef42fa",
+      "source_id": "IELTS_OPEN_CITY",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "00113816f57925a5621d3eb458f259911da6e0d7450d2c1c5c5920ea3e333407",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "88ec3b22-90bb-437c-8cb9-0da828bbac1b",
+      "source_id": "IELTS_OPEN_SPORT",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "19b933cbd4ffa1f64c0dd094da7205199bf10ae1ed92ed36f4557c883938bb0e",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "89111369-3c15-48dd-b90c-c5eb4188131d",
+      "source_id": "B2",
+      "namespace": "studydeck.catalog.v1.cefr",
+      "word_count": 30,
+      "subtopic_count": 0,
+      "source_payload_sha256": "953e1a83bced5647aff21cccf3a99e56c4d12af8f342ec99f9f018df579b08e8",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "89eb4d99-cd50-502e-8572-639064eca501",
+      "source_id": "VOCAB_TOPIC_WORK",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 414,
+      "subtopic_count": 0,
+      "source_payload_sha256": "4725ec098de95fe7ca8600f0e537b5405eb9c75c68576610f4db6d8590cfb6a5",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "8dbac23e-a47b-592f-8a49-635a9b9ad335",
+      "source_id": "VOCAB_TOPIC_TRAVEL",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 300,
+      "subtopic_count": 0,
+      "source_payload_sha256": "bbd2d294845043d39100e9623404d15c1fac2d2c5ba4f074bf52b22bc62b9358",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "926f1fe4-c316-4cc7-a3c6-ba84c6115385",
+      "source_id": "IELTS_FOOD",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "90b6c83c4e538bb2dadd496440ad3697aea08b243dc28d5ce9ba756881b8bda7",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "93c341db-0d76-400a-8cdf-b507df5e6c69",
+      "source_id": "grm_16_comparatives",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 6,
+      "source_payload_sha256": "a11c754ff95825640f5a81931aaa88c9772308ceb2ce1ba78b905e58bd2cc3f9",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "96bc2f9a-980e-4b79-98e6-455b3f47281b",
+      "source_id": "IELTS_OPEN_TECHNOLOGY",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "06e160620980168333d810a4ea7ebac7f3a3ab3fbab867b074a23908eb96d6f9",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "a4efc56a-2bba-4e1e-a969-a6b6b6670471",
+      "source_id": "grm_22_punctuation",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 4,
+      "source_payload_sha256": "d13fc809fcc3aa2744b20e60f61876899bf3adcf06d4621f41fede370cb4eb3c",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "a752a7a8-2bbf-5925-a9f5-a8f527c0a43c",
+      "source_id": "VOCAB_TOPIC_EDUCATION",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 378,
+      "subtopic_count": 0,
+      "source_payload_sha256": "63b6b9150984996554081bc93651b59ff902739431308ef940de7afda3a97a44",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "a7c8f148-dd38-5af0-9071-ec09b8af9a3b",
+      "source_id": "CEFR_B2",
+      "namespace": "studydeck.catalog.v1.expanded_cefr",
+      "word_count": 2779,
+      "subtopic_count": 0,
+      "source_payload_sha256": "f6c4f75dd37260ea6b297c7c31ac60a25d508d3df60d1e4c2cbdd3a51d45cd91",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "ace26311-0a58-56d4-8c40-77641fefeada",
+      "source_id": "CEFR_A2",
+      "namespace": "studydeck.catalog.v1.expanded_cefr",
+      "word_count": 1411,
+      "subtopic_count": 0,
+      "source_payload_sha256": "72938ebefb9e744a4504fb845a295fda8d7330e1c18af280d1dab7aba51a4961",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "ae1a6e39-41ec-46b5-90c3-62c448ae0f6d",
+      "source_id": "grm_05_collocations",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 4,
+      "source_payload_sha256": "8a42bc16284199c25667d258db111b158347021d0d4116e6387d7893b9e7f4cf",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "aecc0c41-20e6-4b47-9aaa-f060e695ed5b",
+      "source_id": "IELTS_HEALTH",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "db437bb20c130b33225db587bd60f142401bb2c37918c7ba09f781a87192686e",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "af8889d5-c59b-4f00-8d33-aa77f1f3adb7",
+      "source_id": "b8_inversion",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "6a1e98de186369eb48486cffd5d2d70e9515ab2200e51731d8e28c7f14e3dbb5",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "afb670cc-227a-480b-ad46-56e77c95ba1d",
+      "source_id": "grm_03_pronouns",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 4,
+      "source_payload_sha256": "57e8dc8800003a0ac091f57abe8e1676dd20686205146ae73baa2ffdc2e7fdef",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "b5fe1663-6753-4dd4-8e3a-c5eb1d892726",
+      "source_id": "IELTS_OPEN_EDUCATION",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "4d19020b295b67aafada491169a4f415d78eb2f701ae2fa2e6edfa06ec270121",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "ba091417-f687-58bb-813a-a08ed638f180",
+      "source_id": "VOCAB_TOPIC_EMOTION",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 364,
+      "subtopic_count": 0,
+      "source_payload_sha256": "a727dddf6024577a616d87aebe9c5fb8a6d61f7d54ca05b6e203eecf3c2beafe",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "bc68d1ad-9b7b-5ede-947e-052c901f8769",
+      "source_id": "VOCAB_TOPIC_SCIENCE",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 325,
+      "subtopic_count": 0,
+      "source_payload_sha256": "326308713be6a6a5423c3c6a69fbc2e9b3818df707dc47e55ff5d04984229df2",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "bd366923-5bcf-4edd-b2d2-b6bb44b27739",
+      "source_id": "grm_06_tenses",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 13,
+      "source_payload_sha256": "bdbe5a4954176c7b47a052b757d554b5acd837f83cac5d24b18ef07a463dbe99",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "c7721f41-f244-46c1-b3af-7bcf9ee06852",
+      "source_id": "grm_20_sentence_transformation",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "6768451f10e6a58e2687544a7698b7d90732811f233797c977f96786093fcc9a",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "cada0826-3698-4f96-8490-7088c89beb5d",
+      "source_id": "grm_02_nouns",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 6,
+      "source_payload_sha256": "e2ca2ed6a69676ae1c457f319a364991f5dde632a1360e648ebb99628de375b6",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "cb75f93f-2ef0-424b-b9fc-22cf20953919",
+      "source_id": "grm_13_conditionals",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "02e40b76cf546f2be2c4705264cad1b0e673543d3c609e46359c8695ac1983d8",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "ce53ad7d-6318-40e3-9375-b3ac783424ba",
+      "source_id": "b11_prepositions",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 6,
+      "source_payload_sha256": "6645e00b4ddb6b37727fbb329bb4344df4413f8ab8e595051eb3af77b27228c1",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "ceed93f0-4d9e-4ef6-a8a6-6ec9029d79a7",
+      "source_id": "IELTS_OPEN_ENVIRONMENT",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "072f01d335ebf837492675f80e2978ded60df032218f8016c5866c1d442fa726",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "d4ab0e93-388b-4672-aa7b-2e80a46a92de",
+      "source_id": "IELTS_OPEN_WORK",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "9097e2c95ea7718416d132aa4a57372fe5774d47ac29257bb1739f666baf6170",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "d5039136-8ec0-53e5-aaca-44d7d107c353",
+      "source_id": "VOCAB_TOPIC_ENVIRONMENT",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 145,
+      "subtopic_count": 0,
+      "source_payload_sha256": "c89806435e0e8b2e80e4c7d0c90acda0435aa786d2434bbbfbdc06e4a76aff5d",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "d8607111-95fe-400b-b465-5615d40df177",
+      "source_id": "IELTS_BUSINESS",
+      "namespace": "studydeck.catalog.v1.ielts_legacy",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "b74db0e87e99a881108c8d1893627a0eae0d401d1a00b8f11a1b1b014cba2f23",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "d9395c01-0e02-4283-9f67-4a33415d329d",
+      "source_id": "IELTS_OPEN_SCIENCE",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "c5c825f23cd3e403218cb831bff0c8f7cfad0588a19442963738ffc22379d507",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "d9af264a-0f20-4e03-87d9-2db6f0463315",
+      "source_id": "grm_04_determiners",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 4,
+      "source_payload_sha256": "bd716b8d8b2d747c3a156f0eff0d8d060cde5df3ba1aea7ae47432c38c969eca",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "dae049d7-a8c0-500e-bff2-7326881a51ac",
+      "source_id": "VOCAB_TOPIC_TECHNOLOGY",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 206,
+      "subtopic_count": 0,
+      "source_payload_sha256": "62db71e23915eb785673d5635a5e2d69a369fbdc12ba903c663fef4402c5a401",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "e272d7b7-3878-4509-8bcd-21cd72c96b70",
+      "source_id": "IELTS_OPEN_NATURE",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "8f7d619e56be39d16be6f8eea4b10bbe3bc1a0c11044ba9783c3f16919766902",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "e31b40ff-794c-48e9-9e82-9c7ad6d505b8",
+      "source_id": "IELTS_OPEN_HEALTH",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "c65d45b0ceec38988322129033721a3fe9568d29645041d3baf3d2774f5bb14c",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "e7719707-8adb-546f-9934-a09693aa0a63",
+      "source_id": "CEFR_A1",
+      "namespace": "studydeck.catalog.v1.expanded_cefr",
+      "word_count": 1166,
+      "subtopic_count": 0,
+      "source_payload_sha256": "304df77a2ed2e7d3bfce5b6ebb38b716cac490dddc38b301e0908ba8ecd6cb7e",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "ea9abf7a-63e4-57e2-9d06-7dba048aff95",
+      "source_id": "VOCAB_TOPIC_MEDIA",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 100,
+      "subtopic_count": 0,
+      "source_payload_sha256": "df6050e01d5402b8aa0c42e5434874b92e605ae6b0cfa9f44119a3e56fc93926",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "ec046728-5073-4666-b2d1-44cb0d151d3d",
+      "source_id": "A1",
+      "namespace": "studydeck.catalog.v1.cefr",
+      "word_count": 30,
+      "subtopic_count": 0,
+      "source_payload_sha256": "9ddcee5e89c13dc328f218d17c9e395d4c0f6c30c9f307bc1125f4fa7a121898",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "ee33ed45-a935-5a92-a1d4-30bd3c8c5a03",
+      "source_id": "VOCAB_TOPIC_SOCIETY",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 824,
+      "subtopic_count": 0,
+      "source_payload_sha256": "da880c745eee891afa38f95216fdb2977b1205fcdc0b892840e6e6ed09c9aee8",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "eedc693f-2963-45ef-9155-bc1f837b7f77",
+      "source_id": "IELTS_OPEN_EMOTION",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "4e6d6d0460e8d8fc3bb9a268b135d9e988dd60ef411a9c55cfa0f0b7cb78e58f",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "f1432a41-3816-492f-8743-fc01fc379b5c",
+      "source_id": "IELTS_OPEN_ARTS",
+      "namespace": "studydeck.catalog.v1.ielts_open",
+      "word_count": 20,
+      "subtopic_count": 0,
+      "source_payload_sha256": "935969386c57d38b77f55f51eafdced3e092ca434d9bd4797c82c7e28c7313d5",
+      "release_state": "ready",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "f265bf59-69b8-4614-a9a8-c7e4052525f3",
+      "source_id": "grm_19_parallelism_ellipsis",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 4,
+      "source_payload_sha256": "401fadb6a67d878c738c7e2098badf6ab5c759c3b94f9a7de619886f48ce4797",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "f3f41ad4-af44-4a63-844e-319739360f56",
+      "source_id": "C2",
+      "namespace": "studydeck.catalog.v1.cefr",
+      "word_count": 30,
+      "subtopic_count": 0,
+      "source_payload_sha256": "671079cedeb030b040429a2f4c614dcc68f840a5e9b6a7955d828def5422ec32",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "f62e552f-e985-5baf-a5c8-939a51f50ad5",
+      "source_id": "VOCAB_TOPIC_THINKING",
+      "namespace": "studydeck.catalog.v1.expanded_topic",
+      "word_count": 516,
+      "subtopic_count": 0,
+      "source_payload_sha256": "2e6fa45c3f3e4e85264cf9b3cd9ee5ff21198d15e270c3a058f55bd1221c92f3",
+      "release_state": "pending_review",
+      "review_status": "pending_review"
+    },
+    {
+      "content_id": "fbdb65b3-f1b5-4802-a9fe-2d7268a51d90",
+      "source_id": "grm_15_reported_speech",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "235f7180666af283ba0b1af0d1b68d7a3f2519e33cabba790381a30440b0e2e3",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "fc666fec-96c1-4104-b7c7-8aa94367d501",
+      "source_id": "grm_25_ielts_structures",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 5,
+      "source_payload_sha256": "32600528ec2311cdedf6d344a0ba9065af32a405215879628bbd75729e93d708",
+      "release_state": "ready",
+      "review_status": "unknown"
+    },
+    {
+      "content_id": "fd318e47-64a3-4c75-838d-d38077502f7f",
+      "source_id": "grm_23_advanced",
+      "namespace": "studydeck.catalog.v1.grammar",
+      "word_count": 0,
+      "subtopic_count": 7,
+      "source_payload_sha256": "9fae97f31671480e2ed7adf1e465f3b9a59f8d71fe7b1fb16b32fbd6a735f983",
+      "release_state": "ready",
+      "review_status": "unknown"
+    }
+  ],
+  "grammar_asset_count": 31,
+  "grammar_subtopics": 168,
+  "history_mapping": "Original DRAFT lesson IDs, objective observations, due reviews and expected_gate omitted; no live history export."
+}

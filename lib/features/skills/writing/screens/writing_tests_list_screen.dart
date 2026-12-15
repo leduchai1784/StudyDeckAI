@@ -1,29 +1,61 @@
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
-import '../data/writing_mock_data.dart';
+import '../data/writing_catalog_repository.dart';
 import '../models/writing_model.dart';
 import 'writing_practice_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 
 class WritingTestsListScreen extends StatefulWidget {
-  const WritingTestsListScreen({super.key});
+  const WritingTestsListScreen({super.key, this.loadPrompts});
+  final Future<List<WritingPrompt>> Function()? loadPrompts;
 
   @override
   State<WritingTestsListScreen> createState() => _WritingTestsListScreenState();
 }
 
 class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
-  int _selectedMainTab =
-      0; // 0: Tất cả, 1: Task 1, 2: Task 2, 3: Writing Builder
+  int _selectedMainTab = 0; // 0: Tất cả, 1: Task 1, 2: Task 2
   String _selectedSubCategory = 'all';
   String _searchQuery = '';
+  List<WritingPrompt> _prompts = [];
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final prompts = await (widget.loadPrompts ??
+          WritingCatalogRepository.instance.getPrompts)();
+      if (mounted) {
+        setState(() {
+          _prompts = prompts;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _loading = false;
+        });
+      }
+    }
+  }
 
   final List<String> _mainTabs = [
     'Tất cả',
     'Task 1',
     'Task 2',
-    'Writing Builder'
   ];
 
   final List<Map<String, String>> _task1SubFilters = [
@@ -48,7 +80,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const allPrompts = WritingMockData.prompts;
+    final allPrompts = _prompts;
 
     // Filter by Main Tab
     var displayed = allPrompts.where((p) {
@@ -88,200 +120,228 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
               ),
         ),
       ),
-      body: ResponsiveContent(
-          child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. Main Tab Switcher
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE2E8F0),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: List.generate(_mainTabs.length, (idx) {
-                  final isSelected = _selectedMainTab == idx;
-                  return Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _selectedMainTab = idx;
-                          _selectedSubCategory = 'all';
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _failed
+              ? Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('Chưa tải được đề Writing.'),
+                  TextButton(onPressed: _load, child: const Text('Thử lại')),
+                ]))
+              : ResponsiveContent(
+                  child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1. Main Tab Switcher
+                      Container(
+                        padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: isSelected ? Colors.white : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: isSelected
-                              ? [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.04),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ]
-                              : null,
+                          color: const Color(0xFFE2E8F0),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        alignment: Alignment.center,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Text(
-                            _mainTabs[idx],
+                        child: Row(
+                          children: List.generate(_mainTabs.length, (idx) {
+                            final isSelected = _selectedMainTab == idx;
+                            return Expanded(
+                              child: GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    _selectedMainTab = idx;
+                                    _selectedSubCategory = 'all';
+                                  });
+                                },
+                                child: Container(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? Colors.white
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(8),
+                                    boxShadow: isSelected
+                                        ? [
+                                            BoxShadow(
+                                              color: Colors.black
+                                                  .withValues(alpha: 0.04),
+                                              blurRadius: 4,
+                                              offset: const Offset(0, 1),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4),
+                                    child: Text(
+                                      _mainTabs[idx],
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium!
+                                          .copyWith(
+                                            fontWeight: isSelected
+                                                ? FontWeight.bold
+                                                : FontWeight.w500,
+                                            color: isSelected
+                                                ? AppColors.of(context).primary
+                                                : const Color(0xFF64748B),
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.s12),
+
+                      // 2. Search Input
+                      TextField(
+                        onChanged: (val) =>
+                            setState(() => _searchQuery = val.trim()),
+                        decoration: InputDecoration(
+                          hintText:
+                              'Tìm đề thi (Traffic, Education, Remote work...)...',
+                          hintStyle: Theme.of(context)
+                              .textTheme
+                              .bodyMedium!
+                              .copyWith(color: const Color(0xFF94A3B8)),
+                          prefixIcon: const Icon(Icons.search_rounded,
+                              color: Color(0xFF94A3B8),
+                              size: AppDimensions.iconSmall),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          filled: true,
+                          fillColor: Colors.white,
+                          isDense: true,
+                          border: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.input),
+                            borderSide:
+                                const BorderSide(color: Color(0xFFE2E8F0)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.input),
+                            borderSide:
+                                const BorderSide(color: Color(0xFFE2E8F0)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.input),
+                            borderSide: BorderSide(
+                                color: AppColors.of(context).primary),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.s12),
+
+                      // 3. Sub-Filters Chips (If Task 1 or Task 2 selected)
+                      if (_selectedMainTab == 1 || _selectedMainTab == 2) ...[
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Wrap(
+                            runSpacing: AppSpace.s8,
+                            children: (_selectedMainTab == 1
+                                    ? _task1SubFilters
+                                    : _task2SubFilters)
+                                .map((item) {
+                              final isSelected =
+                                  _selectedSubCategory == item['key'];
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ChoiceChip(
+                                  label: Text(item['label']!),
+                                  selected: isSelected,
+                                  onSelected: (_) => setState(() =>
+                                      _selectedSubCategory = item['key']!),
+                                  selectedColor: AppColors.of(context).primary,
+                                  backgroundColor: Colors.white,
+                                  labelStyle: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall!
+                                      .copyWith(
+                                        fontWeight: isSelected
+                                            ? FontWeight.bold
+                                            : FontWeight.w500,
+                                        color: isSelected
+                                            ? Colors.white
+                                            : const Color(0xFF475569),
+                                      ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    side: BorderSide(
+                                      color: isSelected
+                                          ? AppColors.of(context).primary
+                                          : const Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                  showCheckmark: false,
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.s12),
+                      ],
+
+                      // 4. Header with Count
+                      Wrap(
+                        runSpacing: AppSpace.s8,
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Danh sách đề thi (${displayed.length})',
                             style: Theme.of(context)
                                 .textTheme
-                                .bodyMedium!
+                                .titleSmall!
                                 .copyWith(
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? AppColors.of(context).primary
-                                      : const Color(0xFF64748B),
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.of(context).onSurfaceVariant,
                                 ),
                           ),
-                        ),
+                        ],
                       ),
-                    ),
-                  );
-                }),
-              ),
-            ),
-            const SizedBox(height: AppSpace.s12),
+                      const SizedBox(height: 10),
 
-            // 2. Search Input
-            TextField(
-              onChanged: (val) => setState(() => _searchQuery = val.trim()),
-              decoration: InputDecoration(
-                hintText: 'Tìm đề thi (Traffic, Education, Remote work...)...',
-                hintStyle: Theme.of(context)
-                    .textTheme
-                    .bodyMedium!
-                    .copyWith(color: const Color(0xFF94A3B8)),
-                prefixIcon: const Icon(Icons.search_rounded,
-                    color: Color(0xFF94A3B8), size: AppDimensions.iconSmall),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                filled: true,
-                fillColor: Colors.white,
-                isDense: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.input),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.input),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.input),
-                  borderSide: BorderSide(color: AppColors.of(context).primary),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpace.s12),
-
-            // 3. Sub-Filters Chips (If Task 1 or Task 2 selected)
-            if (_selectedMainTab == 1 || _selectedMainTab == 2) ...[
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: (_selectedMainTab == 1
-                          ? _task1SubFilters
-                          : _task2SubFilters)
-                      .map((item) {
-                    final isSelected = _selectedSubCategory == item['key'];
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(item['label']!),
-                        selected: isSelected,
-                        onSelected: (_) =>
-                            setState(() => _selectedSubCategory = item['key']!),
-                        selectedColor: AppColors.of(context).primary,
-                        backgroundColor: Colors.white,
-                        labelStyle:
-                            Theme.of(context).textTheme.bodySmall!.copyWith(
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? Colors.white
-                                      : const Color(0xFF475569),
-                                ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          side: BorderSide(
-                            color: isSelected
-                                ? AppColors.of(context).primary
-                                : const Color(0xFFE2E8F0),
+                      // 5. Test Cards List
+                      if (displayed.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(36),
+                          alignment: Alignment.center,
+                          child: Column(
+                            children: [
+                              const Icon(Icons.menu_book_rounded,
+                                  size: 40, color: Color(0xFF94A3B8)),
+                              const SizedBox(height: AppSpace.s8),
+                              Text(
+                                'Không tìm thấy đề thi phù hợp với "$_searchQuery"',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium!
+                                    .copyWith(color: const Color(0xFF64748B)),
+                              ),
+                            ],
                           ),
+                        )
+                      else
+                        ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: displayed.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: AppSpace.s12),
+                          itemBuilder: (context, index) {
+                            final prompt = displayed[index];
+                            return _buildPromptCard(prompt);
+                          },
                         ),
-                        showCheckmark: false,
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              const SizedBox(height: AppSpace.s12),
-            ],
-
-            // 4. Header with Count
-            Wrap(
-              runSpacing: AppSpace.s8,
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Danh sách đề thi (${displayed.length})',
-                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).onSurfaceVariant,
-                      ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            // 5. Test Cards List
-            if (displayed.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(36),
-                alignment: Alignment.center,
-                child: Column(
-                  children: [
-                    const Icon(Icons.menu_book_rounded,
-                        size: 40, color: Color(0xFF94A3B8)),
-                    const SizedBox(height: AppSpace.s8),
-                    Text(
-                      'Không tìm thấy đề thi phù hợp với "$_searchQuery"',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium!
-                          .copyWith(color: const Color(0xFF64748B)),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: displayed.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: AppSpace.s12),
-                itemBuilder: (context, index) {
-                  final prompt = displayed[index];
-                  return _buildPromptCard(prompt);
-                },
-              ),
-          ],
-        ),
-      )),
+                    ],
+                  ),
+                )),
     );
   }
 
@@ -356,17 +416,6 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                         ),
                   ),
                 ),
-                const Icon(Icons.people_outline_rounded,
-                    size: AppDimensions.iconExtraSmall,
-                    color: Color(0xFF94A3B8)),
-                const SizedBox(width: 3),
-                Text(
-                  '${(prompt.viewsCount / 1000).toStringAsFixed(1)}k lượt viết',
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall!
-                      .copyWith(color: const Color(0xFF64748B)),
-                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -391,6 +440,12 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                     height: 1.35,
                   ),
             ),
+            if (prompt.taskType == WritingTaskType.task1 &&
+                prompt.imageUrl == null)
+              const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                      'Đề chưa có hình biểu đồ/bản đồ; hiện xem nội dung và bài tham khảo.')),
             const SizedBox(height: 14),
 
             // Action Button

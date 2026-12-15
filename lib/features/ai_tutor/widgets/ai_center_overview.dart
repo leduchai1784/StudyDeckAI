@@ -67,7 +67,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
   }
 
   void _openChat(String prompt, [String mode = 'general']) {
-    if (!_ai.isAvailable) return;
+    if (!_ai.isAvailable || prompt.trim().isEmpty) return;
     context.push('/ai-tutor/chat',
         extra: {'initialPrompt': prompt.trim(), 'initialMode': mode});
   }
@@ -110,6 +110,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                   TextField(
                     controller: _prompt,
                     enabled: available,
+                    onChanged: (_) => setState(() {}),
                     textInputAction: TextInputAction.send,
                     onSubmitted: available ? (value) => _openChat(value) : null,
                     decoration: InputDecoration(
@@ -117,8 +118,9 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                       contentPadding: const EdgeInsets.all(AppSpace.s12),
                       suffixIcon: IconButton(
                           tooltip: 'Gửi câu hỏi',
-                          onPressed:
-                              available ? () => _openChat(_prompt.text) : null,
+                          onPressed: available && _prompt.text.trim().isNotEmpty
+                              ? () => _openChat(_prompt.text)
+                              : null,
                           icon: const Icon(Icons.arrow_upward_rounded)),
                     ),
                   ),

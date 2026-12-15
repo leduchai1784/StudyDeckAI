@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import 'survey_progress_header.dart';
-import 'foundation_buttons.dart';
-import 'selection_card.dart';
-import 'learning_ui.dart';
+import 'custom_button.dart';
 
 String titleForStep(int step) => switch (step) {
       1 => 'Bạn muốn học tiếng Anh để làm gì?',
@@ -31,7 +29,11 @@ class SurveyStepLayout extends StatelessWidget {
       required this.selectedIndex,
       required this.onChanged,
       required this.onContinue,
-      required this.saving});
+      required this.saving,
+      this.canContinue = true,
+      this.completedSteps,
+      this.onBack,
+      this.notice});
   final int step;
   final String title;
   final String description;
@@ -40,69 +42,141 @@ class SurveyStepLayout extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final VoidCallback onContinue;
   final bool saving;
+  final bool canContinue;
+  final Set<int>? completedSteps;
+  final VoidCallback? onBack;
+  final String? notice;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
-                  AppSpace.s12,
-                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
-                  AppSpace.s16),
-              child: SizedBox(
-                width: double.infinity,
-                child: PrimaryButton(
-                    label: saving ? 'Đang lưu…' : 'Tiếp tục',
-                    icon: Icons.arrow_forward,
-                    loading: saving,
-                    onPressed: onContinue),
-              ),
-            ),
-          ),
-        ),
-      ),
-      body: SafeArea(
-          bottom: false,
-          child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              child: Center(
-                  child: ConstrainedBox(
-                      constraints:
-                          const BoxConstraints(maxWidth: AppSpace.readingWidth),
-                      child: Padding(
-                          padding: EdgeInsets.all(AppSpace.pagePadding(
-                              MediaQuery.sizeOf(context).width)),
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                SurveyProgressHeader(currentStep: step),
-                                const SizedBox(height: AppSpace.s20),
-                                LearningPageHeader(
-                                    title: title, description: description),
-                                const SizedBox(height: AppSpace.s20),
-                                for (var index = 0;
-                                    index < options.length;
-                                    index++) ...[
-                                  _choice(context, index),
+        body: SafeArea(child: LayoutBuilder(builder: (context, viewport) {
+          final compact = step == 1 && viewport.maxHeight < 900;
+          final pagePadding =
+              AppSpace.pagePadding(MediaQuery.sizeOf(context).width);
+          return SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Center(
+                child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: AppSpace.readingWidth),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                    horizontal: pagePadding,
+                    vertical: compact ? AppSpace.s12 : pagePadding),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SurveyProgressHeader(
+                          currentStep: step,
+                          completedSteps: completedSteps,
+                          onBack: onBack),
+                      const SizedBox(height: AppSpace.s24),
+                      Semantics(
+                          header: true,
+                          child: Text(title,
+                              style:
+                                  Theme.of(context).textTheme.headlineMedium)),
+                      const SizedBox(height: AppSpace.s8),
+                      Text(description),
+                      if (notice != null) ...[
+                        const SizedBox(height: AppSpace.s12),
+                        Semantics(liveRegion: true, child: Text(notice!)),
+                      ],
+                      const SizedBox(height: AppSpace.s24),
+                      LayoutBuilder(builder: (context, constraints) {
+                        final height = compact ? 56.0 : 80.0;
+                        return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var index = 0;
+                                  index < options.length;
+                                  index++) ...[
+                                _choice(context, index, height,
+                                    compact: compact),
+                                if (index < options.length - 1)
                                   const SizedBox(height: AppSpace.s12),
-                                ],
-                              ])))))));
+                              ],
+                            ]);
+                      }),
+                      SizedBox(height: compact ? AppSpace.s16 : AppSpace.s24),
+                      CustomButton(
+                          label: saving ? 'Đang lưu…' : 'Tiếp tục',
+                          icon: Icons.arrow_forward,
+                          loading: saving,
+                          onPressed:
+                              canContinue && !saving ? onContinue : null),
+                      SizedBox(height: compact ? AppSpace.s8 : AppSpace.s16),
+                    ]),
+              ),
+            )),
+          );
+        })),
+      );
 
-  Widget _choice(BuildContext context, int index) {
+  Widget _choice(BuildContext context, int index, double minHeight,
+      {bool compact = false}) {
     final option = options[index];
-    return SelectionCard(
-      key: ValueKey('survey-choice-$index'),
-      title: option['title'] as String,
-      subtitle: option['subtitle'] as String?,
-      icon: option['icon'] as IconData,
-      selected: index == selectedIndex,
-      onPressed: saving ? null : () => onChanged(index),
-    );
+    final selected = index == selectedIndex;
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+        key: ValueKey('survey-choice-$index'),
+        hint: compact ? option['subtitle'] as String? : null,
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        button: true,
+        child: Material(
+            color: selected ? colors.primaryContainer : colors.surface,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                side: BorderSide(
+                    color: selected ? colors.primary : colors.outlineVariant,
+                    width: selected ? 2 : 1)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+                onTap: saving ? null : () => onChanged(index),
+                child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: minHeight),
+                    child: Padding(
+                        padding: EdgeInsets.all(
+                            compact ? AppSpace.s12 : AppSpace.s16),
+                        child: Row(
+                            crossAxisAlignment:
+                                !compact && option['subtitle'] is! String
+                                    ? CrossAxisAlignment.center
+                                    : CrossAxisAlignment.start,
+                            children: [
+                              Icon(option['icon'] as IconData,
+                                  color: colors.primary,
+                                  size: AppDimensions.iconMedium),
+                              const SizedBox(width: AppSpace.s16),
+                              Expanded(
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                    Text(option['title'] as String,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium),
+                                    if (!compact &&
+                                        option['subtitle'] is String) ...[
+                                      const SizedBox(height: AppSpace.s4),
+                                      Text(option['subtitle'] as String,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium),
+                                    ],
+                                  ])),
+                              const SizedBox(width: AppSpace.s12),
+                              ExcludeSemantics(
+                                  child: Icon(
+                                      selected
+                                          ? Icons.radio_button_checked
+                                          : Icons.radio_button_off,
+                                      size: AppDimensions.iconMedium,
+                                      color: selected
+                                          ? colors.primary
+                                          : colors.onSurfaceVariant)),
+                            ]))))));
   }
 }

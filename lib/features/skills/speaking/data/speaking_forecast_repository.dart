@@ -1,12 +1,10 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../models/speaking_model.dart';
-import 'speaking_mock_data.dart';
+import '../../../../services/speaking_service.dart';
 
 class SpeakingForecastRepository {
   static List<SpeakingTopic>? _cachedTopics;
-  static bool _isLoading = false;
 
   /// Bản đồ dịch nghĩa tiếng Việt cho 2 chủ đề Part 1 Bắt buộc
   static final Map<int, String> _compulsoryViMap = {
@@ -228,243 +226,105 @@ class SpeakingForecastRepository {
     return 'daily_life';
   }
 
-  /// Nạp toàn bộ dữ liệu Forecast Speaking (Part 1 Bắt buộc, Part 1 Chủ đề, Part 2 & 3)
-  static Future<void> ensureLoaded() async {
-    if (_cachedTopics != null) return;
-    if (_isLoading) {
-      while (_isLoading) {
-        await Future.delayed(const Duration(milliseconds: 30));
+  static final SpeakingService _cloud = SpeakingService();
+  static Future<void>? _pending;
+
+  static void clearCache() {
+    _cachedTopics = null;
+    _cloud.clearCache();
+  }
+
+  static Future<void> ensureLoaded() {
+    if (_cachedTopics != null) return Future.value();
+    return _pending ??= _load().whenComplete(() => _pending = null);
+  }
+
+  static Future<void> _load() async {
+    final Map<String, List<dynamic>> sources;
+    if (SpeakingService.enabled) {
+      sources =
+          await _cloud.loadForecast().timeout(const Duration(seconds: 60));
+    } else {
+      // Explicit fixture mode only. A failed Cloud read never uses assets.
+      sources = {};
+      for (final file in SpeakingService.inventories.keys) {
+        sources[file] =
+            jsonDecode(await rootBundle.loadString('assets/data/$file'))
+                as List;
       }
-      return;
     }
-
-    _isLoading = true;
-    try {
-      final resultList = <SpeakingTopic>[];
-
-      // 1. NẠP PART 1 BẮT BUỘC (2 CHỦ ĐỀ: Where you live now, Work / Study)
-      try {
-        final p1CompulsoryStr = await rootBundle
-            .loadString('assets/data/speaking_forecast_part1_compulsory.json');
-        final List<dynamic> p1CompulsoryList =
-            jsonDecode(p1CompulsoryStr) as List<dynamic>;
-
-        for (final rawItem in p1CompulsoryList) {
-          final item = rawItem as Map<String, dynamic>;
-          final topicNumber = (item['topicNumber'] as num).toInt();
-          final topicTitle =
-              item['topicTitle'] as String? ?? 'Chủ đề bắt buộc $topicNumber';
-          final topicId = 'speaking_p1_compulsory_$topicNumber';
-          final questionsRaw = (item['questions'] as List<dynamic>? ?? []);
-
-          final titleVi = _compulsoryViMap[topicNumber] ?? topicTitle;
-
-          final questions = <SpeakingQuestion>[];
-          for (int i = 0; i < questionsRaw.length; i++) {
-            final qText = questionsRaw[i] as String;
-            questions.add(
-              SpeakingQuestion(
-                id: '${topicId}_q${i + 1}',
-                part: SpeakingPart.part1,
-                questionText: qText,
-                ideaHints: const [
-                  'Direct Answer: Trả lời thẳng vào trọng tâm câu hỏi trong 1 câu đầu.',
-                  'Explanation: Mở rộng lý do hoặc tần suất diễn ra hành động.',
-                  'Personal Example: Minh họa cụ thể bằng trải nghiệm thực tế của bạn.',
-                ],
-                usefulVocab: const [],
-                sampleAnswerBand8: '',
-                audioDurationSeconds: 30,
-              ),
-            );
-          }
-
-          resultList.add(
-            SpeakingTopic(
-              id: topicId,
-              quarter: 'Q3-2026',
-              title: topicTitle,
-              titleVi: titleVi,
-              categoryTag: 'daily_life',
-              bandTarget: 'Band 6.0 - 8.5',
-              tagLabel: 'BẮT BUỘC THI',
-              partNumber: 1,
-              isCompulsory: true,
-              viewsCount: 42000 + topicNumber * 1200,
-              questions: questions,
-            ),
-          );
-        }
-      } catch (e) {
-        debugPrint(
-            '[SpeakingForecastRepository] Lỗi nạp Part 1 Compulsory: ${e.runtimeType}');
-      }
-
-      // 2. NẠP PART 1 CHỦ ĐỀ (44 CHỦ ĐỀ)
-      try {
-        final jsonStr = await rootBundle
-            .loadString('assets/data/speaking_forecast_part1.json');
-        final List<dynamic> list = jsonDecode(jsonStr) as List<dynamic>;
-
-        for (final rawItem in list) {
-          final item = rawItem as Map<String, dynamic>;
-          final topicNumber = (item['topicNumber'] as num).toInt();
-          final topicTitle =
-              item['topicTitle'] as String? ?? 'Chủ đề $topicNumber';
-          final topicId = 'speaking_p1_t$topicNumber';
-          final questionsRaw = (item['questions'] as List<dynamic>? ?? []);
-
-          final categoryTag = getCategoryForTopicNumber(topicNumber);
-          final isHotTrend = topicNumber == 1 ||
-              topicNumber == 4 ||
-              topicNumber == 26 ||
-              topicNumber == 19;
-          final tagLabel = isHotTrend ? 'HOT TREND · QUÝ 3' : 'DỰ ĐOÁN QUÝ 3';
-
-          final titleVi = _topicViMap[topicNumber] ?? topicTitle;
-
-          final questions = <SpeakingQuestion>[];
-          for (int i = 0; i < questionsRaw.length; i++) {
-            final qText = questionsRaw[i] as String;
-            questions.add(
-              SpeakingQuestion(
-                id: '${topicId}_q${i + 1}',
-                part: SpeakingPart.part1,
-                questionText: qText,
-                ideaHints: const [
-                  'Direct Answer: Trả lời thẳng vào trọng tâm câu hỏi trong 1 câu đầu.',
-                  'Explanation: Mở rộng lý do hoặc tần suất diễn ra hành động.',
-                  'Personal Example: Minh họa cụ thể bằng một trải nghiệm của chính bạn.',
-                ],
-                usefulVocab: const [],
-                sampleAnswerBand8: '',
-                audioDurationSeconds: 30,
-              ),
-            );
-          }
-
-          resultList.add(
-            SpeakingTopic(
-              id: topicId,
-              quarter: 'Q3-2026',
-              title: topicTitle,
-              titleVi: titleVi,
-              categoryTag: categoryTag,
-              bandTarget: 'Band 6.0 - 8.0',
-              tagLabel: tagLabel,
-              partNumber: 1,
-              isCompulsory: false,
-              viewsCount: 15000 + topicNumber * 350,
-              questions: questions,
-            ),
-          );
-        }
-      } catch (e) {
-        debugPrint(
-            '[SpeakingForecastRepository] Lỗi nạp Part 1 Topics: ${e.runtimeType}');
-      }
-
-      // 3. NẠP PART 2 + 3 (66 CHỦ ĐỀ CUE CARD & FOLLOW-UP)
-      try {
-        final p2Str = await rootBundle
-            .loadString('assets/data/speaking_forecast_part2_3.json');
-        final List<dynamic> p2List = jsonDecode(p2Str) as List<dynamic>;
-
-        for (final rawItem in p2List) {
-          final item = rawItem as Map<String, dynamic>;
-          final topicNumber = (item['topicNumber'] as num).toInt();
-          final topicTitle =
-              item['topicTitle'] as String? ?? 'Chủ đề Part 2 $topicNumber';
-          final topicId = 'speaking_p23_t$topicNumber';
-          final cuePrompts =
-              (item['cueCardPrompts'] as List<dynamic>? ?? []).cast<String>();
-          final p3Questions =
-              (item['part3Questions'] as List<dynamic>? ?? []).cast<String>();
-
-          final categoryTag = getCategoryForPart2Topic(topicNumber);
-          final titleVi = _part2ViMap[topicNumber] ?? topicTitle;
-
-          final questions = <SpeakingQuestion>[];
-
-          // Câu 1: Part 2 Cue Card chính
-          questions.add(
-            SpeakingQuestion(
-              id: '${topicId}_cue',
+    final topics = <SpeakingTopic>[];
+    for (final entry in sources.entries) {
+      final compulsory = entry.key == 'speaking_forecast_part1_compulsory.json';
+      final cue = entry.key == 'speaking_forecast_part2_3.json';
+      for (final raw in entry.value) {
+        final item = raw as Map<String, dynamic>;
+        final number = (item['topicNumber'] as num).toInt();
+        final title = item['topicTitle'] as String;
+        final id = compulsory
+            ? 'speaking_p1_compulsory_$number'
+            : cue
+                ? 'speaking_p23_t$number'
+                : 'speaking_p1_t$number';
+        final questions = <SpeakingQuestion>[];
+        if (cue) {
+          questions.add(SpeakingQuestion(
+              id: '${id}_cue',
               part: SpeakingPart.part2,
-              questionText: topicTitle,
-              cueCardPrompts: cuePrompts.isNotEmpty ? cuePrompts : null,
+              questionText: title,
+              cueCardPrompts: (item['cueCardPrompts'] as List).cast<String>(),
               ideaHints: const [
-                'Introduction: Giới thiệu hoàn cảnh, nhân vật hoặc sự kiện trong 1-2 câu đầu.',
-                'Development: Kể chi tiết diễn biến, các điểm nổi bật theo gợi ý trên Cue Card.',
-                'Reflection: Nêu cảm xúc và bài học/ấn tượng sâu sắc bạn rút ra.',
+                'Giới thiệu chủ đề, phát triển các ý trên cue card và nêu cảm nhận của bạn.'
               ],
               usefulVocab: const [],
               sampleAnswerBand8: '',
-              audioDurationSeconds: 120, // 2 phút cho Part 2
-            ),
-          );
-
-          // Các câu tiếp theo: Part 3 Discussion questions
-          for (int i = 0; i < p3Questions.length; i++) {
-            questions.add(
-              SpeakingQuestion(
-                id: '${topicId}_p3_q${i + 1}',
-                part: SpeakingPart.part3,
-                questionText: p3Questions[i],
-                ideaHints: const [
-                  'Direct Stance: Nêu rõ quan điểm của bạn về vấn đề xã hội/tổng quan.',
-                  'Analysis & Evidence: Phân tích 2 góc nhìn hoặc nêu dẫn chứng thực tế.',
-                  'Broader Context: Mở rộng xu hướng tương lai hoặc bài học chung.',
-                ],
-                usefulVocab: const [],
-                sampleAnswerBand8: '',
-                audioDurationSeconds: 45,
-              ),
-            );
-          }
-
-          resultList.add(
-            SpeakingTopic(
-              id: topicId,
-              quarter: 'Q3-2026',
-              title: topicTitle,
-              titleVi: titleVi,
-              categoryTag: categoryTag,
-              bandTarget: 'Band 6.5 - 8.5',
-              tagLabel: 'PART 2 & 3',
-              partNumber: 2,
-              isCompulsory: false,
-              viewsCount: 22000 + topicNumber * 410,
-              questions: questions,
-            ),
-          );
+              audioDurationSeconds: 120));
         }
-      } catch (e) {
-        debugPrint(
-            '[SpeakingForecastRepository] Lỗi nạp Part 2+3: ${e.runtimeType}');
-      }
-
-      // Giữ lại các chủ đề Q2 từ Mock Data để người dùng chuyển tab Quý 2 vẫn đầy đủ
-      for (final mockTopic in SpeakingMockData.forecastTopics) {
-        if (mockTopic.quarter == 'Q2-2026') {
-          resultList.add(mockTopic);
+        final prompts =
+            (item[cue ? 'part3Questions' : 'questions'] as List).cast<String>();
+        for (var i = 0; i < prompts.length; i++) {
+          questions.add(SpeakingQuestion(
+              id: cue ? '${id}_p3_q${i + 1}' : '${id}_q${i + 1}',
+              part: cue ? SpeakingPart.part3 : SpeakingPart.part1,
+              questionText: prompts[i],
+              ideaHints: const [
+                'Trả lời trực tiếp, giải thích và nêu ví dụ thực tế.'
+              ],
+              usefulVocab: const [],
+              sampleAnswerBand8: '',
+              audioDurationSeconds: cue ? 45 : 30));
         }
+        topics.add(SpeakingTopic(
+            id: id,
+            quarter: 'Q3-2026',
+            title: title,
+            titleVi: (compulsory
+                    ? _compulsoryViMap
+                    : cue
+                        ? _part2ViMap
+                        : _topicViMap)[number] ??
+                title,
+            categoryTag: compulsory
+                ? 'daily_life'
+                : cue
+                    ? getCategoryForPart2Topic(number)
+                    : getCategoryForTopicNumber(number),
+            bandTarget: 'Nội dung tham khảo',
+            tagLabel: 'CHỦ ĐỀ THAM KHẢO',
+            partNumber: cue ? 2 : 1,
+            isCompulsory: compulsory,
+            viewsCount: 0,
+            questions: questions));
       }
-
-      _cachedTopics = resultList;
-    } catch (e) {
-      debugPrint(
-          '[SpeakingForecastRepository] Lỗi nạp forecast: ${e.runtimeType}');
-      _cachedTopics = SpeakingMockData.forecastTopics;
-    } finally {
-      _isLoading = false;
     }
+    if (topics.length != 112 ||
+        topics.fold<int>(0, (sum, t) => sum + t.questions.length) != 576) {
+      throw const FormatException('Incomplete Speaking catalog');
+    }
+    _cachedTopics = topics;
   }
 
-  /// Lấy danh sách tất cả các chủ đề Forecast (Part 1 Bắt buộc, Part 1 Chủ đề, Part 2 & 3)
-  static List<SpeakingTopic> getAllTopics() {
-    return _cachedTopics ?? SpeakingMockData.forecastTopics;
-  }
+  static List<SpeakingTopic> getAllTopics() => _cachedTopics ?? const [];
 
   /// Tìm chủ đề theo ID
   static SpeakingTopic? getTopicById(String id) {

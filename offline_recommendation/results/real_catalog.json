@@ -1,0 +1,134 @@
+{
+  "generated_at": "2026-12-15T14:44:49.718016+00:00",
+  "evaluation_as_of": "2026-12-15T12:00:00+00:00",
+  "algorithm_version": "rec-offline-v1.0.0",
+  "python": "3.11.9",
+  "sklearn": "1.8.0",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "profiles": 24,
+  "synthetic_profiles": 24,
+  "catalog_size": 94,
+  "eligible_catalog_union": 0,
+  "candidate_set_kind": "production_eligibility_contract_offline",
+  "eligible_count_by_profile": {
+    "profile.synthetic.new-learner": 0,
+    "profile.synthetic.limited-a1": 0,
+    "profile.synthetic.daily-a2": 0,
+    "profile.synthetic.a2-travel": 0,
+    "profile.synthetic.b1-writer": 0,
+    "profile.synthetic.b1-listener": 0,
+    "profile.synthetic.b2-discussion": 0,
+    "profile.synthetic.foundation-cold": 0,
+    "profile.synthetic.foundation-listen": 0,
+    "profile.synthetic.target-55-reading": 0,
+    "profile.synthetic.target-65-writing": 0,
+    "profile.synthetic.target-65-hold": 0,
+    "profile.synthetic.extra-a1-0": 0,
+    "profile.synthetic.extra-a1-1": 0,
+    "profile.synthetic.extra-a2-0": 0,
+    "profile.synthetic.extra-a2-1": 0,
+    "profile.synthetic.extra-b1-0": 0,
+    "profile.synthetic.extra-b1-1": 0,
+    "profile.synthetic.extra-b2-0": 0,
+    "profile.synthetic.extra-b2-1": 0,
+    "profile.synthetic.extra-c1-0": 0,
+    "profile.synthetic.extra-c1-1": 0,
+    "profile.synthetic.extra-c2-0": 0,
+    "profile.synthetic.extra-c2-1": 0
+  },
+  "rejection_counts": {
+    "not_approved": 2256,
+    "rights_unverified": 2256,
+    "not_usable": 2256,
+    "app_not_ready": 2256,
+    "expert_not_approved": 2256,
+    "access_not_authorized": 2256,
+    "level_unknown": 2016,
+    "duration_unknown": 1512,
+    "prerequisites_unknown": 2256,
+    "over_time_budget": 744,
+    "level_out_of_range": 129,
+    "cold_start_requires_a1": 10
+  },
+  "quality_status": "BLOCKED_NO_REVIEWED_LABELS",
+  "methods": {
+    "knowledge": {
+      "latency_ms_mean": 0.08142416712265306,
+      "latency_ms_p95": 0.08410000009462237,
+      "latency_samples": 240,
+      "eligibility_violations": 0,
+      "determinism_mismatches": 0,
+      "served_profiles": 0,
+      "catalog_coverage": null,
+      "recommended_unique_items": 0,
+      "cold_start_profiles": 24,
+      "cold_start_served": 0,
+      "cold_start_unique_items": 0,
+      "quality_evaluated_profiles": 0,
+      "quality": {
+        "precision_at_5": null,
+        "recall_at_5": null,
+        "ndcg_at_5": null
+      },
+      "cold_start_quality": {
+        "precision_at_5": null,
+        "recall_at_5": null,
+        "ndcg_at_5": null
+      }
+    },
+    "content": {
+      "latency_ms_mean": 0.08397000007486592,
+      "latency_ms_p95": 0.09039998985826969,
+      "latency_samples": 240,
+      "eligibility_violations": 0,
+      "determinism_mismatches": 0,
+      "served_profiles": 0,
+      "catalog_coverage": null,
+      "recommended_unique_items": 0,
+      "cold_start_profiles": 24,
+      "cold_start_served": 0,
+      "cold_start_unique_items": 0,
+      "quality_evaluated_profiles": 0,
+      "quality": {
+        "precision_at_5": null,
+        "recall_at_5": null,
+        "ndcg_at_5": null
+      },
+      "cold_start_quality": {
+        "precision_at_5": null,
+        "recall_at_5": null,
+        "ndcg_at_5": null
+      }
+    },
+    "hybrid": {
+      "latency_ms_mean": 0.08299833425553516,
+      "latency_ms_p95": 0.08530000923201442,
+      "latency_samples": 240,
+      "eligibility_violations": 0,
+      "determinism_mismatches": 0,
+      "served_profiles": 0,
+      "catalog_coverage": null,
+      "recommended_unique_items": 0,
+      "cold_start_profiles": 24,
+      "cold_start_served": 0,
+      "cold_start_unique_items": 0,
+      "quality_evaluated_profiles": 0,
+      "quality": {
+        "precision_at_5": null,
+        "recall_at_5": null,
+        "ndcg_at_5": null
+      },
+      "cold_start_quality": {
+        "precision_at_5": null,
+        "recall_at_5": null,
+        "ndcg_at_5": null
+      }
+    }
+  },
+  "catalog_sha256": "2a8cf8c154c28d545192a3b3e7d944696a9189c04269a1c3acb6d706d180ee54",
+  "profiles_sha256": "849ace51fbb798583cf1c8df1170b653908f2f79c5282fc40d6651f159b3cb5d",
+  "engine.py_sha256": "4c10c1c97de8dc019fd1f4e02c68878d763713e58f4af007566668b592d9a6aa",
+  "weights.v1.json_sha256": "051db8d9727bbddabfef6ec2d6d6f660129374876dc5039e944b9a8d7a39bbd4",
+  "evaluate.py_sha256": "897ec72c57084c1e38145e73b67ed23f99363870a9a18ca77b52adfb782eba58",
+  "blinded_form_rows": 2256
+}

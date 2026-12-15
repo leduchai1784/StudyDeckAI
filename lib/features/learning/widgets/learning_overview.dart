@@ -31,7 +31,7 @@ class _LearningOverviewState extends State<LearningOverview> {
   static const modules = [
     (
       title: 'Từ vựng',
-      detail: 'Theo cấp CEFR · A1–C2',
+      detail: 'Từ vựng theo trình độ CEFR',
       route: '/learning/vocabulary',
       area: LearningArea.vocabulary,
       icon: Icons.style_outlined,
@@ -87,11 +87,11 @@ class _LearningOverviewState extends State<LearningOverview> {
     ),
     (
       title: 'Bộ thẻ cá nhân',
-      detail: 'Các bộ thẻ bạn tạo trên thiết bị',
+      detail: 'Flashcards bạn tạo trên thiết bị',
       route: '/personal-decks',
       area: LearningArea.vocabulary,
       icon: Icons.bookmarks_outlined,
-      keywords: 'saved bookmark luu yeu thich'
+      keywords: 'flashcards flashcard saved bookmark luu yeu thich the ca nhan'
     ),
   ];
 
@@ -134,7 +134,7 @@ class _LearningOverviewState extends State<LearningOverview> {
           onChanged: (value) =>
               setState(() => _query = value.trim().toLowerCase()),
           decoration: InputDecoration(
-              hintText: 'Tìm kiếm học liệu',
+              hintText: 'Tìm kỹ năng hoặc công cụ học',
               contentPadding: const EdgeInsets.all(AppSpace.s12),
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _query.isEmpty

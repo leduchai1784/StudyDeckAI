@@ -1,0 +1,10 @@
+{
+  "version": "rec-offline-v1.0.0",
+  "weights": {
+    "content_similarity": 0.30,
+    "weakness": 0.25,
+    "goal_matching": 0.20,
+    "learning_history": 0.15,
+    "review_urgency": 0.10
+  }
+}

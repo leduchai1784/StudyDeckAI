@@ -1,1 +1,218 @@
-class ListeningService {}
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/network/supabase_service.dart';
+import '../features/skills/listening/models/dictation_model.dart';
+import '../features/skills/listening/models/listening_test_model.dart';
+
+/// Loads public Listening catalog data (Cambridge tests, Dictation, IPA) from
+/// Supabase Data API using explicit ascending pagination and lazy detail fetches.
+class ListeningService {
+  ListeningService({SupabaseClient? client, this.pageSize = 250})
+      : _client = client;
+
+  static final ListeningService instance = ListeningService();
+  static ListeningService? overrideForTesting;
+  static ListeningService get effective => overrideForTesting ?? instance;
+
+  final SupabaseClient? _client;
+  final int pageSize;
+
+  List<ListeningTest>? _testsCache;
+  final Map<String, ListeningTest> _testDetailsCache = {};
+  List<DictationExercise>? _dictationCache;
+  final Map<String, DictationExercise> _dictationDetailsCache = {};
+  List<IpaMinimalPairCategory>? _ipaCache;
+
+  SupabaseClient get client => _client ?? SupabaseService.instance.client;
+
+  List<DictationExercise> get cachedDictationExercises =>
+      _dictationCache ?? const <DictationExercise>[];
+
+  void clearCache() {
+    _testsCache = null;
+    _testDetailsCache.clear();
+    _dictationCache = null;
+    _dictationDetailsCache.clear();
+    _ipaCache = null;
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchAllPages(
+    Future<List<dynamic>> Function(int offset, int limit) fetchPage,
+  ) async {
+    if (pageSize <= 0) {
+      throw ArgumentError.value(pageSize, 'pageSize');
+    }
+    final all = <Map<String, dynamic>>[];
+    for (var offset = 0;; offset += pageSize) {
+      final rows = await fetchPage(offset, pageSize);
+      for (final r in rows) {
+        all.add(Map<String, dynamic>.from(r as Map));
+      }
+      if (rows.length < pageSize) break;
+    }
+    return all;
+  }
+
+  Future<List<ListeningTest>> fetchTests({bool forceRefresh = false}) async {
+    if (!forceRefresh && _testsCache != null) return _testsCache!;
+    final rows = await _fetchAllPages((offset, limit) => client
+        .from('listening_tests')
+        .select(
+          'id,title,subtitle,book_series,band_target,duration_minutes,total_questions,is_published',
+        )
+        .eq('is_published', true)
+        .order('book_series', ascending: true)
+        .order('id', ascending: true)
+        .range(offset, offset + limit - 1));
+    final list = rows.map(ListeningTest.fromRow).toList(growable: false);
+    _testsCache = list;
+    return list;
+  }
+
+  Future<ListeningTest> fetchTestDetail(
+    ListeningTest summary, {
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && summary.sections.isNotEmpty) return summary;
+    if (!forceRefresh && _testDetailsCache.containsKey(summary.id)) {
+      return _testDetailsCache[summary.id]!;
+    }
+
+    final secRows = await _fetchAllPages((offset, limit) => client
+        .from('listening_sections')
+        .select(
+          'id,test_id,part_number,section_title,section_instruction,audio_url,full_transcript',
+        )
+        .eq('test_id', summary.id)
+        .order('part_number', ascending: true)
+        .order('id', ascending: true)
+        .range(offset, offset + limit - 1));
+
+    if (secRows.isEmpty) {
+      throw const FormatException('Listening test has no sections on server.');
+    }
+
+    final sectionIds =
+        secRows.map((s) => s['id'].toString()).toList(growable: false);
+    final qRows = await _fetchAllPages((offset, limit) => client
+        .from('listening_questions')
+        .select(
+          'id,section_id,question_number,question_type,question_text,options,'
+          'correct_answer,alternative_answers,explanation,audio_timestamp_seconds,transcript_evidence',
+        )
+        .inFilter('section_id', sectionIds)
+        .order('section_id', ascending: true)
+        .order('question_number', ascending: true)
+        .range(offset, offset + limit - 1));
+
+    final questionsBySection = <String, List<ListeningQuestion>>{};
+    for (final qRow in qRows) {
+      final secId = qRow['section_id']?.toString() ?? '';
+      questionsBySection
+          .putIfAbsent(secId, () => <ListeningQuestion>[])
+          .add(ListeningQuestion.fromRow(qRow));
+    }
+
+    final sections = secRows.map((sRow) {
+      final secId = sRow['id'].toString();
+      final qs = questionsBySection[secId] ?? const <ListeningQuestion>[];
+      return ListeningSection.fromRow(sRow, questions: qs);
+    }).toList(growable: false);
+
+    final detailed = summary.copyWithSections(sections);
+    _testDetailsCache[summary.id] = detailed;
+    return detailed;
+  }
+
+  Future<List<DictationExercise>> fetchDictationExercises({
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && _dictationCache != null) return _dictationCache!;
+    final rows = await _fetchAllPages((offset, limit) => client
+        .from('dictation_exercises')
+        .select(
+          'id,title,band_level,source_topic,category,description,'
+          'duration_minutes,total_sentences,difficulty_tier',
+        )
+        .order('id', ascending: true)
+        .range(offset, offset + limit - 1));
+    final list = rows.map(DictationExercise.fromJson).toList(growable: false);
+    _dictationCache = list;
+    return list;
+  }
+
+  Future<DictationExercise> fetchDictationDetail(
+    DictationExercise summary, {
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && summary.sentences.isNotEmpty) return summary;
+    if (!forceRefresh && _dictationDetailsCache.containsKey(summary.id)) {
+      return _dictationDetailsCache[summary.id]!;
+    }
+
+    final sRows = await _fetchAllPages((offset, limit) => client
+        .from('dictation_sentences')
+        .select(
+          'id,exercise_id,sentence_number,target_text,hint,translation_vi,'
+          'audio_url,time_start,time_end',
+        )
+        .eq('exercise_id', summary.id)
+        .order('sentence_number', ascending: true)
+        .order('id', ascending: true)
+        .range(offset, offset + limit - 1));
+
+    if (sRows.isEmpty) {
+      throw const FormatException(
+          'Dictation exercise has no sentences on server.');
+    }
+
+    final sentences =
+        sRows.map(DictationSentence.fromJson).toList(growable: false);
+    final detailed = summary.copyWithSentences(sentences);
+    _dictationDetailsCache[summary.id] = detailed;
+    return detailed;
+  }
+
+  Future<List<IpaMinimalPairCategory>> fetchIpaCategories({
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && _ipaCache != null) return _ipaCache!;
+
+    final catRows = await _fetchAllPages((offset, limit) => client
+        .from('ipa_categories')
+        .select(
+          'id,sound_pair_title,word_pair_label,sound_type,description,total_questions',
+        )
+        .order('id', ascending: true)
+        .range(offset, offset + limit - 1));
+
+    final qRows = await _fetchAllPages((offset, limit) => client
+        .from('ipa_questions')
+        .select(
+          'id,category_id,word_a,ipa_a,meaning_a,word_b,ipa_b,meaning_b,'
+          'target_word,example_sentence',
+        )
+        .order('category_id', ascending: true)
+        .order('id', ascending: true)
+        .range(offset, offset + limit - 1));
+
+    final questionsByCat = <String, List<IpaQuestion>>{};
+    for (final qRow in qRows) {
+      final catId = qRow['category_id']?.toString() ?? '';
+      questionsByCat
+          .putIfAbsent(catId, () => <IpaQuestion>[])
+          .add(IpaQuestion.fromRow(qRow));
+    }
+
+    final categories = catRows.map((cRow) {
+      final catId = cRow['id'].toString();
+      return IpaMinimalPairCategory.fromRow(
+        cRow,
+        questions: questionsByCat[catId] ?? const <IpaQuestion>[],
+      );
+    }).toList(growable: false);
+
+    _ipaCache = categories;
+    return categories;
+  }
+}

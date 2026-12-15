@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/app.dart';
-import 'package:studydeck_ai/features/assessment/screens/server_assessment_screen.dart';
+import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_test_model.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_result_model.dart';
 import 'package:studydeck_ai/services/learner_setup.dart';
@@ -146,7 +146,7 @@ void main() {
     await tester.pumpAndSettle();
     // Client-built scores/results are rejected even for the current owner.
     expect(find.text('PRIVATE_A_CARD'), findsNothing);
-    expect(find.byType(ServerAssessmentScreen), findsOneWidget);
+    expect(find.byType(CloudReadingScreen), findsOneWidget);
     holdB = Completer<void>();
     await login('b');
 
@@ -202,7 +202,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsNothing);
     expect(UserScope.instance.owner, isNull);
-    expect(find.text('Khám phá lộ trình học'), findsOneWidget);
+    expect(find.text('Bắt đầu ngay'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     LearnerSetup.instance.dispose();

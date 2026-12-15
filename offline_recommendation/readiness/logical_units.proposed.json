@@ -1,0 +1,2918 @@
+[
+  {
+    "parent_source_id": null,
+    "source_file": "eduwords.json",
+    "category": "A1",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": null,
+    "source_file": "eduwords.json",
+    "category": "A2",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215,
+      216,
+      217,
+      218,
+      219,
+      220,
+      221,
+      222,
+      223,
+      224,
+      225,
+      226,
+      227,
+      228,
+      229,
+      230
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": null,
+    "source_file": "eduwords.json",
+    "category": "B1",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      301,
+      302,
+      303,
+      304,
+      305,
+      306,
+      307,
+      308,
+      309,
+      310,
+      311,
+      312,
+      313,
+      314,
+      315,
+      316,
+      317,
+      318,
+      319,
+      320,
+      321,
+      322,
+      323,
+      324,
+      325,
+      326,
+      327,
+      328,
+      329,
+      330
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": null,
+    "source_file": "eduwords.json",
+    "category": "B2",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      401,
+      402,
+      403,
+      404,
+      405,
+      406,
+      407,
+      408,
+      409,
+      410,
+      411,
+      412,
+      413,
+      414,
+      415,
+      416,
+      417,
+      418,
+      419,
+      420,
+      421,
+      422,
+      423,
+      424,
+      425,
+      426,
+      427,
+      428,
+      429,
+      430
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": null,
+    "source_file": "eduwords.json",
+    "category": "C1",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509,
+      510,
+      511,
+      512,
+      513,
+      514,
+      515,
+      516,
+      517,
+      518,
+      519,
+      520,
+      521,
+      522,
+      523,
+      524,
+      525,
+      526,
+      527,
+      528,
+      529,
+      530
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": null,
+    "source_file": "eduwords.json",
+    "category": "C2",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      601,
+      602,
+      603,
+      604,
+      605,
+      606,
+      607,
+      608,
+      609,
+      610,
+      611,
+      612,
+      613,
+      614,
+      615,
+      616,
+      617,
+      618,
+      619,
+      620,
+      621,
+      622,
+      623,
+      624,
+      625,
+      626,
+      627,
+      628,
+      629,
+      630
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_EDUCATION",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_EDUCATION",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      800001,
+      800002,
+      800003,
+      800004,
+      800005,
+      800006,
+      800007,
+      800008,
+      800009,
+      800010,
+      800011,
+      800012,
+      800013,
+      800014,
+      800015,
+      800016,
+      800017,
+      800018,
+      800019,
+      800020
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_ENVIRONMENT",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_ENVIRONMENT",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      800101,
+      800102,
+      800103,
+      800104,
+      800105,
+      800106,
+      800107,
+      800108,
+      800109,
+      800110,
+      800111,
+      800112,
+      800113,
+      800114,
+      800115,
+      800116,
+      800117,
+      800118,
+      800119,
+      800120
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_HEALTH",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_HEALTH",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      800201,
+      800202,
+      800203,
+      800204,
+      800205,
+      800206,
+      800207,
+      800208,
+      800209,
+      800210,
+      800211,
+      800212,
+      800213,
+      800214,
+      800215,
+      800216,
+      800217,
+      800218,
+      800219,
+      800220
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_TECHNOLOGY",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_TECHNOLOGY",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      800301,
+      800302,
+      800303,
+      800304,
+      800305,
+      800306,
+      800307,
+      800308,
+      800309,
+      800310,
+      800311,
+      800312,
+      800313,
+      800314,
+      800315,
+      800316,
+      800317,
+      800318,
+      800319,
+      800320
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_WORK",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_WORK",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      800401,
+      800402,
+      800403,
+      800404,
+      800405,
+      800406,
+      800407,
+      800408,
+      800409,
+      800410,
+      800411,
+      800412,
+      800413,
+      800414,
+      800415,
+      800416,
+      800417,
+      800418,
+      800419,
+      800420
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_SOCIETY",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_SOCIETY",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      800501,
+      800502,
+      800503,
+      800504,
+      800505,
+      800506,
+      800507,
+      800508,
+      800509,
+      800510,
+      800511,
+      800512,
+      800513,
+      800514,
+      800515,
+      800516,
+      800517,
+      800518,
+      800519,
+      800520
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_CITIES",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_CITIES",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      800601,
+      800602,
+      800603,
+      800604,
+      800605,
+      800606,
+      800607,
+      800608,
+      800609,
+      800610,
+      800611,
+      800612,
+      800613,
+      800614,
+      800615,
+      800616,
+      800617,
+      800618,
+      800619,
+      800620
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_TRANSPORT",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_TRANSPORT",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      800701,
+      800702,
+      800703,
+      800704,
+      800705,
+      800706,
+      800707,
+      800708,
+      800709,
+      800710,
+      800711,
+      800712,
+      800713,
+      800714,
+      800715,
+      800716,
+      800717,
+      800718,
+      800719,
+      800720
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_FOOD",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_FOOD",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      800801,
+      800802,
+      800803,
+      800804,
+      800805,
+      800806,
+      800807,
+      800808,
+      800809,
+      800810,
+      800811,
+      800812,
+      800813,
+      800814,
+      800815,
+      800816,
+      800817,
+      800818,
+      800819,
+      800820
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_MEDIA",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_MEDIA",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      800901,
+      800902,
+      800903,
+      800904,
+      800905,
+      800906,
+      800907,
+      800908,
+      800909,
+      800910,
+      800911,
+      800912,
+      800913,
+      800914,
+      800915,
+      800916,
+      800917,
+      800918,
+      800919,
+      800920
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_CULTURE",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_CULTURE",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      801001,
+      801002,
+      801003,
+      801004,
+      801005,
+      801006,
+      801007,
+      801008,
+      801009,
+      801010,
+      801011,
+      801012,
+      801013,
+      801014,
+      801015,
+      801016,
+      801017,
+      801018,
+      801019,
+      801020
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_BUSINESS",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_BUSINESS",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      801101,
+      801102,
+      801103,
+      801104,
+      801105,
+      801106,
+      801107,
+      801108,
+      801109,
+      801110,
+      801111,
+      801112,
+      801113,
+      801114,
+      801115,
+      801116,
+      801117,
+      801118,
+      801119,
+      801120
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_GOVERNMENT",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_GOVERNMENT",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      801201,
+      801202,
+      801203,
+      801204,
+      801205,
+      801206,
+      801207,
+      801208,
+      801209,
+      801210,
+      801211,
+      801212,
+      801213,
+      801214,
+      801215,
+      801216,
+      801217,
+      801218,
+      801219,
+      801220
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_SCIENCE",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_SCIENCE",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      801301,
+      801302,
+      801303,
+      801304,
+      801305,
+      801306,
+      801307,
+      801308,
+      801309,
+      801310,
+      801311,
+      801312,
+      801313,
+      801314,
+      801315,
+      801316,
+      801317,
+      801318,
+      801319,
+      801320
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "IELTS_LEISURE",
+    "source_file": "ielts_topics.json",
+    "category": "IELTS_LEISURE",
+    "group_ordinal": 0,
+    "kind": "vocabulary_logical_view",
+    "member_word_ids": [
+      801401,
+      801402,
+      801403,
+      801404,
+      801405,
+      801406,
+      801407,
+      801408,
+      801409,
+      801410,
+      801411,
+      801412,
+      801413,
+      801414,
+      801415,
+      801416,
+      801417,
+      801418,
+      801419,
+      801420
+    ],
+    "estimated_minutes": null,
+    "status": "PARTIAL",
+    "blocker": "No measured duration or independent unit approval; use original UUID mapping before integration"
+  },
+  {
+    "parent_source_id": "grm_01_word_forms",
+    "subtopic_id": "grm-word-forms_sub_1",
+    "title": "Noun ↔ Verb ↔ Adjective ↔ Adverb (Danh từ ↔ Động từ ↔ Tính từ ↔ Trạng từ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_01_word_forms",
+    "subtopic_id": "grm-word-forms_sub_2",
+    "title": "Prefixes & Suffixes (Tiền tố & hậu tố)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_01_word_forms",
+    "subtopic_id": "grm-word-forms_sub_3",
+    "title": "Word Families (Họ từ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_01_word_forms",
+    "subtopic_id": "grm-word-forms_sub_4",
+    "title": "Common Word Formation Patterns (Quy tắc cấu tạo từ phổ biến)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_01_word_forms",
+    "subtopic_id": "grm-word-forms_sub_5",
+    "title": "Bài tập tổng hợp (100 câu trộn từ tất cả các mục Word Forms)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_02_nouns",
+    "subtopic_id": "grm-nouns_sub_1",
+    "title": "Countable & Uncountable Nouns (Danh từ đếm được & không đếm được)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_02_nouns",
+    "subtopic_id": "grm-nouns_sub_2",
+    "title": "Singular & Plural (Số ít & số nhiều)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_02_nouns",
+    "subtopic_id": "grm-nouns_sub_3",
+    "title": "Collective Nouns (Danh từ tập hợp)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_02_nouns",
+    "subtopic_id": "grm-nouns_sub_4",
+    "title": "Possessives (Sở hữu cách)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_02_nouns",
+    "subtopic_id": "grm-nouns_sub_5",
+    "title": "Articles with Nouns (Mạo từ với danh từ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_02_nouns",
+    "subtopic_id": "grm-nouns_sub_6",
+    "title": "Bài Tập Tổng Hợp — Nouns (Bài tập tổng hợp trộn từ tất cả các mục Nouns)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_03_pronouns",
+    "subtopic_id": "grm-pronouns_sub_1",
+    "title": "Personal & Possessive Pronouns (Đại từ nhân xưng & sở hữu)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_03_pronouns",
+    "subtopic_id": "grm-pronouns_sub_2",
+    "title": "Reflexive & Reciprocal Pronouns (Đại từ phản thân & tương hỗ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_03_pronouns",
+    "subtopic_id": "grm-pronouns_sub_3",
+    "title": "Indefinite Pronouns (Đại từ bất định)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_03_pronouns",
+    "subtopic_id": "grm-pronouns_sub_4",
+    "title": "Bài Tập Tổng Hợp — Pronouns (Bài tập tổng hợp trộn từ tất cả các mục Pronouns)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_04_determiners",
+    "subtopic_id": "grm-determiners_sub_1",
+    "title": "Demonstratives (Từ chỉ định)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_04_determiners",
+    "subtopic_id": "grm-determiners_sub_2",
+    "title": "Possessive Determiners (Từ hạn định sở hữu)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_04_determiners",
+    "subtopic_id": "grm-determiners_sub_3",
+    "title": "Distributives (Từ hạn định phân phối)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_04_determiners",
+    "subtopic_id": "grm-determiners_sub_4",
+    "title": "Bài Tập Tổng Hợp — Determiners (Bài tập tổng hợp trộn từ tất cả các mục Determiners)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_05_collocations",
+    "subtopic_id": "grm-collocations_sub_1",
+    "title": "Verb + Noun Collocations (Collocations động từ + danh từ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_05_collocations",
+    "subtopic_id": "grm-collocations_sub_2",
+    "title": "Adjective + Noun Collocations (Collocations tính từ + danh từ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_05_collocations",
+    "subtopic_id": "grm-collocations_sub_3",
+    "title": "Fixed Prepositional Phrases (Cụm giới từ cố định)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_05_collocations",
+    "subtopic_id": "grm-collocations_sub_4",
+    "title": "Bài Tập Tổng Hợp — Collocations & Fixed Expressions (Bài tập tổng hợp trộn từ tất cả các mục Collocations & Fixed Expressions)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_1",
+    "title": "Present Simple (Hiện tại đơn)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_2",
+    "title": "Present Continuous (Hiện tại tiếp diễn)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_3",
+    "title": "Present Perfect (Hiện tại hoàn thành)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_4",
+    "title": "Present Perfect Continuous (Hiện tại hoàn thành tiếp diễn)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_5",
+    "title": "Past Simple (Quá khứ đơn)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_6",
+    "title": "Past Continuous (Quá khứ tiếp diễn)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_7",
+    "title": "Past Perfect (Quá khứ hoàn thành)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_8",
+    "title": "Past Perfect Continuous (Quá khứ hoàn thành tiếp diễn)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_9",
+    "title": "Future Simple (Tương lai đơn)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_10",
+    "title": "Future Continuous (Tương lai tiếp diễn)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_11",
+    "title": "Future Perfect (Tương lai hoàn thành)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_12",
+    "title": "Future Perfect Continuous (Tương lai hoàn thành tiếp diễn)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_06_tenses",
+    "subtopic_id": "grm-tenses_sub_13",
+    "title": "Bài tập tổng hợp (200 câu trộn từ tất cả các thì)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_07_passive",
+    "subtopic_id": "grm-passive_sub_1",
+    "title": "Basic Passive (Bị động cơ bản)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_07_passive",
+    "subtopic_id": "grm-passive_sub_2",
+    "title": "Passive with Modal Verbs (Bị động với động từ khiếm khuyết)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_07_passive",
+    "subtopic_id": "grm-passive_sub_3",
+    "title": "Reporting Passive (Bị động tường thuật)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_07_passive",
+    "subtopic_id": "grm-passive_sub_4",
+    "title": "Advanced Passive Structures (Cấu trúc bị động nâng cao)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_07_passive",
+    "subtopic_id": "grm-passive_sub_5",
+    "title": "Bài tập tổng hợp (Câu hỏi trộn từ tất cả các dạng bị động)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_08_modals",
+    "subtopic_id": "grm-modals_sub_1",
+    "title": "Ability & Possibility (Khả năng)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_08_modals",
+    "subtopic_id": "grm-modals_sub_2",
+    "title": "Obligation & Necessity (Nghĩa vụ & sự cần thiết)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_08_modals",
+    "subtopic_id": "grm-modals_sub_3",
+    "title": "Permission & Advice (Xin phép & lời khuyên)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_08_modals",
+    "subtopic_id": "grm-modals_sub_4",
+    "title": "Deduction & Speculation (Suy luận & phỏng đoán)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_08_modals",
+    "subtopic_id": "grm-modals_sub_5",
+    "title": "Bài Tập Tổng Hợp — Modal Verbs (Bài tập tổng hợp trộn từ tất cả các mục Modal Verbs)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_09_sv_agreement",
+    "subtopic_id": "grm-sv-agreement_sub_1",
+    "title": "Basic Agreement Rules (Quy tắc hoà hợp cơ bản)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_09_sv_agreement",
+    "subtopic_id": "grm-sv-agreement_sub_2",
+    "title": "Agreement with Quantifiers (Hoà hợp với từ chỉ số lượng)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_09_sv_agreement",
+    "subtopic_id": "grm-sv-agreement_sub_3",
+    "title": "Tricky Agreement Cases (Trường hợp hoà hợp khó)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_09_sv_agreement",
+    "subtopic_id": "grm-sv-agreement_sub_4",
+    "title": "Bài Tập Tổng Hợp — Subject-Verb Agreement (Bài tập tổng hợp trộn từ tất cả các mục Subject-Verb Agreement)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_10_imperatives",
+    "subtopic_id": "grm-imperatives_sub_1",
+    "title": "Affirmative Imperatives (Câu mệnh lệnh khẳng định)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_10_imperatives",
+    "subtopic_id": "grm-imperatives_sub_2",
+    "title": "Negative Imperatives (Câu mệnh lệnh phủ định)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_10_imperatives",
+    "subtopic_id": "grm-imperatives_sub_3",
+    "title": "Polite Imperatives & Requests (Mệnh lệnh & yêu cầu lịch sự)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_10_imperatives",
+    "subtopic_id": "grm-imperatives_sub_4",
+    "title": "Bài Tập Tổng Hợp — Imperatives (Bài tập tổng hợp trộn từ tất cả các mục Imperatives)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_11_relative_clauses",
+    "subtopic_id": "grm-relative-clauses_sub_1",
+    "title": "Defining Relative Clauses (Mệnh đề quan hệ xác định)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_11_relative_clauses",
+    "subtopic_id": "grm-relative-clauses_sub_2",
+    "title": "Non-defining Relative Clauses (Mệnh đề quan hệ không xác định)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_11_relative_clauses",
+    "subtopic_id": "grm-relative-clauses_sub_3",
+    "title": "Relative Pronouns (Đại từ quan hệ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_11_relative_clauses",
+    "subtopic_id": "grm-relative-clauses_sub_4",
+    "title": "Reduced Relative Clauses (Rút gọn mệnh đề quan hệ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_11_relative_clauses",
+    "subtopic_id": "grm-relative-clauses_sub_5",
+    "title": "Bài tập tổng hợp (Câu hỏi trộn từ tất cả các mệnh đề quan hệ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_12_complex_sentences",
+    "subtopic_id": "grm-complex-sentences_sub_1",
+    "title": "Coordinating Conjunctions (Liên từ đẳng lập)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_12_complex_sentences",
+    "subtopic_id": "grm-complex-sentences_sub_2",
+    "title": "Subordinating Conjunctions (Liên từ phụ thuộc)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_12_complex_sentences",
+    "subtopic_id": "grm-complex-sentences_sub_3",
+    "title": "Adverb Clauses (Mệnh đề trạng ngữ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_12_complex_sentences",
+    "subtopic_id": "grm-complex-sentences_sub_4",
+    "title": "Noun Clauses (Mệnh đề danh từ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_12_complex_sentences",
+    "subtopic_id": "grm-complex-sentences_sub_5",
+    "title": "Conditional Clauses (Mệnh đề điều kiện)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_12_complex_sentences",
+    "subtopic_id": "grm-complex-sentences_sub_6",
+    "title": "Concession Clauses (Mệnh đề nhượng bộ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_12_complex_sentences",
+    "subtopic_id": "grm-complex-sentences_sub_7",
+    "title": "Cause & Effect (Nguyên nhân & kết quả)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_12_complex_sentences",
+    "subtopic_id": "grm-complex-sentences_sub_8",
+    "title": "Purpose Clauses (Mệnh đề mục đích)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_12_complex_sentences",
+    "subtopic_id": "grm-complex-sentences_sub_9",
+    "title": "Bài tập tổng hợp (Câu hỏi trộn từ tất cả các loại câu phức)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_13_conditionals",
+    "subtopic_id": "grm-conditionals_sub_1",
+    "title": "Zero Conditional (Câu điều kiện loại 0)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_13_conditionals",
+    "subtopic_id": "grm-conditionals_sub_2",
+    "title": "First Conditional (Câu điều kiện loại 1)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_13_conditionals",
+    "subtopic_id": "grm-conditionals_sub_3",
+    "title": "Second Conditional (Câu điều kiện loại 2)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_13_conditionals",
+    "subtopic_id": "grm-conditionals_sub_4",
+    "title": "Third Conditional (Câu điều kiện loại 3)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_13_conditionals",
+    "subtopic_id": "grm-conditionals_sub_5",
+    "title": "Mixed Conditionals (Câu điều kiện hỗn hợp)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_14_participle_clauses",
+    "subtopic_id": "grm-participle-clauses_sub_1",
+    "title": "Present Participle Clauses (Mệnh đề phân từ hiện tại)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_14_participle_clauses",
+    "subtopic_id": "grm-participle-clauses_sub_2",
+    "title": "Past Participle Clauses (Mệnh đề phân từ quá khứ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_14_participle_clauses",
+    "subtopic_id": "grm-participle-clauses_sub_3",
+    "title": "Perfect Participle Clauses (Mệnh đề phân từ hoàn thành)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_14_participle_clauses",
+    "subtopic_id": "grm-participle-clauses_sub_4",
+    "title": "Bài Tập Tổng Hợp — Participle Clauses (Bài tập tổng hợp trộn từ tất cả các mục Participle Clauses)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_15_reported_speech",
+    "subtopic_id": "grm-reported-speech_sub_1",
+    "title": "Reported Statements (Câu trần thuật tường thuật)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_15_reported_speech",
+    "subtopic_id": "grm-reported-speech_sub_2",
+    "title": "Reported Questions (Câu hỏi tường thuật)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_15_reported_speech",
+    "subtopic_id": "grm-reported-speech_sub_3",
+    "title": "Reported Commands & Requests (Mệnh lệnh & yêu cầu tường thuật)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_15_reported_speech",
+    "subtopic_id": "grm-reported-speech_sub_4",
+    "title": "Reporting Verbs (Động từ tường thuật)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_15_reported_speech",
+    "subtopic_id": "grm-reported-speech_sub_5",
+    "title": "Bài Tập Tổng Hợp — Reported Speech (Bài tập tổng hợp trộn từ tất cả các mục Reported Speech)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_16_comparatives",
+    "subtopic_id": "grm-comparatives_sub_1",
+    "title": "Comparative Structures (Cấu trúc so sánh hơn)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_16_comparatives",
+    "subtopic_id": "grm-comparatives_sub_2",
+    "title": "Superlatives (So sánh nhất)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_16_comparatives",
+    "subtopic_id": "grm-comparatives_sub_3",
+    "title": "Double Comparatives (So sánh kép)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_16_comparatives",
+    "subtopic_id": "grm-comparatives_sub_4",
+    "title": "Comparative Clauses (Mệnh đề so sánh)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_16_comparatives",
+    "subtopic_id": "grm-comparatives_sub_5",
+    "title": "\"The...the...\" Structure (Cấu trúc \"càng...càng\")",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_16_comparatives",
+    "subtopic_id": "grm-comparatives_sub_6",
+    "title": "Bài tập tổng hợp (Câu hỏi trộn từ tất cả các dạng so sánh)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_17_questions",
+    "subtopic_id": "grm-questions_sub_1",
+    "title": "Yes/No Questions (Câu hỏi Yes/No)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_17_questions",
+    "subtopic_id": "grm-questions_sub_2",
+    "title": "Wh-Questions (Câu hỏi Wh-)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_17_questions",
+    "subtopic_id": "grm-questions_sub_3",
+    "title": "Question Tags (Câu hỏi đuôi)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_17_questions",
+    "subtopic_id": "grm-questions_sub_4",
+    "title": "Indirect Questions (Câu hỏi gián tiếp)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_17_questions",
+    "subtopic_id": "grm-questions_sub_5",
+    "title": "Bài Tập Tổng Hợp — Question Forms (Bài tập tổng hợp trộn từ tất cả các mục Question Forms)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_18_cleft_emphasis",
+    "subtopic_id": "grm-cleft-emphasis_sub_1",
+    "title": "It-Cleft Sentences (Câu chẻ với \"It\")",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_18_cleft_emphasis",
+    "subtopic_id": "grm-cleft-emphasis_sub_2",
+    "title": "What-Cleft Sentences (Câu chẻ với \"What\")",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_18_cleft_emphasis",
+    "subtopic_id": "grm-cleft-emphasis_sub_3",
+    "title": "Emphatic Structures with Do (Cấu trúc nhấn mạnh với \"Do\")",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_18_cleft_emphasis",
+    "subtopic_id": "grm-cleft-emphasis_sub_4",
+    "title": "Bài Tập Tổng Hợp — Cleft Sentences & Emphasis (Bài tập tổng hợp trộn từ tất cả các mục Cleft Sentences & Emphasis)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_19_parallelism_ellipsis",
+    "subtopic_id": "grm-parallelism-ellipsis_sub_1",
+    "title": "Parallel Structure in Lists (Cấu trúc song song trong liệt kê)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_19_parallelism_ellipsis",
+    "subtopic_id": "grm-parallelism-ellipsis_sub_2",
+    "title": "Parallelism with Correlative Conjunctions (Song song với liên từ tương quan)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_19_parallelism_ellipsis",
+    "subtopic_id": "grm-parallelism-ellipsis_sub_3",
+    "title": "Ellipsis & Substitution (Tỉnh lược & thay thế)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_19_parallelism_ellipsis",
+    "subtopic_id": "grm-parallelism-ellipsis_sub_4",
+    "title": "Bài Tập Tổng Hợp — Parallelism & Ellipsis (Bài tập tổng hợp trộn từ tất cả các mục Parallelism & Ellipsis)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_20_sentence_transformation",
+    "subtopic_id": "grm-sentence-transformation_sub_1",
+    "title": "Active–Passive Transformation (Chuyển đổi chủ động - bị động)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_20_sentence_transformation",
+    "subtopic_id": "grm-sentence-transformation_sub_2",
+    "title": "Direct–Indirect Transformation (Chuyển đổi trực tiếp - gián tiếp)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_20_sentence_transformation",
+    "subtopic_id": "grm-sentence-transformation_sub_3",
+    "title": "Combining Sentences (Kết hợp câu)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_20_sentence_transformation",
+    "subtopic_id": "grm-sentence-transformation_sub_4",
+    "title": "Paraphrasing Structures (Diễn đạt lại câu)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_20_sentence_transformation",
+    "subtopic_id": "grm-sentence-transformation_sub_5",
+    "title": "Bài Tập Tổng Hợp — Sentence Transformation (Bài tập tổng hợp trộn từ tất cả các mục Sentence Transformation)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_21_linking_words",
+    "subtopic_id": "grm-linking-words_sub_1",
+    "title": "Addition (Từ nối bổ sung)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_21_linking_words",
+    "subtopic_id": "grm-linking-words_sub_2",
+    "title": "Contrast (Từ nối tương phản)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_21_linking_words",
+    "subtopic_id": "grm-linking-words_sub_3",
+    "title": "Cause & Effect (Từ nối nguyên nhân - kết quả)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_21_linking_words",
+    "subtopic_id": "grm-linking-words_sub_4",
+    "title": "Sequencing (Từ nối trình tự)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_21_linking_words",
+    "subtopic_id": "grm-linking-words_sub_5",
+    "title": "Bài Tập Tổng Hợp — Linking Words (Bài tập tổng hợp trộn từ tất cả các mục Linking Words)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_22_punctuation",
+    "subtopic_id": "grm-punctuation_sub_1",
+    "title": "Commas (Dấu phẩy)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_22_punctuation",
+    "subtopic_id": "grm-punctuation_sub_2",
+    "title": "Semicolons & Colons (Dấu chấm phẩy & hai chấm)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_22_punctuation",
+    "subtopic_id": "grm-punctuation_sub_3",
+    "title": "Apostrophes (Dấu nháy đơn)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_22_punctuation",
+    "subtopic_id": "grm-punctuation_sub_4",
+    "title": "Bài Tập Tổng Hợp — Punctuation (Bài tập tổng hợp trộn từ tất cả các mục Punctuation)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_23_advanced",
+    "subtopic_id": "grm-advanced_sub_1",
+    "title": "Tenses — Advanced (Các thì nâng cao)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_23_advanced",
+    "subtopic_id": "grm-advanced_sub_2",
+    "title": "Gerunds & Infinitives (Danh động từ & động từ nguyên thể)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_23_advanced",
+    "subtopic_id": "grm-advanced_sub_3",
+    "title": "Inversion (Đảo ngữ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_23_advanced",
+    "subtopic_id": "grm-advanced_sub_4",
+    "title": "Quantifiers (Từ chỉ số lượng)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_23_advanced",
+    "subtopic_id": "grm-advanced_sub_5",
+    "title": "Nominalization (Danh từ hoá)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_23_advanced",
+    "subtopic_id": "grm-advanced_sub_6",
+    "title": "Prepositions (Giới từ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_23_advanced",
+    "subtopic_id": "grm-advanced_sub_7",
+    "title": "Bài Tập Tổng Hợp — Advanced Grammar (Bài tập tổng hợp trộn từ tất cả các mục Advanced Grammar)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_24_common_mistakes",
+    "subtopic_id": "grm-common-mistakes_sub_1",
+    "title": "Confusing Word Pairs (Cặp từ dễ nhầm)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_24_common_mistakes",
+    "subtopic_id": "grm-common-mistakes_sub_2",
+    "title": "Article & Preposition Errors (Lỗi mạo từ & giới từ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_24_common_mistakes",
+    "subtopic_id": "grm-common-mistakes_sub_3",
+    "title": "Tense Consistency Errors (Lỗi nhất quán thì)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_24_common_mistakes",
+    "subtopic_id": "grm-common-mistakes_sub_4",
+    "title": "Bài Tập Tổng Hợp — Common Grammar Mistakes (Bài tập tổng hợp trộn từ tất cả các mục Common Grammar Mistakes)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_25_ielts_structures",
+    "subtopic_id": "grm-ielts-structures_sub_1",
+    "title": "Complex Noun Phrases (Cụm danh từ phức tạp)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_25_ielts_structures",
+    "subtopic_id": "grm-ielts-structures_sub_2",
+    "title": "Hedging Language (Ngôn ngữ giảm nhẹ)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_25_ielts_structures",
+    "subtopic_id": "grm-ielts-structures_sub_3",
+    "title": "Formal Academic Structures (Cấu trúc học thuật trang trọng)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_25_ielts_structures",
+    "subtopic_id": "grm-ielts-structures_sub_4",
+    "title": "Band 7+ Sentence Patterns (Mẫu câu điểm cao)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "grm_25_ielts_structures",
+    "subtopic_id": "grm-ielts-structures_sub_5",
+    "title": "Bài Tập Tổng Hợp — Common IELTS Grammar Structures (Bài tập tổng hợp trộn từ tất cả các mục Common IELTS Grammar Structures)",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b2_tenses_v2",
+    "subtopic_id": "b2-tenses-v2_sub_1",
+    "title": "Tổng quan & Lý thuyết cơ bản",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b2_tenses_v2",
+    "subtopic_id": "b2-tenses-v2_sub_2",
+    "title": "HIỆN TẠI ĐƠN — Simple Present | Cấu trúc: S + V(s/es) | S + do/does + not + V | Do/Does + S + V? | Dấu hiệu: always, usually, often, sometimes, rarely, never, every day/week/month, in the morning... | Cách dùng chính: | (a) Sự thật khoa học / quy luật tự nhiên: Water boils at 100°C. The Earth orbits the Sun. | (b) Thói quen lặp đi lặp lại: She goes to work by bus every morning. | (c) Lịch trình cố định (timetables): The train leaves at 6:15 every evening. | (d) Nội dung sách/phim/báo cáo (academic present): The report states that... / The study finds that...",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b2_tenses_v2",
+    "subtopic_id": "b2-tenses-v2_sub_3",
+    "title": "HIỆN TẠI TIẾP DIỄN — Present Continuous | Cấu trúc: S + am/is/are + V-ing | S + am/is/are + not + V-ing | Am/Is/Are + S + V-ing? | Dấu hiệu: now, right now, at the moment, currently, at present, look!, listen!, today, this week/month/year | Cách dùng chính: | (a) Hành động đang xảy ra ngay lúc nói: Look! The children ARE PLAYING in the garden. | (b) Hoạt động tạm thời trong giai đoạn hiện tại: She IS WORKING on a research paper this semester. | (c) Kế hoạch đã sắp xếp trong tương lai gần: He IS LEAVING for Tokyo next Monday (vé đã book). | (d) Xu hướng đang thay đổi: More and more people ARE CHOOSING to live in cities. | (e) Thói quen khó chịu (với always): He IS ALWAYS checking his phone during meetings! | LƯU Ý: Stative verbs KHÔNG dùng continuous — know, believe, understand, want, need, like, love, hate, prefer, own, contain, seem.",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b2_tenses_v2",
+    "subtopic_id": "b2-tenses-v2_sub_4",
+    "title": "HIỆN TẠI HOÀN THÀNH — Present Perfect | Cấu trúc: S + have/has + V3 | S + have/has + not + V3 | Have/Has + S + V3? | Dấu hiệu: just, already, yet, ever, never, recently, lately, so far, up to now, since [mốc], for [khoảng thời gian], this week/month/year, in recent years | Cách dùng chính: | (a) Hành động vừa mới xảy ra: I have JUST finished the report. | (b) Kinh nghiệm trong cuộc đời: She has NEVER attended such an inspiring lecture. | (c) Hành động bắt đầu từ quá khứ và còn tiếp tục (with since/for): He has lived here for 10 years. | (d) Kết quả quan trọng với hiện tại: The researchers have made a breakthrough recently. | (e) Superlative structure: This is the most challenging project the team has undertaken.",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b2_tenses_v2",
+    "subtopic_id": "b2-tenses-v2_sub_5",
+    "title": "HIỆN TẠI HOÀN THÀNH TIẾP DIỄN — Present Perfect Continuous | Cấu trúc: S + have/has + been + V-ing | Dấu hiệu: for + khoảng thời gian, since + mốc thời gian, all morning/day/week, how long...? | Cách dùng chính: | (a) Hoạt động liên tục từ quá khứ đến hiện tại: I have been studying all morning. | (b) Nhấn mạnh THỜI GIAN và TÍNH LIÊN TỤC: She has been working on the novel for 5 years. | (c) Dấu hiệu của hoạt động gần đây: Why are your eyes red? Have you been crying? | (d) Giải thích kết quả/nguyên nhân hiện tại: I am tired because I have been working non-stop.",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b2_tenses_v2",
+    "subtopic_id": "b2-tenses-v2_sub_6",
+    "title": "QUÁ KHỨ ĐƠN — Simple Past | Cấu trúc: S + V2/ed (quy tắc) | S + did + not + V | Did + S + V? | Dấu hiệu: yesterday, last night/week/month/year, in 2020, ago, when + quá khứ, just now | Cách dùng chính: | (a) Hành động hoàn thành tại thời điểm xác định trong quá khứ: She finished the report last night. | (b) Chuỗi hành động liên tiếp trong quá khứ: He opened the door, walked in, and sat down. | (c) Sự kiện lịch sử: Einstein published his theory in 1905. | (d) Thói quen trong quá khứ (thường với used to/would): She walked to school every day as a child. | QUY TẮC: Bất kỳ sự kiện nào có MỐC THỜI GIAN RÕ RÀNG trong quá khứ → Simple Past, KHÔNG dùng Present Perfect.",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b2_tenses_v2",
+    "subtopic_id": "b2-tenses-v2_sub_7",
+    "title": "QUÁ KHỨ TIẾP DIỄN — Past Continuous | Cấu trúc: S + was/were + V-ing | Dấu hiệu: when, while, at this time/moment yesterday, at 7pm last night, at that moment | Cách dùng chính: | (a) Hành động đang diễn ra bị gián đoạn (while + Past Continuous + when + Simple Past): | → While I WAS WASHING the dishes, I dropped a plate. | (b) Hai hành động song song: While she WAS COOKING, he WAS READING. | (c) Hành động đang diễn ra tại thời điểm cụ thể: At 7pm yesterday, she WAS WORKING. | (d) Bối cảnh/khung cảnh cho câu chuyện: The sun WAS SHINING and birds WERE SINGING.",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b2_tenses_v2",
+    "subtopic_id": "b2-tenses-v2_sub_8",
+    "title": "QUÁ KHỨ HOÀN THÀNH — Past Perfect & Past Perfect Continuous | Past Perfect: S + had + V3 — Hành động xảy ra TRƯỚC một hành động khác trong quá khứ. | Dấu hiệu: by the time, before, after, when, already, just, never, for [+thời gian], since [+mốc] | Cách dùng Past Perfect: | (a) Hành động xảy ra trước: By the time he arrived, she had already left. | (b) Nguyên nhân trước kết quả: She felt tired because she had worked all night. | (c) No sooner... than: No sooner had he entered than the alarm rang. | (d) Reported speech backshift: She said she had finished her work. | Past Perfect Continuous: S + had been + V-ing | → Nhấn mạnh THỜI GIAN hoạt động liên tục TRƯỚC một mốc quá khứ. | → She had been waiting for 2 hours by the time the doctor arrived. | → Giải thích nguyên nhân: He was tired because he had been running non-stop.",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b2_tenses_v2",
+    "subtopic_id": "b2-tenses-v2_sub_9",
+    "title": "CÁC THÌ TƯƠNG LAI — Future Tenses | SIMPLE FUTURE (will/going to): | → WILL: (a) Quyết định tức thì: I will help you! (b) Lời hứa/đề nghị. (c) Dự đoán thuần túy. | → GOING TO: (a) Kế hoạch đã có từ trước. (b) Dự đoán dựa trên bằng chứng hiện tại. | → Present Continuous for future: Kế hoạch đã sắp xếp cụ thể (vé đã book, lịch đã đặt). | FUTURE CONTINUOUS (will be + V-ing): | → Hành động đang diễn ra tại thời điểm cụ thể trong tương lai. | → This time next week, I will be lying on a beach. | FUTURE PERFECT (will have + V3): | → Hành động hoàn thành TRƯỚC một thời điểm trong tương lai. | → By 2030, scientists will have found a cure for cancer. | FUTURE PERFECT CONTINUOUS (will have been + V-ing): | → Hoạt động kéo dài liên tục TRƯỚC một thời điểm trong tương lai — nhấn mạnh thời gian. | → By the time you arrive, I will have been waiting for two hours.",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b2_tenses_v2",
+    "subtopic_id": "b2-tenses-v2_sub_10",
+    "title": "QUY TẮC ĐẶC BIỆT — Lỗi thường gặp trong IELTS | (a) SAU when/before/after/until/as soon as → KHÔNG dùng will, dùng Simple Present: | → I will call you AS SOON AS I arrive. (NOT: as soon as I will arrive) | (b) CÂU ĐIỀU KIỆN — 3 loại chính: | Type 1 (có thể xảy ra): If + Present Simple + will + V → If you study, you will pass. | Type 2 (không có thật ở hiện tại): If + Past Simple + would + V → If I had time, I would help. | Type 3 (không có thật ở quá khứ): If + Past Perfect + would have + V3 → If I had known, I would have helped. | (c) REPORTED SPEECH — Backshift (lùi thì): | Present Simple → Past Simple | Present Continuous → Past Continuous | Present Perfect → Past Perfect | will → would | can → could | (d) DATA trong học thuật là số NHIỀU: | → The data SHOW / SUGGEST / INDICATE (không phải \"shows\") | (e) STATIVE VERBS — không bao giờ dùng continuous form: | know, believe, understand, remember, want, need, like, love, hate, own, contain, consist, seem",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b7_gerund_infinitive",
+    "subtopic_id": "b7-gerund-infinitive_sub_1",
+    "title": "Tổng quan & Lý thuyết cơ bản",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b7_gerund_infinitive",
+    "subtopic_id": "b7-gerund-infinitive_sub_2",
+    "title": "TO-INFINITIVE LÀ GÌ?",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b7_gerund_infinitive",
+    "subtopic_id": "b7-gerund-infinitive_sub_3",
+    "title": "ĐỘNG TỪ CHỈ THEO SAU GERUND — MẸO NHỚ",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b7_gerund_infinitive",
+    "subtopic_id": "b7-gerund-infinitive_sub_4",
+    "title": "ĐỘNG TỪ CHỈ THEO SAU TO-INFINITIVE — MẸO NHỚ",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b7_gerund_infinitive",
+    "subtopic_id": "b7-gerund-infinitive_sub_5",
+    "title": "ĐỘNG TỪ + GERUND vs INFINITIVE: KHÁC NGHĨA HOÀN TOÀN",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b7_gerund_infinitive",
+    "subtopic_id": "b7-gerund-infinitive_sub_6",
+    "title": "GIỚI TỪ + GERUND — QUY TẮC BẤT BIẾN",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b8_inversion",
+    "subtopic_id": "b8-inversion_sub_1",
+    "title": "Tổng quan & Lý thuyết cơ bản",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b8_inversion",
+    "subtopic_id": "b8-inversion_sub_2",
+    "title": "ĐẢO NGỮ VỚI CỤM PHỦ ĐỊNH — NHÓM 1 & 2",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b8_inversion",
+    "subtopic_id": "b8-inversion_sub_3",
+    "title": "ĐẢO NGỮ VỚI \"ONLY\" — NHÓM 3",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b8_inversion",
+    "subtopic_id": "b8-inversion_sub_4",
+    "title": "ĐẢO NGỮ VỚI CỤM PHỦ ĐỊNH KHÁC — NHÓM 4",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b8_inversion",
+    "subtopic_id": "b8-inversion_sub_5",
+    "title": "ĐẢO NGỮ VỚI SO / SUCH — NHÓM 5",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b9_quantifiers",
+    "subtopic_id": "b9-quantifiers_sub_1",
+    "title": "Tổng quan & Lý thuyết cơ bản",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b9_quantifiers",
+    "subtopic_id": "b9-quantifiers_sub_2",
+    "title": "BẢNG CHÍNH: LƯỢNG TỪ THEO LOẠI DANH TỪ",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b9_quantifiers",
+    "subtopic_id": "b9-quantifiers_sub_3",
+    "title": "FEW vs A FEW / LITTLE vs A LITTLE — BẪY QUAN TRỌNG NHẤT",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b9_quantifiers",
+    "subtopic_id": "b9-quantifiers_sub_4",
+    "title": "SOME vs ANY — CÁCH PHÂN BIỆT CHÍNH XÁC",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b9_quantifiers",
+    "subtopic_id": "b9-quantifiers_sub_5",
+    "title": "EVERY vs EACH — TINH TẾ QUAN TRỌNG",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b10_nominalization",
+    "subtopic_id": "b10-nominalization_sub_1",
+    "title": "Tổng quan & Lý thuyết cơ bản",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b10_nominalization",
+    "subtopic_id": "b10-nominalization_sub_2",
+    "title": "CÁC HẬU TỐ NOMINALIZATION QUAN TRỌNG — HỌC THUỘC!",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b10_nominalization",
+    "subtopic_id": "b10-nominalization_sub_3",
+    "title": "NOMINALIZATION LÀM CHỦ NGỮ — PHONG CÁCH HỌC THUẬT CAO NHẤT",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b10_nominalization",
+    "subtopic_id": "b10-nominalization_sub_4",
+    "title": "NOUN PHRASES HỌC THUẬT HIỆU QUẢ TRONG IELTS",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b10_nominalization",
+    "subtopic_id": "b10-nominalization_sub_5",
+    "title": "DANH TỪ KHÔNG ĐẾM ĐƯỢC THƯỜNG GẶP — CHÚ Ý!",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b11_prepositions",
+    "subtopic_id": "b11-prepositions_sub_1",
+    "title": "Tổng quan & Lý thuyết cơ bản",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b11_prepositions",
+    "subtopic_id": "b11-prepositions_sub_2",
+    "title": "GIỚI TỪ CHỈ ĐỊA ĐIỂM: IN / ON / AT",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b11_prepositions",
+    "subtopic_id": "b11-prepositions_sub_3",
+    "title": "FOR / SINCE / DURING / WHILE — PHÂN BIỆT QUAN TRỌNG",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b11_prepositions",
+    "subtopic_id": "b11-prepositions_sub_4",
+    "title": "TÍNH TỪ + GIỚI TỪ — COLLOCATIONS QUAN TRỌNG NHẤT",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b11_prepositions",
+    "subtopic_id": "b11-prepositions_sub_5",
+    "title": "ĐỘNG TỪ + GIỚI TỪ — PHỔ BIẾN NHẤT TRONG IELTS",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  },
+  {
+    "parent_source_id": "b11_prepositions",
+    "subtopic_id": "b11-prepositions_sub_6",
+    "title": "DANH TỪ + GIỚI TỪ — HỌC THUẬT IELTS BAND 7+",
+    "kind": "grammar_subtopic_proposal",
+    "estimated_minutes": null,
+    "target_session_minutes": [
+      10,
+      30
+    ],
+    "status": "BLOCKED",
+    "blocker": "duration, objective, prerequisite, independence and expert review unverified"
+  }
+]

@@ -31,6 +31,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
   bool get _isCefr => widget.initialTab == 'cefr';
   Future<Map<String, List<EduWord>>>? _wordsByLevel;
   Future<List<dynamic>>? _ieltsTopics;
+  Future<List<Map<String, dynamic>>>? _cefrTopics;
   bool _openingLevel = false;
 
   @override
@@ -41,14 +42,20 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
 
   void _loadCatalog() {
     if (_isCefr) {
-      _wordsByLevel ??= EduwordsService()
-          .fetchWordsByLevel()
-          .timeout(const Duration(seconds: 20));
+      if (CloudLearningCatalog.enabled) {
+        _cefrTopics ??= CloudLearningCatalog.instance
+            .expandedCefrPreview()
+            .timeout(const Duration(seconds: 90));
+      } else {
+        _wordsByLevel ??= EduwordsService()
+            .fetchWordsByLevel()
+            .timeout(const Duration(seconds: 20));
+      }
     } else if (widget.initialTab != 'grammar') {
       _ieltsTopics ??= CloudLearningCatalog.enabled
           ? CloudLearningCatalog.instance
-              .ieltsTopics()
-              .timeout(const Duration(seconds: 20))
+              .expandedTopicPreview()
+              .timeout(const Duration(seconds: 90))
           : rootBundle
               .loadString('assets/data/ielts_open_topics.json')
               .then((data) => jsonDecode(data) as List<dynamic>);
@@ -97,6 +104,10 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
           children: [
             _buildIntro('Từ vựng IELTS', '${topics.length} chủ đề',
                 Icons.school_outlined, AppTheme.tintIndigoBg),
+            if (CloudLearningCatalog.enabled) ...[
+              const Text('Chờ duyệt nội dung · Xem trước 19 chủ đề'),
+              const SizedBox(height: AppSpace.s8),
+            ],
             const ContentSourcesButton(),
             const SizedBox(height: AppSpace.s16),
             for (final raw in topics) ...[
@@ -105,7 +116,12 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
                 final words = topic['words'] as List<dynamic>;
                 return _buildItem(
                   title: topic['title'] as String,
-                  subtitle: '${topic['subtitle']} · ${words.length} từ',
+                  subtitle: [
+                    if (topic['subtitle'] is String &&
+                        (topic['subtitle'] as String).trim().isNotEmpty)
+                      topic['subtitle'] as String,
+                    '${words.length} từ',
+                  ].join(' · '),
                   icon: Icons.menu_book_outlined,
                   color: AppTheme.tintIndigoBg,
                   iconColor: AppTheme.tintIndigoText,
@@ -121,6 +137,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
   }
 
   Widget _buildCefr() {
+    if (CloudLearningCatalog.enabled) return _buildExpandedCefr();
     const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
     return FutureBuilder<Map<String, List<EduWord>>>(
       future: _wordsByLevel,
@@ -155,6 +172,42 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
       },
     );
   }
+
+  Widget _buildExpandedCefr() => FutureBuilder<List<Map<String, dynamic>>>(
+        future: _cefrTopics,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return _catalogError('Không thể tải bộ từ vựng CEFR.');
+          }
+          final topics = snapshot.data!;
+          return ListView(
+            padding: EdgeInsets.all(
+                AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
+            children: [
+              _buildIntro('CEFR', 'Từ vựng theo trình độ A1–B2',
+                  Icons.auto_stories_outlined, AppTheme.tintPurpleBg),
+              const Text('Chờ duyệt nội dung · Xem trước bộ CEFR mới'),
+              const Text('CEFR-J Wordlist v1.6 · Yukio Tono / TUFS'),
+              const ContentSourcesButton(wordAtlas: false),
+              const SizedBox(height: AppSpace.s16),
+              for (final topic in topics) ...[
+                _buildItem(
+                  title: topic['title'] as String,
+                  subtitle: '${(topic['words'] as List).length} từ',
+                  icon: Icons.style_outlined,
+                  color: AppTheme.tintPurpleBg,
+                  iconColor: AppTheme.tintPurpleText,
+                  onTap: () => context.push('/ielts-topic', extra: topic),
+                ),
+                const SizedBox(height: AppSpace.s8),
+              ],
+            ],
+          );
+        },
+      );
 
   Future<void> _openLevel(String level) async {
     if (_openingLevel) return;
@@ -193,6 +246,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
                 CloudLearningCatalog.instance.clearCache();
                 setState(() {
                   _wordsByLevel = null;
+                  _cefrTopics = null;
                   _ieltsTopics = null;
                   _loadCatalog();
                 });

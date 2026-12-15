@@ -1,0 +1,482 @@
+[
+  {
+    "profile_id": "profile.synthetic.new-learner",
+    "level": "A1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "first-meeting"
+    ],
+    "goals": [
+      "beginner"
+    ],
+    "max_minutes": 15,
+    "weaknesses": {
+      "vocabulary": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.limited-a1",
+    "level": "A1",
+    "skills": [
+      "listening"
+    ],
+    "topics": [
+      "first-meeting"
+    ],
+    "goals": [
+      "daily"
+    ],
+    "max_minutes": 30,
+    "weaknesses": {
+      "listening": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.daily-a2",
+    "level": "A2",
+    "skills": [
+      "speaking"
+    ],
+    "topics": [
+      "weekend-stories"
+    ],
+    "goals": [
+      "daily"
+    ],
+    "max_minutes": 30,
+    "weaknesses": {
+      "speaking": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.a2-travel",
+    "level": "A2",
+    "skills": [
+      "reading"
+    ],
+    "topics": [
+      "weekend-stories"
+    ],
+    "goals": [
+      "travel"
+    ],
+    "max_minutes": 15,
+    "weaknesses": {
+      "reading": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.b1-writer",
+    "level": "B1",
+    "skills": [
+      "writing"
+    ],
+    "topics": [
+      "settling-in"
+    ],
+    "goals": [
+      "work"
+    ],
+    "max_minutes": 45,
+    "weaknesses": {
+      "writing": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.b1-listener",
+    "level": "B1",
+    "skills": [
+      "listening"
+    ],
+    "topics": [
+      "settling-in"
+    ],
+    "goals": [
+      "work"
+    ],
+    "max_minutes": 30,
+    "weaknesses": {
+      "listening": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.b2-discussion",
+    "level": "B2",
+    "skills": [
+      "speaking"
+    ],
+    "topics": [
+      "education-pathways"
+    ],
+    "goals": [
+      "work"
+    ],
+    "max_minutes": 60,
+    "weaknesses": {
+      "speaking": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.foundation-cold",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "campus-registration"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "max_minutes": 15,
+    "weaknesses": {
+      "vocabulary": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.foundation-listen",
+    "level": null,
+    "skills": [
+      "listening"
+    ],
+    "topics": [
+      "campus-registration"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "max_minutes": 30,
+    "weaknesses": {
+      "listening": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.target-55-reading",
+    "level": null,
+    "skills": [
+      "reading"
+    ],
+    "topics": [
+      "campus-services"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "max_minutes": 45,
+    "weaknesses": {
+      "reading": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.target-65-writing",
+    "level": null,
+    "skills": [
+      "writing"
+    ],
+    "topics": [
+      "education-equity"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "max_minutes": 60,
+    "weaknesses": {
+      "writing": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.target-65-hold",
+    "level": null,
+    "skills": [
+      "speaking"
+    ],
+    "topics": [
+      "education-equity"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "max_minutes": 15,
+    "weaknesses": {
+      "speaking": 1.0
+    },
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-a1-0",
+    "level": "A1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "daily"
+    ],
+    "max_minutes": 30,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-a1-1",
+    "level": "A1",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "daily"
+    ],
+    "max_minutes": 5,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-a2-0",
+    "level": "A2",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "travel"
+    ],
+    "max_minutes": 30,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-a2-1",
+    "level": "A2",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "travel"
+    ],
+    "max_minutes": 5,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-b1-0",
+    "level": "B1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "work"
+    ],
+    "max_minutes": 30,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-b1-1",
+    "level": "B1",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "work"
+    ],
+    "max_minutes": 5,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-b2-0",
+    "level": "B2",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "max_minutes": 30,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-b2-1",
+    "level": "B2",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "max_minutes": 5,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-c1-0",
+    "level": "C1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "beginner"
+    ],
+    "max_minutes": 30,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-c1-1",
+    "level": "C1",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "beginner"
+    ],
+    "max_minutes": 5,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-c2-0",
+    "level": "C2",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "travel"
+    ],
+    "goals": [
+      "daily"
+    ],
+    "max_minutes": 30,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  },
+  {
+    "profile_id": "profile.synthetic.extra-c2-1",
+    "level": "C2",
+    "skills": [
+      "grammar"
+    ],
+    "topics": [
+      "education"
+    ],
+    "goals": [
+      "daily"
+    ],
+    "max_minutes": 5,
+    "weaknesses": {},
+    "completed": [],
+    "in_progress": null,
+    "due_at": null,
+    "synthetic": true
+  }
+]

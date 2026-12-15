@@ -6,5 +6,5 @@ class SurveyReferralScreen extends StatelessWidget {
   const SurveyReferralScreen({super.key});
   @override
   Widget build(BuildContext context) =>
-      const SurveyQuestionScreen(step: SurveyStep.preferences);
+      const SurveyQuestionScreen(step: SurveyStep.priority);
 }

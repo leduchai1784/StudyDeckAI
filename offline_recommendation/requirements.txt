@@ -1,0 +1,2 @@
+# Environment used for the recorded reproducible experiment (Python 3.11).
+scikit-learn==1.8.0

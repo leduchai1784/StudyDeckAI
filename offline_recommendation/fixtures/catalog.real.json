@@ -1,0 +1,2264 @@
+[
+  {
+    "content_id": "0b588d8c-0cb2-4147-bc6d-6c72fd8bab4e",
+    "content_type": "deck",
+    "title": "Society",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_SOCIETY"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "0c644dab-f3f6-4ccd-aeb8-eee6364dcf89",
+    "content_type": "lesson",
+    "title": "Modal Verbs — Động từ khiếm khuyết",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 326,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "0d92e9c7-6dbf-49d2-b851-7aedc29e742e",
+    "content_type": "lesson",
+    "title": "Relative Clauses — Mệnh đề quan hệ",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 354,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "0e21170b-c3ec-4aeb-a5f6-d0404be959b8",
+    "content_type": "deck",
+    "title": "Government",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_GOVERNMENT"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "14ee78d1-5930-5a25-82c4-fd11dbef7664",
+    "content_type": "deck",
+    "title": "Economy & Business",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_ECONOMY"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "15e9cff5-a964-497a-80ff-4373fedb4763",
+    "content_type": "deck",
+    "title": "Từ vựng A2",
+    "level": "A2",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "A2"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "16b6fc83-27a5-4965-9244-b11664137715",
+    "content_type": "lesson",
+    "title": "Question Forms — Các dạng câu hỏi",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 331,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "1ccdc582-8b00-4a04-99b4-1dac99125a87",
+    "content_type": "lesson",
+    "title": "Cleft Sentences & Emphasis — Câu chẻ & nhấn mạnh",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 197,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "1df2dda1-6f02-4166-9ae9-555d27ab3249",
+    "content_type": "deck",
+    "title": "Cities & Housing",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_CITIES"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "232470ee-b894-45b9-8766-7e12a2df8a42",
+    "content_type": "deck",
+    "title": "Thinking & Ideas",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_THINKING"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "2564909d-dea1-402b-8303-99e1118ad5b2",
+    "content_type": "deck",
+    "title": "Environment & Climate",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_ENVIRONMENT"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "2b80371d-ec7b-4313-b113-3ced380b6087",
+    "content_type": "deck",
+    "title": "Từ vựng B1",
+    "level": "B1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "B1"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "2c9247b5-98be-44d6-abfd-e78bfb77e627",
+    "content_type": "deck",
+    "title": "Technology & Innovation",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_TECHNOLOGY"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "2ed6c93e-40a5-5c05-bd1e-287e7cc17226",
+    "content_type": "deck",
+    "title": "Arts & Culture",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_ARTS"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "30f21e5f-40a5-55fa-a542-092a9cacafb0",
+    "content_type": "deck",
+    "title": "Cities",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_CITY"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "321fa1f5-78a8-402f-8314-e1d492424a08",
+    "content_type": "lesson",
+    "title": "Participle Clauses — Mệnh đề phân từ",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 246,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "33386252-8504-420e-97e7-2b3558e1415c",
+    "content_type": "lesson",
+    "title": "Complex Sentences — Câu phức",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 496,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "36b433ae-1bb6-53bb-b26d-83fd9791b7b6",
+    "content_type": "deck",
+    "title": "Daily Life",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_DAILY"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "38263e3c-dd45-48c9-85ef-3261b39bd40f",
+    "content_type": "deck",
+    "title": "People & Society",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_SOCIETY"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "386a738f-c7b9-4400-9eeb-45b595ce062b",
+    "content_type": "deck",
+    "title": "Daily Life",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_DAILY"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "39c83fb3-10a9-49fe-9c20-99b0d8cc09d2",
+    "content_type": "deck",
+    "title": "Culture & Traditions",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_CULTURE"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "39e68c7b-d310-4539-957d-51b68ee56ff1",
+    "content_type": "lesson",
+    "title": "Gerund vs Infinitive",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 120,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "3d761231-d0f3-4c63-8ccc-44f969ed5a97",
+    "content_type": "lesson",
+    "title": "Imperatives — Câu mệnh lệnh",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 204,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "3e130ea3-5757-4db2-b182-f313fc326bdc",
+    "content_type": "lesson",
+    "title": "Common Grammar Mistakes — Lỗi ngữ pháp thường gặp",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 202,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "40adf254-4dc0-44e9-a295-7ac4be1ab8ab",
+    "content_type": "deck",
+    "title": "Transport & Travel",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_TRANSPORT"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "428d9567-94ab-40e2-9233-70365f200f3e",
+    "content_type": "deck",
+    "title": "Work & Employment",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_WORK"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "4391b7bf-d4c3-48c9-9690-75e320fb6df5",
+    "content_type": "lesson",
+    "title": "Subject–Verb Agreement — Hoà hợp chủ vị",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 209,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "4ab08964-19c3-5611-878a-dc76cc8e5dbe",
+    "content_type": "deck",
+    "title": "Sport",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_SPORT"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "4d1e5cfa-7aaa-55c6-87a1-02b38cc1e268",
+    "content_type": "deck",
+    "title": "History",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_HISTORY"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "4e35f150-d258-43fa-af81-41b7af3fa916",
+    "content_type": "deck",
+    "title": "Education & Learning",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_EDUCATION"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "5236596a-e2c0-4311-b128-8d8e944bf7bb",
+    "content_type": "deck",
+    "title": "Từ vựng C1",
+    "level": "C1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "C1"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "53cf7d99-9125-4425-8163-6bcce7efc452",
+    "content_type": "lesson",
+    "title": "Passive Voice — Câu bị động",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 358,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "56a633b5-cb86-4ed4-a4cb-6cf78fef318b",
+    "content_type": "deck",
+    "title": "Media",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_MEDIA"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "57e0b6a3-dd1b-4e5e-8723-2118ea6c0bce",
+    "content_type": "deck",
+    "title": "Media & Communication",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_MEDIA"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "5b68d888-f0ee-4f08-b8ef-7c936e228970",
+    "content_type": "deck",
+    "title": "Government & Law",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_GOVERNMENT"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "5e651c57-b22e-46d5-b22a-89e334112b90",
+    "content_type": "deck",
+    "title": "Science & Research",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_SCIENCE"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "63cf98fa-bc6b-4701-bcaf-8d47013c54c6",
+    "content_type": "lesson",
+    "title": "Word Forms — Dạng thức từ",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 364,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "63ded360-4e3f-5823-abe2-c7cd9e7f775b",
+    "content_type": "deck",
+    "title": "CEFR-J B1",
+    "level": "B1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "CEFR_B1"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "6c9ae57e-add6-4820-b500-3618796987d3",
+    "content_type": "deck",
+    "title": "Economy & Business",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_ECONOMY"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "6f90f15a-b6e8-441f-97b4-c424f63efb39",
+    "content_type": "lesson",
+    "title": "Nominalization",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 120,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "70a3be23-c162-45d7-b01c-1d68212055b7",
+    "content_type": "deck",
+    "title": "Leisure & Sport",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_LEISURE"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "714d693a-234b-49cd-8698-5d42bf721e39",
+    "content_type": "lesson",
+    "title": "Tenses (Update)",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 240,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "7302f081-aac8-481d-95ec-c5b2e1ea94eb",
+    "content_type": "lesson",
+    "title": "Quantifiers",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 120,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "7598fdcd-6e75-47ba-a2f6-e17b3d04f0d8",
+    "content_type": "deck",
+    "title": "History",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_HISTORY"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "7bb69704-9fec-5e41-8a0f-a5202b1bb21e",
+    "content_type": "deck",
+    "title": "Nature",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_NATURE"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "7c97ea46-d395-5872-a216-476b3a748ed1",
+    "content_type": "deck",
+    "title": "Health",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_HEALTH"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "802ed58f-49da-590e-a8f6-ecf03dbffdd4",
+    "content_type": "deck",
+    "title": "Government",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_GOVERNMENT"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "8194b4a3-1ae3-4905-b195-5fa26c9d2820",
+    "content_type": "lesson",
+    "title": "Linking Words & Discourse Markers — Từ nối & liên kết",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 260,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "8426e8d5-297f-4fdd-8fc9-17bd75bc4c6f",
+    "content_type": "deck",
+    "title": "Travel",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_TRAVEL"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "882a6e22-1b48-4b20-bae6-2cd90eef42fa",
+    "content_type": "deck",
+    "title": "Cities",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_CITY"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "88ec3b22-90bb-437c-8cb9-0da828bbac1b",
+    "content_type": "deck",
+    "title": "Sport",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_SPORT"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "89111369-3c15-48dd-b90c-c5eb4188131d",
+    "content_type": "deck",
+    "title": "Từ vựng B2",
+    "level": "B2",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "B2"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "89eb4d99-cd50-502e-8572-639064eca501",
+    "content_type": "deck",
+    "title": "Work & Careers",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_WORK"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "8dbac23e-a47b-592f-8a49-635a9b9ad335",
+    "content_type": "deck",
+    "title": "Travel",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_TRAVEL"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "926f1fe4-c316-4cc7-a3c6-ba84c6115385",
+    "content_type": "deck",
+    "title": "Food & Agriculture",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_FOOD"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "93c341db-0d76-400a-8cdf-b507df5e6c69",
+    "content_type": "lesson",
+    "title": "Comparatives & Superlatives — So sánh",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 413,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "96bc2f9a-980e-4b79-98e6-455b3f47281b",
+    "content_type": "deck",
+    "title": "Technology",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_TECHNOLOGY"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "a4efc56a-2bba-4e1e-a969-a6b6b6670471",
+    "content_type": "lesson",
+    "title": "Punctuation — Dấu câu",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 209,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "a752a7a8-2bbf-5925-a9f5-a8f527c0a43c",
+    "content_type": "deck",
+    "title": "Education & Learning",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_EDUCATION"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "a7c8f148-dd38-5af0-9071-ec09b8af9a3b",
+    "content_type": "deck",
+    "title": "CEFR-J B2",
+    "level": "B2",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "CEFR_B2"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "ace26311-0a58-56d4-8c40-77641fefeada",
+    "content_type": "deck",
+    "title": "CEFR-J A2",
+    "level": "A2",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "CEFR_A2"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "ae1a6e39-41ec-46b5-90c3-62c448ae0f6d",
+    "content_type": "lesson",
+    "title": "Collocations & Fixed Expressions — Collocations & cụm cố định",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 227,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "aecc0c41-20e6-4b47-9aaa-f060e695ed5b",
+    "content_type": "deck",
+    "title": "Health & Lifestyle",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_HEALTH"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "af8889d5-c59b-4f00-8d33-aa77f1f3adb7",
+    "content_type": "lesson",
+    "title": "Inversion",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 120,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "afb670cc-227a-480b-ad46-56e77c95ba1d",
+    "content_type": "lesson",
+    "title": "Pronouns — Đại từ",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 235,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "b5fe1663-6753-4dd4-8e3a-c5eb1d892726",
+    "content_type": "deck",
+    "title": "Education & Learning",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_EDUCATION"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "ba091417-f687-58bb-813a-a08ed638f180",
+    "content_type": "deck",
+    "title": "Feelings",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_EMOTION"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "bc68d1ad-9b7b-5ede-947e-052c901f8769",
+    "content_type": "deck",
+    "title": "Science & Research",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_SCIENCE"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "bd366923-5bcf-4edd-b2d2-b6bb44b27739",
+    "content_type": "lesson",
+    "title": "Tenses — Các thì",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 672,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "c7721f41-f244-46c1-b3af-7bcf9ee06852",
+    "content_type": "lesson",
+    "title": "Sentence Transformation — Biến đổi câu",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 250,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "cada0826-3698-4f96-8490-7088c89beb5d",
+    "content_type": "lesson",
+    "title": "Nouns — Danh từ",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 408,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "cb75f93f-2ef0-424b-b9fc-22cf20953919",
+    "content_type": "lesson",
+    "title": "Câu Điều Kiện (Conditionals)",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 330,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "ce53ad7d-6318-40e3-9375-b3ac783424ba",
+    "content_type": "lesson",
+    "title": "Prepositions",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 120,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "ceed93f0-4d9e-4ef6-a8a6-6ec9029d79a7",
+    "content_type": "deck",
+    "title": "Environment",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_ENVIRONMENT"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "d4ab0e93-388b-4672-aa7b-2e80a46a92de",
+    "content_type": "deck",
+    "title": "Work & Careers",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_WORK"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "d5039136-8ec0-53e5-aaca-44d7d107c353",
+    "content_type": "deck",
+    "title": "Environment",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_ENVIRONMENT"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "d8607111-95fe-400b-b465-5615d40df177",
+    "content_type": "deck",
+    "title": "Business & Economy",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_BUSINESS"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "d9395c01-0e02-4283-9f67-4a33415d329d",
+    "content_type": "deck",
+    "title": "Science & Research",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_SCIENCE"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "d9af264a-0f20-4e03-87d9-2db6f0463315",
+    "content_type": "lesson",
+    "title": "Determiners — Từ hạn định",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 216,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "dae049d7-a8c0-500e-bff2-7326881a51ac",
+    "content_type": "deck",
+    "title": "Technology",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_TECHNOLOGY"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "e272d7b7-3878-4509-8bcd-21cd72c96b70",
+    "content_type": "deck",
+    "title": "Nature",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_NATURE"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "e31b40ff-794c-48e9-9e82-9c7ad6d505b8",
+    "content_type": "deck",
+    "title": "Health",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_HEALTH"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "e7719707-8adb-546f-9934-a09693aa0a63",
+    "content_type": "deck",
+    "title": "CEFR-J A1",
+    "level": "A1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "CEFR_A1"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "ea9abf7a-63e4-57e2-9d06-7dba048aff95",
+    "content_type": "deck",
+    "title": "Media",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_MEDIA"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "ec046728-5073-4666-b2d1-44cb0d151d3d",
+    "content_type": "deck",
+    "title": "Từ vựng A1",
+    "level": "A1",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "A1"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "ee33ed45-a935-5a92-a1d4-30bd3c8c5a03",
+    "content_type": "deck",
+    "title": "Society",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_SOCIETY"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "eedc693f-2963-45ef-9155-bc1f837b7f77",
+    "content_type": "deck",
+    "title": "Feelings",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_EMOTION"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "f1432a41-3816-492f-8743-fc01fc379b5c",
+    "content_type": "deck",
+    "title": "Arts & Culture",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "IELTS_OPEN_ARTS"
+    ],
+    "goals": [
+      "ielts"
+    ],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "f265bf59-69b8-4614-a9a8-c7e4052525f3",
+    "content_type": "lesson",
+    "title": "Parallelism & Ellipsis — Song song & tỉnh lược",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 209,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "f3f41ad4-af44-4a63-844e-319739360f56",
+    "content_type": "deck",
+    "title": "Từ vựng C2",
+    "level": "C2",
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "C2"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "f62e552f-e985-5baf-a5c8-939a51f50ad5",
+    "content_type": "deck",
+    "title": "Thinking & Ideas",
+    "level": null,
+    "skills": [
+      "vocabulary"
+    ],
+    "topics": [
+      "VOCAB_TOPIC_THINKING"
+    ],
+    "goals": [],
+    "minutes": null,
+    "prerequisites": null,
+    "review_status": "pending_review",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "fbdb65b3-f1b5-4802-a9fe-2d7268a51d90",
+    "content_type": "lesson",
+    "title": "Reported Speech — Câu tường thuật",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 347,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "fc666fec-96c1-4104-b7c7-8aa94367d501",
+    "content_type": "lesson",
+    "title": "Common IELTS Grammar Structures — Cấu trúc IELTS thường gặp",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 368,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  },
+  {
+    "content_id": "fd318e47-64a3-4c75-838d-d38077502f7f",
+    "content_type": "lesson",
+    "title": "Advanced Grammar — Ngữ pháp nâng cao",
+    "level": null,
+    "skills": [
+      "grammar"
+    ],
+    "topics": [],
+    "goals": [],
+    "minutes": 426,
+    "prerequisites": null,
+    "review_status": "unknown",
+    "rights_verified": false,
+    "usable": false,
+    "app_ready": false,
+    "expert_approved": false,
+    "access_allowed": false,
+    "independent_unit": false,
+    "duplicate_group": null,
+    "synthetic": false
+  }
+]

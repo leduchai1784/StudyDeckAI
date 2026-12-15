@@ -22,6 +22,7 @@ class WritingTranslationTopicsScreen extends StatefulWidget {
 class _WritingTranslationTopicsScreenState
     extends State<WritingTranslationTopicsScreen> {
   bool _isLoading = true;
+  bool _failed = false;
   List<WritingTranslationExercise> _exercises = [];
   Map<String, int> _completedCounts = {};
 
@@ -32,23 +33,34 @@ class _WritingTranslationTopicsScreenState
   }
 
   Future<void> _loadExercises() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _failed = false;
+    });
+    try {
+      final list = await WritingTranslationRepository.instance
+          .getExercisesByStep(widget.stepMeta.step);
+      final counts = <String, int>{};
+      for (final ex in list) {
+        final c = await WritingTranslationRepository.instance
+            .getCompletedCountForExercise(ex.exerciseId);
+        counts[ex.exerciseId] = c;
+      }
 
-    final list = await WritingTranslationRepository.instance
-        .getExercisesByStep(widget.stepMeta.step);
-    final counts = <String, int>{};
-    for (final ex in list) {
-      final c = await WritingTranslationRepository.instance
-          .getCompletedCountForExercise(ex.exerciseId);
-      counts[ex.exerciseId] = c;
-    }
-
-    if (mounted) {
-      setState(() {
-        _exercises = list;
-        _completedCounts = counts;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _exercises = list;
+          _completedCounts = counts;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -88,90 +100,104 @@ class _WritingTranslationTopicsScreenState
                   child: CircularProgressIndicator(
                       color: AppColors.of(context).primary),
                 )
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Topic List Header
-                      Wrap(
-                        runSpacing: AppSpace.s8,
-                        alignment: WrapAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '${_exercises.length} CHỦ ĐỀ LUYỆN TẬP',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF64748B),
-                                  letterSpacing: 0.6,
-                                ),
-                          ),
-                          Text(
-                            'Chạm chủ đề để bắt đầu',
-                            style:
-                                Theme.of(context).textTheme.bodySmall!.copyWith(
-                                      color: const Color(0xFF94A3B8),
-                                    ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-
-                      // 3. Exercises List
-                      if (_exercises.isEmpty)
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 36, horizontal: 16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                                color: AppColors.of(context).outlineVariant),
-                          ),
+              : _failed
+                  ? Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      const Text('Chưa tải được bài luyện dịch.'),
+                      TextButton(
+                          onPressed: _loadExercises,
+                          child: const Text('Thử lại')),
+                    ]))
+                  : _exercises.isEmpty
+                      ? const Center(child: Text('Chưa có bài luyện dịch.'))
+                      : SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.inbox_rounded,
-                                  size: 36, color: Color(0xFF94A3B8)),
-                              const SizedBox(height: AppSpace.s8),
-                              Text(
-                                'Đang cập nhật bài học cho phần này...',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium!
-                                    .copyWith(color: const Color(0xFF64748B)),
+                              // Topic List Header
+                              Wrap(
+                                runSpacing: AppSpace.s8,
+                                alignment: WrapAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    '${_exercises.length} CHỦ ĐỀ LUYỆN TẬP',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium!
+                                        .copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: const Color(0xFF64748B),
+                                          letterSpacing: 0.6,
+                                        ),
+                                  ),
+                                  Text(
+                                    'Chạm chủ đề để bắt đầu',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall!
+                                        .copyWith(
+                                          color: const Color(0xFF94A3B8),
+                                        ),
+                                  ),
+                                ],
                               ),
+                              const SizedBox(height: 10),
+
+                              // 3. Exercises List
+                              if (_exercises.isEmpty)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                      vertical: 36, horizontal: 16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                        color: AppColors.of(context)
+                                            .outlineVariant),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      const Icon(Icons.inbox_rounded,
+                                          size: 36, color: Color(0xFF94A3B8)),
+                                      const SizedBox(height: AppSpace.s8),
+                                      Text(
+                                        'Đang cập nhật bài học cho phần này...',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium!
+                                            .copyWith(
+                                                color: const Color(0xFF64748B)),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                ListView.separated(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: _exercises.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(height: AppSpace.s12),
+                                  itemBuilder: (context, idx) {
+                                    final ex = _exercises[idx];
+                                    final completed =
+                                        _completedCounts[ex.exerciseId] ?? 0;
+                                    final totalSentences = ex.sentences.length;
+
+                                    return _buildExerciseCard(
+                                      exercise: ex,
+                                      index: idx + 1,
+                                      completedSentences: completed,
+                                      totalSentences: totalSentences,
+                                      stepNum: meta.step,
+                                    );
+                                  },
+                                ),
                             ],
                           ),
-                        )
-                      else
-                        ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _exercises.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: AppSpace.s12),
-                          itemBuilder: (context, idx) {
-                            final ex = _exercises[idx];
-                            final completed =
-                                _completedCounts[ex.exerciseId] ?? 0;
-                            final totalSentences = ex.sentences.length;
-
-                            return _buildExerciseCard(
-                              exercise: ex,
-                              index: idx + 1,
-                              completedSentences: completed,
-                              totalSentences: totalSentences,
-                              stepNum: meta.step,
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-                )),
+                        )),
     );
   }
 

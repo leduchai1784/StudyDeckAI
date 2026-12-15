@@ -1,0 +1,168 @@
+[
+  {
+    "content_id": "fixture.a1.vocabulary",
+    "content_type": "deck",
+    "recommendation_score": 0.8121320343559641,
+    "score_breakdown": {
+      "content_similarity": {
+        "value": 0.5303300858899106,
+        "effective_weight": 0.39999999999999997,
+        "contribution": 0.21213203435596423
+      },
+      "weakness": {
+        "value": 1.0,
+        "effective_weight": 0.3333333333333333,
+        "contribution": 0.3333333333333333
+      },
+      "goal_matching": {
+        "value": 1.0,
+        "effective_weight": 0.26666666666666666,
+        "contribution": 0.26666666666666666
+      },
+      "learning_history": {
+        "value": null,
+        "effective_weight": 0.0,
+        "contribution": 0.0
+      },
+      "review_urgency": {
+        "value": null,
+        "effective_weight": 0.0,
+        "contribution": 0.0
+      }
+    },
+    "reason_codes": [
+      "CONTENT_SIMILARITY",
+      "WEAKNESS",
+      "GOAL_MATCHING",
+      "COLD_START"
+    ],
+    "explanation": "Encoded metadata overlaps your stated profile. Targets a supplied weak skill (self-report or measured input). Matches a supplied learning goal. No mapped learning history; uses available profile metadata.",
+    "algorithm_version": "rec-offline-v1.0.0/hybrid",
+    "generated_at": "2026-12-15T12:00:00+00:00",
+    "estimated_minutes": 5
+  },
+  {
+    "content_id": "fixture.a2.vocabulary",
+    "content_type": "deck",
+    "recommendation_score": 0.7414213562373095,
+    "score_breakdown": {
+      "content_similarity": {
+        "value": 0.35355339059327373,
+        "effective_weight": 0.39999999999999997,
+        "contribution": 0.14142135623730948
+      },
+      "weakness": {
+        "value": 1.0,
+        "effective_weight": 0.3333333333333333,
+        "contribution": 0.3333333333333333
+      },
+      "goal_matching": {
+        "value": 1.0,
+        "effective_weight": 0.26666666666666666,
+        "contribution": 0.26666666666666666
+      },
+      "learning_history": {
+        "value": null,
+        "effective_weight": 0.0,
+        "contribution": 0.0
+      },
+      "review_urgency": {
+        "value": null,
+        "effective_weight": 0.0,
+        "contribution": 0.0
+      }
+    },
+    "reason_codes": [
+      "CONTENT_SIMILARITY",
+      "WEAKNESS",
+      "GOAL_MATCHING",
+      "COLD_START"
+    ],
+    "explanation": "Encoded metadata overlaps your stated profile. Targets a supplied weak skill (self-report or measured input). Matches a supplied learning goal. No mapped learning history; uses available profile metadata.",
+    "algorithm_version": "rec-offline-v1.0.0/hybrid",
+    "generated_at": "2026-12-15T12:00:00+00:00",
+    "estimated_minutes": 5
+  },
+  {
+    "content_id": "fixture.a1.grammar",
+    "content_type": "lesson",
+    "recommendation_score": 0.6121320343559642,
+    "score_breakdown": {
+      "content_similarity": {
+        "value": 0.35355339059327373,
+        "effective_weight": 0.6,
+        "contribution": 0.21213203435596423
+      },
+      "weakness": {
+        "value": null,
+        "effective_weight": 0.0,
+        "contribution": 0.0
+      },
+      "goal_matching": {
+        "value": 1.0,
+        "effective_weight": 0.4,
+        "contribution": 0.4
+      },
+      "learning_history": {
+        "value": null,
+        "effective_weight": 0.0,
+        "contribution": 0.0
+      },
+      "review_urgency": {
+        "value": null,
+        "effective_weight": 0.0,
+        "contribution": 0.0
+      }
+    },
+    "reason_codes": [
+      "CONTENT_SIMILARITY",
+      "GOAL_MATCHING",
+      "COLD_START"
+    ],
+    "explanation": "Encoded metadata overlaps your stated profile. Matches a supplied learning goal. No mapped learning history; uses available profile metadata.",
+    "algorithm_version": "rec-offline-v1.0.0/hybrid",
+    "generated_at": "2026-12-15T12:00:00+00:00",
+    "estimated_minutes": 15
+  },
+  {
+    "content_id": "fixture.a2.grammar",
+    "content_type": "lesson",
+    "recommendation_score": 0.5060660171779822,
+    "score_breakdown": {
+      "content_similarity": {
+        "value": 0.17677669529663687,
+        "effective_weight": 0.6,
+        "contribution": 0.10606601717798211
+      },
+      "weakness": {
+        "value": null,
+        "effective_weight": 0.0,
+        "contribution": 0.0
+      },
+      "goal_matching": {
+        "value": 1.0,
+        "effective_weight": 0.4,
+        "contribution": 0.4
+      },
+      "learning_history": {
+        "value": null,
+        "effective_weight": 0.0,
+        "contribution": 0.0
+      },
+      "review_urgency": {
+        "value": null,
+        "effective_weight": 0.0,
+        "contribution": 0.0
+      }
+    },
+    "reason_codes": [
+      "CONTENT_SIMILARITY",
+      "GOAL_MATCHING",
+      "COLD_START"
+    ],
+    "explanation": "Encoded metadata overlaps your stated profile. Matches a supplied learning goal. No mapped learning history; uses available profile metadata.",
+    "algorithm_version": "rec-offline-v1.0.0/hybrid",
+    "generated_at": "2026-12-15T12:00:00+00:00",
+    "estimated_minutes": 15
+  }
+]

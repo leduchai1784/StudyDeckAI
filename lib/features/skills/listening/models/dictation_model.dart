@@ -31,16 +31,32 @@ class DictationSentence {
   }
 
   factory DictationSentence.fromJson(Map<String, dynamic> json) {
-    final text = json['targetText'] as String? ?? json['text'] as String? ?? '';
+    final text = json['targetText'] as String? ??
+        json['target_text'] as String? ??
+        json['text'] as String? ??
+        '';
     final hintVal = json['hint'] as String?;
     return DictationSentence(
-      sentenceNumber: json['sentenceNumber'] as int? ?? json['num'] as int? ?? 1,
+      sentenceNumber: (json['sentenceNumber'] as num?)?.toInt() ??
+          (json['sentence_number'] as num?)?.toInt() ??
+          (json['num'] as num?)?.toInt() ??
+          1,
       targetText: text,
-      hint: (hintVal != null && hintVal.isNotEmpty) ? hintVal : generateHint(text),
-      translationVi: json['translationVi'] as String? ?? '',
-      audioUrl: json['audioUrl'] as String? ?? json['audio'] as String?,
-      timeStart: (json['timeStart'] as num?)?.toDouble() ?? (json['start'] as num?)?.toDouble(),
-      timeEnd: (json['timeEnd'] as num?)?.toDouble() ?? (json['end'] as num?)?.toDouble(),
+      hint: (hintVal != null && hintVal.isNotEmpty)
+          ? hintVal
+          : generateHint(text),
+      translationVi: json['translationVi'] as String? ??
+          json['translation_vi'] as String? ??
+          '',
+      audioUrl: json['audioUrl'] as String? ??
+          json['audio_url'] as String? ??
+          json['audio'] as String?,
+      timeStart: (json['timeStart'] as num?)?.toDouble() ??
+          (json['time_start'] as num?)?.toDouble() ??
+          (json['start'] as num?)?.toDouble(),
+      timeEnd: (json['timeEnd'] as num?)?.toDouble() ??
+          (json['time_end'] as num?)?.toDouble() ??
+          (json['end'] as num?)?.toDouble(),
     );
   }
 
@@ -53,8 +69,14 @@ class DictationSentence {
 
   /// Calculates word-by-word accuracy ratio using Longest Common Subsequence (0.0 -> 1.0)
   double calculateAccuracy(String userInput) {
-    final userWords = _normalize(userInput).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    final targetWords = _normalize(targetText).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final userWords = _normalize(userInput)
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    final targetWords = _normalize(targetText)
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
     if (targetWords.isEmpty) return 1.0;
     if (userWords.isEmpty) return 0.0;
 
@@ -85,9 +107,12 @@ class DictationExercise {
   final String title;
   final String bandLevel;
   final String sourceTopic;
-  final String category; // 'ielts_speaking', 'ted_ed', 'bbc_english', 'easy_english', 'conversations', 'numbers', 'spelling', 'general_tasks'
+  final String
+      category; // 'ielts_speaking', 'ted_ed', 'bbc_english', 'easy_english', 'conversations', 'numbers', 'spelling', 'general_tasks'
   final String description;
   final int durationMinutes;
+  final int? declaredTotalSentences;
+  final String? declaredDifficultyTier;
   final List<DictationSentence> sentences;
 
   const DictationExercise({
@@ -98,31 +123,70 @@ class DictationExercise {
     this.category = 'ielts_speaking',
     this.description = '',
     required this.durationMinutes,
+    this.declaredTotalSentences,
+    this.declaredDifficultyTier,
     required this.sentences,
   });
 
-  factory DictationExercise.fromJson(Map<String, dynamic> json) {
+  factory DictationExercise.fromJson(
+    Map<String, dynamic> json, {
+    List<DictationSentence>? sentencesOverride,
+  }) {
+    final parsedSentences = sentencesOverride ??
+        (json['sentences'] as List<dynamic>? ?? [])
+            .map((s) => DictationSentence.fromJson(s as Map<String, dynamic>))
+            .toList();
     return DictationExercise(
-      id: json['id'] as String? ?? '',
-      title: json['title'] as String? ?? '',
-      bandLevel: json['bandLevel'] as String? ?? 'Band 6.0 - 7.5',
-      sourceTopic: json['sourceTopic'] as String? ?? json['topic'] as String? ?? '',
+      id: json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      bandLevel: json['bandLevel'] as String? ??
+          json['band_level'] as String? ??
+          'Band 6.0 - 7.5',
+      sourceTopic: json['sourceTopic'] as String? ??
+          json['source_topic'] as String? ??
+          json['topic'] as String? ??
+          '',
       category: json['category'] as String? ?? 'general_tasks',
       description: json['description'] as String? ?? '',
-      durationMinutes: json['durationMinutes'] as int? ?? 5,
-      sentences: (json['sentences'] as List<dynamic>? ?? [])
-          .map((s) => DictationSentence.fromJson(s as Map<String, dynamic>))
-          .toList(),
+      durationMinutes: (json['durationMinutes'] as num?)?.toInt() ??
+          (json['duration_minutes'] as num?)?.toInt() ??
+          5,
+      declaredTotalSentences: (json['total_sentences'] as num?)?.toInt() ??
+          (json['totalSentences'] as num?)?.toInt(),
+      declaredDifficultyTier: json['difficulty_tier'] as String?,
+      sentences: parsedSentences,
     );
   }
 
-  int get totalSentences => sentences.length;
+  DictationExercise copyWithSentences(List<DictationSentence> nextSentences) {
+    return DictationExercise(
+      id: id,
+      title: title,
+      bandLevel: bandLevel,
+      sourceTopic: sourceTopic,
+      category: category,
+      description: description,
+      durationMinutes: durationMinutes,
+      declaredTotalSentences: nextSentences.length,
+      declaredDifficultyTier: declaredDifficultyTier,
+      sentences: nextSentences,
+    );
+  }
+
+  int get totalSentences =>
+      sentences.isNotEmpty ? sentences.length : (declaredTotalSentences ?? 0);
 
   /// Badge thời lượng và số câu chuẩn: "⏱ ~4p · 35 câu"
-  String get badgeTimeAndCount => '⏱ ~${durationMinutes}p · $totalSentences câu';
+  String get badgeTimeAndCount =>
+      '⏱ ~${durationMinutes}p · $totalSentences câu';
 
   /// Phân cấp độ: Dễ (<= 20), Vừa (21-35), Khó (36-50)
   String get difficultyTier {
+    if (sentences.isEmpty &&
+        declaredDifficultyTier != null &&
+        declaredDifficultyTier!.trim().isNotEmpty) {
+      return declaredDifficultyTier!.trim();
+    }
     if (totalSentences <= 20) return 'Dễ';
     if (totalSentences <= 35) return 'Vừa';
     return 'Thử thách';
@@ -152,6 +216,20 @@ class IpaQuestion {
     this.exampleSentence = '',
   });
 
+  factory IpaQuestion.fromRow(Map<String, dynamic> row) {
+    return IpaQuestion(
+      id: row['id']?.toString() ?? '',
+      wordA: row['word_a']?.toString() ?? '',
+      ipaA: row['ipa_a']?.toString() ?? '',
+      meaningA: row['meaning_a']?.toString() ?? '',
+      wordB: row['word_b']?.toString() ?? '',
+      ipaB: row['ipa_b']?.toString() ?? '',
+      meaningB: row['meaning_b']?.toString() ?? '',
+      targetWord: row['target_word']?.toString() ?? '',
+      exampleSentence: row['example_sentence']?.toString() ?? '',
+    );
+  }
+
   bool isTargetWordA() => targetWord == wordA;
 }
 
@@ -173,5 +251,20 @@ class IpaMinimalPairCategory {
     required this.description,
     required this.questions,
   });
-}
 
+  factory IpaMinimalPairCategory.fromRow(
+    Map<String, dynamic> row, {
+    List<IpaQuestion> questions = const [],
+  }) {
+    final typeStr = row['sound_type']?.toString().toLowerCase();
+    return IpaMinimalPairCategory(
+      id: row['id']?.toString() ?? '',
+      soundPairTitle: row['sound_pair_title']?.toString() ?? '',
+      wordPairLabel: row['word_pair_label']?.toString() ?? '',
+      soundType:
+          typeStr == 'consonant' ? IpaSoundType.consonant : IpaSoundType.vowel,
+      description: row['description']?.toString() ?? '',
+      questions: questions,
+    );
+  }
+}

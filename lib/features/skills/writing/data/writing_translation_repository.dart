@@ -2,18 +2,36 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import '../../../../core/storage/user_scoped_storage.dart';
 import '../models/writing_translation_model.dart';
+import '../../../../services/cloud_learning_catalog.dart';
+import 'writing_catalog_repository.dart';
 
 class WritingTranslationRepository {
   final UserScopedStorage _storage = UserScopedStorage();
+  // Capture the current user lease for each screen/action, as before Cloud reads.
   static WritingTranslationRepository get instance =>
-      WritingTranslationRepository._();
-  WritingTranslationRepository._();
+      WritingTranslationRepository();
+  WritingTranslationRepository(
+      {WritingCatalogRepository? catalog, bool? useCloud})
+      : _catalog = catalog ?? WritingCatalogRepository.instance,
+        _useCloud = useCloud ?? CloudLearningCatalog.enabled;
+  final WritingCatalogRepository _catalog;
+  final bool _useCloud;
 
-  static final Map<int, List<WritingTranslationExercise>> _cache = {};
+  final Map<int, List<WritingTranslationExercise>> _cache = {};
 
   Future<List<WritingTranslationExercise>> getExercisesByStep(int step) async {
+    if (step < 1 || step > 5) throw ArgumentError.value(step, 'step');
     if (_cache.containsKey(step)) {
       return _cache[step]!;
+    }
+
+    if (_useCloud) {
+      final rows = await _catalog.load('writing_translation');
+      return _cache[step] = rows
+          .map((row) => WritingTranslationExercise.fromJson(row))
+          .where((exercise) => exercise.step == step)
+          .toList()
+        ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
     }
 
     try {

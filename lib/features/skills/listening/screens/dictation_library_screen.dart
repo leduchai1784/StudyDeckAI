@@ -1,8 +1,7 @@
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
-import '../data/listening_mock_data.dart';
-import '../data/dictation_archive_repository.dart';
+import '../../../../services/listening_service.dart';
 import '../models/dictation_model.dart';
 import 'listening_dictation_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -24,6 +23,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
 
   List<DictationExercise> _allExercises = [];
   bool _isLoading = true;
+  String? _errorMessage;
 
   final List<Map<String, String>> _categories = [
     {'key': 'all', 'label': 'Tất cả'},
@@ -41,34 +41,24 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
     _loadExercises();
   }
 
-  Future<void> _loadExercises() async {
+  Future<void> _loadExercises({bool forceRefresh = false}) async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
-      await DictationArchiveRepository.ensureLoaded();
-      final repoList = DictationArchiveRepository.allExercises;
-      final seen = <String>{};
-      final combined = <DictationExercise>[];
-      for (final ex in repoList) {
-        if (!seen.contains(ex.id)) {
-          seen.add(ex.id);
-          combined.add(ex);
-        }
-      }
-      for (final ex in ListeningMockData.dictationExercises) {
-        if (!seen.contains(ex.id)) {
-          seen.add(ex.id);
-          combined.add(ex);
-        }
-      }
+      final exercises = await ListeningService.effective
+          .fetchDictationExercises(forceRefresh: forceRefresh);
       if (mounted) {
         setState(() {
-          _allExercises = combined;
+          _allExercises = exercises;
           _isLoading = false;
         });
       }
     } catch (_) {
       if (mounted) {
         setState(() {
-          _allExercises = ListeningMockData.dictationExercises;
+          _errorMessage = 'Không thể tải danh sách chép chính tả từ máy chủ.';
           _isLoading = false;
         });
       }
@@ -279,6 +269,40 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
             child: Center(
           child: CircularProgressIndicator(),
         )),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0.5,
+          leading: const AppBackButton(),
+          centerTitle: true,
+          title: Text(
+            'Chép Chính Tả',
+            style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF0F172A),
+                ),
+          ),
+        ),
+        body: ResponsiveContent(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_errorMessage!),
+                const SizedBox(height: AppSpace.s8),
+                TextButton(
+                  onPressed: () => _loadExercises(forceRefresh: true),
+                  child: const Text('Thử lại'),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 

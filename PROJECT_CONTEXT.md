@@ -116,3 +116,6 @@ Read AGENTS.md and this file. Audit actual repository without changing applicati
 
 ## 18. Open decisions
 Actual stack/schema and working features; content inventory and reuse rights; age/consent legal requirements; embedding/LLM provider and budget; SRS and mastery algorithms; evaluation dataset size and relevance labels; deployment configuration; final scope and timeline. Resolve through audit and owner approval, not assumptions.
+
+## 19. Owner Git checkpoint workflow — 2026-12-15
+Owner explicitly requests committing and pushing a Git checkpoint after each completed work batch so changes can be tracked. This is standing authorization for those checkpoints; do not repeatedly ask for the same Git permission. Review the exact diff, run relevant checks and a secret scan, exclude private data/backups/credentials/build outputs, then commit and push the current task branch with a descriptive message. Report the branch, commit and actual validation limits. Do not force-push, rewrite history, merge into main, deploy or modify Cloud under this authorization. Coordinate with active peer writers before checkpointing shared work. See `docs/GIT_CHECKPOINT_20261216_MVP.md` for this initial checkpoint.

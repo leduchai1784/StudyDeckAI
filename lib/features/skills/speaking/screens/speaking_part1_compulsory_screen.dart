@@ -19,6 +19,7 @@ class _SpeakingPart1CompulsoryScreenState
     extends State<SpeakingPart1CompulsoryScreen> {
   List<SpeakingTopic> _topics = [];
   bool _isLoading = true;
+  bool _loadFailed = false;
   final Set<String> _expandedTopicIds = {};
 
   @override
@@ -28,7 +29,21 @@ class _SpeakingPart1CompulsoryScreenState
   }
 
   Future<void> _loadTopics() async {
-    await SpeakingForecastRepository.ensureLoaded();
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
+    try {
+      await SpeakingForecastRepository.ensureLoaded();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadFailed = true;
+        });
+      }
+      return;
+    }
     if (mounted) {
       final loaded = SpeakingForecastRepository.getAllTopics()
           .where((t) => t.isCompulsory && t.partNumber == 1)
@@ -90,31 +105,39 @@ class _SpeakingPart1CompulsoryScreenState
         ),
       ),
       body: ResponsiveContent(
-          child: _isLoading && _topics.isEmpty
-              ? const Center(child: CircularProgressIndicator())
-              : SingleChildScrollView(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Danh sách 2 Card Bắt Buộc
-                      ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: _topics.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 14),
-                        itemBuilder: (context, index) {
-                          final topic = _topics[index];
-                          final isExpanded =
-                              _expandedTopicIds.contains(topic.id);
-                          return _buildTopicCard(topic, isExpanded);
-                        },
+          child: _loadFailed
+              ? Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('Không thể tải chủ đề Speaking.'),
+                  TextButton(
+                      onPressed: _loadTopics, child: const Text('Thử lại')),
+                ]))
+              : _isLoading && _topics.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Danh sách 2 Card Bắt Buộc
+                          ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: _topics.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 14),
+                            itemBuilder: (context, index) {
+                              final topic = _topics[index];
+                              final isExpanded =
+                                  _expandedTopicIds.contains(topic.id);
+                              return _buildTopicCard(topic, isExpanded);
+                            },
+                          ),
+                          const SizedBox(height: AppSpace.s40),
+                        ],
                       ),
-                      const SizedBox(height: AppSpace.s40),
-                    ],
-                  ),
-                )),
+                    )),
     );
   }
 

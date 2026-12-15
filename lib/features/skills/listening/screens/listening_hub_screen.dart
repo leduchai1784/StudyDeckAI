@@ -3,9 +3,9 @@ import '../../../../shared/widgets/stitch_bento_card.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme.dart';
+import '../../../../services/listening_service.dart';
 import '../../../../services/tts_service.dart';
 import '../models/listening_test_model.dart';
-import '../data/listening_mock_data.dart';
 import 'dictation_library_screen.dart';
 import 'listening_ipa_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -21,11 +21,40 @@ class ListeningHubScreen extends StatefulWidget {
 
 class _ListeningHubScreenState extends State<ListeningHubScreen> {
   String _selectedAccent = 'en-GB'; // Default 'en-GB' or 'en-US'
+  List<ListeningTest> _allTests = const [];
+  bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
     _loadSelectedAccent();
+    _loadTests();
+  }
+
+  Future<void> _loadTests({bool forceRefresh = false}) async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    try {
+      if (forceRefresh) ListeningService.effective.clearCache();
+      final tests = await ListeningService.effective
+          .fetchTests(forceRefresh: forceRefresh);
+      if (mounted) {
+        setState(() {
+          _allTests = tests;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Không thể tải danh sách bài nghe từ máy chủ.';
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   Future<void> _loadSelectedAccent() async {
@@ -87,18 +116,26 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const allTests = ListeningMockData.allTests;
+    final allTests = _allTests;
 
-    // Gom nhóm các bài test theo từng tập Cambridge (10 đến 20)
+    // Gom nhóm các bài test theo từng tập Cambridge (10 đến 20) + bài bổ trợ
     final Map<int, List<ListeningTest>> cambridgeVolumes = {};
+    final List<ListeningTest> generalTests = [];
     for (final test in allTests) {
-      final m = RegExp(r'cam(\d+)').firstMatch(test.id);
-      if (m != null) {
-        final vol = int.parse(m.group(1)!);
+      int? vol = test.bookSeries;
+      if (vol == null) {
+        final m = RegExp(r'cam(\d+)').firstMatch(test.id);
+        if (m != null) vol = int.tryParse(m.group(1)!);
+      }
+      if (vol != null && vol > 0) {
         cambridgeVolumes.putIfAbsent(vol, () => []).add(test);
+      } else {
+        generalTests.add(test);
       }
     }
     final sortedVolumes = cambridgeVolumes.keys.toList()..sort();
+    final cambridgeTestCount =
+        cambridgeVolumes.values.fold<int>(0, (sum, list) => sum + list.length);
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
@@ -127,7 +164,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
             _buildDailyTrainingSection(),
             const SizedBox(height: 22),
 
-            // 2. Đề Thi Cambridge Header (Đồng bộ chuẩn phong cách với Section 1)
+            // 2. Đề Thi Cambridge Header
             SizedBox(
               width: double.infinity,
               child: Wrap(
@@ -138,23 +175,68 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
                 children: [
                   Text('ĐỀ THI CAMBRIDGE',
                       style: Theme.of(context).textTheme.titleSmall),
-                  Text(
-                    '${allTests.length} Đề • ${sortedVolumes.length} Bộ (Cam 10 – 20)',
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.of(context).onSurfaceVariant,
-                        ),
-                  ),
+                  if (!_isLoading && _errorMessage == null)
+                    Text(
+                      sortedVolumes.isNotEmpty
+                          ? '$cambridgeTestCount Đề • ${sortedVolumes.length} Bộ (Cam ${sortedVolumes.first} – ${sortedVolumes.last})'
+                          : '${allTests.length} Đề',
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.of(context).onSurfaceVariant,
+                          ),
+                    ),
                 ],
               ),
             ),
             const SizedBox(height: AppSpace.s12),
 
-            // 3. Danh sách các Bộ đề Cambridge (Ấn vào mới hiện các test)
-            ...sortedVolumes.map((vol) {
-              final tests = cambridgeVolumes[vol] ?? [];
-              return _buildCambridgeBookCard(vol, tests);
-            }),
+            // 3. Danh sách các Bộ đề Cambridge từ DB
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_errorMessage!),
+                      const SizedBox(height: AppSpace.s8),
+                      TextButton(
+                        onPressed: () => _loadTests(forceRefresh: true),
+                        child: const Text('Thử lại'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else ...[
+              ...sortedVolumes.map((vol) {
+                final tests = cambridgeVolumes[vol] ?? [];
+                return _buildCambridgeBookCard(vol, tests);
+              }),
+              if (generalTests.isNotEmpty)
+                StitchBentoCard(
+                  icon: Icons.headphones_outlined,
+                  title: 'Bài Nghe Bổ Trợ',
+                  description: '${generalTests.length} bài nghe trên hệ thống',
+                  iconBackgroundColor: AppTheme.tintIndigoBg,
+                  iconColor: AppColors.of(context).primary,
+                  showArrow: true,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => CambridgeTestsListScreen(
+                        volume: 0,
+                        tests: generalTests,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
             const SizedBox(height: AppSpace.s32),
           ],
         ),

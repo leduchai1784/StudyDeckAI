@@ -339,13 +339,22 @@ class LearnerSetup extends ChangeNotifier {
 
       final completed = row?.complete == true;
       final guest = survey.guestDraft;
-      if (guest?.status == DraftStatus.pendingAuthentication ||
-          (guest?.status == DraftStatus.inProgress &&
-              !completed &&
-              !guest!.dismissedBy.contains(userId) &&
-              survey.draft == null)) {
+      if (!completed &&
+          (guest?.status == DraftStatus.pendingAuthentication ||
+              (guest?.status == DraftStatus.inProgress &&
+                  !guest!.dismissedBy.contains(userId) &&
+                  survey.draft == null))) {
         _set(SetupStatus.claimDraft);
         return;
+      }
+
+      if (!completed && row != null) {
+        final responses = row.data['responses'];
+        await survey.restoreServerAnswers(
+            userId,
+            responses is Map ? Map<String, dynamic>.from(responses) : {},
+            row.studyMinutes);
+        if (!_current(generation, userId)) return;
       }
 
       _completedDraftId = row?.completedDraftId;
@@ -363,7 +372,9 @@ class LearnerSetup extends ChangeNotifier {
         }
       }
       if (!_current(generation, userId)) return;
-      survey.selectAccount(userId, savedStudyMinutes: row?.studyMinutes);
+      survey.selectAccount(userId,
+          savedStudyMinutes: row?.studyMinutes,
+          savedPracticePriority: row?.practicePriority);
       _set(completed ? SetupStatus.ready : SetupStatus.survey);
     } catch (exception) {
       if (_current(generation, userId)) {
@@ -467,7 +478,7 @@ class LearnerSetup extends ChangeNotifier {
     loadingMessage = 'Đang lưu lộ trình học tập của bạn…';
     _set(SetupStatus.loading);
     try {
-      await _client.rpc<void>('complete_learner_onboarding', params: {
+      await _client.rpc<void>('complete_learner_onboarding_priority', params: {
         'p_expected_user_id': userId,
         'p_draft_id': draft.id,
         'p_responses': draft.responses,
@@ -485,7 +496,9 @@ class LearnerSetup extends ChangeNotifier {
       }
       await survey.finishSync(userId, draft);
       if (!_current(generation, userId)) return;
-      survey.selectAccount(userId, savedStudyMinutes: draft.studyMinutes);
+      survey.selectAccount(userId,
+          savedStudyMinutes: draft.studyMinutes,
+          savedPracticePriority: draft.practicePriority);
       _set(SetupStatus.ready);
     } on PostgrestException catch (exception) {
       if (!_current(generation, userId)) return;

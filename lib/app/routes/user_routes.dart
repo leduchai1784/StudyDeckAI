@@ -4,7 +4,7 @@ import '../../core/network/supabase_service.dart';
 import '../../services/learner_setup.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
-import '../../features/onboarding/screens/survey_question_screen.dart';
+import '../../features/placement_test/screens/survey_referral_screen.dart';
 import '../../services/survey_service.dart';
 import '../../features/auth/login/screens/login_screen.dart';
 import '../../features/auth/login/screens/learner_setup_screen.dart';
@@ -27,7 +27,11 @@ import '../../features/profile/screens/profile_screen.dart';
 import '../../features/profile/screens/settings_screen.dart';
 import '../../features/profile/screens/edit_profile_screen.dart';
 import '../../features/documents/screens/document_list_screen.dart';
-import '../../features/assessment/screens/server_assessment_screen.dart';
+import '../../features/skills/listening/screens/dictation_library_screen.dart';
+import '../../features/skills/listening/screens/listening_hub_screen.dart';
+import '../../features/skills/listening/screens/cambridge_tests_list_screen.dart';
+import '../../features/skills/listening/models/listening_test_model.dart';
+import '../../features/skills/reading/screens/cloud_reading_screen.dart';
 import '../../features/grammar/screens/grammar_lesson_detail_screen.dart';
 import '../../features/skills/speaking/screens/speaking_hub_screen.dart';
 import '../../features/skills/speaking/screens/speaking_forecast_screen.dart';
@@ -39,7 +43,6 @@ import '../../features/skills/speaking/screens/speaking_practice_screen.dart';
 import '../../features/skills/speaking/screens/speaking_shadowing_library_screen.dart';
 import '../../features/skills/speaking/screens/speaking_shadowing_screen.dart';
 import '../../features/skills/speaking/models/speaking_shadowing_model.dart';
-import '../../features/skills/speaking/data/speaking_shadowing_data.dart';
 import '../../features/skills/speaking/models/speaking_model.dart';
 import '../../features/skills/writing/screens/writing_hub_screen.dart';
 import '../../features/skills/writing/screens/writing_tests_list_screen.dart';
@@ -49,6 +52,7 @@ import '../../features/skills/writing/screens/writing_translation_practice_scree
 import '../../features/skills/writing/models/writing_translation_model.dart';
 import '../../features/skills/writing/models/writing_model.dart';
 import '../../shared/layouts/mobile_scaffold.dart';
+import 'route_arguments.dart';
 
 const legacyPasswordPaths = [
   '/change-password',
@@ -57,7 +61,21 @@ const legacyPasswordPaths = [
 ];
 
 bool _hasPayload<T>(GoRouterState state, String field) =>
-    state.extra is Map && (state.extra as Map)[field] is T;
+    RouteArguments(state.extra).value<T>(field) != null;
+
+bool _hasVocabularyTopic(GoRouterState state) {
+  final topic = state.extra;
+  if (topic is! Map<String, dynamic>) return false;
+  final args = RouteArguments(topic);
+  final words = topic['words'];
+  return args.text('id') != null &&
+      args.text('title') != null &&
+      words is List &&
+      words.every((word) =>
+          word is Map<String, dynamic> &&
+          word['id'] is int &&
+          word['title'] is String);
+}
 
 List<RouteBase> get userRoutes => [
       for (final path in [
@@ -96,16 +114,15 @@ List<RouteBase> get userRoutes => [
         builder: (context, state) => const SurveyCurrentLevelScreen(),
       ),
 
-      for (final step in [
-        SurveyStep.target,
-        SurveyStep.skills,
-        SurveyStep.preferences
+      // Retired six-step links resume the restored four-step flow.
+      for (final path in [
+        '/survey-target',
+        '/survey-skills',
+        '/survey-preferences'
       ])
-        GoRoute(
-            path: step.path,
-            builder: (_, __) => SurveyQuestionScreen(step: step)),
+        GoRoute(path: path, redirect: (_, __) => SurveyService().resumePath),
 
-      // Daily duration is step 5 of the six-question survey.
+      // Step 3/4: daily duration.
       GoRoute(
         path: '/survey-time',
         builder: (context, state) => const SurveyTimeScreen(),
@@ -113,9 +130,12 @@ List<RouteBase> get userRoutes => [
 
       // 5. Step 4/4: Referral Channel Survey (Bạn biết đến chúng mình từ đâu?)
       GoRoute(
-        path: '/survey-referral',
-        redirect: (_, __) => SurveyStep.preferences.path,
+        path: '/survey-priority',
+        builder: (context, state) => const SurveyReferralScreen(),
       ),
+
+      GoRoute(
+          path: '/survey-referral', redirect: (_, __) => '/survey-priority'),
 
       // 6. Post-Survey Summary & Thank You Screen (Cảm ơn bạn! 🎉)
       GoRoute(
@@ -236,10 +256,10 @@ List<RouteBase> get userRoutes => [
       GoRoute(
           path: '/ai-tutor',
           builder: (context, state) {
-            final extra = state.extra as Map<String, dynamic>?;
+            final extra = RouteArguments(state.extra);
             return AiTutorChatScreen(
-                initialPrompt: extra?['initialPrompt'] as String?,
-                initialMode: extra?['initialMode'] as String?);
+                initialPrompt: extra.text('initialPrompt'),
+                initialMode: extra.text('initialMode'));
           }),
 
       // Profile extensions
@@ -256,49 +276,61 @@ List<RouteBase> get userRoutes => [
       GoRoute(
         path: '/ielts-topic',
         redirect: (context, state) =>
-            state.extra is Map<String, dynamic> ? null : '/learning',
+            _hasVocabularyTopic(state) ? null : '/learning',
         builder: (context, state) =>
             IeltsTopicScreen(topic: state.extra! as Map<String, dynamic>),
       ),
       GoRoute(
         path: '/flashcard-review',
+        redirect: (_, state) =>
+            RouteArguments(state.extra).text('level') == null
+                ? '/learning'
+                : null,
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = RouteArguments(state.extra);
           return FlashcardReviewScreen(
-            level: extra?['level'] as String? ?? 'A1',
-            levelTitle: extra?['levelTitle'] as String? ?? 'Bộ Thẻ Cấp A1',
-            mode: extra?['mode'] as String? ?? 'study',
-            customWords: extra?['customWords'] as List<EduWord>?,
-            startIndex: extra?['startIndex'] as int? ?? 0,
+            level: extra.text('level')!,
+            levelTitle: extra.text('levelTitle') ?? 'Bộ thẻ học tập',
+            mode: extra.text('mode') ?? 'study',
+            customWords: extra.value<List<EduWord>>('customWords'),
+            startIndex: extra.index('startIndex'),
           );
         },
       ),
       GoRoute(
         path: '/deck-detail',
+        redirect: (_, state) =>
+            RouteArguments(state.extra).text('deckId') == null
+                ? '/learning'
+                : null,
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = RouteArguments(state.extra);
           return DeckDetailScreen(
-            deckId: extra?['deckId'] as String? ?? 'A1',
-            deckTitle: extra?['deckTitle'] as String? ?? 'Bộ Thẻ Cấp A1',
+            deckId: extra.text('deckId')!,
+            deckTitle: extra.text('deckTitle') ?? 'Bộ thẻ học tập',
           );
         },
       ),
       GoRoute(
         path: '/deck-quiz',
+        redirect: (_, state) =>
+            RouteArguments(state.extra).text('deckId') == null
+                ? '/learning'
+                : null,
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = RouteArguments(state.extra);
           return DeckQuizScreen(
-            deckId: extra?['deckId'] as String? ?? 'A1',
-            deckTitle: extra?['deckTitle'] as String? ?? 'Bộ Thẻ Cấp A1',
+            deckId: extra.text('deckId')!,
+            deckTitle: extra.text('deckTitle') ?? 'Bộ thẻ học tập',
           );
         },
       ),
       GoRoute(
         path: '/create-flashcard',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = RouteArguments(state.extra);
           return CreateFlashcardScreen(
-            preselectedDeckId: extra?['preselectedDeckId'] as String?,
+            preselectedDeckId: extra.text('preselectedDeckId'),
           );
         },
       ),
@@ -319,21 +351,31 @@ List<RouteBase> get userRoutes => [
               (state.pathParameters['skillType'] ?? 'listening').toLowerCase();
           switch (skillType) {
             case 'reading':
-              return const ServerAssessmentScreen(kind: 'reading');
+              return const CloudReadingScreen();
             case 'speaking':
               return const SpeakingHubScreen();
             case 'writing':
               return const WritingHubScreen();
             case 'listening':
             default:
-              return const ServerAssessmentScreen(kind: 'listening');
+              return const ListeningHubScreen();
           }
         },
       ),
       GoRoute(
         path: '/listening',
-        builder: (context, state) =>
-            const ServerAssessmentScreen(kind: 'listening'),
+        builder: (context, state) => const ListeningHubScreen(),
+      ),
+      GoRoute(
+        path: '/listening/suggested',
+        redirect: (_, state) =>
+            _hasPayload<ListeningTest>(state, 'test') ? null : '/listening',
+        builder: (_, state) {
+          final test =
+              RouteArguments(state.extra).value<ListeningTest>('test')!;
+          return CambridgeTestsListScreen(
+              volume: test.bookSeries ?? 0, tests: [test]);
+        },
       ),
 
       // Legacy entry retains its URL while opening the existing grammar catalog.
@@ -343,11 +385,14 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/grammar/lesson',
+        redirect: (_, state) =>
+            RouteArguments(state.extra).text('lessonId') == null
+                ? '/learning/grammar'
+                : null,
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          final lessonId = extra?['lessonId'] as String? ?? 'grm_word_forms';
-          final initialSubtopicIndex =
-              extra?['initialSubtopicIndex'] as int? ?? 0;
+          final extra = RouteArguments(state.extra);
+          final lessonId = extra.text('lessonId')!;
+          final initialSubtopicIndex = extra.index('initialSubtopicIndex');
           return GrammarLessonDetailScreen(
             lessonId: lessonId,
             initialSubtopicIndex: initialSubtopicIndex,
@@ -359,10 +404,10 @@ List<RouteBase> get userRoutes => [
       GoRoute(
         path: '/ai-tutor/chat',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = RouteArguments(state.extra);
           return AiTutorChatScreen(
-            initialPrompt: extra?['initialPrompt'] as String?,
-            initialMode: extra?['initialMode'] as String?,
+            initialPrompt: extra.text('initialPrompt'),
+            initialMode: extra.text('initialMode'),
           );
         },
       ),
@@ -370,8 +415,8 @@ List<RouteBase> get userRoutes => [
       // IELTS Reading Module Routes
       GoRoute(
         path: '/reading',
-        builder: (context, state) =>
-            const ServerAssessmentScreen(kind: 'reading'),
+        builder: (context, state) => CloudReadingScreen(
+            initialTestId: state.uri.queryParameters['test']),
       ),
       GoRoute(
         path: '/reading/practice',
@@ -385,8 +430,7 @@ List<RouteBase> get userRoutes => [
       // Dictation Module Routes
       GoRoute(
         path: '/dictation',
-        builder: (context, state) =>
-            const ServerAssessmentScreen(kind: 'dictation'),
+        builder: (context, state) => const DictationLibraryScreen(),
       ),
       GoRoute(
         path: '/dictation/practice',
@@ -423,9 +467,9 @@ List<RouteBase> get userRoutes => [
         redirect: (_, state) =>
             _hasPayload<SpeakingTopic>(state, 'topic') ? null : '/speaking',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          final topic = extra?['topic'] as SpeakingTopic;
-          final initialIndex = extra?['initialIndex'] as int? ?? 0;
+          final extra = RouteArguments(state.extra);
+          final topic = extra.value<SpeakingTopic>('topic')!;
+          final initialIndex = extra.index('initialIndex');
           return SpeakingPracticeScreen(
             topic: topic,
             initialQuestionIndex: initialIndex,
@@ -438,10 +482,13 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/speaking/shadowing/practice',
+        redirect: (_, state) =>
+            _hasPayload<ShadowingExercise>(state, 'exercise')
+                ? null
+                : '/speaking/shadowing',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          final exercise = extra?['exercise'] as ShadowingExercise? ??
-              SpeakingShadowingData.allExercises.first;
+          final extra = RouteArguments(state.extra);
+          final exercise = extra.value<ShadowingExercise>('exercise')!;
           return SpeakingShadowingScreen(exercise: exercise);
         },
       ),
@@ -460,8 +507,8 @@ List<RouteBase> get userRoutes => [
         redirect: (_, state) =>
             _hasPayload<WritingPrompt>(state, 'prompt') ? null : '/writing',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          final prompt = extra?['prompt'] as WritingPrompt;
+          final extra = RouteArguments(state.extra);
+          final prompt = extra.value<WritingPrompt>('prompt')!;
           return WritingPracticeScreen(prompt: prompt);
         },
       ),
@@ -476,9 +523,9 @@ List<RouteBase> get userRoutes => [
                 ? null
                 : '/writing/translation',
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          final exercise = extra?['exercise'] as WritingTranslationExercise;
-          final index = extra?['initialIndex'] as int? ?? 0;
+          final extra = RouteArguments(state.extra);
+          final exercise = extra.value<WritingTranslationExercise>('exercise')!;
+          final index = extra.index('initialIndex');
           return WritingTranslationPracticeScreen(
             exercise: exercise,
             initialSentenceIndex: index,

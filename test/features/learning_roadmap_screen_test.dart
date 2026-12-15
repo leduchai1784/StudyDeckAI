@@ -44,14 +44,10 @@ void main() {
     expect(openSummary.dueWords.any((word) => word.id == openWord.id), isTrue);
   });
 
-  testWidgets('dedicated IELTS list resumes its topic and returns to that list',
+  testWidgets('IELTS list previews pending topics or resumes bundled study',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
-    // Cloud lists the legacy topic first; bundled mode lists open topics only.
-    // Both have the same display title, so seed the topic this test opens.
-    const topicId = CloudLearningCatalog.enabled
-        ? 'IELTS_EDUCATION'
-        : 'IELTS_OPEN_EDUCATION';
+    const topicId = 'IELTS_OPEN_EDUCATION';
     await FlashcardProgressService()
         .recordDeckCardStudied(topicId, 20, 4, false);
     final router = GoRouter(initialLocation: '/learning', routes: [
@@ -74,6 +70,10 @@ void main() {
           }),
     ]);
     addTearDown(router.dispose);
+    if (CloudLearningCatalog.enabled) {
+      await tester.runAsync(
+          () => CloudLearningCatalog.instance.expandedTopicPreview());
+    }
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester
         .runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
@@ -81,6 +81,14 @@ void main() {
     expect(find.byType(SegmentedButton<int>), findsNothing);
     await tester.tap(find.text('Education & Learning'));
     await tester.pumpAndSettle();
+    if (CloudLearningCatalog.enabled) {
+      expect(find.textContaining('Chờ duyệt nội dung'), findsOneWidget);
+      expect(find.text('Học bộ thẻ'), findsNothing);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Education & Learning'), findsOneWidget);
+      return;
+    }
     await tester
         .tap(find.byWidgetPredicate((widget) => widget is FilledButton));
     await tester.runAsync(

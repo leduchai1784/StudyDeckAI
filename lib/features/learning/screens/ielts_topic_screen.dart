@@ -19,9 +19,10 @@ class IeltsTopicScreen extends StatefulWidget {
 class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
   bool _opening = false;
   Map<String, dynamic> get topic => widget.topic;
+  bool get _isPreview => topic['catalog_preview'] == true;
 
   Future<void> _study() async {
-    if (_opening) return;
+    if (_opening || _isPreview) return;
     _opening = true;
     try {
       final id = topic['id'] as String;
@@ -51,67 +52,77 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
           leading: const AppBackButton(),
           title: Text(topic['title'] as String)),
       body: ResponsiveContent(
-          child: ListView(
+          child: ListView.builder(
         padding: EdgeInsets.all(
             AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
-        children: [
-          Text(topic['subtitle'] as String,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge!
-                  .copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: AppSpace.s8),
-          Text('${words.length} mục · Anh–Việt'),
-          ContentSourcesButton(
-              wordAtlas: words
-                  .any((word) => word['source_id'] == 'word_atlas_cc_by_4')),
-          const SizedBox(height: AppSpace.s16),
-          FilledButton.icon(
-              onPressed: _study,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Học bộ thẻ')),
-          const SizedBox(height: AppSpace.s16),
-          for (final raw in words)
-            Builder(builder: (context) {
-              final word = raw as Map<String, dynamic>;
-              return ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                title: Text(
-                    '${word['title']}${word['part_of_speech'] == null ? '' : ' · ${word['part_of_speech']}'}'),
-                subtitle: Text((word['viword'] as String?)?.isNotEmpty == true
-                    ? word['viword'] as String
-                    : word['description'] as String? ?? ''),
-                childrenPadding: const EdgeInsets.only(bottom: 16),
-                expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (word['transcription'] is String)
-                    Text(word['transcription'] as String),
-                  if (word['description'] is String)
-                    Text(word['description'] as String),
-                  if ((word['videscription'] as String?)?.isNotEmpty == true)
-                    Text(word['videscription'] as String),
-                  const SizedBox(height: AppSpace.s8),
-                  if (word['example'] is String)
-                    Text(word['example'] as String),
-                  if ((word['example_vi'] as String?)?.isNotEmpty == true)
-                    Text(word['example_vi'] as String),
-                  const SizedBox(height: AppSpace.s8),
-                  if (word['collocations'] is List &&
-                      (word['collocations'] as List).isNotEmpty)
-                    Text(
-                        'Collocations: ${(word['collocations'] as List<dynamic>).join(' · ')}'),
-                  if (word['collocations_vi'] is List &&
-                      (word['collocations_vi'] as List).isNotEmpty)
-                    Text(
-                        'Nghĩa cụm từ: ${(word['collocations_vi'] as List<dynamic>).join(' · ')}'),
-                  if (word['synonyms'] is List &&
-                      (word['synonyms'] as List).isNotEmpty)
-                    Text(
-                        'Từ gần nghĩa: ${(word['synonyms'] as List<dynamic>).join(' · ')}'),
-                ],
-              );
-            }),
-        ],
+        itemCount: words.length + 1,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(topic['subtitle'] as String? ?? topic['title'] as String,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge!
+                        .copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: AppSpace.s8),
+                Text('${words.length} mục · Anh–Việt'),
+                ContentSourcesButton(
+                    wordAtlas: words.any(
+                        (word) => word['source_id'] == 'word_atlas_cc_by_4')),
+                const SizedBox(height: AppSpace.s16),
+                if (_isPreview)
+                  const Text(
+                      'Chờ duyệt nội dung · Bạn có thể xem toàn bộ từ vựng. '
+                      'Chế độ học sẽ mở sau khi nội dung được duyệt.')
+                else
+                  FilledButton.icon(
+                      onPressed: _study,
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('Học bộ thẻ')),
+                const SizedBox(height: AppSpace.s16),
+              ],
+            );
+          }
+          final word = words[index - 1] as Map<String, dynamic>;
+          return ExpansionTile(
+            key: PageStorageKey('${topic['id']}:${word['id']}'),
+            tilePadding: EdgeInsets.zero,
+            title: Text(
+                '${word['title']}${word['part_of_speech'] == null ? '' : ' · ${word['part_of_speech']}'}'),
+            subtitle: Text((word['viword'] as String?)?.isNotEmpty == true
+                ? word['viword'] as String
+                : word['description'] as String? ?? ''),
+            childrenPadding: const EdgeInsets.only(bottom: 16),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (word['transcription'] is String)
+                Text(word['transcription'] as String),
+              if (word['description'] is String)
+                Text(word['description'] as String),
+              if ((word['videscription'] as String?)?.isNotEmpty == true)
+                Text(word['videscription'] as String),
+              const SizedBox(height: AppSpace.s8),
+              if (word['example'] is String) Text(word['example'] as String),
+              if ((word['example_vi'] as String?)?.isNotEmpty == true)
+                Text(word['example_vi'] as String),
+              const SizedBox(height: AppSpace.s8),
+              if (word['collocations'] is List &&
+                  (word['collocations'] as List).isNotEmpty)
+                Text(
+                    'Collocations: ${(word['collocations'] as List<dynamic>).join(' · ')}'),
+              if (word['collocations_vi'] is List &&
+                  (word['collocations_vi'] as List).isNotEmpty)
+                Text(
+                    'Nghĩa cụm từ: ${(word['collocations_vi'] as List<dynamic>).join(' · ')}'),
+              if (word['synonyms'] is List &&
+                  (word['synonyms'] as List).isNotEmpty)
+                Text(
+                    'Từ gần nghĩa: ${(word['synonyms'] as List<dynamic>).join(' · ')}'),
+            ],
+          );
+        },
       )),
     );
   }

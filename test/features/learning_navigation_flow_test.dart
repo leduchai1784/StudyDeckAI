@@ -16,6 +16,7 @@ import 'package:studydeck_ai/features/flashcard/screens/deck_detail_screen.dart'
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
 import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
+import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
@@ -124,6 +125,10 @@ void main() {
   };
 
   setUpAll(() async {
+    // Synthetic preview inventory matches the existing production namespaces;
+    // these counts are test fixtures, never claims about the real catalog.
+    topics['expanded_cefr'] = topics['cefr']!.take(4).toList();
+    topics['expanded_topic'] = topics['ielts_open']!;
     SharedPreferences.setMockInitialValues({});
     // Match app startup: initialize the shared draft future outside widget fake time.
     await SurveyService().loadSurveyData();
@@ -166,17 +171,28 @@ void main() {
                 'id': ns,
                 'description': jsonEncode({
                   'format': 'studydeck.catalog.release.v1',
-                  'state': 'ready',
+                  'state':
+                      ns.startsWith('expanded_') ? 'pending_review' : 'ready',
                   'lesson_count': topics[ns]!.length
                 })
               }
             ];
-          } else if (request.url.path.endsWith('/rpc/get_catalog_lessons')) {
-            final params = jsonDecode(request.body) as Map<String, dynamic>;
-            final ns = params['p_course_id'] as String;
+          } else if (request.url.path.endsWith('/rpc/get_catalog_lessons') ||
+              request.url.path.endsWith('/lessons')) {
+            final isGet = request.method == 'GET';
+            final params = isGet
+                ? request.url.queryParameters
+                : jsonDecode(request.body) as Map<String, dynamic>;
+            final ns = isGet
+                ? (params['course_id'] as String).replaceFirst('eq.', '')
+                : params['p_course_id'] as String;
             final rows = topics[ns]!;
-            final offset = params['p_offset'] as int;
-            final limit = params['p_limit'] as int;
+            final offset = isGet
+                ? int.parse(params['offset'] as String)
+                : params['p_offset'] as int;
+            final limit = isGet
+                ? int.parse(params['limit'] as String)
+                : params['p_limit'] as int;
             result = [
               for (var i = offset; i < rows.length && i < offset + limit; i++)
                 {
@@ -221,6 +237,7 @@ void main() {
     }));
     UserScope.instance.attach(Supabase.instance.client);
     GrammarLessonsRepository.instance.clearCache();
+    CloudLearningCatalog.instance.clearCache();
   });
   tearDown(() async {
     offline = false;
@@ -269,13 +286,18 @@ void main() {
       final router = await open(tester, legacy);
       expect(router.routeInformationProvider.value.uri.path,
           '/learning/vocabulary');
-      for (final level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) {
+      for (final level in ['A1', 'A2', 'B1', 'B2']) {
         expect(find.text('Từ vựng $level'), findsOneWidget);
       }
+      expect(find.text('Từ vựng C1'), findsNothing);
+      expect(find.text('Từ vựng C2'), findsNothing);
       expect(find.byType(SegmentedButton<int>), findsNothing);
       await tester.tap(find.text('Từ vựng A1'));
       await settle(tester);
-      expect(find.byType(DeckDetailScreen), findsOneWidget);
+      expect(find.byType(IeltsTopicScreen), findsOneWidget);
+      expect(find.byType(DeckDetailScreen), findsNothing);
+      expect(find.text('Bắt đầu học'), findsNothing);
+      expect(find.textContaining('Chế độ học sẽ mở'), findsOneWidget);
       await tester.tap(find.byTooltip('Quay lại'));
       await settle(tester);
       expect(router.routeInformationProvider.value.uri.path,
@@ -300,13 +322,15 @@ void main() {
         find.textContaining('bản dịch đang chờ người duyệt'), findsOneWidget);
     await tester.tap(find.text('Đóng'));
     await settle(tester);
-    await tester.tap(find.text('Legacy topic'));
+    await tester.tap(find.text('Open topic'));
     await settle(tester);
-    expect(find.text('legacy'), findsOneWidget);
+    expect(find.text('Open word 0'), findsOneWidget);
+    expect(find.text('Bắt đầu học'), findsNothing);
+    expect(find.textContaining('Chế độ học sẽ mở'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Quay lại'));
     await settle(tester);
-    expect(find.text('Legacy topic'), findsOneWidget);
+    expect(find.text('Open topic'), findsOneWidget);
   });
 
   for (final legacy in ['/grammar', '/learning?tab=grammar']) {

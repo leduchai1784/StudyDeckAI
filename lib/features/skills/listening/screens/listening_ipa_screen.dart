@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme.dart';
+import '../../../../services/listening_service.dart';
 import '../models/dictation_model.dart';
-import '../data/listening_mock_data.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 
 class ListeningIpaScreen extends StatefulWidget {
@@ -27,7 +27,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   String _selectedAccent = 'en-GB'; // 'en-GB' or 'en-US'
 
   // Categories list
-  late List<IpaMinimalPairCategory> _allCategories;
+  List<IpaMinimalPairCategory> _allCategories = const [];
+  bool _isLoading = true;
+  String? _loadError;
   int _categoryFilterIndex = 0; // 0: Tất cả, 1: Nguyên âm, 2: Phụ âm
 
   // Active Practice State
@@ -44,17 +46,37 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   @override
   void initState() {
     super.initState();
-    _allCategories = ListeningMockData.ipaCategories;
-
-    if (widget.initialSoundPairId != null) {
-      final found = _allCategories.firstWhere(
-        (c) => c.id == widget.initialSoundPairId,
-        orElse: () => _allCategories.first,
-      );
-      _startPractice(found);
-    }
-
     _initTts();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories({bool forceRefresh = false}) async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    try {
+      final cats = await ListeningService.effective
+          .fetchIpaCategories(forceRefresh: forceRefresh);
+      if (!mounted) return;
+      setState(() {
+        _allCategories = cats;
+        _isLoading = false;
+      });
+      if (widget.initialSoundPairId != null && cats.isNotEmpty) {
+        final found = cats.firstWhere(
+          (c) => c.id == widget.initialSoundPairId,
+          orElse: () => cats.first,
+        );
+        _startPractice(found);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Không thể tải danh sách cặp âm IPA từ máy chủ.';
+        _isLoading = false;
+      });
+    }
   }
 
   Future<void> _initTts() async {
@@ -191,42 +213,66 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         ),
       ),
       body: ResponsiveContent(
-          child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Category Filter Tabs
-            _buildCategoryFilterTabs(),
-            const SizedBox(height: AppSpace.s16),
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _loadError != null
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_loadError!),
+                        const SizedBox(height: AppSpace.s8),
+                        TextButton(
+                          onPressed: () => _loadCategories(forceRefresh: true),
+                          child: const Text('Thử lại'),
+                        ),
+                      ],
+                    ),
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Category Filter Tabs
+                        _buildCategoryFilterTabs(),
+                        const SizedBox(height: AppSpace.s16),
 
-            // Pairs Count Label
-            Text(
-              '${filteredList.length} cặp âm phân biệt',
-              style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF64748B),
-                    letterSpacing: 0.3,
+                        // Pairs Count Label
+                        Text(
+                          '${filteredList.length} cặp âm phân biệt',
+                          style:
+                              Theme.of(context).textTheme.titleSmall!.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF64748B),
+                                    letterSpacing: 0.3,
+                                  ),
+                        ),
+                        const SizedBox(height: 10),
+
+                        // 2-Column Responsive Grid of Minimal Pair Cards
+                        LearningGrid(compact: true, children: [
+                          for (final pair in filteredList) _buildPairCard(pair),
+                        ]),
+                        const SizedBox(height: AppSpace.s24),
+                      ],
+                    ),
                   ),
-            ),
-            const SizedBox(height: 10),
-
-            // 2-Column Responsive Grid of Minimal Pair Cards
-            LearningGrid(compact: true, children: [
-              for (final pair in filteredList) _buildPairCard(pair),
-            ]),
-            const SizedBox(height: AppSpace.s24),
-          ],
-        ),
-      )),
+      ),
     );
   }
 
   Widget _buildCategoryFilterTabs() {
+    final vowelCount =
+        _allCategories.where((c) => c.soundType == IpaSoundType.vowel).length;
+    final consonantCount = _allCategories
+        .where((c) => c.soundType == IpaSoundType.consonant)
+        .length;
     final tabs = [
       'Tất cả',
-      'Nguyên âm (11 cặp)',
-      'Phụ âm (31 cặp)',
+      'Nguyên âm ($vowelCount cặp)',
+      'Phụ âm ($consonantCount cặp)',
     ];
 
     return SingleChildScrollView(

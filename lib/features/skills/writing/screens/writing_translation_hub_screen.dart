@@ -23,6 +23,8 @@ class _WritingTranslationHubScreenState
     extends State<WritingTranslationHubScreen> {
   final Map<int, int> _completedCounts = {};
   final Map<int, int> _totalCounts = {};
+  bool _loading = true;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -31,29 +33,42 @@ class _WritingTranslationHubScreenState
   }
 
   Future<void> _loadProgress() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
     final comp = <int, int>{};
     final tot = <int, int>{};
-
-    for (final meta in WritingTranslationStepMeta.allSteps) {
-      final list = await WritingTranslationRepository.instance
-          .getExercisesByStep(meta.step);
-      int done = 0;
-      int total = 0;
-      for (final ex in list) {
-        total += ex.sentences.length;
-        final c = await WritingTranslationRepository.instance
-            .getCompletedCountForExercise(ex.exerciseId);
-        done += c;
+    try {
+      for (final meta in WritingTranslationStepMeta.allSteps) {
+        final list = await WritingTranslationRepository.instance
+            .getExercisesByStep(meta.step);
+        int done = 0;
+        int total = 0;
+        for (final ex in list) {
+          total += ex.sentences.length;
+          final c = await WritingTranslationRepository.instance
+              .getCompletedCountForExercise(ex.exerciseId);
+          done += c;
+        }
+        comp[meta.step] = done;
+        tot[meta.step] = total;
       }
-      comp[meta.step] = done;
-      tot[meta.step] = total;
-    }
 
-    if (mounted) {
-      setState(() {
-        _completedCounts.addAll(comp);
-        _totalCounts.addAll(tot);
-      });
+      if (mounted) {
+        setState(() {
+          _completedCounts.addAll(comp);
+          _totalCounts.addAll(tot);
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -120,68 +135,77 @@ class _WritingTranslationHubScreenState
               ),
         ),
       ),
-      body: ResponsiveContent(
-          child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. Section Header
-            Wrap(
-              runSpacing: AppSpace.s8,
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                Text(
-                  '5 PHẦN LUYỆN DỊCH',
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF64748B),
-                        letterSpacing: 0.6,
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _failed
+              ? Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('Chưa tải được nội dung luyện dịch.'),
+                  TextButton(
+                      onPressed: _loadProgress, child: const Text('Thử lại')),
+                ]))
+              : ResponsiveContent(
+                  child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1. Section Header
+                      Wrap(
+                        runSpacing: AppSpace.s8,
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '5 PHẦN LUYỆN DỊCH',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF64748B),
+                                  letterSpacing: 0.6,
+                                ),
+                          ),
+                          Text(
+                            '51 chủ đề • 1.700+ câu',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.of(context).primary,
+                                ),
+                          ),
+                        ],
                       ),
-                ),
-                Text(
-                  '51 chủ đề • 1.700+ câu',
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.of(context).primary,
+                      const SizedBox(height: AppSpace.s12),
+
+                      // 3. Step Cards List (Tap to open exercises for that step)
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: WritingTranslationStepMeta.allSteps.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: AppSpace.s12),
+                        itemBuilder: (context, idx) {
+                          final meta = WritingTranslationStepMeta.allSteps[idx];
+                          final style = _getStepStyle(meta.step);
+                          final done = _completedCounts[meta.step] ?? 0;
+                          final total = _totalCounts[meta.step] ?? 0;
+                          final isCompleted = done > 0 && done >= total;
+
+                          return _buildStepCard(
+                            meta: meta,
+                            style: style,
+                            doneCount: done,
+                            totalCount: total,
+                            isCompleted: isCompleted,
+                          );
+                        },
                       ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.s12),
-
-            // 3. Step Cards List (Tap to open exercises for that step)
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: WritingTranslationStepMeta.allSteps.length,
-              separatorBuilder: (_, __) => const SizedBox(height: AppSpace.s12),
-              itemBuilder: (context, idx) {
-                final meta = WritingTranslationStepMeta.allSteps[idx];
-                final style = _getStepStyle(meta.step);
-                final done = _completedCounts[meta.step] ?? 0;
-                final total = _totalCounts[meta.step] ??
-                    (meta.step == 1
-                        ? 200
-                        : (meta.step == 2
-                            ? 675
-                            : (meta.step == 3
-                                ? 525
-                                : (meta.step == 4 ? 243 : 70))));
-                final isCompleted = done > 0 && done >= total;
-
-                return _buildStepCard(
-                  meta: meta,
-                  style: style,
-                  doneCount: done,
-                  totalCount: total,
-                  isCompleted: isCompleted,
-                );
-              },
-            ),
-          ],
-        ),
-      )),
+                    ],
+                  ),
+                )),
     );
   }
 

@@ -177,3 +177,7 @@ Không tự crawl hoặc import hàng loạt. Không mở quyền catalog riêng
 - Phase 3: local source/migrations/RLS đã kiểm, **PARTIAL**; live onboarding dependency và nghiệm thu OAuth/RLS thật còn chặn, không tuyên bố DONE.
 - Phase 4 trở đi: **NOT STARTED / WAITING FOR APPROVAL** trong phiên này.
 - Phê duyệt roadmap chỉ mở phạm vi triển khai được chọn; không tự suy thành quyền deploy production hoặc chạy migration production.
+
+## Owner Functional MVP direction — 2026-12-15
+
+Latest explicit owner scope: prioritize Phase3 Database/Auth, then Phase4 isolation, Phase10 Recommendation, Phase12 RAG and Phase13 Agent; preserve main0–15 IDs. Independent module preparation is allowed while dependencies await acceptance; production opening and DONE still require their gates. Codex1 backend/Codex2 Flutter split supersedes historical onboarding Builder/Reviewer implementation ownership for this task. Extended cleaning paused with artifacts/142 patches preserved. Active Phase3 local auth guard verified16+16; independent Phase10 Deno parity171+2 and event DTO13 verified, original REC40 unchanged. No online endpoint/production advance. Current Cloud assessment package and fresh real-account/recovery acceptance remain blocked; RAG/Agent prerequisites detailed in [backend status](BACKEND_MVP_STATUS.md). No Cloud/provider/Git publication authorized or performed.

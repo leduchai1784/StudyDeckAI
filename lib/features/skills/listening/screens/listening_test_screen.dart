@@ -5,6 +5,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme.dart';
+import '../../../../services/listening_service.dart';
 import '../models/listening_test_model.dart';
 import 'listening_result_screen.dart';
 
@@ -49,26 +50,63 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _questionKeys = {};
 
-  // Current active section
+  // Current active test & section
+  late ListeningTest _test;
+  bool _isLoadingDetail = false;
+  String? _loadError;
   int _currentSectionIndex = 0;
   String _selectedAccent = 'en-GB'; // 'en-GB' (UK) or 'en-US' (US)
 
   @override
   void initState() {
     super.initState();
+    _test = widget.test;
+    _initTts();
+    _initAudioPlayer();
+    if (_test.sections.isNotEmpty) {
+      _applyLoadedTest();
+    } else {
+      _loadTestDetail();
+    }
+  }
+
+  void _applyLoadedTest() {
+    _currentSectionIndex = 0;
     if (widget.targetPartNumber != null) {
-      final foundIdx = widget.test.sections
+      final foundIdx = _test.sections
           .indexWhere((s) => s.partNumber == widget.targetPartNumber);
       if (foundIdx != -1) {
         _currentSectionIndex = foundIdx;
       }
     }
-    if (widget.isRealTest) {
+    _questionKeys.clear();
+    _initQuestionKeys();
+    if (widget.isRealTest && _examTimer == null) {
       _startExamTimer();
     }
-    _initTts();
-    _initAudioPlayer();
-    _initQuestionKeys();
+  }
+
+  Future<void> _loadTestDetail({bool forceRefresh = false}) async {
+    setState(() {
+      _isLoadingDetail = true;
+      _loadError = null;
+    });
+    try {
+      final detailed = await ListeningService.effective
+          .fetchTestDetail(_test, forceRefresh: forceRefresh);
+      if (!mounted) return;
+      setState(() {
+        _test = detailed;
+        _isLoadingDetail = false;
+        _applyLoadedTest();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Không thể tải nội dung đề nghe từ máy chủ.';
+        _isLoadingDetail = false;
+      });
+    }
   }
 
   void _startExamTimer() {
@@ -135,7 +173,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => ListeningResultScreen(
-          test: widget.test,
+          test: _test,
           userAnswers: _userAnswers,
           timeSpentSeconds: timeSpent,
         ),
@@ -144,7 +182,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   }
 
   void _initQuestionKeys() {
-    for (final sec in widget.test.sections) {
+    for (final sec in _test.sections) {
       for (final q in sec.questions) {
         _questionKeys[q.questionNumber] = GlobalKey();
       }
@@ -188,7 +226,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   }
 
   void _togglePlayPause() async {
-    final currentSec = widget.test.sections[_currentSectionIndex];
+    final currentSec = _test.sections[_currentSectionIndex];
     final audioUrl = currentSec.resolvedAudioUrl;
 
     if (_isPlaying) {
@@ -305,7 +343,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   }
 
   void _confirmSubmit() {
-    final totalQ = widget.test.totalQuestions;
+    final totalQ = _test.totalQuestions;
     final answeredQ = _userAnswers.length;
 
     showDialog(
@@ -348,7 +386,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                 context,
                 MaterialPageRoute(
                   builder: (context) => ListeningResultScreen(
-                    test: widget.test,
+                    test: _test,
                     userAnswers: _userAnswers,
                     timeSpentSeconds: timeSpent,
                   ),
@@ -370,8 +408,50 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final currentSec = widget.test.sections[_currentSectionIndex];
-    final totalQ = widget.test.totalQuestions;
+    if (_isLoadingDetail || _loadError != null || _test.sections.isEmpty) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundOf(context),
+        appBar: AppBar(
+          backgroundColor: AppColors.of(context).surface,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            tooltip: 'Đóng',
+            icon: Icon(Icons.close_rounded,
+                size: AppDimensions.navigationIcon,
+                color: AppColors.of(context).onSurface),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Text(
+            _test.title,
+            style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.of(context).onSurface,
+                ),
+          ),
+        ),
+        body: ResponsiveContent(
+          child: Center(
+            child: _isLoadingDetail
+                ? const CircularProgressIndicator()
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_loadError ?? 'Chưa có nội dung bài nghe.'),
+                      const SizedBox(height: AppSpace.s8),
+                      TextButton(
+                        onPressed: () => _loadTestDetail(forceRefresh: true),
+                        child: const Text('Thử lại'),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
+
+    final currentSec = _test.sections[_currentSectionIndex];
+    final totalQ = _test.totalQuestions;
     final answeredQ = _userAnswers.length;
 
     return Scaffold(
@@ -396,13 +476,13 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              widget.test.title,
+              _test.title,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppColors.of(context).onSurface),
             ),
             Text(
-              widget.test.subtitle,
+              _test.subtitle,
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
@@ -472,7 +552,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
           _buildAudioPlayerBar(),
 
           // 2. Section Selector Tabs (Part 1, Part 2...)
-          if (widget.test.sections.length > 1) _buildSectionTabs(),
+          if (_test.sections.length > 1) _buildSectionTabs(),
 
           // 3. Questions Interactive Content
           Expanded(
@@ -699,7 +779,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Wrap(
         runSpacing: AppSpace.s8,
-        children: widget.test.sections.asMap().entries.map((entry) {
+        children: _test.sections.asMap().entries.map((entry) {
           final idx = entry.key;
           final sec = entry.value;
           final isSelected = idx == _currentSectionIndex;
@@ -811,43 +891,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
           const SizedBox(height: AppSpace.s12),
 
           // Interactive Answer Inputs
-          if (q.type == QuestionType.gapFill)
-            TextField(
-              decoration: InputDecoration(
-                hintText: 'Nhập câu trả lời...',
-                hintStyle: Theme.of(context)
-                    .textTheme
-                    .bodyMedium!
-                    .copyWith(color: const Color(0xFF94A3B8)),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.input),
-                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.input),
-                  borderSide:
-                      const BorderSide(color: Color(0xFF4F46E5), width: 1.5),
-                ),
-              ),
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall!
-                  .copyWith(fontWeight: FontWeight.bold),
-              onChanged: (val) {
-                setState(() {
-                  if (val.trim().isEmpty) {
-                    _userAnswers.remove(q.questionNumber);
-                  } else {
-                    _userAnswers[q.questionNumber] = val;
-                  }
-                });
-              },
-            )
-          else if (q.type == QuestionType.multipleChoice && q.options != null)
+          if (q.options != null && q.options!.isNotEmpty)
             Column(
               children: q.options!.map((opt) {
                 final optLetter = opt.substring(0, 1); // e.g. "A", "B", "C"
@@ -908,6 +952,42 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                   ),
                 );
               }).toList(),
+            )
+          else
+            TextField(
+              decoration: InputDecoration(
+                hintText: 'Nhập câu trả lời...',
+                hintStyle: Theme.of(context)
+                    .textTheme
+                    .bodyMedium!
+                    .copyWith(color: const Color(0xFF94A3B8)),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                  borderSide:
+                      const BorderSide(color: Color(0xFF4F46E5), width: 1.5),
+                ),
+              ),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall!
+                  .copyWith(fontWeight: FontWeight.bold),
+              onChanged: (val) {
+                setState(() {
+                  if (val.trim().isEmpty) {
+                    _userAnswers.remove(q.questionNumber);
+                  } else {
+                    _userAnswers[q.questionNumber] = val;
+                  }
+                });
+              },
             ),
         ],
       ),
@@ -1014,9 +1094,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
-                children: widget.test.sections
-                    .expand((sec) => sec.questions)
-                    .map((q) {
+                children:
+                    _test.sections.expand((sec) => sec.questions).map((q) {
                   final hasAns = _userAnswers.containsKey(q.questionNumber) &&
                       _userAnswers[q.questionNumber]!.trim().isNotEmpty;
                   return GestureDetector(

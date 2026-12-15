@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../services/learner_setup.dart';
 import '../../services/survey_service.dart';
+import '../../shared/widgets/route_error_screen.dart';
 import 'user_routes.dart';
 
 class AppRouter {
@@ -12,15 +12,24 @@ class AppRouter {
         initialLocation: '/entry',
         routes: userRoutes,
         refreshListenable: setup,
-        redirect: (context, state) => redirectFor(setup, state.matchedLocation),
-        errorBuilder: (context, state) => const Scaffold(
-          body: Center(child: Text('Trang này không tồn tại.')),
-        ),
+        redirect: (context, state) => redirectFor(setup, state.matchedLocation,
+            editing: state.uri.queryParameters['edit'] == 'true'),
+        errorBuilder: (context, state) => const RouteErrorScreen(),
       );
 
-  static String? redirectFor(LearnerSetup setup, String path) {
+  static String? redirectFor(LearnerSetup setup, String path,
+      {bool editing = false}) {
     if (setup.status == SetupStatus.ready && !setup.hasValidSession) {
       return const ['/reauth', '/login'].contains(path) ? null : '/reauth';
+    }
+    if (const ['/survey-target', '/survey-skills', '/survey-preferences']
+            .contains(path) &&
+        const {SetupStatus.guest, SetupStatus.survey}.contains(setup.status)) {
+      return setup.survey.resumePath;
+    }
+    if (path == '/survey-referral') {
+      return redirectFor(setup, '/survey-priority', editing: editing) ??
+          '/survey-priority';
     }
     final surveyStep = SurveyStep.values.any((step) => step.path == path);
     final surveyPage = surveyStep || path == SurveyStep.resultPath;
@@ -28,7 +37,15 @@ class AppRouter {
 
     if ((setup.status == SetupStatus.guest ||
             setup.status == SetupStatus.survey) &&
-        surveyStep) {
+        setup.survey.draft?.unavailableStudyTime == true &&
+        (path == SurveyStep.resultPath || path == SurveyStep.priority.path)) {
+      return SurveyStep.time.path;
+    }
+
+    if ((setup.status == SetupStatus.guest ||
+            setup.status == SetupStatus.survey) &&
+        surveyStep &&
+        !editing) {
       const steps = SurveyStep.values;
       final requested = steps.indexWhere((step) => step.path == path);
       final incomplete =
@@ -57,8 +74,7 @@ class AppRouter {
             !const ['/login', '/reauth'].contains(path)) {
           return '/reauth';
         }
-        if (path == SurveyStep.resultPath &&
-            setup.survey.draft?.complete != true) {
+        if (path == SurveyStep.resultPath && setup.survey.draft == null) {
           return setup.survey.resumePath;
         }
         if (surveyPage ||
@@ -70,13 +86,14 @@ class AppRouter {
         }
         return '/onboarding';
       case SetupStatus.survey:
-        if (path == SurveyStep.resultPath &&
-            setup.survey.draft?.complete != true) {
+        if (path == SurveyStep.resultPath && setup.survey.draft == null) {
           return setup.survey.resumePath;
         }
         return surveyPage ? null : setup.survey.resumePath;
       case SetupStatus.ready:
         if (firstRun ||
+            surveyPage ||
+            path == '/survey-referral' ||
             const {
               '/onboarding',
               '/login',

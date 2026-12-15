@@ -157,11 +157,82 @@ class WritingPrompt {
     this.minWords = 250,
     this.timeMinutes = 40,
     this.targetBand = 'Band 7.5+',
-    this.viewsCount = 1200,
+    this.viewsCount = 0,
     this.aiBrainstorm,
     required this.sampleEssayBand8,
     this.usefulVocab = const [],
   });
+
+  factory WritingPrompt.fromJson(Map<String, dynamic> json) {
+    final brainstorm = json['aiBrainstorm'] as Map<String, dynamic>?;
+    return WritingPrompt(
+      id: json['id'] as String,
+      taskType: WritingTaskType.values.byName(json['taskType'] as String),
+      category: WritingCategory.values.byName(json['category'] as String),
+      categoryLabel: json['categoryLabel'] as String,
+      title: json['title'] as String,
+      promptText: json['promptText'] as String,
+      imageUrl: json['imageUrl'] as String?,
+      minWords: json['minWords'] as int,
+      timeMinutes: json['timeMinutes'] as int,
+      targetBand: json['targetBand'] as String? ?? '',
+      sampleEssayBand8: json['sampleEssayBand8'] as String? ?? '',
+      aiBrainstorm: brainstorm == null
+          ? null
+          : WritingAiBrainstorm(
+              strategy: brainstorm['strategy'] as String,
+              sections: (brainstorm['sections'] as List)
+                  .map((s) => BrainstormSection(
+                        title: s['title'] as String,
+                        points: List<String>.from(s['points'] as List),
+                      ))
+                  .toList(),
+            ),
+      usefulVocab: (json['usefulVocab'] as List? ?? [])
+          .map((v) => WritingVocabItem(
+                word: v['word'] as String,
+                ipa: v['ipa'] as String,
+                type: v['type'] as String,
+                meaning: v['meaning'] as String,
+                example: v['example'] as String,
+              ))
+          .toList(),
+    );
+  }
+
+  /// Editorial study material; fixture popularity is never a learner statistic.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'taskType': taskType.name,
+        'category': category.name,
+        'categoryLabel': categoryLabel,
+        'title': title,
+        'promptText': promptText,
+        'imageUrl': imageUrl,
+        'minWords': minWords,
+        'timeMinutes': timeMinutes,
+        'targetBand': targetBand,
+        'sampleEssayBand8': sampleEssayBand8,
+        'aiBrainstorm': aiBrainstorm == null
+            ? null
+            : {
+                'strategy': aiBrainstorm!.strategy,
+                'sections': [
+                  for (final s in aiBrainstorm!.sections)
+                    {'title': s.title, 'points': s.points}
+                ],
+              },
+        'usefulVocab': [
+          for (final v in usefulVocab)
+            {
+              'word': v.word,
+              'ipa': v.ipa,
+              'type': v.type,
+              'meaning': v.meaning,
+              'example': v.example,
+            }
+        ],
+      };
 }
 
 class WritingCriterionScore {

@@ -9,6 +9,7 @@ import '../../../services/flashcard_progress_service.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../../services/user_service.dart';
 import '../../../services/survey_service.dart';
+import '../../../services/first_lesson_service.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../shared/widgets/learning_ui.dart';
@@ -79,6 +80,10 @@ class _HomeScreenState extends State<HomeScreen> {
           .toList()
         ..sort((a, b) => (b.lastStudiedAt ?? DateTime(1970))
             .compareTo(a.lastStudiedAt ?? DateTime(1970)));
+      final firstLesson = await FirstLessonService().suggest(
+          SurveyService().practicePriority,
+          hasContinuing: active.isNotEmpty,
+          dueCount: due.totalDueCount);
       if (!mounted || !_lease.isCurrent || version != _version) return;
       setState(() => _data = HomeSnapshot(
           name: name,
@@ -86,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
           goal: SurveyService().draft?.answers[SurveyStep.goal]?.title,
           streak: streak,
           roadmap: roadmap,
+          firstLesson: firstLesson,
           dueCount: due.totalDueCount,
           continuingDeck: active.isEmpty ? null : active.first.deckId,
           continuingIndex: active.isEmpty ? 0 : active.first.lastStudiedIndex));
@@ -131,6 +137,7 @@ class HomeSnapshot {
       required this.roadmap,
       required this.dueCount,
       this.continuingDeck,
+      this.firstLesson,
       this.continuingIndex = 0});
   final String? name;
   final String? avatar, goal;
@@ -139,6 +146,7 @@ class HomeSnapshot {
   final int dueCount;
   final String? continuingDeck;
   final int continuingIndex;
+  final FirstLessonSuggestion? firstLesson;
 }
 
 class HomeFoundation extends StatelessWidget {
@@ -160,6 +168,7 @@ class HomeFoundation extends StatelessWidget {
     final image = AvatarHelper.imageProvider(data.avatar);
     final hasContinuing = data.continuingDeck != null;
     final hasReview = data.dueCount > 0;
+    final firstLesson = !hasContinuing && !hasReview ? data.firstLesson : null;
     Future<void> openCards({required bool due}) async {
       await context.push('/flashcard-review', extra: {
         'level': due ? 'SM2_REVIEW' : data.continuingDeck!,
@@ -175,6 +184,10 @@ class HomeFoundation extends StatelessWidget {
         openCards(due: false);
       } else if (hasReview) {
         openCards(due: true);
+      } else if (firstLesson != null) {
+        context.push(firstLesson.route, extra: firstLesson.extra).then((_) {
+          if (context.mounted) onActivityReturned?.call();
+        });
       } else {
         context.go('/learning');
       }
@@ -240,7 +253,7 @@ class HomeFoundation extends StatelessWidget {
                           ? 'Tiếp tục bộ thẻ đang học'
                           : hasReview
                               ? 'Ôn lại từ vựng đến hạn'
-                              : 'Tiếp tục hành trình học',
+                              : firstLesson?.title ?? 'Tiếp tục hành trình học',
                       style: type.titleLarge!
                           .copyWith(color: AppColors.of(context).onPrimary)),
                   const SizedBox(height: AppSpace.s8),

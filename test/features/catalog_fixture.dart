@@ -34,6 +34,12 @@ void useCatalogFixture() {
               File('assets/data/ielts_open_topics.json').readAsStringSync())
           as List,
     };
+    // Test fixture only: reuses the 19 bundled topics to exercise preview UI.
+    catalogs['expanded_topic'] = catalogs['ielts_open']!;
+    catalogs['expanded_cefr'] = [
+      for (final topic in catalogs['cefr']!.take(4))
+        {...topic as Map<String, dynamic>, 'title': 'CEFR-J ${topic['id']}'},
+    ];
     await Supabase.initialize(
         url: 'https://catalog-fixture.invalid',
         publishableKey: 'fixture-public-key',
@@ -48,17 +54,28 @@ void useCatalogFixture() {
                 'id': ns,
                 'description': jsonEncode({
                   'format': 'studydeck.catalog.release.v1',
-                  'state': 'ready',
+                  'state':
+                      ns.startsWith('expanded_') ? 'pending_review' : 'ready',
                   'lesson_count': catalogs[ns]!.length
                 })
               }
             ];
-          } else if (request.url.path.endsWith('/rpc/get_catalog_lessons')) {
-            final params = jsonDecode(request.body) as Map<String, dynamic>;
-            final ns = params['p_course_id'] as String;
+          } else if (request.url.path.endsWith('/rpc/get_catalog_lessons') ||
+              request.url.path.endsWith('/lessons')) {
+            final isGet = request.method == 'GET';
+            final params = isGet
+                ? request.url.queryParameters
+                : jsonDecode(request.body) as Map<String, dynamic>;
+            final ns = isGet
+                ? (params['course_id'] as String).replaceFirst('eq.', '')
+                : params['p_course_id'] as String;
             final data = catalogs[ns]!;
-            final offset = params['p_offset'] as int;
-            final limit = params['p_limit'] as int;
+            final offset = isGet
+                ? int.parse(params['offset'] as String)
+                : params['p_offset'] as int;
+            final limit = isGet
+                ? int.parse(params['limit'] as String)
+                : params['p_limit'] as int;
             body = [
               for (var i = offset; i < data.length && i < offset + limit; i++)
                 {

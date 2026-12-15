@@ -2,22 +2,11 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
-
-enum SurveyStep {
-  goal('/survey-goal'),
-  level('/survey-level'),
-  target('/survey-target'),
-  skills('/survey-skills'),
-  time('/survey-time'),
-  preferences('/survey-preferences');
-
-  const SurveyStep(this.path);
-  final String path;
-
-  static const resultPath = '/survey-summary';
-  // Compatibility for old imports/deep links; no seventh question.
-  static const referral = preferences;
-}
+import '../features/onboarding/domain/onboarding_questions.dart';
+import '../features/onboarding/domain/survey_step.dart';
+export '../features/onboarding/domain/survey_step.dart';
+import '../features/onboarding/domain/practice_priority.dart';
+export '../features/onboarding/domain/practice_priority.dart';
 
 enum DraftStatus { inProgress, completed, pendingAuthentication, pendingSync }
 
@@ -34,7 +23,7 @@ class OnboardingDraft {
     this.legacyAnswers = const {},
   });
 
-  static const schemaVersion = 2;
+  static const schemaVersion = 4;
   final String id;
   final Map<SurveyStep, SurveyAnswer> answers;
   final DraftStatus status;
@@ -43,19 +32,30 @@ class OnboardingDraft {
   final Set<String> dismissedBy;
   final Map<String, dynamic> legacyAnswers;
 
-  bool get complete =>
-      answers.length == SurveyStep.values.length && studyMinutes != null;
+  bool validAnswer(SurveyStep step) =>
+      OnboardingQuestion.validAnswer(step, answers[step]?.title,
+          goal: answers[SurveyStep.goal]?.title);
+
+  PracticePriority? get practicePriority =>
+      PracticePriority.fromCode(answers[SurveyStep.priority]?.title);
+  String? displayAnswer(SurveyStep step) => step == SurveyStep.priority
+      ? practicePriority?.label
+      : answers[step]?.title;
+
+  bool get complete => SurveyStep.values.every(validAnswer);
 
   int? get studyMinutes {
-    final match = RegExp(r'^(5|10|15|30|60) phút/ngày$')
+    final match = RegExp(r'^(5|10|15|30) phút/ngày$')
         .firstMatch(answers[SurveyStep.time]?.title ?? '');
     return match == null ? null : int.parse(match.group(1)!);
   }
 
+  bool get unavailableStudyTime =>
+      answers[SurveyStep.time]?.title == '60 phút/ngày';
+
   String get resumePath {
     for (final step in SurveyStep.values) {
-      if (!answers.containsKey(step) ||
-          (step == SurveyStep.time && studyMinutes == null)) {
+      if (!validAnswer(step)) {
         return step.path;
       }
     }
@@ -63,7 +63,10 @@ class OnboardingDraft {
   }
 
   Map<String, dynamic> get responses => {
-        for (final entry in answers.entries) entry.key.name: entry.value.title,
+        for (final step in SurveyStep.values)
+          if (answers[step] case final answer?)
+            (step == SurveyStep.priority ? 'practice_priority' : step.name):
+                answer.title,
       };
 
   Map<String, dynamic> toJson() => {
@@ -86,7 +89,7 @@ class OnboardingDraft {
 
   static OnboardingDraft? parse(Object? value) {
     if (value is! Map ||
-        !const [1, schemaVersion].contains(value['schemaVersion'])) {
+        !const [1, 2, 3, schemaVersion].contains(value['schemaVersion'])) {
       return null;
     }
     final id = value['draftId'];
@@ -126,11 +129,12 @@ class OnboardingDraft {
           ? Set<String>.unmodifiable(
               (value['dismissedBy'] as List).whereType<String>())
           : const {},
-      legacyAnswers: value['schemaVersion'] == 1
-          ? Map<String, dynamic>.from(rawAnswers)
-          : value['legacyAnswers'] is Map
-              ? Map<String, dynamic>.from(value['legacyAnswers'] as Map)
-              : const {},
+      legacyAnswers: {
+        if (value['legacyAnswers'] is Map)
+          ...Map<String, dynamic>.from(value['legacyAnswers'] as Map),
+        if (value['schemaVersion'] != schemaVersion)
+          ...Map<String, dynamic>.from(rawAnswers),
+      },
     );
     return draft.complete ? draft : draft.withStatus(DraftStatus.inProgress);
   }
@@ -158,6 +162,9 @@ class SurveyService {
   Map<String, OnboardingDraft> _drafts = {};
   String _scope = _guest;
   int? _savedStudyMinutes;
+  PracticePriority? _savedPracticePriority;
+  PracticePriority? get practicePriority =>
+      draft?.practicePriority ?? _savedPracticePriority;
 
   OnboardingDraft? get draft => _drafts[_scope];
   OnboardingDraft? get guestDraft => _drafts[_guest];
@@ -167,9 +174,11 @@ class SurveyService {
       studyMinutes < 15 ? 1 : (studyMinutes < 30 ? 2 : 3);
   String get studyTimeLabel => '$studyMinutes phút';
 
-  void selectAccount(String? userId, {int? savedStudyMinutes}) {
+  void selectAccount(String? userId,
+      {int? savedStudyMinutes, PracticePriority? savedPracticePriority}) {
     _scope = userId ?? _guest;
     _savedStudyMinutes = savedStudyMinutes;
+    _savedPracticePriority = savedPracticePriority;
   }
 
   Future<void> loadSurveyData() async {
@@ -219,6 +228,7 @@ class SurveyService {
   OnboardingDraft _makeDraft(
     Map<SurveyStep, SurveyAnswer> answers, [
     OnboardingDraft? previous,
+    Map<String, dynamic>? legacyResponses,
   ]) {
     final now = DateTime.now().toUtc();
     final result = OnboardingDraft(
@@ -227,7 +237,7 @@ class SurveyService {
       status: DraftStatus.inProgress,
       createdAt: previous?.createdAt ?? now,
       updatedAt: now,
-      legacyAnswers: previous?.legacyAnswers ?? const {},
+      legacyAnswers: previous?.legacyAnswers ?? legacyResponses ?? const {},
     );
     return result.complete ? result.withStatus(DraftStatus.completed) : result;
   }
@@ -261,11 +271,6 @@ class SurveyService {
         ...?previous?.answers,
         step: (title: title, icon: icon),
       };
-      if (step == SurveyStep.goal &&
-          (previous?.answers[step]?.title == 'Chinh phục IELTS') !=
-              (title == 'Chinh phục IELTS')) {
-        answers.remove(SurveyStep.target);
-      }
       next[scope] = _makeDraft(answers, previous);
     });
   }
@@ -282,6 +287,30 @@ class SurveyService {
       next[scope] = _makeDraft(answers, previous);
     });
   }
+
+  /// Restore only the authenticated owner's unfinished server answers. Local
+  /// edits win, and guest/other-account drafts are never consulted here.
+  Future<void> restoreServerAnswers(
+          String userId, Map<String, dynamic> responses, int? minutes) =>
+      _update((next) {
+        final previous = next[userId];
+        if (previous != null) return;
+        final answers = <SurveyStep, SurveyAnswer>{};
+        for (final step in SurveyStep.values) {
+          final title = responses[
+              step == SurveyStep.priority ? 'practice_priority' : step.name];
+          if (title is String &&
+              title.trim().isNotEmpty &&
+              title.length <= 160) {
+            answers[step] = (title: title, icon: '');
+          }
+        }
+        if (!answers.containsKey(SurveyStep.time) && minutes != null) {
+          answers[SurveyStep.time] = (title: '$minutes phút/ngày', icon: '');
+        }
+        if (answers.isEmpty) return;
+        next[userId] = _makeDraft(answers, null, responses);
+      });
 
   Future<void> prepareGoogle({required bool fromSurvey}) => _update((next) {
         final guest = next[_guest];

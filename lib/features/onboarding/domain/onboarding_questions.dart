@@ -1,6 +1,7 @@
-import '../../../services/survey_service.dart';
+import 'survey_step.dart';
+import 'practice_priority.dart';
 
-/// Product choices only; these answers are never assessment results.
+/// Owner-restored four-question survey. Answers are self-reported, not scores.
 class OnboardingQuestion {
   const OnboardingQuestion(
       this.step, this.label, this.title, this.description, this.options,
@@ -9,79 +10,50 @@ class OnboardingQuestion {
   final String label, title, description;
   final List<String> options;
   final bool multiple;
-
   static const separator = ' · ';
   static List<String> selections(String? value) =>
-      value == null ? const [] : value.split(separator);
-
+      value == null ? const [] : [value];
+  static bool validAnswer(SurveyStep step, String? value, {String? goal}) =>
+      forStep(step).options.contains(value);
   static OnboardingQuestion forStep(SurveyStep step, {String? goal}) =>
       switch (step) {
         SurveyStep.goal => const OnboardingQuestion(
               SurveyStep.goal,
-              'Mục tiêu',
-              'Bạn học tiếng Anh để làm gì?',
-              'Chọn mục tiêu quan trọng nhất với bạn.', [
-            'Chinh phục IELTS',
-            'Giao tiếp tiếng Anh',
-            'Công việc',
-            'Du học',
-            'Nâng cao trình độ'
+              "Mục tiêu",
+              "Bạn muốn học tiếng Anh để làm gì?",
+              "Chọn mục tiêu chính để định hướng việc học của bạn.", [
+            "Cơ hội nghề nghiệp & Thăng tiến",
+            "Luyện thi chứng chỉ quốc tế",
+            "Du lịch & Định cư nước ngoài",
+            "Giao tiếp hàng ngày trôi chảy",
+            "Phát triển bản thân & Rèn luyện trí não"
           ]),
         SurveyStep.level => const OnboardingQuestion(
-            SurveyStep.level,
-            'Hiện tại',
-            'Bạn đang ở trình độ nào?',
-            'Chọn theo cảm nhận của bạn. Đây không phải kết quả đánh giá CEFR hay IELTS.',
-            ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'Chưa xác định']),
-        SurveyStep.target => OnboardingQuestion(
-            SurveyStep.target,
-            'Đích đến',
-            goal == 'Chinh phục IELTS'
-                ? 'Bạn muốn đạt IELTS bao nhiêu?'
-                : 'Trình độ bạn muốn đạt là gì?',
-            'Đây là mục tiêu học tập, không phải điểm thi hoặc năng lực đã được xác nhận.',
-            goal == 'Chinh phục IELTS'
-                ? [
-                    for (var band = 8; band <= 18; band++)
-                      'IELTS ${(band / 2).toStringAsFixed(1)}'
-                  ]
-                : const ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']),
-        SurveyStep.skills => const OnboardingQuestion(
-            SurveyStep.skills,
-            'Kỹ năng',
-            'Bạn muốn ưu tiên kỹ năng nào?',
-            'Chọn một hoặc nhiều kỹ năng bạn muốn tập trung.',
-            [
-              'Vocabulary',
-              'Grammar',
-              'Listening',
-              'Reading',
-              'Writing',
-              'Speaking'
-            ],
-            multiple: true),
+              SurveyStep.level,
+              "Hiện tại",
+              "Trình độ tiếng Anh hiện tại của bạn?",
+              "Đây là trình độ tự đánh giá, không phải kết quả thi IELTS hoặc CEFR.",
+              [
+                "Mới bắt đầu hoàn toàn",
+                "Biết một vài từ cơ bản",
+                "Giao tiếp được câu đơn giản",
+                "Tự tin nói nhiều chủ đề"
+              ]),
         SurveyStep.time => const OnboardingQuestion(
-              SurveyStep.time,
-              'Mỗi ngày',
-              'Mỗi ngày bạn có bao nhiêu thời gian?',
-              'Chọn thời lượng phù hợp với lịch của bạn.', [
-            '5 phút/ngày',
-            '10 phút/ngày',
-            '15 phút/ngày',
-            '30 phút/ngày',
-            '60 phút/ngày'
-          ]),
-        SurveyStep.preferences => const OnboardingQuestion(
-            SurveyStep.preferences,
-            'Cách học',
-            'Bạn thích học theo cách nào?',
-            'Chọn một hoặc nhiều hình thức bạn muốn trải nghiệm.',
-            [
-              'Flashcards',
-              'Quizzes and exercises',
-              'AI conversations',
-              'In-depth lessons'
-            ],
-            multiple: true),
+            SurveyStep.time,
+            "Mỗi ngày",
+            "Bạn có thể học bao lâu mỗi ngày?",
+            "Một mục tiêu vừa sức sẽ giúp bạn học đều đặn hơn.",
+            ["5 phút/ngày", "10 phút/ngày", "15 phút/ngày", "30 phút/ngày"]),
+        SurveyStep.priority => OnboardingQuestion(
+            SurveyStep.priority,
+            'Ưu tiên luyện tập',
+            'Bạn muốn luyện phần nào trước?',
+            'Chọn một mục để StudyDeck AI gợi ý bài học đầu tiên cho bạn.',
+            [for (final priority in PracticePriority.values) priority.code]),
       };
+
+  String labelFor(String value) => step == SurveyStep.priority
+      ? PracticePriority.fromCode(value)?.label ?? 'Chưa chọn'
+      : value;
 }
