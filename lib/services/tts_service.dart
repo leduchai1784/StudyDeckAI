@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,6 +13,11 @@ enum TtsVoice {
   const TtsVoice(this.label, this.locale);
 }
 
+class TtsPlaybackException implements Exception {
+  const TtsPlaybackException(this.message);
+  final String message;
+}
+
 class TtsService {
   static final TtsService _instance = TtsService._internal();
   factory TtsService() => _instance;
@@ -18,6 +25,7 @@ class TtsService {
 
   final FlutterTts _flutterTts = FlutterTts();
   bool _isInitialized = false;
+  Future<void>? _initializing;
 
   static const String _prefVoiceKey = 'studydeck_tts_voice_v1';
   static const String _prefAutoPlayKey = 'studydeck_tts_autoplay_v1';
@@ -35,9 +43,13 @@ class TtsService {
   double get speechRate => _speechRate;
   bool get isSpeaking => isSpeakingNotifier.value;
 
-  Future<void> init() async {
-    if (_isInitialized) return;
+  Future<void> init() {
+    if (_isInitialized) return Future.value();
+    return _initializing ??=
+        _initialize().whenComplete(() => _initializing = null);
+  }
 
+  Future<void> _initialize() async {
     final prefs = await SharedPreferences.getInstance();
 
     // 1. Đọc cấu hình giọng đã lưu (Mặc định: US)
@@ -56,10 +68,13 @@ class TtsService {
 
     // 4. Cấu hình Flutter TTS
     try {
-      await _flutterTts.setLanguage(_voice.locale);
-      await _flutterTts.setSpeechRate(_speechRate);
-      await _flutterTts.setPitch(1.0);
-      await _flutterTts.setVolume(1.0);
+      await (() async {
+        await _flutterTts.setLanguage(_voice.locale);
+        await _flutterTts.setSpeechRate(_speechRate);
+        await _flutterTts.setPitch(1.0);
+        await _flutterTts.setVolume(1.0);
+      })()
+          .timeout(const Duration(seconds: 5));
 
       _flutterTts.setStartHandler(() {
         isSpeakingNotifier.value = true;
@@ -76,15 +91,18 @@ class TtsService {
       _flutterTts.setErrorHandler((dynamic msg) {
         isSpeakingNotifier.value = false;
       });
-    } catch (_) {}
-
-    _isInitialized = true;
+      _isInitialized = true;
+    } catch (_) {
+      _isInitialized = false;
+    }
   }
 
   Future<void> setVoice(TtsVoice newVoice) async {
     _voice = newVoice;
     try {
-      await _flutterTts.setLanguage(newVoice.locale);
+      await _flutterTts
+          .setLanguage(newVoice.locale)
+          .timeout(const Duration(seconds: 3));
     } catch (_) {}
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefVoiceKey, newVoice == TtsVoice.uk ? 'uk' : 'us');
@@ -101,7 +119,7 @@ class TtsService {
   Future<void> setSpeechRate(double rate) async {
     _speechRate = rate;
     try {
-      await _flutterTts.setSpeechRate(rate);
+      await _flutterTts.setSpeechRate(rate).timeout(const Duration(seconds: 3));
     } catch (_) {}
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(_prefRateKey, rate);
@@ -112,18 +130,66 @@ class TtsService {
     if (text.trim().isEmpty) return;
     try {
       await stop();
+      await init();
       // Đảm bảo cấu hình ngôn ngữ và tốc độ chuẩn trước khi nói
-      await _flutterTts.setLanguage(_voice.locale);
-      await _flutterTts.setSpeechRate(_speechRate);
-      await _flutterTts.speak(text.trim());
+      await (() async {
+        await _flutterTts.awaitSpeakCompletion(false);
+        await _flutterTts.setLanguage(_voice.locale);
+        await _flutterTts.setSpeechRate(_speechRate);
+        await _flutterTts.speak(text.trim(), focus: true);
+      })()
+          .timeout(const Duration(seconds: 5));
     } catch (_) {
+      isSpeakingNotifier.value = false;
+    }
+  }
+
+  /// Checked playback for listening tasks. A silent/unresponsive engine must
+  /// release the UI and must not count as a successfully heard question.
+  Future<void> speakAndWait(String text) async {
+    if (text.trim().isEmpty) {
+      throw const TtsPlaybackException('Không có từ để phát.');
+    }
+    try {
+      await init();
+      if (!_isInitialized) {
+        throw const TtsPlaybackException(
+            'Bộ đọc trên thiết bị chưa sẵn sàng. Hãy kiểm tra giọng đọc tiếng Anh trong cài đặt thiết bị rồi thử lại.');
+      }
+      await stop();
+      await (() async {
+        final available = await _flutterTts.isLanguageAvailable(_voice.locale);
+        if (available == false || available == 0) {
+          throw const TtsPlaybackException(
+              'Thiết bị chưa có giọng đọc tiếng Anh đã chọn. Hãy cài giọng đọc hoặc chọn giọng khác.');
+        }
+        await _flutterTts.setLanguage(_voice.locale);
+        await _flutterTts.setSpeechRate(_speechRate);
+        await _flutterTts.setVolume(1.0);
+        await _flutterTts.awaitSpeakCompletion(true);
+      })()
+          .timeout(const Duration(seconds: 5));
+      isSpeakingNotifier.value = true;
+      final result = await _flutterTts
+          .speak(text.trim(), focus: true)
+          .timeout(const Duration(seconds: 8));
+      if (result != 1) {
+        throw const TtsPlaybackException(
+            'Chưa phát được âm thanh. Vui lòng thử lại.');
+      }
+    } on TimeoutException {
+      _isInitialized = false;
+      await stop();
+      throw const TtsPlaybackException(
+          'Bộ đọc không phản hồi. Bạn có thể thử lại hoặc kiểm tra giọng đọc trong cài đặt thiết bị.');
+    } finally {
       isSpeakingNotifier.value = false;
     }
   }
 
   Future<void> stop() async {
     try {
-      await _flutterTts.stop();
+      await _flutterTts.stop().timeout(const Duration(seconds: 1));
     } catch (_) {}
     isSpeakingNotifier.value = false;
   }

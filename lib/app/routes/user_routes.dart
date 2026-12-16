@@ -13,7 +13,9 @@ import '../../features/placement_test/screens/survey_current_level_screen.dart';
 import '../../features/placement_test/screens/survey_time_screen.dart';
 import '../../features/placement_test/screens/survey_summary_screen.dart';
 import '../../features/placement_test/screens/survey_starting_point_screen.dart';
+import '../../features/placement_test/screens/entry_check_screen.dart';
 import '../../features/learning/screens/learning_roadmap_screen.dart';
+import '../../features/profile/screens/material_roadmap_screen.dart';
 import '../../features/learning/screens/ielts_topic_screen.dart';
 import '../../features/learning/screens/course_list_screen.dart';
 import '../../features/flashcard/screens/flashcard_review_screen.dart';
@@ -23,12 +25,19 @@ import '../../features/flashcard/screens/deck_quiz_screen.dart';
 import '../../features/flashcard/screens/personal_decks_screen.dart';
 import '../../models/edu_word.dart';
 import '../../features/ai_tutor/screens/ai_tutor_chat_screen.dart';
+import '../../features/ai_tutor/screens/ai_tool_detail_screen.dart';
+import '../../features/ai_tutor/screens/ai_history_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import '../../features/profile/screens/settings_screen.dart';
 import '../../features/profile/screens/edit_profile_screen.dart';
+import '../../features/profile/screens/favorite_words_screen.dart';
+import '../../features/profile/screens/quiz_history_screen.dart';
+import '../../features/profile/screens/audio_settings_screen.dart';
+import '../../features/profile/screens/help_screen.dart';
 import '../../features/documents/screens/document_list_screen.dart';
 import '../../features/skills/listening/screens/dictation_library_screen.dart';
 import '../../features/skills/listening/screens/listening_hub_screen.dart';
+import '../../features/skills/listening/screens/listening_ipa_screen.dart';
 import '../../features/skills/listening/screens/cambridge_tests_list_screen.dart';
 import '../../features/skills/listening/models/listening_test_model.dart';
 import '../../features/skills/reading/screens/cloud_reading_screen.dart';
@@ -81,6 +90,9 @@ bool _hasVocabularyTopic(GoRouterState state) {
 }
 
 List<RouteBase> get userRoutes => [
+      GoRoute(
+          path: '/entry-check',
+          builder: (context, state) => const EntryCheckScreen()),
       for (final path in [
         '/entry',
         '/setup-loading',
@@ -267,6 +279,24 @@ List<RouteBase> get userRoutes => [
 
       // Profile extensions
       GoRoute(
+          path: '/profile/roadmap',
+          builder: (_, __) => const MaterialRoadmapScreen()),
+      GoRoute(
+          path: '/profile/favorites',
+          builder: (_, __) => const FavoriteWordsScreen()),
+      GoRoute(
+          path: '/profile/history',
+          builder: (_, __) => const QuizHistoryScreen()),
+      GoRoute(
+          path: '/profile/history/:deckId/:sessionId',
+          builder: (_, state) => QuizHistoryScreen(
+              deckId: state.pathParameters['deckId'],
+              sessionId: state.pathParameters['sessionId'])),
+      GoRoute(
+          path: '/settings/audio',
+          builder: (_, __) => const AudioSettingsScreen()),
+      GoRoute(path: '/settings/help', builder: (_, __) => const HelpScreen()),
+      GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
       ),
@@ -368,6 +398,10 @@ List<RouteBase> get userRoutes => [
         },
       ),
       GoRoute(
+        path: '/listening/ipa',
+        builder: (_, __) => const ListeningIpaScreen(),
+      ),
+      GoRoute(
         path: '/listening',
         builder: (context, state) => const ListeningHubScreen(),
       ),
@@ -406,6 +440,16 @@ List<RouteBase> get userRoutes => [
       ),
 
       // AI Tutor Direct Chat Screen (Powered by Gemini)
+      GoRoute(
+        path: '/ai/history',
+        builder: (_, __) => const AiHistoryScreen(),
+      ),
+      GoRoute(
+        path: '/ai/tools/:tool',
+        builder: (_, state) => AiToolDetailScreen(
+          tool: AiTool.fromPath(state.pathParameters['tool']),
+        ),
+      ),
       GoRoute(
         path: '/ai-tutor/chat',
         builder: (context, state) {

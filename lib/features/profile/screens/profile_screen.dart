@@ -73,7 +73,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final streak = await _progress.getStreakDays();
       final favorites = await _progress.getFavoriteWordIds();
       final decks = await _progress.getAllDeckProgress();
-      final history = await _progress.getQuizSessions('A1');
+      var history = <QuizSession>[];
+      var historyUnavailable = false;
+      try {
+        history = await _progress.getAllQuizSessions();
+      } catch (_) {
+        historyUnavailable = true;
+      }
       final dates = await _progress.getActiveStudyDates();
       if (!mounted || !_lease.isCurrent || version != _version) return;
       setState(() => _data = ProfileSnapshot(
@@ -86,7 +92,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           completedDecks: decks.values
               .where((d) => d.status == DeckStatus.completed)
               .length,
-          history: history));
+          history: history,
+          historyUnavailable: historyUnavailable));
     } catch (_) {
       if (mounted && _lease.isCurrent && version == _version) {
         setState(() => _error = true);
@@ -152,6 +159,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ProfileFoundation(
                                 data: _data!,
                                 saving: _saving,
+                                onActivityReturned: _load,
                                 onTargetChanged: _setBand,
                                 onEdit: () async {
                                   await context.push('/edit-profile');
@@ -170,12 +178,14 @@ class ProfileSnapshot {
       required this.activityDays,
       required this.completedDecks,
       required this.history,
-      this.studyDates = const {}});
+      this.studyDates = const {},
+      this.historyUnavailable = false});
   final UserProfileModel user;
   final double targetBand;
   final int streak, favoriteCount, activityDays, completedDecks;
   final List<QuizSession> history;
   final Set<String> studyDates;
+  final bool historyUnavailable;
   ProfileSnapshot withTarget(double value) => ProfileSnapshot(
       user: user,
       targetBand: value,
@@ -184,7 +194,8 @@ class ProfileSnapshot {
       activityDays: activityDays,
       completedDecks: completedDecks,
       history: history,
-      studyDates: studyDates);
+      studyDates: studyDates,
+      historyUnavailable: historyUnavailable);
 }
 
 class ProfileFoundation extends StatelessWidget {
@@ -193,10 +204,12 @@ class ProfileFoundation extends StatelessWidget {
       required this.data,
       this.onTargetChanged,
       this.onEdit,
+      this.onActivityReturned,
       this.saving = false});
   final ProfileSnapshot data;
   final ValueChanged<double>? onTargetChanged;
   final VoidCallback? onEdit;
+  final Future<void> Function()? onActivityReturned;
   final bool saving;
   @override
   Widget build(BuildContext context) {
@@ -305,27 +318,38 @@ class ProfileFoundation extends StatelessWidget {
           _libraryDivider(),
           _libraryItem(
               context, Icons.favorite_border_rounded, 'Từ vựng yêu thích',
-              count: data.favoriteCount),
+              count: data.favoriteCount, onTap: () async {
+            await context.push('/profile/favorites');
+            if (context.mounted) await onActivityReturned?.call();
+          }),
           _libraryDivider(),
           _libraryItem(context, Icons.route_outlined, 'Lộ trình & học liệu',
-              onTap: () => context.go('/learning')),
+              onTap: () => context.push('/profile/roadmap')),
         ]),
       ),
       _section(context, 'Lịch sử học tập'),
-      if (data.history.isEmpty)
+      Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+              onPressed: () => context.push('/profile/history'),
+              child: const Text('Xem tất cả kết quả Quiz'))),
+      if (data.historyUnavailable)
+        Text('Chưa đọc được lịch sử Quiz. Mở lịch sử để thử lại.',
+            style: type.bodySmall)
+      else if (data.history.isEmpty)
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.history_rounded,
               size: AppDimensions.iconSmall,
               color: AppColors.of(context).onSurfaceVariant),
           const SizedBox(width: AppSpace.s8),
           Expanded(
-              child: Text('Chưa có kết quả luyện Quiz A1.',
-                  style: type.bodySmall)),
+              child:
+                  Text('Chưa có kết quả luyện Quiz.', style: type.bodySmall)),
         ])
       else
         Card(
           child: Column(children: [
-            for (var i = 0; i < data.history.length; i++) ...[
+            for (var i = 0; i < data.history.length.clamp(0, 3); i++) ...[
               if (i > 0) _libraryDivider(),
               ListTile(
                 contentPadding:
@@ -333,7 +357,10 @@ class ProfileFoundation extends StatelessWidget {
                 leading: Icon(Icons.fact_check_outlined,
                     color: AppColors.of(context).primary,
                     size: AppDimensions.iconSmall),
-                title: Text('Quiz A1', style: type.titleSmall),
+                title: Text('Quiz ${data.history[i].deckId}',
+                    style: type.titleSmall),
+                onTap: () => context.push(
+                    '/profile/history/${Uri.encodeComponent(data.history[i].deckId)}/${Uri.encodeComponent(data.history[i].id)}'),
                 subtitle: Text(
                     data.history[i].completedAt
                         .toLocal()
@@ -406,9 +433,14 @@ class ProfileFoundation extends StatelessWidget {
                 .bodyMedium!
                 .copyWith(color: AppColors.of(context).onSurface)),
         trailing: onTap != null
-            ? Icon(Icons.chevron_right_rounded,
-                size: AppDimensions.iconSmall,
-                color: AppColors.of(context).onSurfaceVariant)
+            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                if (count != null)
+                  Text('$count',
+                      style: Theme.of(context).textTheme.labelMedium),
+                Icon(Icons.chevron_right_rounded,
+                    size: AppDimensions.iconSmall,
+                    color: AppColors.of(context).onSurfaceVariant),
+              ])
             : Text('$count', style: Theme.of(context).textTheme.labelMedium),
         onTap: onTap,
       );

@@ -1,999 +1,832 @@
-import '../../../../shared/widgets/learning_ui.dart';
-import '../../../../shared/responsive/responsive_builder.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_tts/flutter_tts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../../app/theme.dart';
+import '../../../../services/ipa_progress_service.dart';
 import '../../../../services/listening_service.dart';
-import '../models/dictation_model.dart';
+import '../../../../services/tts_service.dart';
 import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/app_states.dart';
+import '../../../../shared/widgets/foundation_buttons.dart';
+import '../../../../shared/widgets/learning_ui.dart';
+import '../models/dictation_model.dart';
+import '../models/ipa_practice_attempt.dart';
+
+enum _IpaPage { catalog, detail, practice, result }
 
 class ListeningIpaScreen extends StatefulWidget {
+  const ListeningIpaScreen({super.key, this.initialSoundPairId, this.progress});
   final String? initialSoundPairId;
-
-  const ListeningIpaScreen({
-    super.key,
-    this.initialSoundPairId,
-  });
+  final IpaProgressService? progress;
 
   @override
   State<ListeningIpaScreen> createState() => _ListeningIpaScreenState();
 }
 
 class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
-  final FlutterTts _flutterTts = FlutterTts();
-
-  // Accent: UK ('en-GB') or US ('en-US')
-  String _selectedAccent = 'en-GB'; // 'en-GB' or 'en-US'
-
-  // Categories list
-  List<IpaMinimalPairCategory> _allCategories = const [];
-  bool _isLoading = true;
-  String? _loadError;
-  int _categoryFilterIndex = 0; // 0: Tất cả, 1: Nguyên âm, 2: Phụ âm
-
-  // Active Practice State
-  IpaMinimalPairCategory? _activePair;
-  int _currentQuestionIndex = 0;
-  String? _selectedWord;
-  bool _isPlayingAudio = false;
-  int _correctCount = 0;
-  bool _isResultScreen = false;
-
-  // Track missed questions for review: List of Map {question, userSelectedWord}
-  final List<Map<String, dynamic>> _missedQuestions = [];
+  late final IpaProgressService _progress;
+  final TtsService _tts = TtsService();
+  List<IpaMinimalPairCategory> _categories = const [];
+  _IpaPage _page = _IpaPage.catalog;
+  IpaMinimalPairCategory? _pair;
+  String? _attemptId, _loadError, _actionError, _audioError;
+  bool _loading = true, _saving = false, _playing = false, _heard = false;
+  int _filter = 0, _audioGeneration = 0;
+  int _historyOffset = 0, _historyVisible = 20;
+  bool _moreHistory = false, _historyLoading = false;
+  TtsVoice _voice = TtsVoice.us;
+  IpaPracticeAttempt? get _attempt =>
+      _attemptId == null ? null : _progress.attempt(_attemptId!);
+  ColorScheme get _colors => Theme.of(context).colorScheme;
+  TextTheme get _type => Theme.of(context).textTheme;
 
   @override
   void initState() {
     super.initState();
-    _initTts();
-    _loadCategories();
+    _progress = widget.progress ?? IpaProgressService();
+    _progress.addListener(_changed);
+    _progress.lease.scope.addListener(_accountChanged);
+    unawaited(_load());
   }
 
-  Future<void> _loadCategories({bool forceRefresh = false}) async {
-    setState(() {
-      _isLoading = true;
-      _loadError = null;
-    });
-    try {
-      final cats = await ListeningService.effective
-          .fetchIpaCategories(forceRefresh: forceRefresh);
-      if (!mounted) return;
-      setState(() {
-        _allCategories = cats;
-        _isLoading = false;
-      });
-      if (widget.initialSoundPairId != null && cats.isNotEmpty) {
-        final found = cats.firstWhere(
-          (c) => c.id == widget.initialSoundPairId,
-          orElse: () => cats.first,
-        );
-        _startPractice(found);
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  void _accountChanged() {
+    if (!_progress.lease.isCurrent) {
+      unawaited(_stopAudio());
+      if (mounted) {
+        setState(() {
+          _pair = null;
+          _attemptId = null;
+          _page = _IpaPage.catalog;
+        });
       }
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loadError = 'Không thể tải danh sách cặp âm IPA từ máy chủ.';
-        _isLoading = false;
-      });
     }
   }
 
-  Future<void> _initTts() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString('studydeck_listening_accent');
-      if (saved != null && (saved == 'en-GB' || saved == 'en-US')) {
-        if (mounted) setState(() => _selectedAccent = saved);
-      }
-    } catch (_) {}
-
-    await _flutterTts.setLanguage(_selectedAccent);
-    await _flutterTts.setPitch(1.0);
-    await _flutterTts.setSpeechRate(0.42);
-
-    _flutterTts.setCompletionHandler(() {
-      if (mounted) setState(() => _isPlayingAudio = false);
+  Future<void> _load({bool refresh = false}) async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
     });
+    try {
+      final categories = await ListeningService.effective
+          .fetchIpaCategories(forceRefresh: refresh);
+      await TtsService().init();
+      _voice = TtsService().voice;
+      await _progress.load();
+      if (!mounted || !_progress.lease.isCurrent) return;
+      setState(() {
+        _categories = categories;
+        _loading = false;
+        if (widget.initialSoundPairId != null && _pair == null) {
+          _pair = categories
+              .where((p) => p.id == widget.initialSoundPairId)
+              .firstOrNull;
+          if (_pair != null) _page = _IpaPage.detail;
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadError = 'Không thể tải cặp âm. Kiểm tra kết nối và thử lại.';
+        });
+      }
+    }
   }
 
   @override
   void dispose() {
-    _flutterTts.stop();
+    _progress.removeListener(_changed);
+    _progress.lease.scope.removeListener(_accountChanged);
+    if (widget.progress == null) _progress.dispose();
+    ++_audioGeneration;
+    _tts.stop();
     super.dispose();
   }
 
-  void _startPractice(IpaMinimalPairCategory pair) {
+  Future<void> _stopAudio() async {
+    ++_audioGeneration;
+    await _tts.stop();
+    if (mounted) setState(() => _playing = false);
+  }
+
+  Future<void> _play(String word, {bool target = false}) async {
+    final generation = ++_audioGeneration;
     setState(() {
-      _activePair = pair;
-      _currentQuestionIndex = 0;
-      _selectedWord = null;
-      _correctCount = 0;
-      _isResultScreen = false;
-      _missedQuestions.clear();
+      _playing = true;
+      _audioError = null;
     });
-    _playTargetAudio();
-  }
-
-  void _backToOverview() {
-    _flutterTts.stop();
-    setState(() {
-      _activePair = null;
-      _isResultScreen = false;
-      _selectedWord = null;
-      _missedQuestions.clear();
-    });
-  }
-
-  IpaQuestion? get _currentQuestion {
-    if (_activePair == null) return null;
-    if (_currentQuestionIndex >= _activePair!.questions.length) return null;
-    return _activePair!.questions[_currentQuestionIndex];
-  }
-
-  void _playTargetAudio() async {
-    final q = _currentQuestion;
-    if (q == null) return;
-    await _flutterTts.stop();
-    setState(() => _isPlayingAudio = true);
-    await _flutterTts.speak(q.targetWord);
-  }
-
-  void _speakWord(String word) async {
-    await _flutterTts.stop();
-    await _flutterTts.speak(word);
-  }
-
-  void _onSelectOption(String word) {
-    if (_selectedWord != null) return; // already answered
-
-    final q = _currentQuestion!;
-    final isCorrect = word == q.targetWord;
-
-    setState(() {
-      _selectedWord = word;
-      if (isCorrect) {
-        _correctCount++;
-      } else {
-        _missedQuestions.add({
-          'question': q,
-          'userChoice': word,
+    try {
+      _voice = _tts.voice;
+      await _tts.speakAndWait(word);
+      if (mounted && generation == _audioGeneration && target) {
+        setState(() => _heard = true);
+      }
+    } catch (error) {
+      if (mounted && generation == _audioGeneration) {
+        setState(() {
+          _audioError = error is TtsPlaybackException
+              ? error.message
+              : 'Chưa phát được âm thanh. Kiểm tra giọng đọc trên thiết bị rồi thử lại.';
         });
+      }
+    } finally {
+      if (mounted && generation == _audioGeneration) {
+        setState(() => _playing = false);
+      }
+    }
+  }
+
+  Future<void> _act(Future<void> Function() action) async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _actionError = null;
+    });
+    try {
+      await action();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _actionError =
+            'Chưa lưu được thao tác. Câu trả lời trước vẫn được giữ, vui lòng thử lại.');
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _openPair(IpaMinimalPairCategory pair) {
+    unawaited(_stopAudio());
+    setState(() {
+      _pair = pair;
+      _page = _IpaPage.detail;
+      _attemptId = null;
+      _actionError = null;
+      _historyOffset = 0;
+      _historyVisible = 20;
+      _moreHistory = false;
+    });
+    unawaited(_fetchHistory(pair));
+  }
+
+  Future<void> _fetchHistory(IpaMinimalPairCategory pair) async {
+    if (_historyLoading) return;
+    setState(() => _historyLoading = true);
+    final more = await _progress.loadHistory(pair.id, offset: _historyOffset);
+    if (!mounted) return;
+    setState(() {
+      _historyLoading = false;
+      if (_pair?.id == pair.id) {
+        _moreHistory = more;
+        _historyOffset += 20;
       }
     });
   }
 
-  void _onNextQuestion() {
-    final total = _activePair!.questions.length;
-    if (_currentQuestionIndex < total - 1) {
-      setState(() {
-        _currentQuestionIndex++;
-        _selectedWord = null;
-      });
-      _playTargetAudio();
-    } else {
-      setState(() => _isResultScreen = true);
+  Future<void> _openAttempt(IpaPracticeAttempt attempt) async {
+    await _stopAudio();
+    if (!mounted || !_progress.lease.isCurrent) return;
+    setState(() {
+      _attemptId = attempt.id;
+      _heard = attempt.selectedWord != null;
+      _page = attempt.completed ? _IpaPage.result : _IpaPage.practice;
+      _actionError = null;
+      _audioError = null;
+    });
+    if (!attempt.completed && TtsService().autoPlay) {
+      final question =
+          _pair!.questions.firstWhere((q) => q.id == attempt.currentId);
+      unawaited(_play(question.targetWord, target: true));
     }
+  }
+
+  Future<void> _start({IpaPracticeAttempt? retry}) => _act(() async {
+        final pair = _pair!;
+        final missed = retry?.missed(pair).map((q) => q.id).toList();
+        final attempt = IpaPracticeAttempt.start(pair,
+            questionIds: missed, parentId: retry?.id);
+        await _progress.save(attempt);
+        await _openAttempt(attempt);
+      });
+
+  Future<void> _answer(IpaQuestion q, String word) => _act(() async {
+        if (!_heard || _attempt == null) return;
+        final next = _attempt!.answer(q, word);
+        await _progress.save(next);
+        if (mounted) setState(() {});
+      });
+
+  Future<void> _next() => _act(() async {
+        final next = _attempt!.next();
+        await _progress.save(next);
+        await _openAttempt(next);
+      });
+
+  void _back() {
+    if (_saving) return;
+    unawaited(_stopAudio());
+    setState(() {
+      _page = _page == _IpaPage.practice || _page == _IpaPage.result
+          ? _IpaPage.detail
+          : _IpaPage.catalog;
+      _attemptId = null;
+      _actionError = null;
+      _audioError = null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_activePair != null) {
-      return _isResultScreen ? _buildResultScreen() : _buildPracticeRoom();
-    }
-    return _buildOverviewHub();
-  }
-
-  // ==========================================
-  // 1. OVERVIEW / HUB SCREEN
-  // ==========================================
-  Widget _buildOverviewHub() {
-    List<IpaMinimalPairCategory> filteredList = _allCategories;
-    if (_categoryFilterIndex == 1) {
-      filteredList = _allCategories
-          .where((c) => c.soundType == IpaSoundType.vowel)
-          .toList();
-    } else if (_categoryFilterIndex == 2) {
-      filteredList = _allCategories
-          .where((c) => c.soundType == IpaSoundType.consonant)
-          .toList();
-    }
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: const AppBackButton(),
-        title: Text(
-          'Luyện Tai Phân Biệt Âm',
-          style: Theme.of(context).textTheme.titleMedium!.copyWith(
-              fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
-        ),
-      ),
-      body: ResponsiveContent(
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : _loadError != null
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_loadError!),
-                        const SizedBox(height: AppSpace.s8),
-                        TextButton(
-                          onPressed: () => _loadCategories(forceRefresh: true),
-                          child: const Text('Thử lại'),
-                        ),
-                      ],
-                    ),
-                  )
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Category Filter Tabs
-                        _buildCategoryFilterTabs(),
-                        const SizedBox(height: AppSpace.s16),
-
-                        // Pairs Count Label
-                        Text(
-                          '${filteredList.length} cặp âm phân biệt',
-                          style:
-                              Theme.of(context).textTheme.titleSmall!.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF64748B),
-                                    letterSpacing: 0.3,
-                                  ),
-                        ),
-                        const SizedBox(height: 10),
-
-                        // 2-Column Responsive Grid of Minimal Pair Cards
-                        LearningGrid(compact: true, children: [
-                          for (final pair in filteredList) _buildPairCard(pair),
-                        ]),
-                        const SizedBox(height: AppSpace.s24),
-                      ],
-                    ),
-                  ),
-      ),
-    );
-  }
-
-  Widget _buildCategoryFilterTabs() {
-    final vowelCount =
-        _allCategories.where((c) => c.soundType == IpaSoundType.vowel).length;
-    final consonantCount = _allCategories
-        .where((c) => c.soundType == IpaSoundType.consonant)
-        .length;
-    final tabs = [
-      'Tất cả',
-      'Nguyên âm ($vowelCount cặp)',
-      'Phụ âm ($consonantCount cặp)',
-    ];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Wrap(
-        runSpacing: AppSpace.s8,
-        children: tabs.asMap().entries.map((entry) {
-          final idx = entry.key;
-          final label = entry.value;
-          final isSelected = _categoryFilterIndex == idx;
-
-          return GestureDetector(
-            onTap: () => setState(() => _categoryFilterIndex = idx),
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              decoration: BoxDecoration(
-                color:
-                    isSelected ? AppColors.of(context).primary : Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                    color: isSelected
-                        ? AppColors.of(context).primary
-                        : const Color(0xFFE2E8F0)),
+    return PopScope(
+      canPop: _page == _IpaPage.catalog,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: _page == _IpaPage.catalog
+              ? const AppBackButton()
+              : AppBackButton(onPressed: _back),
+          title: Text(_page == _IpaPage.catalog
+              ? 'Phân biệt âm IPA'
+              : _pair?.soundPairTitle ?? 'IPA'),
+          actions: [
+            if (_page != _IpaPage.catalog)
+              PopupMenuButton<TtsVoice>(
+                tooltip: 'Giọng đọc',
+                enabled: !_playing,
+                onSelected: (voice) async {
+                  await _stopAudio();
+                  await TtsService().setVoice(voice);
+                  if (mounted) {
+                    setState(() {
+                      _voice = voice;
+                      _heard = _attempt?.selectedWord != null;
+                    });
+                  }
+                },
+                itemBuilder: (_) => [
+                  for (final voice in TtsVoice.values)
+                    PopupMenuItem(value: voice, child: Text(voice.label))
+                ],
+                icon: const Icon(Icons.record_voice_over_outlined),
               ),
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color:
-                          isSelected ? Colors.white : const Color(0xFF475569),
-                    ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildPairCard(IpaMinimalPairCategory pair) {
-    return GestureDetector(
-      onTap: () => _startPractice(pair),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            // Top Amber Pill
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF08A), // amber-200
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: const Color(0xFFEAB308)),
-              ),
-              child: Text(
-                pair.soundPairTitle,
-                style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF713F12),
-                    ),
-              ),
-            ),
-
-            // Word pair title (e.g. bad / bed)
-            Text(
-              pair.wordPairLabel,
-              style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A),
-                  ),
-            ),
-
-            // Footer
-            Wrap(
-              runSpacing: AppSpace.s8,
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                Text(
-                  '${pair.questions.length} CÂU →',
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF64748B)),
-                ),
-                Icon(
-                  pair.soundType == IpaSoundType.vowel
-                      ? Icons.music_note_rounded
-                      : Icons.record_voice_over_outlined,
-                  size: AppDimensions.iconExtraSmall,
-                  color: const Color(0xFF94A3B8),
-                ),
-              ],
-            ),
-          ],
-        ),
+        body: SafeArea(
+            top: false,
+            child: _loading
+                ? const LoadingState(title: 'Đang tải cặp âm IPA…')
+                : _loadError != null
+                    ? ErrorState(
+                        title: 'Chưa tải được bài luyện',
+                        message: _loadError,
+                        onRetry: () => _load(refresh: true))
+                    : _body()),
+        bottomNavigationBar: _page == _IpaPage.practice && _attempt != null
+            ? _practiceFooter()
+            : null,
       ),
     );
   }
 
-  // ==========================================
-  // 2. PRACTICE ROOM (10 QUESTIONS)
-  // ==========================================
-  Widget _buildPracticeRoom() {
-    final q = _currentQuestion!;
-    final totalQ = _activePair!.questions.length;
-    final isAnswered = _selectedWord != null;
-    final isCorrect = isAnswered && _selectedWord == q.targetWord;
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: AppBackButton(onPressed: _backToOverview),
-        title: Text(
-          _activePair!.soundPairTitle,
-          style: Theme.of(context).textTheme.titleMedium!.copyWith(
-              fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
-        ),
-        centerTitle: true,
-      ),
-      body: ResponsiveContent(
-          child: Column(
-        children: [
-          // Progress Header
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Column(
-              children: [
-                Wrap(
-                  runSpacing: AppSpace.s8,
-                  alignment: WrapAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'CÂU ${_currentQuestionIndex + 1} / $totalQ',
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF475569),
-                            letterSpacing: 0.5,
-                          ),
-                    ),
-                    Text(
-                      'Đúng: $_correctCount',
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF16A34A),
-                          ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.s8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: (_currentQuestionIndex + 1) / totalQ,
-                    minHeight: 5,
-                    backgroundColor: const Color(0xFFE2E8F0),
-                    valueColor: const AlwaysStoppedAnimation(Color(0xFF0F172A)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Main Practice Area
-          Expanded(
-            child: SingleChildScrollView(
+  Widget _scroll(List<Widget> children) => SingleChildScrollView(
+        child: Center(
+            child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
+          child: Padding(
               padding: EdgeInsets.all(
                   AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
               child: Column(
-                children: [
-                  const SizedBox(height: 10),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children)),
+        )),
+      );
 
-                  // Speaker Box
-                  _buildSpeakerAudioCard(),
-                  const SizedBox(height: AppSpace.s24),
+  Widget _body() => switch (_page) {
+        _IpaPage.catalog => _catalog(),
+        _IpaPage.detail => _detail(),
+        _IpaPage.practice => _practice(),
+        _IpaPage.result => _result(),
+      };
 
-                  // 2 Large Options (Word + IPA)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildChoiceCard(
-                          word: q.wordA,
-                          ipa: q.ipaA,
-                          meaning: q.meaningA,
-                          targetWord: q.targetWord,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpace.s12),
-                      Expanded(
-                        child: _buildChoiceCard(
-                          word: q.wordB,
-                          ipa: q.ipaB,
-                          meaning: q.meaningB,
-                          targetWord: q.targetWord,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.s24),
-
-                  // Example Sentence Reference
-                  if (isAnswered && q.exampleSentence.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.format_quote_rounded,
-                              size: AppDimensions.iconSmall,
-                              color: Color(0xFF64748B)),
-                          const SizedBox(width: AppSpace.s8),
-                          Expanded(
-                            child: Text(
-                              q.exampleSentence,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium!
-                                  .copyWith(
-                                    fontStyle: FontStyle.italic,
-                                    color: const Color(0xFF334155),
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-
-          // Bottom Action Feedback Bar
-          if (isAnswered) _buildBottomFeedbackBar(isCorrect, totalQ),
-        ],
-      )),
-    );
-  }
-
-  Widget _buildSpeakerAudioCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0xFFE2E8F0),
-            offset: Offset(2, 2),
-            blurRadius: 0,
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          GestureDetector(
-            onTap: _playTargetAudio,
-            child: Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
-                borderRadius: BorderRadius.circular(38),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.25),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Icon(
-                _isPlayingAudio
-                    ? Icons.graphic_eq_rounded
-                    : Icons.volume_up_rounded,
-                color: Colors.white,
-                size: 38,
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'BẤM ĐỂ NGHE · RỒI CHỌN TỪ BẠN NGHE ĐƯỢC',
-            style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF475569),
-                  letterSpacing: 0.5,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildChoiceCard({
-    required String word,
-    required String ipa,
-    required String meaning,
-    required String targetWord,
-  }) {
-    final isAnswered = _selectedWord != null;
-    final isSelected = _selectedWord == word;
-    final isTarget = word == targetWord;
-
-    Color bgColor = Colors.white;
-    Color borderColor = const Color(0xFFE2E8F0);
-    Color textColor = AppTheme.brandTextPrimary;
-
-    if (isAnswered) {
-      if (isTarget) {
-        bgColor = const Color(0xFFDCFCE7); // green-100
-        borderColor = const Color(0xFF16A34A); // green-600
-        textColor = const Color(0xFF166534);
-      } else if (isSelected) {
-        bgColor = const Color(0xFFFEE2E2); // red-100
-        borderColor = const Color(0xFFDC2626); // red-600
-        textColor = const Color(0xFF991B1B);
-      } else {
-        bgColor = const Color(0xFFF8FAFC);
-        borderColor = const Color(0xFFCBD5E1);
-      }
-    }
-
-    return Column(
-      children: [
-        GestureDetector(
-          onTap: () => _onSelectOption(word),
-          child: Container(
-            height: 140,
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                  color: borderColor,
-                  width: isAnswered && (isTarget || isSelected) ? 2.0 : 1.0),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
+  Widget _panel(List<Widget> children, {Color? color}) => Card(
+        color: color,
+        margin: EdgeInsets.zero,
+        child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s20),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  word,
-                  style: Theme.of(context).textTheme.headlineSmall!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
-                      ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  ipa,
-                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isAnswered && isTarget
-                            ? const Color(0xFF15803D)
-                            : const Color(0xFF4F46E5),
-                      ),
-                ),
-                if (meaning.isNotEmpty) ...[
-                  const SizedBox(height: AppSpace.s4),
-                  Text(
-                    meaning,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall!
-                        .copyWith(color: const Color(0xFF64748B)),
-                  ),
-                ],
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children)),
+      );
+
+  Widget _note(String text, {bool error = false}) => Padding(
+        padding: const EdgeInsets.only(top: AppSpace.s12),
+        child: Semantics(
+            liveRegion: true,
+            child: Text(text,
+                style: _type.bodySmall?.copyWith(
+                    color: error ? _colors.error : _colors.onSurfaceVariant))),
+      );
+
+  Widget _syncNote([String? id]) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _note(_progress.message(id)),
+        if (_progress.canSave &&
+            (id == null ? _progress.status : _progress.statusFor(id)) !=
+                IpaSyncStatus.saved)
+          Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                  onPressed: _saving
+                      ? null
+                      : () => _act(() async {
+                            await _progress.refresh();
+                          }),
+                  icon: const Icon(Icons.sync, size: 18),
+                  label: const Text('Thử đồng bộ'))),
+        if (id != null && _progress.statusFor(id) == IpaSyncStatus.conflict)
+          TextButton(
+              onPressed: () => _resolveConflict(id),
+              child: const Text('Chọn bản để tiếp tục')),
+      ]);
+
+  Future<void> _resolveConflict(String id) async {
+    final useRemote = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+              title: const Text('Tiếp tục lượt nào?'),
+              content: const Text(
+                  'Lượt này đã thay đổi trên thiết bị khác. Bạn có thể dùng bản trên tài khoản hoặc giữ bản trên máy thành một lượt mới.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Để sau')),
+                TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Giữ thành lượt mới')),
+                TextButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Dùng bản tài khoản')),
               ],
-            ),
-          ),
-        ),
+            ));
+    if (useRemote == null || !mounted) return;
+    await _act(() async {
+      final resolved =
+          await _progress.resolveConflict(id, useRemote: useRemote);
+      final attempt = _progress.attempt(resolved)!;
+      if (_pair != null && attempt.matches(_pair!)) await _openAttempt(attempt);
+    });
+  }
 
-        // Side-by-side Audio Comparison Button (Appears only after answering)
-        if (isAnswered) ...[
+  List<IpaPracticeAttempt> _history(IpaMinimalPairCategory pair) =>
+      _progress.attempts.where((a) => a.categoryId == pair.id).toList();
+
+  Widget _catalog() {
+    final filters = [
+      'Tất cả',
+      'Nguyên âm (${_categories.where((p) => p.soundType == IpaSoundType.vowel).length} cặp)',
+      'Phụ âm (${_categories.where((p) => p.soundType == IpaSoundType.consonant).length} cặp)',
+    ];
+    final pairs = _categories
+        .where((p) =>
+            _filter == 0 ||
+            (_filter == 1
+                ? p.soundType == IpaSoundType.vowel
+                : p.soundType == IpaSoundType.consonant))
+        .toList();
+    final resumable = _progress.attempts
+        .where((a) =>
+            !a.completed &&
+            _categories.any(
+                (p) => a.matches(p) && _history(p).firstOrNull?.id == a.id))
+        .firstOrNull;
+    return _scroll([
+      const LearningPageHeader(
+          title: 'Nghe rõ từng cặp âm',
+          description: 'Luyện phân biệt những âm dễ nhầm, từng câu một.'),
+      _note('Nội dung tham khảo · Kết quả luyện nghe, không phải điểm IELTS.'),
+      _syncNote(),
+      if (resumable != null) ...[
+        const SizedBox(height: AppSpace.s20),
+        _panel([
+          Text('Tiếp tục bài đang học', style: _type.titleMedium),
           const SizedBox(height: AppSpace.s8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-                minHeight: AppDimensions.buttonMinHeight,
-                minWidth: double.infinity),
-            child: OutlinedButton.icon(
-              onPressed: () => _speakWord(word),
-              icon: const Icon(Icons.volume_up_rounded,
-                  size: AppDimensions.iconExtraSmall, color: Color(0xFF0F172A)),
-              label: Text(
-                'Nghe từ này',
-                style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A)),
-              ),
-              style: OutlinedButton.styleFrom(
-                backgroundColor: Colors.white,
-                side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button)),
-                padding: EdgeInsets.zero,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildBottomFeedbackBar(bool isCorrect, int totalQ) {
-    final q = _currentQuestion!;
-    final isLast = _currentQuestionIndex == totalQ - 1;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: Row(
-          children: [
-            // Status Indicator & Explanation
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Wrap(
-                    runSpacing: AppSpace.s8,
-                    children: [
-                      Icon(
-                        isCorrect
-                            ? Icons.check_circle_rounded
-                            : Icons.cancel_rounded,
-                        size: AppDimensions.iconSmall,
-                        color: isCorrect
-                            ? const Color(0xFF16A34A)
-                            : const Color(0xFFDC2626),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        isCorrect ? 'CHÍNH XÁC!' : 'CHƯA ĐÚNG!',
-                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: isCorrect
-                                  ? const Color(0xFF166534)
-                                  : const Color(0xFF991B1B),
-                            ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Từ vừa đọc là "${q.targetWord}". Nghe lại cả hai để so sánh.',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall!
-                        .copyWith(color: const Color(0xFF475569)),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpace.s12),
-
-            // Next Question / View Results Button
-            ElevatedButton(
-              onPressed: _onNextQuestion,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button)),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              ),
-              child: Text(
-                isLast ? 'XEM KẾT QUẢ' : 'CÂU TIẾP →',
-                style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ==========================================
-  // 3. COMPLETION / RESULTS SCREEN
-  // ==========================================
-  Widget _buildResultScreen() {
-    final totalQ = _activePair!.questions.length;
-    final percentage = (totalQ > 0) ? (_correctCount / totalQ) : 0.0;
-
-    String feedbackText = 'Tuyệt vời! Tai bạn phân biệt âm này rất chuẩn xác.';
-    if (percentage < 0.6) {
-      feedbackText =
-          'Cặp âm này khá thử thách. Hãy bấm nghe lại các câu còn nhầm bên dưới để luyện tai nhé!';
-    } else if (percentage < 0.9) {
-      feedbackText =
-          'Đã nghe ra phần lớn. Làm lại một lượt nữa để âm ngấm chắc hơn nhé.';
-    }
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: AppBackButton(onPressed: _backToOverview),
-        title: Text(
-          'KẾT QUẢ · ${_activePair!.soundPairTitle.toUpperCase()}',
-          style: Theme.of(context).textTheme.titleMedium!.copyWith(
-              fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
-        ),
-      ),
-      body: ResponsiveContent(
-          child: SingleChildScrollView(
-        padding: EdgeInsets.all(
-            AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Score Banner Box
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    '$_correctCount / $totalQ',
-                    style: Theme.of(context).textTheme.displayLarge!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF0F172A),
-                        ),
-                  ),
-                  const SizedBox(height: AppSpace.s8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: percentage,
-                      minHeight: 8,
-                      backgroundColor: const Color(0xFFE2E8F0),
-                      valueColor: AlwaysStoppedAnimation(
-                        percentage >= 0.8
-                            ? const Color(0xFF16A34A)
-                            : const Color(0xFF4F46E5),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.s12),
-                  Text(
-                    feedbackText,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium!
-                        .copyWith(color: const Color(0xFF475569), height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpace.s20),
-
-            // Missed Questions Breakdown (CÂU CÒN NHẦM)
-            if (_missedQuestions.isNotEmpty) ...[
-              Text(
-                'CÂU CÒN NHẦM',
-                style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF0F172A),
-                      letterSpacing: 0.5,
-                    ),
-              ),
-              const SizedBox(height: AppSpace.s8),
-              ..._missedQuestions.map((item) {
-                final q = item['question'] as IpaQuestion;
-                final userChoice = item['userChoice'] as String;
-                final isA = q.isTargetWordA();
-                final correctIpa = isA ? q.ipaA : q.ipaB;
-
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
-                  ),
-                  child: Row(
-                    children: [
-                      // Audio replay
-                      IconButton(
-                        icon: const Icon(Icons.volume_up_rounded,
-                            size: AppDimensions.iconSmall,
-                            color: Color(0xFF4F46E5)),
-                        onPressed: () => _speakWord(q.targetWord),
-                      ),
-                      const SizedBox(width: AppSpace.s8),
-
-                      // Correct Word & IPA
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${q.targetWord}  $correctIpa',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall!
-                                  .copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF0F172A),
-                                  ),
-                            ),
-                            Text(
-                              'BẠN CHỌN: ${userChoice.toUpperCase()}',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium!
-                                  .copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFFDC2626),
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
+          Text(
+              _categories
+                  .firstWhere((p) => p.id == resumable.categoryId)
+                  .soundPairTitle,
+              style: _type.headlineSmall?.copyWith(color: _colors.primary)),
+          _note(
+              'Đã trả lời ${resumable.answers.length}/${resumable.questionIds.length} câu'),
+          const SizedBox(height: AppSpace.s12),
+          PrimaryButton(
+              label: 'Tiếp tục luyện',
+              onPressed: () {
+                _pair =
+                    _categories.firstWhere((p) => p.id == resumable.categoryId);
+                unawaited(_openAttempt(resumable));
               }),
-              const SizedBox(height: AppSpace.s16),
-            ],
+        ], color: _colors.primaryContainer),
+      ],
+      const SizedBox(height: AppSpace.s20),
+      Wrap(spacing: AppSpace.s8, runSpacing: AppSpace.s8, children: [
+        for (var i = 0; i < 3; i++)
+          ChoiceChip(
+              label: Text(filters[i]),
+              selected: _filter == i,
+              onSelected: (_) => setState(() => _filter = i)),
+      ]),
+      const SizedBox(height: AppSpace.s16),
+      Text('${pairs.length} cặp âm', style: _type.titleSmall),
+      const SizedBox(height: AppSpace.s12),
+      if (pairs.isEmpty)
+        const EmptyState(title: 'Chưa có cặp âm trong nhóm này'),
+      for (final pair in pairs) ...[
+        Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _openPair(pair),
+              child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.s20),
+                  child: Row(children: [
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text(pair.soundPairTitle,
+                              style: _type.headlineSmall
+                                  ?.copyWith(color: _colors.primary)),
+                          const SizedBox(height: AppSpace.s8),
+                          Text(pair.wordPairLabel, style: _type.titleMedium),
+                          const SizedBox(height: AppSpace.s8),
+                          Text(
+                              '${pair.questions.length} câu · ${_pairStatus(pair)}',
+                              style: _type.bodySmall),
+                        ])),
+                    Icon(Icons.chevron_right, color: _colors.onSurfaceVariant),
+                  ])),
+            )),
+        const SizedBox(height: AppSpace.s12),
+      ],
+    ]);
+  }
 
-            // Action Buttons
-            ElevatedButton.icon(
-              onPressed: () => _startPractice(_activePair!),
-              icon: const Icon(Icons.replay_rounded,
-                  size: AppDimensions.iconSmall),
-              label: Text('LÀM LẠI CẶP NÀY',
-                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                        fontWeight: FontWeight.bold,
-                      )),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button)),
-                elevation: 0,
-              ),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: _backToOverview,
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFFCBD5E1)),
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button)),
-              ),
-              child: Text(
-                'CHỌN CẶP ÂM KHÁC',
-                style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF334155)),
-              ),
-            ),
-            const SizedBox(height: AppSpace.s20),
+  String _pairStatus(IpaMinimalPairCategory pair) {
+    final history = _history(pair);
+    if (history.isNotEmpty) {
+      return history.first.completed ? 'Đã hoàn thành' : 'Đang học';
+    }
+    return 'Chưa học';
+  }
+
+  Widget _detail() {
+    final pair = _pair!;
+    final history = _history(pair);
+    final latest = history.firstOrNull;
+    final resume = latest != null && !latest.completed && latest.matches(pair)
+        ? latest
+        : null;
+    final validQuestions = pair.questions.isNotEmpty &&
+        pair.questions.every((q) =>
+            q.id.isNotEmpty &&
+            q.wordA.isNotEmpty &&
+            q.wordB.isNotEmpty &&
+            q.wordA != q.wordB &&
+            (q.targetWord == q.wordA || q.targetWord == q.wordB));
+    return _scroll([
+      LearningPageHeader(
+          title: pair.wordPairLabel,
+          eyebrow:
+              pair.soundType == IpaSoundType.vowel ? 'NGUYÊN ÂM' : 'PHỤ ÂM',
+          description: '${pair.questions.length} câu · Chọn từ bạn nghe được'),
+      const SizedBox(height: AppSpace.s20),
+      _panel([
+        Text(pair.soundPairTitle,
+            style: _type.headlineMedium?.copyWith(color: _colors.primary)),
+        if (pair.description.trim().isNotEmpty) ...[
+          const SizedBox(height: AppSpace.s12),
+          Text(pair.description),
+        ],
+        const SizedBox(height: AppSpace.s16),
+        const Text(
+            '1. Nghe từ được phát.\n2. Chọn một trong hai đáp án.\n3. Xem đúng/sai và nghe đối chiếu.'),
+        _note(
+            'Âm thanh dùng giọng tổng hợp trên thiết bị, theo cài đặt âm thanh của bạn.'),
+      ]),
+      const SizedBox(height: AppSpace.s20),
+      PrimaryButton(
+          label: resume != null ? 'Tiếp tục bài dở' : 'Bắt đầu luyện',
+          loading: _saving,
+          onPressed: !_saving &&
+                  validQuestions &&
+                  _progress.canSave &&
+                  _progress.localError == null
+              ? () {
+                  if (resume != null) {
+                    unawaited(_openAttempt(resume));
+                  } else {
+                    unawaited(_start());
+                  }
+                }
+              : null),
+      if (!validQuestions)
+        _note('Cặp âm này chưa đủ dữ liệu để luyện.', error: true),
+      if (resume != null)
+        TextButton(
+            onPressed: _saving ? null : () => _start(),
+            child: const Text('Bắt đầu lượt mới')),
+      _syncNote(),
+      if (_actionError != null) _note(_actionError!, error: true),
+      if (history.isNotEmpty) ...[
+        const LearningSection('Lượt luyện gần đây',
+            description:
+                'Mỗi lượt được giữ riêng; luyện lại không thay kết quả cũ.'),
+        for (final a in history.take(_historyVisible))
+          Card(
+              child: ListTile(
+            title: Text(
+                a.parentId == null ? 'Luyện cả cặp âm' : 'Luyện lại câu sai'),
+            subtitle: Text(
+                '${_date(a.startedAt)} · ${a.completed ? 'Hoàn thành' : '${a.answers.length}/${a.questionIds.length} câu'}'),
+            trailing: a.completed
+                ? Text('${a.correct(pair)}/${a.questionIds.length}',
+                    style: _type.titleMedium)
+                : const Icon(Icons.chevron_right),
+            onTap:
+                a.completed || a.matches(pair) ? () => _openAttempt(a) : null,
+          )),
+      ],
+      if (_historyLoading) _note('Đang tải các lượt luyện…'),
+      if (history.length > _historyVisible || _moreHistory)
+        TextButton(
+            onPressed: _historyLoading
+                ? null
+                : () async {
+                    setState(() => _historyVisible += 20);
+                    await _fetchHistory(pair);
+                  },
+            child: const Text('Xem lượt cũ hơn')),
+      _note(
+          'Nội dung tham khảo · Kết quả không dùng để xác nhận trình độ hoặc tính điểm IELTS.'),
+    ]);
+  }
+
+  String _date(DateTime value) {
+    final local = value.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(local.day)}/${two(local.month)}/${local.year} ${two(local.hour)}:${two(local.minute)}';
+  }
+
+  Widget _practice() {
+    final a = _attempt;
+    if (a == null || !a.matches(_pair!)) {
+      return const EmptyState(
+          title: 'Nội dung đã thay đổi. Hãy mở lại cặp âm.');
+    }
+    final q = _pair!.questions.firstWhere((q) => q.id == a.currentId);
+    final answered = a.selectedWord != null;
+    return _scroll([
+      Row(children: [
+        Expanded(
+            child: Text('Câu ${a.cursor + 1}/${a.questionIds.length}',
+                style: _type.titleMedium)),
+        Text('${a.correct(_pair!)} đúng', style: _type.labelLarge),
+      ]),
+      const SizedBox(height: AppSpace.s12),
+      LinearProgressIndicator(
+          value: a.answers.length / a.questionIds.length,
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(8)),
+      const SizedBox(height: AppSpace.s24),
+      _panel([
+        Text('Bạn nghe được từ nào?',
+            style: _type.headlineSmall, textAlign: TextAlign.center),
+        const SizedBox(height: AppSpace.s24),
+        Center(
+            child: SizedBox(
+                width: 88,
+                height: 88,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                      shape: const CircleBorder(), padding: EdgeInsets.zero),
+                  onPressed:
+                      _playing ? null : () => _play(q.targetWord, target: true),
+                  child: Icon(
+                      _playing ? Icons.graphic_eq : Icons.volume_up_rounded,
+                      size: 38,
+                      semanticLabel: 'Nghe từ cần chọn'),
+                ))),
+        const SizedBox(height: AppSpace.s16),
+        Text(
+            _playing
+                ? 'Đang phát…'
+                : _heard
+                    ? 'Bấm để nghe lại'
+                    : 'Bấm để nghe trước khi chọn',
+            textAlign: TextAlign.center),
+        _note('Giọng tổng hợp · ${_voice.label}'),
+        if (_audioError != null) _note(_audioError!, error: true),
+      ], color: _colors.primaryContainer),
+      const SizedBox(height: AppSpace.s20),
+      _choice(q, q.wordA, q.ipaA, q.meaningA),
+      const SizedBox(height: AppSpace.s12),
+      _choice(q, q.wordB, q.ipaB, q.meaningB),
+      if (answered) ...[
+        const SizedBox(height: AppSpace.s20),
+        _panel([
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(
+                a.selectedWord == q.targetWord
+                    ? Icons.check_circle_outline
+                    : Icons.info_outline,
+                color: a.selectedWord == q.targetWord
+                    ? _colors.primary
+                    : _colors.error),
+            const SizedBox(width: AppSpace.s8),
+            Expanded(
+                child: Text(
+                    a.selectedWord == q.targetWord
+                        ? 'Chính xác!'
+                        : 'Chưa đúng. Từ được đọc là “${q.targetWord}”.',
+                    style: _type.titleMedium)),
+          ]),
+          if (q.exampleSentence.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.s12),
+            Text(q.exampleSentence),
           ],
+          _note('Nghe lại từng từ để đối chiếu sự khác nhau.'),
+        ]),
+      ],
+      if (_actionError != null) _note(_actionError!, error: true),
+      _syncNote(a.id),
+    ]);
+  }
+
+  Widget _choice(IpaQuestion q, String word, String ipa, String meaning) {
+    final a = _attempt!;
+    final answered = a.selectedWord != null;
+    final selected = a.selectedWord == word;
+    final correct = word == q.targetWord;
+    final color = answered && selected && !correct
+        ? _colors.error
+        : answered && correct
+            ? _colors.primary
+            : _colors.outlineVariant;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Card(
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            side: BorderSide(
+                color: color,
+                width: answered && (selected || correct) ? 2 : 1)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: answered || !_heard || _playing || _saving
+              ? null
+              : () => _answer(q, word),
+          child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s20),
+              child: Row(children: [
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(word, style: _type.headlineSmall),
+                      if (answered) ...[
+                        if (ipa.isNotEmpty)
+                          Text(ipa,
+                              style: _type.titleMedium
+                                  ?.copyWith(color: _colors.primary)),
+                        if (meaning.isNotEmpty)
+                          Text(meaning, style: _type.bodySmall),
+                        if (correct)
+                          Text('Đáp án đúng',
+                              style: _type.labelLarge
+                                  ?.copyWith(color: _colors.primary)),
+                        if (selected && !correct)
+                          Text('Bạn đã chọn',
+                              style: _type.labelLarge
+                                  ?.copyWith(color: _colors.error)),
+                      ],
+                    ])),
+                if (answered)
+                  IconButton(
+                      tooltip: 'Nghe từ $word',
+                      onPressed: _playing ? null : () => _play(word),
+                      icon: const Icon(Icons.volume_up_outlined))
+                else
+                  Icon(Icons.radio_button_unchecked,
+                      color: _colors.onSurfaceVariant),
+              ])),
         ),
-      )),
+      ),
     );
+  }
+
+  Widget _practiceFooter() {
+    final a = _attempt!;
+    return SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+                  AppSpace.s16,
+                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+                  AppSpace.s24),
+              child: SizedBox(
+                  width: double.infinity,
+                  child: PrimaryButton(
+                      label: a.cursor == a.questionIds.length - 1
+                          ? 'Xem kết quả'
+                          : 'Câu tiếp theo',
+                      loading: _saving,
+                      onPressed:
+                          a.selectedWord != null && !_saving ? _next : null)),
+            ),
+          ),
+        ));
+  }
+
+  Widget _result() {
+    final a = _attempt;
+    if (a == null) {
+      return const EmptyState(title: 'Không đọc được kết quả lượt này.');
+    }
+    final correct = a.correct(_pair!);
+    final contentMatches = a.matches(_pair!);
+    final missed = contentMatches ? a.missed(_pair!) : <IpaQuestion>[];
+    return _scroll([
+      const LearningPageHeader(
+          title: 'Bạn đã hoàn thành!',
+          description: 'Xem lại những âm cần luyện thêm.'),
+      const SizedBox(height: AppSpace.s20),
+      _panel([
+        const Icon(Icons.task_alt_rounded, size: 40),
+        const SizedBox(height: AppSpace.s12),
+        Text('$correct/${a.questionIds.length}',
+            textAlign: TextAlign.center,
+            style: _type.displaySmall?.copyWith(
+                color: _colors.primary, fontWeight: FontWeight.bold)),
+        Text(
+            'câu đúng · ${(correct * 100 / a.questionIds.length).round()}% chính xác',
+            textAlign: TextAlign.center),
+        _note(a.parentId == null
+            ? 'Lượt luyện cả cặp âm'
+            : 'Lượt luyện lại câu sai · không thay kết quả bài trước'),
+      ], color: _colors.primaryContainer),
+      _syncNote(a.id),
+      const SizedBox(height: AppSpace.s20),
+      if (!contentMatches)
+        _note(
+            'Nội dung cặp âm đã thay đổi. Điểm lượt cũ được giữ theo đáp án lúc làm; hãy bắt đầu lượt mới.'),
+      if (missed.isNotEmpty) ...[
+        PrimaryButton(
+            label: 'Luyện lại ${missed.length} câu sai',
+            loading: _saving,
+            onPressed: _saving ? null : () => _start(retry: a)),
+        const SizedBox(height: AppSpace.s12),
+      ],
+      SecondaryButton(
+          label: 'Làm lại cả bài', onPressed: _saving ? null : () => _start()),
+      TextButton(onPressed: _back, child: const Text('Về cặp âm')),
+      if (_actionError != null) _note(_actionError!, error: true),
+      if (missed.isNotEmpty) ...[
+        const LearningSection('Các câu cần luyện lại'),
+        for (final q in missed) ...[
+          _panel([
+            Text('${q.wordA} / ${q.wordB}', style: _type.titleMedium),
+            _note('Bạn chọn: ${a.answers[q.id]} · Đúng: ${q.targetWord}'),
+            Wrap(spacing: AppSpace.s12, children: [
+              TextButton.icon(
+                  onPressed: _playing ? null : () => _play(q.wordA),
+                  icon: const Icon(Icons.volume_up_outlined),
+                  label: Text(q.wordA)),
+              TextButton.icon(
+                  onPressed: _playing ? null : () => _play(q.wordB),
+                  icon: const Icon(Icons.volume_up_outlined),
+                  label: Text(q.wordB)),
+            ]),
+          ]),
+          const SizedBox(height: AppSpace.s12),
+        ],
+      ] else if (contentMatches)
+        _note('Bạn đã phân biệt đúng tất cả các câu trong lượt này.'),
+      _note(
+          'Kết quả luyện nghe nội dung tham khảo, không quy đổi thành điểm IELTS.'),
+    ]);
   }
 }

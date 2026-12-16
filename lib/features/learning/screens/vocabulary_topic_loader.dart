@@ -37,7 +37,9 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
         before.lessonId != after.lessonId ||
         before.orderIndex != after.orderIndex ||
         before.title != after.title ||
-        before.releaseDescription != after.releaseDescription) {
+        before.releaseDescription != after.releaseDescription ||
+        before.cefrLevel != after.cefrLevel ||
+        !identical(before.sources, after.sources)) {
       _load();
     }
   }
@@ -48,7 +50,8 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.done &&
               snapshot.hasData) {
-            return IeltsTopicScreen(topic: snapshot.data!);
+            return IeltsTopicScreen(
+                topic: snapshot.data!, showReviewStatus: false);
           }
           return Scaffold(
             appBar: AppBar(

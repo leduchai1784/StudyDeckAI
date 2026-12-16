@@ -24,7 +24,8 @@ Object? publicGrammar(Object? value) {
 }
 
 void main() {
-  test('live expanded CEFR retains 7801 words across A1 to B2', () async {
+  test('live expanded CEFR retains 334 complete words across A1 to B2',
+      () async {
     final client = SupabaseClient(SupabaseConfig.url, SupabaseConfig.anonKey);
     try {
       final levels =
@@ -32,12 +33,12 @@ void main() {
       expect(levels.map((level) => level['id']).toList(),
           ['CEFR_A1', 'CEFR_A2', 'CEFR_B1', 'CEFR_B2']);
       expect(levels.map((level) => (level['words'] as List).length).toList(),
-          [1166, 1411, 2445, 2779]);
+          [10, 90, 184, 50]);
       expect(levels.every((level) => level['catalog_preview'] == true), isTrue);
       final words = [for (final level in levels) ...level['words'] as List];
-      expect(words.map((word) => word['id']).toSet().length, 7801);
+      expect(words.map((word) => word['id']).toSet().length, 334);
       final models = words.map((word) => EduWord.fromJson(word)).toList();
-      expect(models.length, 7801);
+      expect(models.length, 334);
       expect(models.every((word) => word.title.isNotEmpty), isTrue);
     } finally {
       await client.dispose();
@@ -46,7 +47,7 @@ void main() {
       skip: !const bool.fromEnvironment('LIVE_CATALOG_READ'),
       timeout: const Timeout(Duration(minutes: 2)));
 
-  test('live expanded topic preview retains all 19 topics and 7298 words',
+  test('live expanded topic preview retains 19 topics and 380 complete words',
       () async {
     final client = SupabaseClient(SupabaseConfig.url, SupabaseConfig.anonKey);
     try {
@@ -56,9 +57,9 @@ void main() {
       expect(topics.map((topic) => topic['id']).toSet().length, 19);
       expect(topics.every((topic) => topic['catalog_preview'] == true), isTrue);
       final words = [for (final topic in topics) ...topic['words'] as List];
-      expect(words.length, 7298);
-      expect(words.map((word) => word['id']).toSet().length, 7298);
-      expect(words.map((word) => EduWord.fromJson(word)).toList().length, 7298);
+      expect(words.length, 380);
+      expect(words.map((word) => word['id']).toSet().length, 380);
+      expect(words.map((word) => EduWord.fromJson(word)).toList().length, 380);
     } finally {
       await client.dispose();
     }

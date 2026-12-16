@@ -211,7 +211,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 size: AppDimensions.iconMedium),
             const SizedBox(width: AppSpace.s8),
             Text(
-              'Làm Mới Đoạn Chat?',
+              'Bắt đầu lại hội thoại?',
               style: Theme.of(context)
                   .textTheme
                   .titleMedium!
@@ -250,7 +250,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
             ),
-            child: Text('Xoá Lịch Sử',
+            child: Text('Xóa lịch sử',
                 style: Theme.of(context)
                     .textTheme
                     .titleSmall!
@@ -276,14 +276,12 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 context.pop();
               })
             : null,
-        title: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('AI Tutor', style: Theme.of(context).textTheme.titleMedium),
-              Text('Trợ lý học tiếng Anh',
-                  style: Theme.of(context).textTheme.bodySmall),
-            ]),
+        title: Text('AI Tutor', style: Theme.of(context).textTheme.titleMedium),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child:
+              Divider(height: 1, color: AppColors.of(context).outlineVariant),
+        ),
         actions: [
           IconButton(
               tooltip: 'Lịch sử hội thoại',
@@ -316,6 +314,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                       : messages.isEmpty && !_isLoading
                           ? _buildEmptyState()
                           : ListView.builder(
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
                               controller: _scrollController,
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 16, vertical: 16),
@@ -375,18 +375,100 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             ));
   }
 
-  Widget _buildEmptyState() => SingleChildScrollView(
+  void _showSuggestions() {
+    _focusNode.unfocus();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => FractionallySizedBox(
+        heightFactor: .8,
+        child: _buildEmptyState(fromSheet: true),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState({bool fromSheet = false}) => SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpace.s20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.auto_awesome_outlined,
-              color: AppColors.of(context).primary,
-              size: AppDimensions.iconExtraLarge),
+          Container(
+            padding: const EdgeInsets.all(AppSpace.s16),
+            decoration: BoxDecoration(
+              color: AppColors.of(context).primaryContainer,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+            ),
+            child: Icon(Icons.auto_awesome_outlined,
+                color: AppColors.of(context).primary, size: 32),
+          ),
           const SizedBox(height: AppSpace.s16),
-          Text('Bắt đầu một cuộc trò chuyện',
-              style: Theme.of(context).textTheme.titleLarge),
+          Text('Bạn muốn luyện gì hôm nay?',
+              style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: AppSpace.s8),
-          const Text(
-              'Đặt câu hỏi về ngữ pháp, từ vựng hoặc luyện hội thoại tiếng Anh.'),
+          Text(
+              'Chọn một gợi ý hoặc viết câu hỏi của bạn. Bạn có thể sửa nội dung trước khi gửi.',
+              style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: AppSpace.s24),
+          for (final item in const [
+            (
+              'Giải thích ngữ pháp',
+              'Phân biệt Present Perfect và Past Simple giúp tôi.',
+              'grammar',
+              Icons.menu_book_outlined
+            ),
+            (
+              'Sửa câu tiếng Anh',
+              'Giúp tôi sửa câu này và giải thích lỗi: ',
+              'writing',
+              Icons.edit_note_outlined
+            ),
+            (
+              'Luyện hội thoại',
+              'Hãy cùng tôi luyện hội thoại về một ngày đi học.',
+              'speaking',
+              Icons.forum_outlined
+            ),
+            (
+              'Học từ vựng IELTS',
+              'Hướng dẫn tôi học từ vựng IELTS theo chủ đề.',
+              'general',
+              Icons.style_outlined
+            ),
+          ]) ...[
+            Card(
+              margin: const EdgeInsets.only(bottom: AppSpace.s12),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _aiService.isAvailable
+                    ? () {
+                        if (fromSheet) Navigator.of(context).pop();
+                        setState(() => _selectedMode = item.$3);
+                        _textController.text = item.$2;
+                        _textController.selection =
+                            TextSelection.collapsed(offset: item.$2.length);
+                        _focusNode.requestFocus();
+                      }
+                    : null,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.s16),
+                  child: Row(children: [
+                    Icon(item.$4, color: AppColors.of(context).primary),
+                    const SizedBox(width: AppSpace.s12),
+                    Expanded(
+                        child: Text(item.$1,
+                            style: Theme.of(context).textTheme.titleSmall)),
+                    const SizedBox(width: AppSpace.s8),
+                    Icon(Icons.north_west_rounded,
+                        size: 18,
+                        color: AppColors.of(context).onSurfaceVariant),
+                  ]),
+                ),
+              ),
+            ),
+          ],
+          Text(
+              'Câu trả lời AI có thể có sai sót. Hãy kiểm tra thông tin quan trọng.',
+              style: Theme.of(context).textTheme.bodySmall),
         ]),
       );
 
@@ -404,11 +486,23 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     decoration: BoxDecoration(
                         color: AppColors.of(context).primaryContainer,
                         borderRadius: BorderRadius.circular(AppRadius.card)),
-                    child: SelectableText(message.text,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium!
-                            .copyWith(color: AppColors.of(context).onSurface)),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Bạn',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium!
+                                  .copyWith(
+                                      color: AppColors.of(context).primary)),
+                          const SizedBox(height: AppSpace.s4),
+                          SelectableText(message.text,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyLarge!
+                                  .copyWith(
+                                      color: AppColors.of(context).onSurface)),
+                        ]),
                   ),
                 )),
       );
@@ -424,7 +518,16 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           Text('StudyDeck AI', style: Theme.of(context).textTheme.titleSmall),
         ]),
         const SizedBox(height: AppSpace.s12),
-        SelectionArea(child: _buildFormattedText(message.text, isUser: false)),
+        Container(
+          padding: const EdgeInsets.all(AppSpace.s16),
+          decoration: BoxDecoration(
+            color: AppColors.of(context).surface,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: AppColors.of(context).outlineVariant),
+          ),
+          child: SelectionArea(
+              child: _buildFormattedText(message.text, isUser: false)),
+        ),
         const SizedBox(height: AppSpace.s8),
         Wrap(spacing: AppSpace.s8, children: [
           TextButton.icon(
@@ -473,7 +576,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.of(context).surface,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: AppColors.of(context).outlineVariant),
             ),
@@ -537,6 +640,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   Widget _buildInputBar() {
     final available = _aiService.isAvailable;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final compact = keyboardOpen ||
+        MediaQuery.sizeOf(context).height < 640 ||
+        MediaQuery.textScalerOf(context).scale(16) > 24;
     return Container(
       padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.s20, vertical: AppSpace.s12),
@@ -572,11 +679,16 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               focusNode: _focusNode,
               enabled: available,
               minLines: 1,
-              maxLines: 4,
+              maxLines: compact ? 2 : 4,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                hintText: 'Nhập câu hỏi...',
+                hintText: 'Viết câu hỏi của bạn…',
+                prefixIcon: IconButton(
+                  tooltip: 'Gợi ý câu hỏi',
+                  onPressed: available && !_isLoading ? _showSuggestions : null,
+                  icon: const Icon(Icons.lightbulb_outline_rounded),
+                ),
                 contentPadding: const EdgeInsets.all(AppSpace.s12),
                 suffixIcon: ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _textController,
@@ -595,12 +707,18 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 ),
               ),
             ),
+            if (!compact && available) ...[
+              const SizedBox(height: AppSpace.s8),
+              Text('AI hỗ trợ học tập, không thay thế đánh giá chính thức.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
           ]),
     );
   }
 
   Widget _buildFormattedText(String text, {required bool isUser}) {
-    final defaultStyle = Theme.of(context).textTheme.bodyMedium!.copyWith(
+    final defaultStyle = Theme.of(context).textTheme.bodyLarge!.copyWith(
           height: 1.5,
           color: isUser ? Colors.white : AppColors.of(context).onSurface,
         );

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studydeck_ai/features/placement_test/screens/survey_summary_screen.dart';
+import 'package:studydeck_ai/features/placement_test/screens/entry_check_screen.dart';
+import 'package:studydeck_ai/features/placement_test/domain/entry_check.dart';
 import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/auth/login/screens/learner_setup_screen.dart';
@@ -403,7 +405,7 @@ void main() {
   });
 
   testWidgets(
-      'Authenticated summary submits once and opens Home only after confirmed save',
+      'Authenticated summary submits once then invites entry check before Home',
       (tester) async {
     backend.rows[owner] = _row(owner);
     final s = (await tester.runAsync(() async {
@@ -416,6 +418,9 @@ void main() {
         refreshListenable: s,
         redirect: (_, state) => AppRouter.redirectFor(s, state.matchedLocation),
         routes: [
+          GoRoute(
+              path: '/entry-check',
+              builder: (_, __) => EntryCheckScreen(setup: s)),
           GoRoute(
               path: SurveyStep.resultPath,
               builder: (_, __) => SurveySummaryScreen(setup: s)),
@@ -459,6 +464,10 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(backend.saves, 1);
+    expect(find.text('Verified Home'), findsNothing);
+    expect(find.text('Bắt đầu kiểm tra'), findsOneWidget);
+    await tester.tap(find.text('Để sau'));
+    await tester.pumpAndSettle();
     expect(find.text('Verified Home'), findsOneWidget);
     expect(survey.draft, isNull);
     expect(survey.practicePriority, PracticePriority.vocabulary);
@@ -527,6 +536,40 @@ void main() {
     await oldRequest;
     expect(s.status, SetupStatus.ready);
     expect(backend.client.auth.currentUser!.id, other);
+  });
+
+  test('New setup invitation and defer persist separately across re-login',
+      () async {
+    backend.rows[owner] = _row(owner);
+    final s = await start();
+    await _answers(survey);
+    await s.submitSurvey();
+    expect(s.status, SetupStatus.ready);
+    expect(s.needsEntryCheck, isTrue);
+    expect(AppRouter.redirectFor(s, '/'), '/entry-check');
+    expect(s.entryCheck!.status, EntryCheckStatus.invited);
+    await s.createEntryCheckService().defer();
+    await s.reloadEntryCheck();
+    expect(s.entryCheck!.score, isNull);
+    expect(s.needsEntryCheck, isFalse);
+    expect(backend.rows[owner]!['onboarding_completed_at'], isNotNull);
+    await backend.client.auth.signOut(scope: SignOutScope.local);
+    await backend.login(owner);
+    await s.refresh();
+    expect(s.status, SetupStatus.ready);
+    expect(s.needsEntryCheck, isFalse);
+    expect(s.entryCheck!.status, EntryCheckStatus.deferred);
+    expect(AppRouter.redirectFor(s, '/entry'), '/');
+  });
+
+  test('Existing completed account without check record goes straight Home',
+      () async {
+    backend.rows[owner] = _row(owner, completed: true);
+    final s = await start();
+    expect(s.entryCheck, isNull);
+    expect(s.needsEntryCheck, isFalse);
+    expect(AppRouter.redirectFor(s, '/entry'), '/');
+    expect(AppRouter.redirectFor(s, '/'), isNull);
   });
   test('Expired session is refreshed before profile can be ready', () async {
     backend.rows[owner] = _row(owner, completed: true);

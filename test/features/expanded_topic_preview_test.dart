@@ -16,7 +16,7 @@ void main() {
     })));
     expect(find.text('environment'), findsOneWidget);
     expect(find.text('môi trường'), findsOneWidget);
-    expect(find.textContaining('Chờ duyệt nội dung'), findsOneWidget);
+    expect(find.textContaining('duyệt'), findsNothing);
     expect(find.text('Học bộ thẻ'), findsNothing);
     expect(tester.takeException(), isNull);
   });

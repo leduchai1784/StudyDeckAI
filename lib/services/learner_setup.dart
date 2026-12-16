@@ -10,6 +10,8 @@ import '../core/network/supabase_service.dart';
 import '../models/learner_onboarding.dart';
 import 'auth_service.dart';
 import 'survey_service.dart';
+import 'entry_check_service.dart';
+import '../features/placement_test/domain/entry_check.dart';
 
 enum AuthEntryPoint { welcomeLogin, onboardingCompleted, sessionExpired }
 
@@ -66,6 +68,34 @@ class LearnerSetup extends ChangeNotifier {
       _client.auth.currentSession?.isExpired == false &&
       _client.auth.currentUser?.id == _userId &&
       UserScope.instance.owner == _userId;
+  EntryCheckState? _entryCheck;
+  bool _entryCheckSuspended = false;
+  EntryCheckState? get entryCheck => hasValidSession ? _entryCheck : null;
+  String? savedGoal;
+  EntryCheckService createEntryCheckService() =>
+      EntryCheckService(client: _client);
+  bool get needsEntryCheck =>
+      !_entryCheckSuspended &&
+      entryCheck != null &&
+      const {EntryCheckStatus.invited, EntryCheckStatus.inProgress}
+          .contains(entryCheck!.status);
+
+  Future<void> reloadEntryCheck({bool synchronize = true}) async {
+    final generation = _generation;
+    final userId = _userId;
+    if (!hasValidSession || userId == null) return;
+    final store = createEntryCheckService();
+    final value = synchronize ? await store.restore() : await store.load();
+    if (!_current(generation, userId)) return;
+    _entryCheck = value;
+    notifyListeners();
+  }
+
+  void suspendEntryCheck() {
+    _entryCheckSuspended = true;
+    if (!_disposed) notifyListeners();
+  }
+
   String loadingMessage = 'Đang tải hồ sơ học tập…';
   String error = '';
   SetupError failure = const SetupError(SetupErrorKind.unknown);
@@ -82,6 +112,16 @@ class LearnerSetup extends ChangeNotifier {
   bool _explicitSignOut = false;
   bool _rejectingExpiredSession = false;
   bool _acceptedBeforeGoogle = false;
+  OnboardingDraft? _googleDraft;
+  String? _googleDraftOwner;
+  int _googleAttempt = 0;
+
+  void _clearGoogleDraft() {
+    ++_googleAttempt;
+    _googleDraft = null;
+    _googleDraftOwner = null;
+  }
+
   String? _userId;
   String? _completedDraftId;
   Future<void> Function()? _retry;
@@ -121,6 +161,14 @@ class LearnerSetup extends ChangeNotifier {
 
   void _onAuthChange(AuthState data) {
     final userId = _client.auth.currentUser?.id;
+    if (_googleDraft != null) {
+      if (userId == null ||
+          (_googleDraftOwner != null && _googleDraftOwner != userId)) {
+        _clearGoogleDraft();
+      } else {
+        _googleDraftOwner = userId;
+      }
+    }
     if (data.event == AuthChangeEvent.passwordRecovery &&
         data.session?.accessToken == _client.auth.currentSession?.accessToken &&
         data.session != null) {
@@ -134,6 +182,7 @@ class LearnerSetup extends ChangeNotifier {
       return;
     }
     if (userId == null) {
+      _clearGoogleDraft();
       _acceptedBeforeGoogle = false;
       _explicitSignOut = !_rejectingExpiredSession &&
           data.signOutReason == SignOutReason.userInitiated;
@@ -173,12 +222,14 @@ class LearnerSetup extends ChangeNotifier {
   void _onAuthError(Object exception, StackTrace stack) {
     if (_disposed) return;
     if (_client.auth.currentSession?.isExpired == true) {
+      _clearGoogleDraft();
       ++_generation;
       _retry = refresh;
       _fail(exception);
       return;
     }
     if (!oauthBusy || _client.auth.currentUser != null) return;
+    _clearGoogleDraft();
     _acceptedBeforeGoogle = false;
     oauthBusy = false;
     oauthError = exception is AuthException && exception.code == 'access_denied'
@@ -190,6 +241,8 @@ class LearnerSetup extends ChangeNotifier {
   Future<void> beginGoogle(AuthEntryPoint entry,
       {bool acceptedConsent = false}) async {
     if (_disposed || oauthBusy || _client.auth.currentUser != null) return;
+    _clearGoogleDraft();
+    final attempt = _googleAttempt;
     oauthBusy = true;
     _acceptedBeforeGoogle = acceptedConsent;
     oauthError = null;
@@ -197,15 +250,33 @@ class LearnerSetup extends ChangeNotifier {
     try {
       await survey.prepareGoogle(
           fromSurvey: entry == AuthEntryPoint.onboardingCompleted);
+      if (_disposed ||
+          attempt != _googleAttempt ||
+          _client.auth.currentUser != null) {
+        return;
+      }
+      final guest = survey.guestDraft;
+      if (entry == AuthEntryPoint.onboardingCompleted &&
+          guest?.complete == true &&
+          guest?.status == DraftStatus.pendingAuthentication) {
+        _googleDraft = guest;
+      }
       final result = await _auth.signInWithGoogle();
-      if (_disposed || _client.auth.currentUser != null) return;
+      if (_disposed ||
+          attempt != _googleAttempt ||
+          _client.auth.currentUser != null) {
+        return;
+      }
       if (result['success'] != true) {
+        _clearGoogleDraft();
         _acceptedBeforeGoogle = false;
         oauthBusy = false;
         oauthError = result['message'] as String?;
         await survey.prepareGoogle(fromSurvey: false);
       }
     } catch (_) {
+      if (_disposed || attempt != _googleAttempt) return;
+      _clearGoogleDraft();
       _acceptedBeforeGoogle = false;
       oauthBusy = false;
       oauthError = 'Không thể mở đăng nhập Google. Vui lòng thử lại.';
@@ -221,7 +292,10 @@ class LearnerSetup extends ChangeNotifier {
   void returnedWithoutAuthentication(
       {bool revokeConsent = true, bool notify = true}) {
     if (_disposed || _client.auth.currentUser != null) return;
-    if (revokeConsent) _acceptedBeforeGoogle = false;
+    if (revokeConsent) {
+      _acceptedBeforeGoogle = false;
+      _clearGoogleDraft();
+    }
     if (!oauthBusy) return;
     oauthBusy = false;
     oauthError = 'Đăng nhập chưa hoàn tất. Bạn có thể tiếp tục bất cứ lúc nào.';
@@ -264,6 +338,11 @@ class LearnerSetup extends ChangeNotifier {
     final userId = _client.auth.currentUser?.id;
     final accountChanged = _userId != userId;
     _userId = userId;
+    if (accountChanged) {
+      _entryCheck = null;
+      _entryCheckSuspended = false;
+      savedGoal = null;
+    }
     _retry = refresh;
     survey.selectAccount(userId);
     loadingMessage =
@@ -338,8 +417,35 @@ class LearnerSetup extends ChangeNotifier {
       _acceptedBeforeGoogle = false;
 
       final completed = row?.complete == true;
-      final guest = survey.guestDraft;
+      final responses = row?.data['responses'];
+      savedGoal = responses is Map && responses['goal'] is String
+          ? responses['goal'] as String
+          : null;
+      var guest = survey.guestDraft;
+      // The survey CTA already authorizes saving this exact draft in the
+      // current Google attempt. Persisted intent alone never authorizes a claim.
       if (!completed &&
+          _googleDraftOwner == userId &&
+          guest != null &&
+          guest.complete &&
+          guest.status == DraftStatus.pendingAuthentication &&
+          guest.id == _googleDraft?.id &&
+          guest.updatedAt == _googleDraft?.updatedAt &&
+          !guest.dismissedBy.contains(userId) &&
+          survey.draft == null &&
+          (responses is! Map || responses.isEmpty)) {
+        await survey.claimGuestDraft(userId,
+            expectedDraft: _googleDraft,
+            isCurrent: () =>
+                _current(generation, userId) && _googleDraftOwner == userId);
+        if (!_current(generation, userId)) return;
+        _clearGoogleDraft();
+        guest = survey.guestDraft;
+      } else {
+        _clearGoogleDraft();
+      }
+      if (!completed &&
+          survey.draft == null &&
           (guest?.status == DraftStatus.pendingAuthentication ||
               (guest?.status == DraftStatus.inProgress &&
                   !guest!.dismissedBy.contains(userId) &&
@@ -367,7 +473,7 @@ class LearnerSetup extends ChangeNotifier {
           _set(SetupStatus.conflict);
           return;
         } else {
-          await _sync(userId, generation, draft);
+          await _sync(userId, generation, draft, inviteEntryCheck: !completed);
           return;
         }
       }
@@ -375,6 +481,8 @@ class LearnerSetup extends ChangeNotifier {
       survey.selectAccount(userId,
           savedStudyMinutes: row?.studyMinutes,
           savedPracticePriority: row?.practicePriority);
+      _entryCheck = await createEntryCheckService().restore();
+      if (!_current(generation, userId)) return;
       _set(completed ? SetupStatus.ready : SetupStatus.survey);
     } catch (exception) {
       if (_current(generation, userId)) {
@@ -451,7 +559,8 @@ class LearnerSetup extends ChangeNotifier {
     }
   }
 
-  Future<void> resolveGuestDraft({required bool useDraft}) async {
+  Future<void> resolveGuestDraft(
+      {required bool useDraft, bool submit = true}) async {
     final userId = _userId;
     if (_status != SetupStatus.claimDraft || userId == null) return;
     final generation = ++_generation;
@@ -460,6 +569,8 @@ class LearnerSetup extends ChangeNotifier {
     try {
       if (useDraft) {
         await survey.claimGuestDraft(userId);
+        if (!_current(generation, userId)) return;
+        if (!submit) await survey.keepForLater(userId);
       } else {
         await survey.deferGuestDraft(userId);
       }
@@ -470,14 +581,22 @@ class LearnerSetup extends ChangeNotifier {
   }
 
   Future<void> _sync(String userId, int generation, OnboardingDraft draft,
-      {bool replace = false}) async {
+      {bool replace = false, bool inviteEntryCheck = false}) async {
     _retry = () async {
       if (_userId != userId || _client.auth.currentUser?.id != userId) return;
-      await _sync(userId, ++_generation, draft, replace: replace);
+      await _sync(userId, ++_generation, draft,
+          replace: replace, inviteEntryCheck: inviteEntryCheck);
     };
     loadingMessage = 'Đang lưu lộ trình học tập của bạn…';
     _set(SetupStatus.loading);
     try {
+      // Only the new-setup save path enrolls an account. Persist the independent
+      // invitation before the RPC so a lost acknowledgement can be retried.
+      // The router cannot expose it until onboarding itself is confirmed ready.
+      if (inviteEntryCheck && !replace) {
+        await createEntryCheckService().inviteIfAbsent(synchronize: false);
+        if (!_current(generation, userId)) return;
+      }
       await _client.rpc<void>('complete_learner_onboarding_priority', params: {
         'p_expected_user_id': userId,
         'p_draft_id': draft.id,
@@ -499,6 +618,9 @@ class LearnerSetup extends ChangeNotifier {
       survey.selectAccount(userId,
           savedStudyMinutes: draft.studyMinutes,
           savedPracticePriority: draft.practicePriority);
+      savedGoal = draft.responses['goal'] as String?;
+      _entryCheck = await createEntryCheckService().restore();
+      if (!_current(generation, userId)) return;
       _set(SetupStatus.ready);
     } on PostgrestException catch (exception) {
       if (!_current(generation, userId)) return;

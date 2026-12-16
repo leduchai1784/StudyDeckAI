@@ -1,5 +1,105 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+Owner authorized consolidating current work into `main`. Secret scan and staged
+diff check PASS; latest analyzer/build and focused UI checks retain their prior
+evidence. The fresh full Flutter regression **fails**, with unresolved timer,
+fixture-bootstrap and layout failures; this Git snapshot is not release/phase
+acceptance. [Checkpoint evidence and limits](GIT_MAIN_CHECKPOINT_20261216.md).
+
+Profile “Lộ trình & học liệu” now has a dedicated three-stage material guide,
+existing catalog/skill destinations and actual account-scoped local-library
+counts.21 focused/regression checks PASS, including320px/2× text light/dark and
+account switching. No generated plan/progress or phase advance.
+[Scope and current verification receipt](PROFILE_MATERIAL_ROADMAP.md).
+Whole analyzer clean26.0s; debug built24.9s/installed-r Success. Native Profile
+entry, three stages and actual saved-material counts visually inspected;
+258 library hashes unchanged during build. No full device acceptance inferred.
+
+IPA Cloud migration owner-approved/APPLIED: ledger20261216092443 (same reviewed
+SQL SHA41b051ed…04bff46); local filename reconciled. RLS/consent/anonymous denial
+and privileges verified on Cloud; legacy schema/grants/catalog/profile hashes
+unchanged. Ready-source APK installed-r Success emulator5554. Real-user save,
+native audio and two-device traversal remain unverified; no phase DONE.
+[Current deployment evidence](IPA_PRACTICE_FLOW.md).
+
+IPA owner-requested flow IMPLEMENTED/LOCAL_VERIFIED: catalog → details → listen/
+answer → immediate feedback → result/wrong-only retry; per-answer account-scoped
+local persistence and Cloud CAS client. Final14Flutter+24disposable PostgreSQL
+checks PASS. Exact Cloud migration is prepared, **not applied**; cross-device
+production sync remains BLOCKED awaiting owner migration approval, not DONE.
+[Design, files, hash and acceptance limits](IPA_PRACTICE_FLOW.md).
+
+Latest owner spacing correction: survey action now sits40px above system safe
+area, replacing minimum24px. One goal capture PASS/visually inspected; shared
+completion alignment retained. [Current spacing](SURVEY_FIXED_CONTINUE.md).
+
+Logout loading copy fixed: `LearnerSetupScreen` displays `loadingMessage`
+instead of a fixed account-sync title. The signed-out refresh path loads local
+draft data before guest routing. Analyzer clean9.9s; native logout unexercised.
+
+Latest survey visual refinement: removed the footer's64px spacer and840px
+bottom-padding breakpoint; shared24px safe bottom. Four app-font captures
+visually inspected,27 focused layout checks PASS, analyzer clean7.4s.
+[Latest evidence](SURVEY_FIXED_CONTINUE.md); native traversal unverified.
+
+Survey CTA alignment (2026-12-16): all four steps and completion share
+`SurveyActionFooter`; 80 layout/flow tests PASS, analyzer clean5.3s.
+Native traversal unverified. [UI report](SURVEY_FIXED_CONTINUE.md).
+
+## Missing navigation destinations — 2026-12-16
+
+Latest package built19.5s/installed-r Success on emulator-5554;304 library hashes unchanged. Native Favorites, Audio, Help and Quiz-history empty-state navigation observed with preserved account. Final label-only follow-up19 tests PASS/analyzer clean3.8s; corrected CEFR case passed in prior affected20-test run. Filled detail/TTS-output/full-device acceptance remains unverified. [Artifact and limits](NAVIGATION_COMPLETION.md).
+
+Owner-requested bounded UI completion IMPLEMENTED / LOCAL_VERIFIED: favorite words, all-deck Quiz history/details, shared TTS settings and help screens; Profile/Settings buttons connected, Speaking grading tile reuses honest status screen, registered Documents placeholder replaced with unavailable-state UI. Initial static59routes/61navigation expressions → final64/76, no unmatched static route in bounded scan. P1 pending-content favorite bypass fixed before model conversion and independently re-reviewed. Broader98PASS/1fixtureFAIL; final affected20PASS, analyzer clean7.1s. [Scope, exact checks and remaining gaps](NAVIGATION_COMPLETION.md).
+
+Concurrent peer-owned [Vocabulary data display](VOCABULARY_DATA_DISPLAY.md) defaults to expanded collections while retaining preview gates. Its browser/paging/preview checks are in the reported combined run; no content approval or new phase inferred.
+
+## AI Tutor chat presentation — 2026-12-16
+
+Latest owner refinement removes the entire composer mode-chip row. Text input, in-chat suggestion lightbulb and send/stop controls remain. [Latest checks/artifact](AI_UI_OPTIMIZATION.md); earlier chip descriptions below are historical.
+
+Latest no-chip revision:7 focused tests PASS, analyzer clean14.9s, debug build29.6s and install-r Success; prior61-test run belongs to preceding revision. [Current artifact](AI_UI_OPTIMIZATION.md).
+
+Final APK **built18.9s/installed-r Success** on emulator-5554; all300 library hashes unchanged during build. Actual AI center has no duplicate input/prompts; new chat and its lightbulb sheet with all4 suggestions visually verified. App left in that sheet, no prompt sent/history cleared. [Latest artifact hash and device limits](AI_UI_OPTIMIZATION.md).
+
+Final current-source check: **61 tests PASS**, analyzer clean9.4s. All4 prompt cards remain inside chat and can also be opened via its lightbulb while history exists. No duplicate overview composer. Combined check includes peer's distinct Chép chính tả/Phân biệt âm IPA shortcuts; `/listening/ipa` opens existing screen. [Final evidence/receipt](AI_UI_OPTIMIZATION.md), [Learning scope](LEARNING_UI_OPTIMIZATION.md). Earlier38/23 counts below refer to preceding revisions.
+
+Owner clarified question input and all4 suggestions belong **inside chat only**. Overview now has one “Mở AI Tutor” entry without a composer/suggestion grid. Final38 tests PASS, analyzer clean12.6s, independent final-delta review no blocker. Replaces intermediate23-test revision below; final APK/native receipt in [AI report](AI_UI_OPTIMIZATION.md).
+
+Owner-requested chat customization IMPLEMENTED / LOCAL_VERIFIED: editable starter prompts, explicit mode chips, clearer message roles/answer cards and responsive composer. Existing send/retry/history/TTS/service behavior preserved.23 tests PASS, analyzer clean9.6s; source frozen for build and independent review. [Evidence/receipt](AI_UI_OPTIMIZATION.md).
+
+## AI destination design and Learning review — 2026-12-16
+
+Final run-app receipt: combined debug APK installed-r Success; preserved account visibly reached **new Home**, AI center and Agent status detail. Returned to Home. Launch command timed out11714ms, but later top-resumed/screenshot observations confirmed the running app. No provider call/reset/completion/Cloud change. This supersedes the earlier pending native receipt below; [artifact and bounded limits](AI_UI_OPTIMIZATION.md).
+
+Owner-requested AI UI IMPLEMENTED / LOCAL_VERIFIED: dedicated local account-history screen and typed Agent/Recommendation/Writing/Speaking detail screens with truthful unavailable states and existing learning destinations. Chat service/guard behavior preserved. Final49 tests PASS, analyzer clean16.7s; independent peer source review no blocking finding. Debug APK built33.8s with current Home/Learning/AI; native receipt pending. [AI mapping and evidence](AI_UI_OPTIMIZATION.md).
+
+Peer Learning UI delivered with76 tests PASS, analyzer clean15.8s, visual2 PASS; later owner IELTS/foundation grouping follow-up22 PASS (peer evidence). Root bounded read-only review found no blocker; peer checks not independently rerun. [Learning report](LEARNING_UI_OPTIMIZATION.md).
+
+## Home presentation optimization — 2026-12-16
+
+Owner-requested Home presentation IMPLEMENTED / LOCAL_VERIFIED: one primary study card, compact real progress/streak panel, responsive review/catalog cards and pending entry-check access. Start-action priority and data services preserved. Existing route/presentation22 + temporary visual4 PASS; analyzer clean9.5s; no new APK/device acceptance. [Home report](HOME_UI_OPTIMIZATION.md). Concurrent Learning edits belong to the existing peer; its independent report/checks are pending.
+
+## Restored-flow continuation — 2026-12-16
+
+Owner requested continuing from the saved rollback. Fresh focused regression on the restored source: **90 PASS / 0 FAIL, 41s** across guest-claim, authentication-state, entry-check sync/RPC and entry-check screen tests. All **298** source-manifest entries match the pre-optional guest-claim checkpoint; working-tree secret scan **0 findings**, diff check PASS. These are local fixture checks, not live Google/Cloud acceptance. No application edits or new build/device run in this batch; entry-check Cloud sync remains OFF and its migration unapplied. [Current checkpoint](OPTIONAL_SETUP_FLOW.md).
+
+Final whole-project `flutter analyze --no-pub`: **No issues found, 26.0s** on this restored source.
+
+## Latest owner decision — optional flow withdrawn, 2026-12-16
+
+Owner requested removing the new optional flow, running the app again and saving progress. Restored **all lib files byte-for-byte** to the prior `guest-claim-apk-source-before.json` fingerprint, preserving entry-check work and removal of the old confirmation screen. Cancelled optional tests/SQL migration/tool archived locally under ignored scratch, not applied. No user data reset, Cloud or Git publication. The optional-flow sections below are historical/withdrawn. Build/run receipt recorded in [rollback checkpoint](OPTIONAL_SETUP_FLOW.md).
+
+## Owner-final optional setup — 2026-12-16
+
+Google-first/optional survey and test IMPLEMENTED/LOCAL_VERIFIED within bounded checks; schema5 remembers cursor/explicit skip per account on the device. Partial selected-only review, no forced pending test on returning login, Profile actions and honest unknown values implemented. Peer24 store/legacy+8auth PASS; local SQL11groups PASS; final analyzer clean9.4s. Release APK build86.3s/install Success/cold launch4212ms; native Welcome observed, authenticated optional journey not device-accepted. **Device-local only: cross-device sync/client transport remains PARTIAL; prepared migration unapplied.** Supersedes mandatory/guest-first behavior below, no phase DONE. [Evidence/artifact](OPTIONAL_SETUP_FLOW.md).
+
+## Survey → Google continuation — 2026-12-16
+
+**LOCAL_VERIFIED / bounded DEVICE_VERIFIED:** independent25 + root122 tests PASS, final analyzer clean4.8s; fresh release APK built/installed and cold-launched3758ms. Actual preserved partial draft recovered without the old prompt; continuation reached the missing priority question, with no answer chosen/completion submitted. No full new-OAuth/Cloud-sync acceptance. [APK/evidence](GUEST_DRAFT_CONTINUATION.md).
+
+Owner resumed the saved entry-check work and requested both existing Codex panes. The old draft-confirmation screen is removed entirely. The exact complete survey submitted in the current Google attempt continues directly after server consent/profile checks. Restored/changed drafts use the existing summary and its explicit completion/resume/edit actions; established account drafts take precedence. Independent tests exposed cancellation during async draft preparation; per-attempt invalidation now guards that boundary. Final checks/build/device results are recorded in [continuation report](GUEST_DRAFT_CONTINUATION.md). Entry-check Cloud sync remains OFF; its migration is unapplied. No Git publication/Cloud change or phase acceptance.
+
 ## Speaking catalog connection — 2026-12-15
 
 Owner-requested Speaking continuation **IMPLEMENTED / LOCAL_VERIFIED / content transport INTEGRATION_VERIFIED**: 112 topics / 576 questions (2 foundational Part1 / 44 other Part1 / 66 cue-card+Part3 topics), entire raw source/cue prompts and original app IDs retained. Added one generic Speaking course/112 lesson payloads; protected old catalog/learner aggregates unchanged, no schema/RLS/grant or learner writes. Existing part/forecast screens now read Cloud with retry and no silent mock fallback; generated popularity/band/trend claims removed from these topic models. AI judge shortcut explicitly unavailable; no new AI scoring or provider call. Python3+SQL3+Flutter19 and live Cloud1 checks PASS; full analyzer clean6.3s, bank boundary PASS, secret scan0. Shadowing/Roulette catalogs outside this import; native Speaking traversal not yet verified. [Scope and final APK evidence](SPEAKING_CATALOG_IMPORT.md).

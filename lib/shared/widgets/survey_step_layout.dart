@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import 'survey_progress_header.dart';
-import 'custom_button.dart';
+import 'survey_action_footer.dart';
 
 String titleForStep(int step) => switch (step) {
       1 => 'Bạn muốn học tiếng Anh để làm gì?',
@@ -49,88 +49,100 @@ class SurveyStepLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(child: LayoutBuilder(builder: (context, viewport) {
-          final compact = viewport.maxHeight < 900;
-          final pagePadding =
-              AppSpace.pagePadding(MediaQuery.sizeOf(context).width);
-          return SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Center(
-                child: ConstrainedBox(
-              constraints:
-                  const BoxConstraints(maxWidth: AppSpace.readingWidth),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                    horizontal: pagePadding,
-                    vertical: compact ? AppSpace.s12 : pagePadding),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SurveyProgressHeader(
-                          currentStep: step,
-                          completedSteps: completedSteps,
-                          onBack: onBack),
-                      SizedBox(height: compact ? AppSpace.s16 : AppSpace.s24),
-                      Semantics(
-                          header: true,
-                          child: Text(title,
-                              style:
-                                  Theme.of(context).textTheme.headlineMedium)),
-                      const SizedBox(height: AppSpace.s8),
-                      Text(description),
-                      if (notice != null) ...[
-                        const SizedBox(height: AppSpace.s12),
-                        Semantics(liveRegion: true, child: Text(notice!)),
-                      ],
-                      SizedBox(height: compact ? AppSpace.s16 : AppSpace.s24),
-                      LayoutBuilder(builder: (context, constraints) {
-                        final grid = step == 4 &&
-                            options.length == 7 &&
-                            constraints.maxWidth /
-                                    MediaQuery.textScalerOf(context).scale(1) >=
-                                280;
-                        final width = grid
-                            ? (constraints.maxWidth - AppSpace.s12) / 2
-                            : constraints.maxWidth;
-                        final height = _choiceHeight(context, width,
-                            compact: compact, grid: grid);
-                        return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var index = 0;
-                                  index < options.length;
-                                  index += grid ? 2 : 1) ...[
-                                if (grid && index + 1 < options.length)
-                                  Row(children: [
-                                    Expanded(
-                                        child: _choice(context, index, height,
-                                            compact: compact)),
-                                    const SizedBox(width: AppSpace.s12),
-                                    Expanded(
-                                        child: _choice(
-                                            context, index + 1, height,
-                                            compact: compact)),
-                                  ])
-                                else
-                                  _choice(context, index, height,
-                                      compact: compact),
-                                if (index + (grid ? 2 : 1) < options.length)
-                                  const SizedBox(height: AppSpace.s12),
-                              ],
-                            ]);
-                      }),
-                      SizedBox(height: compact ? AppSpace.s16 : AppSpace.s24),
-                      CustomButton(
-                          label: saving ? 'Đang lưu…' : 'Tiếp tục',
-                          loading: saving,
-                          onPressed:
-                              canContinue && !saving ? onContinue : null),
-                      if (!compact) const SizedBox(height: AppSpace.s16),
-                    ]),
-              ),
-            )),
-          );
-        })),
+        body: SafeArea(
+            bottom: false,
+            child: LayoutBuilder(builder: (context, viewport) {
+              final compact = viewport.maxHeight < 900;
+              final pagePadding =
+                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width);
+              return SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: Center(
+                    child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: AppSpace.readingWidth),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        pagePadding,
+                        compact ? AppSpace.s12 : pagePadding,
+                        pagePadding,
+                        MediaQuery.sizeOf(context).height < 840
+                            ? 0
+                            : compact
+                                ? AppSpace.s12
+                                : pagePadding),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SurveyProgressHeader(
+                              currentStep: step,
+                              completedSteps: completedSteps,
+                              onBack: onBack),
+                          SizedBox(
+                              height: compact ? AppSpace.s16 : AppSpace.s24),
+                          Semantics(
+                              header: true,
+                              child: Text(title,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium)),
+                          const SizedBox(height: AppSpace.s8),
+                          Text(description),
+                          if (notice != null) ...[
+                            const SizedBox(height: AppSpace.s12),
+                            Semantics(liveRegion: true, child: Text(notice!)),
+                          ],
+                          SizedBox(
+                              height: compact ? AppSpace.s16 : AppSpace.s24),
+                          LayoutBuilder(builder: (context, constraints) {
+                            final grid = step == 4 &&
+                                options.length == 7 &&
+                                constraints.maxWidth /
+                                        MediaQuery.textScalerOf(context)
+                                            .scale(1) >=
+                                    280;
+                            final width = grid
+                                ? (constraints.maxWidth - AppSpace.s12) / 2
+                                : constraints.maxWidth;
+                            final height = _choiceHeight(context, width,
+                                compact: compact, grid: grid);
+                            return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (var index = 0;
+                                      index < options.length;
+                                      index += grid ? 2 : 1) ...[
+                                    if (grid && index + 1 < options.length)
+                                      Row(children: [
+                                        Expanded(
+                                            child: _choice(
+                                                context, index, height,
+                                                compact: compact)),
+                                        const SizedBox(width: AppSpace.s12),
+                                        Expanded(
+                                            child: _choice(
+                                                context, index + 1, height,
+                                                compact: compact)),
+                                      ])
+                                    else
+                                      _choice(context, index, height,
+                                          compact: compact),
+                                    if (index + (grid ? 2 : 1) < options.length)
+                                      const SizedBox(height: AppSpace.s12),
+                                  ],
+                                ]);
+                          }),
+                        ]),
+                  ),
+                )),
+              );
+            })),
+        bottomNavigationBar: SurveyActionFooter(
+          label: saving ? 'Đang lưu…' : 'Tiếp tục',
+          loading: saving,
+          onPressed: canContinue && !saving ? onContinue : null,
+        ),
       );
 
   // Measure using the same typography and available text width as the cards.

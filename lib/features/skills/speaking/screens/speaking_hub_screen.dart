@@ -1,6 +1,7 @@
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/stitch_bento_card.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../app/theme.dart';
 import 'speaking_shadowing_library_screen.dart';
 import 'speaking_part1_compulsory_screen.dart';
@@ -138,8 +139,7 @@ class SpeakingHubScreen extends StatelessWidget {
               subtitle: 'Chưa khả dụng · Luyện với chủ đề tham khảo trước',
               tagText: 'Chưa mở',
               onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Chấm Speaking AI chưa khả dụng.')));
+                context.push('/ai/tools/speaking');
               },
             ),
             const SizedBox(height: AppSpace.s12),

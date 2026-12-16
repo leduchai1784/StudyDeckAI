@@ -1,0 +1,205 @@
+// Synthetic catalog/account fixtures only. No production Auth/provider requests.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/skills/listening/models/ipa_practice_attempt.dart';
+import 'package:studydeck_ai/features/skills/listening/screens/listening_ipa_screen.dart';
+import 'package:studydeck_ai/services/ipa_progress_service.dart';
+import 'package:studydeck_ai/services/listening_service.dart';
+import 'package:studydeck_ai/services/tts_service.dart';
+import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
+
+import '../support/ipa_practice_fixtures.dart';
+
+void main() {
+  var audioAvailable = true;
+  late UserScope scope;
+  late IpaProgressService progress;
+  late FakeIpaRemote remote;
+  late SupabaseClient catalogClient;
+  final boundary = GlobalKey();
+
+  setUpAll(() async {
+    final fonts = FontLoader('BeVietnamPro');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      fonts.addFont(rootBundle
+          .load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+    }
+    await fonts.load();
+    await (FontLoader('MaterialIcons')
+          ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+        .load();
+  });
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    audioAvailable = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'),
+            (call) async => call.method == 'speak' && !audioAvailable ? 0 : 1);
+    scope = UserScope.forTesting()..selectForTesting('ipa-fixture-owner');
+    remote = FakeIpaRemote();
+    progress = IpaProgressService(scope: scope, remote: remote);
+    catalogClient = SupabaseClient(
+        'https://ipa-fixture.invalid', 'public-fixture-key',
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+        httpClient: MockClient((request) async {
+      Object body = [];
+      if (request.url.path.endsWith('/ipa_categories')) {
+        body = [
+          {
+            'id': pair.id,
+            'sound_pair_title': pair.soundPairTitle,
+            'word_pair_label': pair.wordPairLabel,
+            'description': pair.description,
+            'sound_type': 'vowel'
+          }
+        ];
+      } else if (request.url.path.endsWith('/ipa_questions')) {
+        body = [
+          for (final q in pair.questions)
+            {
+              'id': q.id,
+              'category_id': pair.id,
+              'word_a': q.wordA,
+              'ipa_a': q.ipaA,
+              'word_b': q.wordB,
+              'ipa_b': q.ipaB,
+              'target_word': q.targetWord,
+            }
+        ];
+      }
+      return http.Response(jsonEncode(body), 200,
+          request: request,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    }));
+    ListeningService.overrideForTesting =
+        ListeningService(client: catalogClient);
+  });
+
+  tearDown(() async {
+    progress.dispose();
+    scope.dispose();
+    ListeningService.overrideForTesting = null;
+    await catalogClient.dispose();
+  });
+
+  Future<void> pump(WidgetTester tester,
+      {double width = 390,
+      double height = 844,
+      bool dark = false,
+      double scale = 1}) async {
+    await tester.runAsync(() async {
+      await ListeningService.effective.fetchIpaCategories();
+      await TtsService().init();
+    });
+    tester.view.physicalSize = Size(width, height);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+        builder: (_, child) => MediaQuery(
+            data: MediaQueryData(
+                size: Size(width, height),
+                padding: const EdgeInsets.only(top: 24, bottom: 20),
+                textScaler: TextScaler.linear(scale)),
+            child: child!),
+        home: RepaintBoundary(
+            key: boundary, child: ListeningIpaScreen(progress: progress))));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> capture(WidgetTester tester, String name) async {
+    await tester.runAsync(() async {
+      final picture = await (boundary.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary)
+          .toImage();
+      final bytes = await picture.toByteData(format: ui.ImageByteFormat.png);
+      await File('scratch/ipa-$name.png')
+          .writeAsBytes(bytes!.buffer.asUint8List());
+      picture.dispose();
+    });
+  }
+
+  testWidgets('catalog to feedback, result and separate wrong-only retry',
+      (tester) async {
+    await pump(tester);
+    await capture(tester, 'catalog');
+    await tap(tester, find.text(pair.wordPairLabel));
+    await capture(tester, 'detail');
+    await tap(tester, find.text('Bắt đầu luyện'));
+    await capture(tester, 'practice');
+    expect(progress.attempts.single.answers, isEmpty);
+    await tap(tester, find.byIcon(Icons.volume_up_rounded));
+    await tap(tester, find.text('bed'));
+    expect(progress.attempts.single.answers, {'q1': 'bed'});
+    expect(find.textContaining('Chưa đúng.'), findsOneWidget);
+    await capture(tester, 'feedback');
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.byIcon(Icons.volume_up_rounded));
+    await tap(tester, find.text('bed'));
+    await tap(tester, find.text('Xem kết quả'));
+    expect(find.text('1/2'), findsOneWidget);
+    expect(progress.attempts.single.completed, isTrue);
+    await capture(tester, 'result');
+    await tap(tester, find.text('Luyện lại 1 câu sai'));
+    expect(progress.attempts.length, 2);
+    final retry = progress.attempts.first;
+    expect(retry.questionIds, ['q1']);
+    expect(retry.parentId, isNotNull);
+    expect(progress.attempts.last.correct(pair), 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('fresh device resumes feedback at 320px, 2x text in dark mode',
+      (tester) async {
+    final answer =
+        IpaPracticeAttempt.start(pair).answer(pair.questions.first, 'bad');
+    remote.rows[answer.id] = IpaRemoteRecord(answer, 2, newIpaPracticeId());
+    await pump(tester, width: 320, height: 640, dark: true, scale: 2);
+    await tap(tester, find.text('Tiếp tục luyện'));
+    await tester.ensureVisible(find.text('Chính xác!'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chính xác!').hitTestable(), findsOneWidget);
+    expect(progress.attempt(answer.id)!.selectedWord, 'bad');
+    final button = tester.widget<PrimaryButton>(
+        find.widgetWithText(PrimaryButton, 'Câu tiếp theo'));
+    expect(button.onPressed, isNotNull);
+    await capture(tester, 'dark-large');
+    await tap(tester, find.text('Câu tiếp theo'));
+    expect(progress.attempt(answer.id)!.cursor, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('audio failure cannot silently submit an unanswered guess',
+      (tester) async {
+    audioAvailable = false;
+    await pump(tester);
+    await tap(tester, find.text(pair.wordPairLabel));
+    await tap(tester, find.text('Bắt đầu luyện'));
+    await tap(tester, find.byIcon(Icons.volume_up_rounded));
+    expect(find.textContaining('Chưa phát được âm thanh'), findsOneWidget);
+    await tap(tester, find.text('bad'));
+    expect(progress.attempts.single.answers, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+}

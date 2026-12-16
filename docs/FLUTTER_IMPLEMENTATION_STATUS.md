@@ -1,5 +1,70 @@
 # Codex 2 — Flutter Functional MVP
 
+## Latest: optional flow withdrawn — 2026-12-16
+
+Owner requested rollback/run/save. All lib source restored exactly to the prior guest-claim fingerprint. Preserve entry-check work and no obsolete draft prompt. Cancelled optional code/tests/migration are inactive and locally archived, no Cloud application. Optional-flow artifacts below are superseded; [latest rollback build/run checkpoint](OPTIONAL_SETUP_FLOW.md).
+
+## Latest owner-final optional flow — 2026-12-16
+
+Google-first survey/test optional, explicit skip/cursor persistence and selected-only review implemented; no forced pending test on returning login. Local-only decisions; cross-device client sync PARTIAL and migration unapplied. Bounded tests/analyzer clean9.4s; initial release build86.3s/install/coldlaunch4212ms. Native Welcome primary opens consent/Google before survey. Final truthful sign-in-copy-only rebuild90.2s/installSuccess; latest APK `7e1796ab9a6028f6067c71ee3053a92c99d3557e925e964e14b121d44d8d887e` supersedes earlier artifacts. [Report/limits](OPTIONAL_SETUP_FLOW.md).
+
+## Continued and installed checkpoint — 2026-12-16
+
+Old draft-confirmation screen removed entirely; exact live survey/Google attempt continues automatically and restored drafts reuse the existing summary/resume/edit actions. Independent25 tests + root122 regression tests PASS; final analyzer clean4.8s. Fresh release APK build PASS15s after generated-plugin metadata repair, source unchanged; install-r Success and cold launch3758ms on emulator-5554. Native existing draft displayed without obsolete prompt, and continuation reached the missing practice-priority question without choosing an answer or submitting completion. APK SHA256 `7483818c8cb3e32a3334aabce915edf3dfdf0132b8863effc9f4619ca88e4361`. This supersedes the older APK-behind-source/build-pending statements below. Cloud sync remains OFF and migration unapplied; no Git/Cloud/provider/phase acceptance. [Full evidence](GUEST_DRAFT_CONTINUATION.md).
+
+## Saved checkpoint — 2026-12-16
+
+Owner requested saving progress. Entry-check sync source and local migration are
+preserved, uncommitted, on `fix/onboarding-consistent-flow`, base/head
+`e9107b9b720d359d73470b0b33175fda0590507c`. Latest injected-client binding passed
+47 tests with `ENTRY_CHECK_CLOUD_SYNC=true` and a fake backend (41s). Earlier
+combined suite141 PASS and local SQL20 groups PASS remain bounded evidence.
+The release build passed before the last binding change; rebuild/install is
+pending before handing out the current APK. Cloud migration is unapplied and
+production sync flag is OFF. Next: final analyzer result, current-source release
+build, then action-specific owner approval before any Cloud migration or live
+sync verification. Final analyzer PASS (no issues,7.9s); diff check PASS.
+No commit/push/deploy or Cloud write.
+
+## Entry-check Supabase sync prepared — 2026-12-16
+
+Owner requested sync after the local implementation. Added durable owner-scoped
+outbox, authenticated typed RPC transport, stable mutation IDs, revision conflicts,
+explicit snapshot choice/backup, new-device restore and truthful sync status.
+New migration adds only independent entry state/RLS/private bounded functions/
+public invoker RPCs; existing profiles/history/content remain unchanged.
+
+**141 Flutter tests PASS, 52s; 20 SQL groups PASS** in disposable PGlite; analyzer
+clean4.5s, diff/format PASS and secret scan0. Independent peer review's completion
+lookup race fixed with a gated widget regression. **Cloud NOT applied/enabled**:
+latest no-migration instruction requires action-specific approval of the reviewed
+file; default `ENTRY_CHECK_CLOUD_SYNC=false`. Real JWT/PostgREST/device Cloud sync
+is unverified. [Migration hash, apply scope, results and limits](ENTRY_CHECK_SYNC_REVIEW.md).
+
+## Owner-authorized short entry check — 2026-12-16
+
+Implemented from clean baseline `e9107b9b720d359d73470b0b33175fda0590507c`,
+with the existing right-hand Codex owning the versioned domain/local store and
+independent recommendation tests/review. New setups are invited only after
+confirmed setup save; completed legacy accounts go Home. Defer, owner-scoped
+draft/resume/Back, local results and actual catalog lesson suggestions are wired
+through the existing authenticated router. Home retains continuing/due priority.
+
+Android now starts the 12-question form after native playback/replay and actual
+hardware Back passed at360×640; other targets use10 and Listening unassessed.
+Forms are pinned per draft. No official level, AI grading, fake content/progress
+or Cloud result-sync claim. Results live separately in existing user-scoped
+device storage. Audio is extracted from owner HTML, with the existing player.
+
+Final combined regression **121 PASS, 53s**; analyzer clean16.1s; read-only real
+Cloud q6→`grm_06_tenses` / subtopic4 **PASS** after fixing an overly short catalog
+timeout; native Android harness **1 PASS, 31s**. Secret scan0, diff/format PASS.
+Release build confirmedPASS36.6s (62.7MB); emulator install-rSuccess/coldlaunch
+Statusok3867ms, Welcome observed. No saved-session/Home acceptance inferred.
+Full file list, source SHA and limits: [handoff](ENTRY_CHECK_IMPLEMENTATION.md).
+Latest owner instruction: **leave uncommitted; no push/deploy/Cloud migration**.
+Fresh real-account Google/save flow and physical-device acceptance remain unrun.
+
 ## Survey completion button wording — 2026-12-16
 
 Owner requested the summary CTA **Hoàn thành khảo sát**. Replaced the previous

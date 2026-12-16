@@ -335,8 +335,22 @@ class SurveyService {
         );
       });
 
-  Future<void> claimGuestDraft(String userId) => _update((next) {
+  Future<void> claimGuestDraft(String userId,
+          {OnboardingDraft? expectedDraft, bool Function()? isCurrent}) =>
+      _update((next) {
         final guest = next[_guest];
+        // Recheck inside the serialized write, after any queued survey edits.
+        if (expectedDraft != null &&
+            (isCurrent?.call() != true ||
+                next[userId] != null ||
+                guest == null ||
+                !guest.complete ||
+                guest.status != DraftStatus.pendingAuthentication ||
+                guest.dismissedBy.contains(userId) ||
+                guest.id != expectedDraft.id ||
+                guest.updatedAt != expectedDraft.updatedAt)) {
+          return;
+        }
         if (guest != null &&
             (guest.status == DraftStatus.pendingAuthentication ||
                 guest.status == DraftStatus.inProgress)) {

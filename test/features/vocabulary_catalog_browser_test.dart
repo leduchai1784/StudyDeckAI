@@ -17,10 +17,21 @@ class DevelopmentCatalog extends CloudLearningCatalog {
   Completer<Map<String, dynamic>>? detailHold;
   Completer<VocabularyCatalogPage>? hold;
   @override
+  Future<VocabularyCatalogPage> combinedCefrPage({int offset = 0}) async {
+    requests.add('cefr:$offset');
+    if (hold != null) return hold!.future;
+    if (fail) throw const FormatException('development HTTP fixture');
+    return page(VocabularyCollection.cefr, offset, empty ? 0 : 3);
+  }
+
+  bool pendingDetail = false;
+  @override
   Future<VocabularyCatalogPage> vocabularyPage(VocabularyCollection c,
       {int offset = 0}) async {
     requests.add('${c.name}:$offset');
-    if (c == VocabularyCollection.cefr && hold != null) return hold!.future;
+    if (c == VocabularyCollection.expandedCefr && hold != null) {
+      return hold!.future;
+    }
     if (fail) throw const FormatException('development HTTP fixture');
     return page(c, offset, empty ? 0 : 3);
   }
@@ -48,9 +59,18 @@ class DevelopmentCatalog extends CloudLearningCatalog {
     return {
       'id': 'original-topic',
       'title': s.title,
-      'catalog_preview': s.previewOnly,
+      'catalog_preview': s.previewOnly || pendingDetail,
       'words': [
-        {'id': 417, 'title': 'fixture word', 'viword': 'fixture meaning'}
+        {
+          'id': 417,
+          'title': 'fixture word',
+          'viword': 'fixture meaning',
+          'description': 'A complete local fixture.',
+          'part_of_speech': 'n.',
+          'transcription': '/fixture/',
+          'example': 'This is a fixture.',
+          if (!s.collection.isCefr) 'source_id': 'word_atlas_cc_by_4',
+        }
       ]
     };
   }
@@ -75,6 +95,52 @@ void main() {
         MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
     await tester.pumpAndSettle();
     return router;
+  }
+
+  for (final cefr in [true, false]) {
+    testWidgets('expanded data opens by default for cefr=$cefr',
+        (tester) async {
+      final catalog = DevelopmentCatalog();
+      final expected =
+          cefr ? VocabularyCollection.cefr : VocabularyCollection.expandedTopic;
+      final router = GoRouter(routes: [
+        GoRoute(
+            path: '/',
+            builder: (_, __) => Scaffold(
+                body: VocabularyCatalogBrowser(cefr: cefr, catalog: catalog))),
+        GoRoute(
+            path: '/ielts-topic',
+            builder: (_, state) => VocabularyTopicLoader(
+                summary: state.extra! as VocabularyTopicSummary,
+                catalog: catalog)),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+          MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(catalog.requests.first, '${expected.name}:0');
+      expect(find.text('${expected.name} topic 0'), findsOneWidget);
+      expect(find.text('Chờ duyệt nội dung · Chỉ xem trước'), findsNothing);
+      expect(find.byType(ChoiceChip), findsNothing);
+      if (!cefr) {
+        expect(find.text('Khám phá chủ đề'), findsOneWidget);
+        expect(find.byType(ChoiceChip), findsNothing);
+        expect(find.textContaining('duyệt'), findsNothing);
+        expect(find.text('IELTS hiện có'), findsNothing);
+        expect(find.text('Xem trước · Chờ duyệt'), findsNothing);
+      }
+      expect(catalog.detailRequests, 0);
+      await tester.tap(find.text('${expected.name} topic 0'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('fixture word'), findsOneWidget);
+      if (!cefr) {
+        expect(find.textContaining('duyệt'), findsNothing);
+        expect(find.textContaining('Chế độ học sẽ mở'), findsNothing);
+        expect(find.text('Nguồn & giấy phép'), findsNothing);
+      }
+      expect(find.text('Học bộ thẻ'), cefr ? findsOneWidget : findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
   }
 
   testWidgets('same mounted loader replaces A with B without showing stale A',
@@ -122,10 +188,10 @@ void main() {
     final catalog = DevelopmentCatalog();
     await open(tester, catalog);
     catalog.version = 2;
-    await tester.ensureVisible(find.text('Tải thêm chủ đề'));
+    await tester.ensureVisible(find.text('Tải thêm cấp độ'));
     await tester.pumpAndSettle();
-    if (find.text('Tải thêm chủ đề').evaluate().isNotEmpty) {
-      await tester.tap(find.text('Tải thêm chủ đề'));
+    if (find.text('Tải thêm cấp độ').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Tải thêm cấp độ'));
       await tester.pumpAndSettle();
     }
     expect(find.text('Thử lại'), findsOneWidget);
@@ -134,10 +200,10 @@ void main() {
     expect(catalog.requests.last, 'cefr:0');
     expect(find.text('Thử lại'), findsNothing);
     catalog.fail = true;
-    await tester.ensureVisible(find.text('Tải thêm chủ đề'));
+    await tester.ensureVisible(find.text('Tải thêm cấp độ'));
     await tester.pumpAndSettle();
-    if (find.text('Tải thêm chủ đề').evaluate().isNotEmpty) {
-      await tester.tap(find.text('Tải thêm chủ đề'));
+    if (find.text('Tải thêm cấp độ').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Tải thêm cấp độ'));
       await tester.pumpAndSettle();
     }
     catalog.fail = false;
@@ -158,7 +224,7 @@ void main() {
     await tester.tap(find.text('cefr topic 0'));
     await tester.pumpAndSettle();
     expect(catalog.detailRequests, 1);
-    expect(find.text('fixture word'), findsOneWidget);
+    expect(find.textContaining('fixture word'), findsOneWidget);
     expect(find.text('Học bộ thẻ'), findsOneWidget);
     router.pop();
     await tester.pumpAndSettle();
@@ -174,48 +240,48 @@ void main() {
     catalog.empty = true;
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
-    expect(find.text('Chưa có chủ đề trong bộ này'), findsOneWidget);
-    expect(find.text('0 chủ đề'), findsOneWidget);
+    expect(find.text('Chưa có cấp độ trong bộ từ vựng'), findsOneWidget);
+    expect(find.text('0 cấp độ'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
-  testWidgets('switching collection discards late original-list response',
+  testWidgets('switching catalog discards late original-list response',
       (tester) async {
     final catalog = DevelopmentCatalog()
       ..hold = Completer<VocabularyCatalogPage>();
-    final router = GoRouter(routes: [
-      GoRoute(
-          path: '/',
-          builder: (_, __) => Scaffold(
-              body: VocabularyCatalogBrowser(cefr: true, catalog: catalog)))
-    ]);
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-        MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: VocabularyCatalogBrowser(cefr: true, catalog: catalog))));
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tester.tap(find.text('CEFR mở rộng · Chờ duyệt'));
+    // Replace the same browser state while its old CEFR request is pending.
+    final state = tester.state(find.byType(VocabularyCatalogBrowser));
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: VocabularyCatalogBrowser(cefr: false, catalog: catalog))));
     await tester.pumpAndSettle();
-    catalog.hold!.complete(catalog.page(VocabularyCollection.cefr, 0, 3));
+    expect(tester.state(find.byType(VocabularyCatalogBrowser)), same(state));
+    catalog.hold!
+        .complete(catalog.page(VocabularyCollection.expandedCefr, 0, 3));
     await tester.pumpAndSettle();
-    expect(find.text('expandedCefr topic 0'), findsOneWidget);
-    expect(find.text('cefr topic 0'), findsNothing);
+    expect(find.text('expandedTopic topic 0'), findsOneWidget);
+    expect(find.text('expandedCefr topic 0'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
   testWidgets('pending detail remains preview-only and detail errors can retry',
       (tester) async {
-    final catalog = DevelopmentCatalog()..detailFails = true;
+    final catalog = DevelopmentCatalog()
+      ..detailFails = true
+      ..pendingDetail = true;
     await open(tester, catalog);
-    await tester.tap(find.text('CEFR mở rộng · Chờ duyệt'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('expandedCefr topic 0'));
+    await tester.tap(find.text('cefr topic 0'));
     await tester.pumpAndSettle();
     expect(find.text('Thử lại'), findsOneWidget);
     catalog.detailFails = false;
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
-    expect(find.text('fixture word'), findsOneWidget);
+    expect(find.textContaining('fixture word'), findsOneWidget);
     expect(find.text('Học bộ thẻ'), findsNothing);
-    expect(find.textContaining('Chế độ học sẽ mở'), findsOneWidget);
+    expect(find.textContaining('Chế độ học sẽ mở'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }

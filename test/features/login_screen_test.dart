@@ -321,11 +321,8 @@ void main() {
     expect(setup.survey.guestDraft?.status, DraftStatus.pendingAuthentication);
     expect(setup.survey.draft?.id, originalDraft);
     await googleCallback(newUser);
-    expect(setup.survey.guestDraft?.id, originalDraft);
-    expect(saves, 0);
-    expect(path(), '/setup-conflict');
-    expect(find.text('Lưu kết quả khảo sát?'), findsOneWidget);
-    await tap('Tiếp tục với kết quả này');
+    expect(setup.survey.guestDraft, isNull);
+    expect(find.text('Lưu kết quả khảo sát?'), findsNothing);
     expect(path(), '/setup-error');
     expect(setup.survey.draft?.id, originalDraft);
     expect(consentWrites, 1);
@@ -334,6 +331,9 @@ void main() {
     tester.view.physicalSize = const Size(440, 880);
     await tester.pumpAndSettle();
     await tap('Thử lại');
+    expect(path(), '/entry-check');
+    expect(saves, 2);
+    await tap('Để sau');
     expect(path(), '/');
     expect(saves, 2);
     expect(setupRows[newUser]?['completed_draft_id'], originalDraft);

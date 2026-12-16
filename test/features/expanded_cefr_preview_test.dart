@@ -9,7 +9,8 @@ import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 
 void main() {
   useCatalogFixture();
-  testWidgets('CEFR section opens new A1-B2 preview without old study data',
+  testWidgets(
+      'CEFR combines source catalogs into A1-C2 without source controls',
       (tester) async {
     await tester
         .runAsync(() => CloudLearningCatalog.instance.expandedCefrPreview());
@@ -25,32 +26,46 @@ void main() {
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('CEFR mở rộng · Chờ duyệt'));
-    await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 150)));
-    await tester.pumpAndSettle();
-    for (final level in ['A1', 'A2', 'B1', 'B2']) {
-      expect(find.text('CEFR-J $level'), findsOneWidget);
+    // Expanded CEFR is now the default. Wait for its initial SDK decode rather
+    // than tapping the already-selected chip (which intentionally does nothing).
+    for (var attempt = 0; attempt < 40; attempt++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('CEFR A1').evaluate().isNotEmpty) break;
+    }
+    for (final level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) {
+      await tester.scrollUntilVisible(find.text('CEFR $level'), 220,
+          maxScrolls: 10);
+      expect(find.text('CEFR $level'), findsOneWidget,
+          reason: find
+              .byType(Text)
+              .evaluate()
+              .map((e) => (e.widget as Text).data)
+              .join(' | '));
     }
     expect(find.text('Từ vựng C1'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.textContaining('duyệt'), findsNothing);
+    await tester.scrollUntilVisible(find.text('CEFR A1'), -300, maxScrolls: 10);
+    await tester.pumpAndSettle();
     // Start the selected-detail request in the real event loop: SDK decoding
     // of the bundled payload uses an isolate, outside the widget fake clock.
     await tester.runAsync(() async {
-      await tester.tap(find.text('CEFR-J A1'));
+      await tester.tap(find.text('CEFR A1'));
       await tester.pump();
     });
     for (var attempt = 0; attempt < 40; attempt++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 100));
-      if (find.textContaining('Chờ duyệt nội dung').evaluate().isNotEmpty ||
+      if (find.byType(ExpansionTile).evaluate().isNotEmpty ||
           find.text('Thử lại').evaluate().isNotEmpty) {
         break;
       }
     }
     await tester.pumpAndSettle();
-    expect(find.textContaining('Chờ duyệt nội dung'), findsOneWidget);
+    expect(find.textContaining('duyệt'), findsNothing);
     expect(find.text('Học bộ thẻ'), findsNothing);
     expect(find.byType(ExpansionTile), findsWidgets);
     expect(tester.takeException(), isNull);

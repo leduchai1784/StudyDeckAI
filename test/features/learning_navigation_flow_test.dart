@@ -312,28 +312,22 @@ void main() {
   }
 
   testWidgets(
-      'IELTS is dedicated; sources are behind the named action; topic Back preserves list',
+      'IELTS is dedicated without source action; topic Back preserves list',
       (tester) async {
     final router = await open(tester, '/learning?tab=ielts');
     expect(router.routeInformationProvider.value.uri.path, '/learning/ielts');
     expect(find.byType(SegmentedButton<int>), findsNothing);
     expect(find.textContaining('Word Atlas contributors'), findsNothing);
-    await tester.tap(find.text('IELTS Open · Chờ duyệt'));
-    await settle(tester);
-    await tester.tap(find.text('Nguồn & giấy phép'));
-    await settle(tester);
-    expect(find.textContaining('Word Atlas contributors'), findsOneWidget);
-    expect(find.textContaining('https://creativecommons.org/licenses/by/4.0/'),
-        findsOneWidget);
-    expect(
-        find.textContaining('bản dịch đang chờ người duyệt'), findsOneWidget);
-    await tester.tap(find.text('Đóng'));
-    await settle(tester);
+    expect(find.text('IELTS hiện có'), findsNothing);
+    expect(find.textContaining('duyệt'), findsNothing);
+    expect(find.text('Nguồn & giấy phép'), findsNothing);
     await tester.tap(find.text('Open topic'));
     await settle(tester);
     expect(find.text('Open word 0'), findsOneWidget);
+    expect(find.text('Nguồn & giấy phép'), findsNothing);
     expect(find.text('Bắt đầu học'), findsNothing);
-    expect(find.textContaining('Chế độ học sẽ mở'), findsOneWidget);
+    expect(find.textContaining('Chế độ học sẽ mở'), findsNothing);
+    expect(find.textContaining('duyệt'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Quay lại'));
     await settle(tester);

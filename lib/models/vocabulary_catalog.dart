@@ -2,10 +2,10 @@
 /// approval. Open's individual pending reviews stay read-only in this browser.
 enum VocabularyCollection {
   cefr('cefr', 'Bộ CEFR gốc', false, false),
-  ieltsLegacy('ielts_legacy', 'IELTS hiện có', false, false),
-  ieltsOpen('ielts_open', 'IELTS Open · Chờ duyệt', false, true),
+  ieltsLegacy('ielts_legacy', 'Bộ từ vựng cơ bản', false, false),
+  ieltsOpen('ielts_open', 'Từ vựng mở rộng', false, true),
   expandedCefr('expanded_cefr', 'CEFR mở rộng · Chờ duyệt', true, true),
-  expandedTopic('expanded_topic', 'IELTS mở rộng · Chờ duyệt', true, true);
+  expandedTopic('expanded_topic', 'IELTS theo chủ đề', true, true);
 
   const VocabularyCollection(
       this.namespace, this.label, this.pendingRelease, this.previewOnly);
@@ -13,6 +13,8 @@ enum VocabularyCollection {
   final String label;
   final bool pendingRelease;
   final bool previewOnly;
+
+  bool get isCefr => this == cefr || this == expandedCefr;
 }
 
 /// Summary DTO for the deployed public tables, not the future authorized
@@ -25,6 +27,8 @@ class VocabularyTopicSummary {
     required this.title,
     required this.orderIndex,
     required this.releaseDescription,
+    this.cefrLevel,
+    this.sources = const [],
   });
   final VocabularyCollection collection;
   final String courseId;
@@ -32,7 +36,10 @@ class VocabularyTopicSummary {
   final String title;
   final int orderIndex;
   final String releaseDescription;
-  bool get previewOnly => collection.previewOnly;
+  final String? cefrLevel;
+  final List<VocabularyTopicSummary> sources;
+  bool get previewOnly =>
+      collection.previewOnly || sources.any((source) => source.previewOnly);
 }
 
 class VocabularyCatalogPage {

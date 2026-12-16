@@ -4,7 +4,6 @@ import '../../../app/theme.dart';
 import '../../../models/vocabulary_catalog.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../shared/widgets/learning_ui.dart';
-import 'content_sources_button.dart';
 
 /// Metadata pages only. Selecting a topic opens the existing topic viewer via
 /// a typed reference; this list never owns a namespace of word payloads.
@@ -34,9 +33,21 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
     super.initState();
     _collection = widget.cefr
         ? VocabularyCollection.cefr
-        : VocabularyCollection.ieltsLegacy;
+        : VocabularyCollection.expandedTopic;
     _scroll.addListener(_loadNearEnd);
     _load(reset: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant VocabularyCatalogBrowser oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cefr != widget.cefr || oldWidget.catalog != widget.catalog) {
+      _collection = widget.cefr
+          ? VocabularyCollection.cefr
+          : VocabularyCollection.expandedTopic;
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      _load(reset: true);
+    }
   }
 
   @override
@@ -74,8 +85,9 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
       }
     });
     try {
-      final page = await _catalog
-          .vocabularyPage(collection, offset: offset)
+      final page = await (widget.cefr
+              ? _catalog.combinedCefrPage(offset: offset)
+              : _catalog.vocabularyPage(collection, offset: offset))
           .timeout(const Duration(seconds: 30));
       if (!mounted || revision != _revision) return;
       final known = _items.map((item) => item.lessonId).toSet();
@@ -100,22 +112,8 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
     }
   }
 
-  void _select(VocabularyCollection value) {
-    if (value == _collection) return;
-    _collection = value;
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-    _load(reset: true);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final choices = widget.cefr
-        ? [VocabularyCollection.cefr, VocabularyCollection.expandedCefr]
-        : [
-            VocabularyCollection.ieltsLegacy,
-            VocabularyCollection.ieltsOpen,
-            VocabularyCollection.expandedTopic
-          ];
     return RefreshIndicator(
       onRefresh: () => _load(reset: true),
       child: ListView.builder(
@@ -130,25 +128,20 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(spacing: AppSpace.s8, runSpacing: AppSpace.s8, children: [
-                  for (final choice in choices)
-                    ChoiceChip(
-                        label: Text(choice.label),
-                        selected: _collection == choice,
-                        onSelected: (_) => _select(choice)),
-                ]),
-                const SizedBox(height: AppSpace.s16),
+                Text(widget.cefr ? 'Từ vựng theo trình độ' : 'Khám phá chủ đề',
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: AppSpace.s8),
                 Text(
-                    _collection.previewOnly
-                        ? 'Chờ duyệt nội dung · Chỉ xem trước'
-                        : 'Bộ học hiện có · Tự ôn và lưu tiến độ trên thiết bị',
+                    widget.cefr
+                        ? 'Chọn cấp độ phù hợp để khám phá từ vựng.'
+                        : 'Chọn chủ đề để xem từ vựng, phiên âm và ví dụ.',
                     style: Theme.of(context).textTheme.bodyMedium),
-                if (!_loading || _items.isNotEmpty) Text('$_total chủ đề'),
-                if (_collection == VocabularyCollection.expandedCefr)
-                  const Text('CEFR-J Wordlist v1.6 · Yukio Tono / TUFS'),
-                ContentSourcesButton(
-                    wordAtlas: _collection != VocabularyCollection.cefr &&
-                        _collection != VocabularyCollection.ieltsLegacy),
+                const SizedBox(height: AppSpace.s16),
+                if (!_loading || _items.isNotEmpty)
+                  Text('$_total ${widget.cefr ? 'cấp độ' : 'chủ đề'}'),
                 const SizedBox(height: AppSpace.s16),
               ],
             );
@@ -169,24 +162,44 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
             if (_items.isEmpty) {
               return LearningStatePanel(
                   kind: LearningStateKind.empty,
-                  title: 'Chưa có chủ đề trong bộ này',
-                  message: 'Chọn bộ khác hoặc tải lại danh sách.',
+                  title: widget.cefr
+                      ? 'Chưa có cấp độ trong bộ từ vựng'
+                      : 'Chưa có chủ đề trong bộ này',
+                  message: widget.cefr
+                      ? 'Tải lại để cập nhật bộ từ vựng CEFR.'
+                      : 'Tải lại để cập nhật danh sách chủ đề IELTS.',
                   onRetry: () => _load(reset: true));
             }
             return _next == null
                 ? const SizedBox(height: 16)
                 : OutlinedButton(
                     onPressed: () => _load(),
-                    child: const Text('Tải thêm chủ đề'));
+                    child: Text(
+                        widget.cefr ? 'Tải thêm cấp độ' : 'Tải thêm chủ đề'));
           }
           final topic = _items[index - 1];
           return Padding(
               padding: const EdgeInsets.only(bottom: AppSpace.s8),
               child: Card(
                   child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.s16, vertical: AppSpace.s8),
+                leading: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(12)),
+                    child: Icon(
+                        widget.cefr
+                            ? Icons.school_outlined
+                            : Icons.menu_book_rounded,
+                        color:
+                            Theme.of(context).colorScheme.onPrimaryContainer)),
                 title: Text(topic.title),
-                subtitle: Text(
-                    topic.previewOnly ? 'Xem trước · Chờ duyệt' : 'Mở bộ thẻ'),
+                subtitle: Text(widget.cefr
+                    ? 'Từ vựng theo cấp độ'
+                    : 'Từ vựng · Phiên âm · Ví dụ'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/ielts-topic', extra: topic),
               )));

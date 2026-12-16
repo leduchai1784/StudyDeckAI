@@ -1,5 +1,114 @@
 # Changelog
 
+## Owner-authorized main checkpoint — 2026-12-16
+
+Consolidate preserved onboarding/entry-check, catalog/flashcards, IPA and app UI
+work into main. Full Flutter regression fails and requires triage; analyzer,
+build, focused checks and secret-scan evidence retain their stated bounds.
+[Publication scope and limits](GIT_MAIN_CHECKPOINT_20261216.md).
+
+## Profile material roadmap — 2026-12-16
+
+Designed a dedicated “Lộ trình & học liệu” screen: connected foundation/practice/
+review stages, shared catalog/skill navigation and actual local-library counts.
+Profile entry preserves Back; account switching hides prior counts.21 tests
+PASS including320px/2× text light/dark. [Receipt](PROFILE_MATERIAL_ROADMAP.md).
+Whole analyzer clean26.0s; debug build24.9s/install-r Success. New Profile entry,
+three-stage guide and actual library counts visually verified on emulator-5554.
+
+## IPA Cloud sync schema applied — 2026-12-16
+
+Owner-approved migration applied as20261216092443; local file renamed to match
+Cloud ledger with identical approved bytes/hash. API/RLS/consent/anonymous guards
+verified, existing data/schema/grants hashes unchanged. Ready APK installed-r
+on emulator5554. Real-user/two-device acceptance unverified. [Receipt](IPA_PRACTICE_FLOW.md).
+
+## IPA flow and per-answer progress — 2026-12-16
+
+Added matching catalog/detail/practice/result UI, immediate feedback and separate
+wrong-answer retries. Local-first session-scoped progress, conflict-safe Cloud
+client and a reviewed LOCAL ONLY migration;14Flutter/24SQLchecks PASS.
+Cloud sync awaits approval/application. [Scope and exact hash](IPA_PRACTICE_FLOW.md).
+
+## Raise survey actions — 2026-12-16
+
+Owner found actions too close to bottom. Shared footer now leaves40px above
+system safe area; raises button36px at390×844/inset20. One capture inspected.
+
+## Account loading message — 2026-12-16
+
+Setup loading now displays the actual operation instead of the fixed account
+sync title, which incorrectly appeared after logout. Signed-out refresh loads
+local survey data and returns to guest; auth/storage behavior unchanged.
+
+## Survey footer visual refinement — 2026-12-16
+
+Removed excess bottom spacing and height-dependent footer jump. Kept shared
+action alignment and existing styling. Four captures inspected,27 focused
+layout checks PASS, analyzer clean7.4s. [Report](SURVEY_FIXED_CONTINUE.md).
+
+## Survey CTA alignment — 2026-12-16
+
+Continue and survey completion now use the same fixed footer and bottom gap.
+Preserved handlers, draft and loading guards; 80 focused tests PASS, analyzer
+clean5.3s. Native flow unverified. [Report](SURVEY_FIXED_CONTINUE.md).
+
+## Missing navigation destinations — 2026-12-16
+
+- Final APK built19.5s/installed-r Success; native Favorites/Audio/Help/Quiz-history navigation inspected. Replaced generic empty-state retry labels with actual navigation actions; affected19 tests PASS, analyzer clean3.8s. [Latest artifact/native limits](NAVIGATION_COMPLETION.md).
+
+- Added favorite words, Quiz history/detail, audio settings and help screens; connected actual Profile/Settings/Speaking actions. Replaced registered Documents placeholder with truthful unavailable UI.
+- Kept pending/unknown favorite IDs without enabling study; filter review metadata before model conversion. Independent P1 reread resolved, final affected20 tests PASS/analyzer clean7.1s. [Navigation evidence/limits](NAVIGATION_COMPLETION.md).
+- Concurrent peer [Vocabulary display](VOCABULARY_DATA_DISPLAY.md) selects expanded CEFR/IELTS by default while keeping preview gates; combined test evidence attributed in report.
+
+## Tutor chat interface — 2026-12-16
+
+- Removed the entire Tổng quát/Ngữ pháp/Viết/Nói mode-chip row at owner's request; retained input, in-chat suggestions and send controls. [Final receipt](AI_UI_OPTIMIZATION.md).
+- No-chip revision:7 focused tests PASS, analyzer clean14.9s, debug build29.6s/install-r Success; latest artifact69c9ad62… in receipt.
+
+- Final debug APK built18.9s, installed-r Success; inspected actual cleaned AI center, customized chat and4-card suggestion sheet. App left on the sheet. No provider request/history reset; all300 library source hashes unchanged during build. [Artifact/limits](AI_UI_OPTIMIZATION.md).
+
+- Added in-chat lightbulb access to the same4 prompts when history exists, without clearing messages. Final combined61 tests PASS, analyzer clean9.4s. Includes peer's direct dictation/IPA Learning shortcuts and additive route to existing IPA screen; no new practice logic.
+
+- Owner clarification applied: removed duplicate AI-center composer/prompt grid; all4 suggestions/input now inside chat. Final38 tests PASS, analyzer clean12.6s and independent final-delta review no blocker.
+
+- Added starter prompt cards, mode chips, clearer message presentation and compact keyboard/large-text composer. Existing send/retry/history/TTS behavior retained.23 local tests PASS, analyzer clean9.6s. [Build/review/native evidence](AI_UI_OPTIMIZATION.md).
+
+## AI destinations and combined UI build — 2026-12-16
+
+- Installed combined debug APK on emulator-5554; observed new Home with preserved account, updated AI center and Agent status screen, then returned Home. No prompt/provider request or data reset. Launch command timeout retained honestly in [receipt](AI_UI_OPTIMIZATION.md).
+
+- Added dedicated account-local AI message history and typed detail/status screens for Agent, Recommendation, Writing and Speaking. Real practice destinations reused; no invented AI output or new backend behavior.49 tests PASS, analyzer clean16.7s, independent source review no blocker. Combined Home/Learning/AI debug build PASS33.8s. [AI report](AI_UI_OPTIMIZATION.md).
+- Linked independently delivered/reviewed [Learning UI work](LEARNING_UI_OPTIMIZATION.md); its verification belongs to the peer report.
+
+## Home interface optimization — 2026-12-16
+
+- Reorganized Home around one primary study action, real progress/streak, review and catalog access. Existing data/navigation retained; unavailable personalization stays labelled. Existing22 + temporary visual4 checks PASS, analyzer clean9.5s; no new APK/native acceptance. [Home report](HOME_UI_OPTIMIZATION.md). Concurrent peer-owned Learning verification remains pending.
+
+## Resumed restored-flow verification — 2026-12-16
+
+- Rechecked the restored survey/auth/entry-check source: 90 focused local tests PASS, 298 source-manifest entries unchanged, secret scan zero findings and diff check PASS. No app edits, new artifact, Cloud/Git publication or phase acceptance. [Evidence and limits](OPTIONAL_SETUP_FLOW.md).
+
+- Final whole-project analyzer: no issues found, 26.0s.
+
+## Owner-requested optional-flow rollback — 2026-12-16
+
+- Restored all application source bytes to the prior guest-claim checkpoint, preserving earlier entry-check/auth work and removal of the old prompt. Cancelled optional tests/migration/tool retained in ignored local archive; no Cloud/Git/data reset.
+- Owner requested saving progress and running app again; bounded build/run receipt is recorded in [checkpoint](OPTIONAL_SETUP_FLOW.md). Optional-flow entries below are historical.
+
+## Google-first optional survey/test — 2026-12-16
+
+- Owner final flow replaces mandatory survey: per-question/whole skip, selected-only review/save and optional test; returning decided accounts enter Home. Schema5 stores cursor/terminal decision separately. Profile can edit/open test; absent level/time/score stay absent, no implicit Profile IELTS6.5.
+- Bounded checks and honest local-only Cloud boundary: [report](OPTIONAL_SETUP_FLOW.md). Analyzer clean; release APK built86.3s/installed/cold-launched4212ms. Prepared Cloud migration is unapplied; no Git/provider/Cloud publication or phase acceptance.
+
+## Survey continuation after Google — 2026-12-16
+
+- Final25 independent +122 root tests PASS; analyzer clean4.8s. Release APK built15s after generated-plugin repair, source unchanged; installed/cold-launched3758ms. Native preserved draft resumes missing priority question without old prompt or selected answer/completion write. Sync flag OFF; no Cloud/Git publication.
+
+- Removed the old draft-confirmation screen entirely. Live survey-save continues after server consent/profile verification; restored drafts reuse the existing summary completion/resume/edit actions while preserving account data.
+- Bound automatic claim to exact draft version, OAuth attempt and first owner; added a guard inside queued draft writes. Independent reviewer caught cancellation during preparation; stale attempts are invalidated across async boundaries.
+- Preserved all saved entry-check work, disabled Cloud sync and unapplied migration. Actual checks/build/device limits: [report](GUEST_DRAFT_CONTINUATION.md).
+
 ## Speaking topics from database — 2026-12-15
 
 - Imported 112 reference topics / 576 questions using existing courses/lessons, preserving complete nested source/cue-card fields, app IDs and protected catalog/learner hashes. No new schema or learner writes.

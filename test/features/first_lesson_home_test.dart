@@ -26,6 +26,7 @@ void main() {
                           title: 'Existing grammar fixture',
                           route: '/grammar/lesson',
                           extra: {'lessonId': 'fixture-grammar'}),
+                  entryCheckReason: 'Gợi ý từ câu sai trong bài đầu vào',
                   roadmap: const RoadmapDailyGoalSummary(
                       targetLessons: 1,
                       completedLessons: 0,

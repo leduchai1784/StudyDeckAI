@@ -31,7 +31,7 @@ class _LearningOverviewState extends State<LearningOverview> {
   static const modules = [
     (
       title: 'Từ vựng',
-      detail: 'Từ vựng theo trình độ CEFR',
+      detail: 'Theo trình độ CEFR',
       route: '/learning/vocabulary',
       area: LearningArea.vocabulary,
       icon: Icons.style_outlined,
@@ -46,12 +46,20 @@ class _LearningOverviewState extends State<LearningOverview> {
       keywords: 'grammar ngu phap'
     ),
     (
-      title: 'Phát âm',
-      detail: 'Luyện âm và nghe chép chính tả',
+      title: 'Chép chính tả',
+      detail: 'Nghe và chép chính tả',
       route: '/dictation',
+      area: LearningArea.listening,
+      icon: Icons.keyboard_outlined,
+      keywords: 'dictation nghe chep chinh ta'
+    ),
+    (
+      title: 'Phân biệt âm IPA',
+      detail: 'Luyện nghe các cặp âm',
+      route: '/listening/ipa',
       area: LearningArea.speaking,
       icon: Icons.record_voice_over_outlined,
-      keywords: 'pronunciation ipa phat am'
+      keywords: 'pronunciation ipa phat am phan biet am minimal pairs'
     ),
     (
       title: 'Listening',
@@ -106,10 +114,22 @@ class _LearningOverviewState extends State<LearningOverview> {
     ),
   ];
 
+  static String _normalize(String value) {
+    const accents =
+        'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
+    const plain =
+        'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
+    var result = value.toLowerCase().trim();
+    for (var index = 0; index < accents.length; index++) {
+      result = result.replaceAll(accents[index], plain[index]);
+    }
+    return result;
+  }
+
   List<_LearningEntry> _filtered(Iterable<_LearningEntry> entries) => entries
-      .where((item) => '${item.title} ${item.detail} ${item.keywords}'
-          .toLowerCase()
-          .contains(_query))
+      .where((item) =>
+          _normalize('${item.title} ${item.detail} ${item.keywords}')
+              .contains(_normalize(_query)))
       .toList();
 
   @override
@@ -119,22 +139,22 @@ class _LearningOverviewState extends State<LearningOverview> {
         {'/learning/vocabulary', '/learning/grammar'}.contains(m.route)));
     final skills = _filtered(modules.where((m) =>
         {'/listening', '/reading', '/writing', '/speaking'}.contains(m.route)));
-    final tools = _filtered(modules
-        .where((m) => {'/dictation', '/personal-decks'}.contains(m.route)));
+    final tools = _filtered(modules.where((m) =>
+        {'/dictation', '/listening/ipa', '/personal-decks'}.contains(m.route)));
     final empty =
         paths.isEmpty && foundations.isEmpty && skills.isEmpty && tools.isEmpty;
     return LearningPage(title: 'Học tập', showAppBar: false, children: [
       const LearningPageHeader(
         title: 'Học tập',
-        description: 'Chọn nội dung phù hợp với mục tiêu của bạn.',
+        description: 'Xây nền tảng, luyện từng kỹ năng.',
       ),
-      const SizedBox(height: AppSpace.s24),
+      const SizedBox(height: AppSpace.s16),
       TextField(
           controller: _search,
           onChanged: (value) =>
               setState(() => _query = value.trim().toLowerCase()),
           decoration: InputDecoration(
-              hintText: 'Tìm kỹ năng hoặc công cụ học',
+              hintText: 'Tìm từ vựng, kỹ năng, công cụ…',
               contentPadding: const EdgeInsets.all(AppSpace.s12),
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _query.isEmpty
@@ -157,15 +177,15 @@ class _LearningOverviewState extends State<LearningOverview> {
               setState(() => _query = '');
             }),
       ],
-      if (paths.isNotEmpty) ...[
-        _heading('Lộ trình học'),
-        for (final item in paths) _tile(item, pathway: true),
-      ],
-      if (foundations.isNotEmpty) ...[
+      if (foundations.isNotEmpty || paths.isNotEmpty) ...[
         _heading('Kiến thức nền tảng'),
-        LearningGrid(compact: true, children: [
-          for (final item in foundations) _tile(item, stacked: true)
-        ]),
+        for (final item in paths) _tile(item, pathway: true),
+        if (foundations.isNotEmpty && paths.isNotEmpty)
+          const SizedBox(height: AppSpace.s12),
+        if (foundations.isNotEmpty)
+          LearningGrid(compact: true, children: [
+            for (final item in foundations) _tile(item, stacked: true)
+          ]),
       ],
       if (skills.isNotEmpty) ...[
         _heading('Luyện 4 kỹ năng'),
@@ -179,11 +199,6 @@ class _LearningOverviewState extends State<LearningOverview> {
           if (index > 0) const SizedBox(height: AppSpace.s8),
           _tile(tools[index], tool: true),
         ],
-      ],
-      if (_query.isEmpty) ...[
-        _heading('Bài luyện & đề thi'),
-        Text('Có trong Reading và Listening.',
-            style: Theme.of(context).textTheme.bodyMedium),
       ],
     ]);
   }
@@ -219,9 +234,11 @@ class _LearningOverviewState extends State<LearningOverview> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(item.title, style: type.titleSmall),
-          if (!tool) ...[
+          ...[
             const SizedBox(height: AppSpace.s4),
-            Text(item.detail, style: type.bodySmall),
+            Text(item.detail,
+                style: type.bodySmall
+                    ?.copyWith(color: AppColors.of(context).onSurfaceVariant)),
           ],
         ]);
     return Semantics(
@@ -276,8 +293,15 @@ class _LearningOverviewState extends State<LearningOverview> {
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                                icon,
-                                const SizedBox(height: AppSpace.s12),
+                                Row(children: [
+                                  icon,
+                                  const Spacer(),
+                                  Icon(Icons.arrow_outward_rounded,
+                                      size: AppDimensions.iconSmall,
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant),
+                                ]),
+                                const SizedBox(height: AppSpace.s8),
                                 label,
                               ])
                         : Row(children: [

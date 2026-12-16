@@ -533,6 +533,47 @@ class FlashcardProgressService {
     });
   }
 
+  /// Read existing local quiz records across decks; never creates learning data.
+  Future<List<QuizSession>> getAllQuizSessions() => _storage.run(() async {
+        final prefs = await _storage.open();
+        final sessions = <QuizSession>[];
+        for (final key in prefs
+            .getKeys()
+            .where((key) => key.startsWith(_quizResultsPrefix))) {
+          final raw = prefs.getString(key);
+          if (raw == null) continue;
+          final decoded = jsonDecode(raw);
+          if (decoded is! List) {
+            throw const FormatException('Invalid quiz history');
+          }
+          for (final item in decoded) {
+            if (item is! Map<String, dynamic> ||
+                item['id'] is! String ||
+                (item['id'] as String).isEmpty ||
+                item['deck_id'] is! String ||
+                key !=
+                    '$_quizResultsPrefix${(item['deck_id'] as String).toUpperCase()}' ||
+                DateTime.tryParse(item['completed_at'] as String? ?? '') ==
+                    null ||
+                item['total_questions'] is! int ||
+                (item['total_questions'] as int) <= 0 ||
+                item['correct_answers'] is! int ||
+                (item['correct_answers'] as int) < 0 ||
+                (item['correct_answers'] as int) >
+                    (item['total_questions'] as int) ||
+                item['score'] is! num ||
+                !(item['score'] as num).isFinite ||
+                (item['score'] as num) < 0 ||
+                (item['score'] as num) > 100) {
+              throw const FormatException('Invalid quiz history');
+            }
+            sessions.add(QuizSession.fromJson(item));
+          }
+        }
+        sessions.sort((a, b) => b.completedAt.compareTo(a.completedAt));
+        return sessions;
+      });
+
   Future<void> recordQuizResult(QuizSession session) async {
     return _storage.run(() async {
       final prefs = await _storage.open();
@@ -712,6 +753,13 @@ class FlashcardProgressService {
       return isStarredNow;
     });
   }
+
+  Future<void> removeFavoriteWordId(int wordId) => _storage.run(() async {
+        final ids = await getFavoriteWordIds();
+        if (!ids.remove(wordId)) return;
+        await (await _storage.open()).setStringList(
+            _favoritesKey, ids.map((id) => id.toString()).toList());
+      });
 
   Future<Set<int>> getMasteredWordIds(String deckKey) async {
     return _storage.run(() async {

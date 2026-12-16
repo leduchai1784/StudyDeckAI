@@ -162,7 +162,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('AI empty prompt cannot navigate; valid text reaches chat route',
+  testWidgets(
+      'AI center has one Tutor entry without duplicate prompt or suggestions',
       (tester) async {
     Object? submitted;
     final router = GoRouter(routes: [
@@ -177,20 +178,12 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
-    final send = find.byWidgetPredicate(
-        (widget) => widget is IconButton && widget.tooltip == 'Gửi câu hỏi');
-    expect(tester.widget<IconButton>(send).onPressed, isNull);
-    await tester.enterText(find.byType(TextField), '   ');
-    await tester.pump();
-    expect(tester.widget<IconButton>(send).onPressed, isNull);
-    await tester.testTextInput.receiveAction(TextInputAction.send);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Gợi ý câu hỏi'), findsNothing);
+    expect(find.text('Giải thích ngữ pháp'), findsNothing);
+    await tester.tap(find.text('Mở AI Tutor'));
     await tester.pumpAndSettle();
     expect(submitted, isNull);
-    await tester.enterText(find.byType(TextField), '  Explain this sentence  ');
-    await tester.pump();
-    await tester.tap(send);
-    await tester.pumpAndSettle();
-    expect((submitted as Map)['initialPrompt'], 'Explain this sentence');
     expect(find.text('Chat fixture'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });

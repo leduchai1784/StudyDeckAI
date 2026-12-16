@@ -1,5 +1,13 @@
 # StudyDeck AI — Roadmap đã duyệt, triển khai từng phase
 
+## Latest owner cancellation — 2026-12-16
+
+The optional Google-first proposal below was withdrawn. Restore the prior bounded AUTH-01 implementation; no roadmap phase advance or Cloud change. [Rollback checkpoint](OPTIONAL_SETUP_FLOW.md).
+
+## Bounded AUTH-01 owner-final flow — 2026-12-16
+
+Google-first/optional survey and test is the current owner requirement; old mandatory/guest-first rules are superseded. App local implementation delivered, bounded verification recorded; account-wide Cloud restoration/client sync remains PARTIAL pending separate approval/implementation, no general phase advance. [Evidence](OPTIONAL_SETUP_FLOW.md).
+
 ## Bounded expanded import continuation — 2026-12-15
 
 Existing CONTENT-01/DB-01 scope only: owner-authorized import **INTEGRATION_VERIFIED** via authenticated CLI, local snapshot comparison and 217 transactions in 51 bounded calls. Added 15,099 records; actual totals 7 courses / 95 lessons / 15,960 vocabulary. **25/25 Cloud verification calls PASS**, old catalog and learner aggregates unchanged; local transport/comparison 8 PASS. Pending_review/expert review/app activation and phase acceptance remain separate; no phase advance or migration. [Completion checkpoint](EXPANDED_VOCABULARY_IMPORT.md).

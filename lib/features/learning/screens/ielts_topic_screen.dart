@@ -6,12 +6,13 @@ import '../../../shared/widgets/app_back_button.dart';
 import '../../../models/edu_word.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../services/flashcard_progress_service.dart';
-import '../widgets/content_sources_button.dart';
 
 class IeltsTopicScreen extends StatefulWidget {
-  const IeltsTopicScreen({super.key, required this.topic});
+  const IeltsTopicScreen(
+      {super.key, required this.topic, this.showReviewStatus});
 
   final Map<String, dynamic> topic;
+  final bool? showReviewStatus;
   @override
   State<IeltsTopicScreen> createState() => _IeltsTopicScreenState();
 }
@@ -19,6 +20,8 @@ class IeltsTopicScreen extends StatefulWidget {
 class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
   bool _opening = false;
   Map<String, dynamic> get topic => widget.topic;
+  bool get _showReviewStatus =>
+      widget.showReviewStatus ?? topic['catalog_show_review_status'] == true;
   bool get _isPreview =>
       topic['catalog_preview'] == true ||
       (topic['words'] as List).any((word) => const [
@@ -78,18 +81,15 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
                         .titleLarge!
                         .copyWith(fontWeight: FontWeight.bold)),
                 const SizedBox(height: AppSpace.s8),
-                Text('${words.length} mục · Anh–Việt'),
-                ContentSourcesButton(
-                    wordAtlas: words.any(
-                        (word) => word['source_id'] == 'word_atlas_cc_by_4')),
+                Text('${words.length} từ vựng'),
                 const SizedBox(height: AppSpace.s16),
-                if (_isPreview)
+                if (_isPreview && _showReviewStatus)
                   const Text(
                       'Chờ duyệt nội dung · Bạn có thể xem toàn bộ từ vựng. '
                       'Chế độ học sẽ mở sau khi nội dung được duyệt.')
                 else if (words.isEmpty)
                   const Text('Bộ thẻ chưa có từ vựng.')
-                else ...[
+                else if (!_isPreview) ...[
                   const Text(
                       'Tự ôn · Tiến độ lưu trên thiết bị, không phải điểm đánh giá.'),
                   FilledButton.icon(

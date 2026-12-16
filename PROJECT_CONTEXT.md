@@ -28,6 +28,8 @@ Typography: existing suitable font or Be Vietnam Pro/Inter (verify license and V
 Centralize theme and reusable buttons, cards, module/skill/progress cards, inputs, search, filters, navigation, sheets, dialogs, skeletons and loading/error/empty states. If Flutter confirmed, use ThemeData, ColorScheme, TextTheme and ThemeExtension where appropriate. Do not change framework/state management without evidence.
 
 ## 4. Welcome, onboarding and auth
+
+**Owner cancellation2026-12-16:** the subsequently proposed Google-first/optional-survey flow was withdrawn. Restore the immediately preceding survey/auth/entry-check implementation and retain removal of the obsolete draft-confirmation screen. Optional-flow code/migration was not deployed to Cloud. [Preserved previous implementation](docs/GUEST_DRAFT_CONTINUATION.md).
 New user: Welcome → Bắt đầu ngay → guest survey → placement test if implemented → result → Lưu lộ trình và bắt đầu học → Google OAuth → consent/profile sync → Home.
 Returning user: Welcome → Đã có tài khoản? Đăng nhập → OAuth → check profile/consent → Home or resume onboarding. Valid session bypasses Welcome after initialization.
 

@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../../app/theme.dart';
+import '../../../core/storage/user_scope.dart';
+import '../../../shared/widgets/learning_ui.dart';
+import '../models/chat_message_model.dart';
+import '../services/gemini_ai_tutor_service.dart';
+
+class AiHistoryScreen extends StatefulWidget {
+  const AiHistoryScreen({super.key});
+
+  @override
+  State<AiHistoryScreen> createState() => _AiHistoryScreenState();
+}
+
+class _AiHistoryScreenState extends State<AiHistoryScreen> {
+  final _lease = UserScope.instance.capture();
+  List<ChatMessageModel> _messages = const [];
+  bool _loading = true;
+  bool _error = false;
+  int _limit = 50;
+
+  @override
+  void initState() {
+    super.initState();
+    UserScope.instance.addListener(_scopeChanged);
+    _load();
+  }
+
+  void _scopeChanged() {
+    if (mounted && !_lease.isCurrent) setState(() => _messages = const []);
+  }
+
+  @override
+  void dispose() {
+    UserScope.instance.removeListener(_scopeChanged);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    if (!_lease.isCurrent) return;
+    setState(() {
+      _loading = true;
+      _error = false;
+    });
+    try {
+      final service = GeminiAiTutorService();
+      await service.loadHistory();
+      if (mounted && _lease.isCurrent) {
+        setState(() => _messages = service.messages.reversed.toList());
+      }
+    } catch (_) {
+      if (mounted && _lease.isCurrent) setState(() => _error = true);
+    } finally {
+      if (mounted && _lease.isCurrent) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    final messages = _lease.isCurrent ? _messages : <ChatMessageModel>[];
+    return LearningPage(
+        title: 'Lịch sử hội thoại',
+        showBackButton: true,
+        children: [
+          const LearningPageHeader(
+            title: 'Tin nhắn đã lưu',
+            description:
+                'Hội thoại của tài khoản này trên thiết bị. Tin mới nhất hiển thị trước.',
+          ),
+          const SizedBox(height: AppSpace.s16),
+          if (_lease.isCurrent && _loading)
+            const LearningStatePanel(kind: LearningStateKind.loading)
+          else if (_lease.isCurrent && _error)
+            LearningStatePanel(kind: LearningStateKind.error, onRetry: _load)
+          else ...[
+            if (messages.isEmpty)
+              const LearningStatePanel(
+                kind: LearningStateKind.empty,
+                title: 'Chưa có tin nhắn đã lưu',
+                message:
+                    'Những trao đổi thành công với AI Tutor sẽ xuất hiện ở đây.',
+              ),
+            if (_lease.isCurrent)
+              FilledButton.icon(
+                onPressed: () async {
+                  await context.push('/ai-tutor/chat');
+                  if (mounted && _lease.isCurrent) await _load();
+                },
+                icon: const Icon(Icons.chat_bubble_outline_rounded),
+                label: const Text('Tiếp tục hội thoại'),
+              ),
+            const SizedBox(height: AppSpace.s16),
+            for (final message in messages.take(_limit)) ...[
+              Card(
+                margin: const EdgeInsets.only(bottom: AppSpace.s12),
+                color:
+                    message.isUser ? colors.primaryContainer : colors.surface,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.s16),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(message.isUser ? 'Bạn' : 'AI Tutor',
+                            style: type.titleSmall),
+                        const SizedBox(height: AppSpace.s4),
+                        Text(_date(message.timestamp), style: type.bodySmall),
+                        const SizedBox(height: AppSpace.s8),
+                        SelectableText(message.text, style: type.bodyLarge),
+                      ]),
+                ),
+              ),
+            ],
+            if (messages.length > _limit)
+              OutlinedButton(
+                  onPressed: () => setState(() => _limit += 50),
+                  child: const Text('Xem tin nhắn cũ hơn')),
+          ],
+        ]);
+  }
+
+  String _date(DateTime time) {
+    final local = time.toLocal();
+    String pad(int value) => value.toString().padLeft(2, '0');
+    return '${pad(local.day)}/${pad(local.month)}/${local.year} · ${pad(local.hour)}:${pad(local.minute)}';
+  }
+}

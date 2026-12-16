@@ -63,8 +63,9 @@ class AppRouter {
       case SetupStatus.consent:
         return path == '/consent' ? null : '/consent';
       case SetupStatus.conflict:
-      case SetupStatus.claimDraft:
         return path == '/setup-conflict' ? null : '/setup-conflict';
+      case SetupStatus.claimDraft:
+        return path == SurveyStep.resultPath ? null : SurveyStep.resultPath;
       case SetupStatus.guest:
         if (firstRun) {
           if (setup.sessionExpired) return '/reauth';
@@ -91,6 +92,9 @@ class AppRouter {
         }
         return surveyPage ? null : setup.survey.resumePath;
       case SetupStatus.ready:
+        if (setup.needsEntryCheck && path != '/entry-check') {
+          return '/entry-check';
+        }
         if (firstRun ||
             surveyPage ||
             path == '/survey-referral' ||

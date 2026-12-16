@@ -9,11 +9,16 @@ import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 
 // Synthetic local catalog wire fixture; never a production content source.
 class CatalogWireFixture {
+  String title(String course, int index) => course.contains('cefr')
+      ? 'CEFR ${['A1', 'A2', 'B1', 'B2', 'C1', 'C2'][index]}'
+      : 'Topic $index';
   int count = 3, detailCalls = 0;
   bool failDetail = false,
       truncate = false,
       duplicate = false,
       pendingWord = false;
+  bool omitTitle = false;
+  Object? wordIdOverride;
   String? badBinding;
   String version = 'fixture-v1';
   bool changedRelease = false;
@@ -55,6 +60,16 @@ class CatalogWireFixture {
       final course = query['course_id']!.replaceFirst('eq.', '');
       final id = query['id']!.replaceFirst('eq.', '');
       final index = int.parse(id.split('-').last);
+      final payloadId = course.contains('cefr')
+          ? '${course.contains('expanded_') ? 'CEFR_' : ''}${[
+              'A1',
+              'A2',
+              'B1',
+              'B2',
+              'C1',
+              'C2'
+            ][index]}'
+          : 'topic-$index';
       response = [
         {
           'id': badBinding == 'lesson' ? 'other-lesson' : id,
@@ -63,16 +78,20 @@ class CatalogWireFixture {
           'content': jsonEncode({
             'format': 'studydeck.catalog.lesson.v1',
             'kind': 'vocabulary_topic',
-            'external_id': badBinding == 'external' ? 'wrong' : 'topic-$index',
+            'external_id': badBinding == 'external' ? 'wrong' : payloadId,
             'payload': {
-              'id': 'topic-$index',
-              'title': badBinding == 'title' ? 'Other' : 'Topic $index',
+              'id': payloadId,
+              'title': badBinding == 'title' ? 'Other' : title(course, index),
               'words': [
                 for (var word = 0; word < 2; word++)
                   {
-                    'id': index * 10 + word,
-                    'title': 'fixture-$index-$word',
+                    'id': wordIdOverride ?? index * 10 + word,
+                    if (!omitTitle) 'title': 'fixture-$index-$word',
                     'viword': 'nghĩa fixture',
+                    'description': 'A complete local fixture.',
+                    'part_of_speech': 'n.',
+                    'transcription': '/fixture/',
+                    'example': 'This is a fixture.',
                     if (pendingWord) 'review_status': 'pending',
                   }
               ]
@@ -88,7 +107,7 @@ class CatalogWireFixture {
         for (var i = offset; i < count && i < offset + limit; i++)
           {
             'id': 'lesson-${duplicate ? 0 : i}',
-            'title': 'Topic $i',
+            'title': title(query['course_id']!, i),
             'order_index': i,
           }
       ];
@@ -110,6 +129,56 @@ void main() {
   late CatalogWireFixture f;
   setUp(() => f = CatalogWireFixture());
   tearDown(() => f.client.dispose());
+  test('combined CEFR lists metadata only and lazily merges selected sources',
+      () async {
+    final catalog = f.catalog();
+    final page = await catalog.combinedCefrPage();
+    expect(page.totalTopics, 3);
+    expect(page.items.map((s) => s.title), ['CEFR A1', 'CEFR A2']);
+    expect(page.nextOffset, 2);
+    expect(page.items.first.sources, hasLength(2));
+    expect(f.detailCalls, 0);
+    final last = await catalog.combinedCefrPage(offset: 2);
+    expect(last.items.single.title, 'CEFR B1');
+    final detail = await catalog.vocabularyTopic(page.items.first);
+    expect(f.detailCalls, 2);
+    expect(detail['id'], 'A1');
+    expect(detail['catalog_preview'], true);
+    expect(detail['catalog_show_review_status'], false);
+    expect(detail['words'], hasLength(2));
+    expect(detail['catalog_source_topics'], hasLength(2));
+    await catalog.vocabularyTopic(page.items.first);
+    expect(f.detailCalls, 2);
+    f.changedRelease = true;
+    await expectLater(
+        catalog.vocabularyTopic(page.items.first), throwsFormatException);
+  });
+  test('CEFR filters missing titles while other catalogs retain validation',
+      () async {
+    f.omitTitle = true;
+    final catalog = f.catalog();
+    for (final collection in [
+      VocabularyCollection.cefr,
+      VocabularyCollection.expandedCefr
+    ]) {
+      final summary = (await catalog.vocabularyPage(collection)).items.first;
+      expect((await catalog.vocabularyTopic(summary))['words'], isEmpty);
+    }
+    final other =
+        (await catalog.vocabularyPage(VocabularyCollection.expandedTopic))
+            .items
+            .first;
+    await expectLater(catalog.vocabularyTopic(other), throwsFormatException);
+  });
+  test('CEFR never hides malformed identity by completeness filtering',
+      () async {
+    f.omitTitle = true;
+    f.wordIdOverride = 'invalid-id';
+    final catalog = f.catalog();
+    final summary =
+        (await catalog.vocabularyPage(VocabularyCollection.cefr)).items.first;
+    await expectLater(catalog.vocabularyTopic(summary), throwsFormatException);
+  });
   test(
       'summary transport never selects content/words and pages exact inventory',
       () async {
@@ -120,6 +189,11 @@ void main() {
     final last = await c.vocabularyPage(VocabularyCollection.cefr, offset: 2);
     expect(last.items.single.lessonId, 'lesson-2');
     expect(last.nextOffset, isNull);
+    expect(
+        f.requests.where((r) => r.path.endsWith('/lessons')).every((r) =>
+            r.queryParameters['order'] ==
+            'order_index.asc.nullslast,id.asc.nullslast'),
+        isTrue);
     expect(f.detailCalls, 0);
     expect(c.cachedWordCount, 0);
     expect(
@@ -132,7 +206,7 @@ void main() {
     final c = f.catalog();
     final s = (await c.vocabularyPage(VocabularyCollection.cefr)).items.first;
     final topic = await c.vocabularyTopic(s);
-    expect(topic['id'], 'topic-0');
+    expect(topic['id'], 'A1');
     expect(topic['catalog_lesson_id'], 'lesson-0');
     expect((topic['words'] as List).first['id'], 0);
     expect(topic['catalog_preview'], isFalse);

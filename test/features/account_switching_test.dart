@@ -190,7 +190,7 @@ void main() {
         .ancestor(
             of: find.text('Trợ giúp & góp ý'), matching: find.byType(InkWell))
         .first;
-    expect(tester.widget<InkWell>(help).onTap, isNull);
+    expect(tester.widget<InkWell>(help).onTap, isNotNull);
     expect(find.text('Chưa hỗ trợ'), findsWidgets);
     expect(find.textContaining('1900'), findsNothing);
     await tester.ensureVisible(find.text('Đăng xuất'));

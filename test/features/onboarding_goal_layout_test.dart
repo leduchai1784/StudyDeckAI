@@ -9,6 +9,7 @@ import 'package:studydeck_ai/features/onboarding/domain/onboarding_questions.dar
 import 'package:studydeck_ai/features/onboarding/screens/survey_question_screen.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
 import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
+import 'package:studydeck_ai/shared/widgets/survey_action_footer.dart';
 import 'package:studydeck_ai/shared/widgets/onboarding_progress_bar.dart';
 
 void main() {
@@ -28,7 +29,8 @@ void main() {
   ]) {
     for (final dark in [false, true]) {
       for (final step in SurveyStep.values) {
-        testWidgets('all $step options and Continue fit $size dark=$dark',
+        testWidgets(
+            'all $step options reachable and CTA aligned $size dark=$dark',
             (tester) async {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
@@ -56,13 +58,7 @@ void main() {
                 tester.getRect(find.byKey(ValueKey('survey-choice-$index')));
             rects.add(rect);
             expect(rect.top, greaterThanOrEqualTo(24));
-            expect(rect.bottom, lessThanOrEqualTo(size.height - 20));
             expect(rect.height, greaterThanOrEqualTo(48));
-            expect(
-                find
-                    .text(question.labelFor(question.options[index]))
-                    .hitTestable(),
-                findsOneWidget);
           }
           for (final rect in rects.skip(1)) {
             expect(rect.height, closeTo(rects.first.height, .01));
@@ -74,16 +70,42 @@ void main() {
             }
             expect(rects.last.width, greaterThan(rects.first.width * 2));
           }
-          final scrollable =
-              tester.state<ScrollableState>(find.byType(Scrollable).first);
-          expect(scrollable.position.maxScrollExtent, 0);
           final button = tester.getRect(find.byType(PrimaryButton));
-          expect(button.bottom, lessThanOrEqualTo(size.height - 20));
+          expect(button.left, closeTo(rects.first.left, .01));
+          expect(button.right, closeTo(rects.last.right, .01));
+          for (var index = 0; index < question.options.length; index++) {
+            final choice = find.byKey(ValueKey('survey-choice-$index'));
+            await tester.ensureVisible(choice);
+            expect(choice.hitTestable(), findsOneWidget);
+            expect(tester.getRect(find.byType(PrimaryButton)), button);
+          }
+          expect(
+              tester
+                  .getRect(find.byKey(
+                      ValueKey('survey-choice-${question.options.length - 1}')))
+                  .bottom,
+              lessThanOrEqualTo(button.top - 12));
           expect(
               tester
                   .widget<PrimaryButton>(find.byType(PrimaryButton))
                   .onPressed,
               isNull);
+          await tester.pumpWidget(MaterialApp(
+            theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+            builder: (_, child) => MediaQuery(
+                data: MediaQueryData(
+                    size: size,
+                    padding: const EdgeInsets.only(top: 24, bottom: 20)),
+                child: child!),
+            home: Scaffold(
+              bottomNavigationBar: SurveyActionFooter(
+                label: 'Hoàn thành khảo sát',
+                onPressed: () {},
+              ),
+            ),
+          ));
+          await tester.pumpAndSettle();
+          expect(tester.getRect(find.byType(PrimaryButton)), button);
           expect(tester.takeException(), isNull);
         });
       }
@@ -110,6 +132,7 @@ void main() {
             home: const SurveyQuestionScreen(step: SurveyStep.priority)),
       ));
       await tester.pumpAndSettle();
+      final fixedButton = tester.getRect(find.byType(PrimaryButton));
       final rects = [
         for (var index = 0; index < 7; index++)
           tester.getRect(find.byKey(ValueKey('survey-choice-$index')))
@@ -122,6 +145,7 @@ void main() {
         final choice = find.byKey(ValueKey('survey-choice-$index'));
         await tester.ensureVisible(choice);
         expect(choice.hitTestable(), findsOneWidget);
+        expect(tester.getRect(find.byType(PrimaryButton)), fixedButton);
       }
       await tester.ensureVisible(find.byType(PrimaryButton));
       expect(find.byType(PrimaryButton).hitTestable(), findsOneWidget);

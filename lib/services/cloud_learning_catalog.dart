@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/network/supabase_service.dart';
 import '../models/vocabulary_catalog.dart';
+import '../models/vocabulary_completeness.dart';
 
 /// Public owner-authorized demo content. Never reads or writes learner records.
 /// Existing asset IDs and deck order are carried intact inside lesson payloads.
@@ -93,8 +94,8 @@ class CloudLearningCatalog {
             .from('lessons')
             .select('id,title,order_index')
             .eq('course_id', courseId)
-            .order('order_index')
-            .order('id')
+            .order('order_index', ascending: true)
+            .order('id', ascending: true)
             .range(offset, offset + pageSize - 1);
     final expected = (count - offset).clamp(0, pageSize);
     if (rows.length != expected) {
@@ -132,6 +133,34 @@ class CloudLearningCatalog {
 
   Future<Map<String, dynamic>> vocabularyTopic(
       VocabularyTopicSummary summary) async {
+    if (summary.sources.isNotEmpty) {
+      final level = summary.cefrLevel;
+      if (!cefrLevels.contains(level) ||
+          summary.sources.length > 2 ||
+          summary.sources.any((s) =>
+              !s.collection.isCefr ||
+              s.sources.isNotEmpty ||
+              !_levelInTitle(s.title).contains(level))) {
+        throw const FormatException('Invalid combined CEFR reference');
+      }
+      final generation = _generation;
+      final topics = <Map<String, dynamic>>[];
+      for (final source in summary.sources) {
+        topics.add(await vocabularyTopic(source));
+      }
+      for (final source in summary.sources) {
+        final release = await _vocabularyRelease(source.collection,
+            courseId: source.courseId);
+        if (release['description'] != source.releaseDescription) {
+          throw const FormatException('CEFR release changed while merging');
+        }
+      }
+      if (generation != _generation) {
+        throw StateError('Catalog request invalidated');
+      }
+      return _freezeVocabulary(mergeCompleteCefrTopics(level!, topics))
+          as Map<String, dynamic>;
+    }
     final key =
         '${summary.collection.name}:${summary.lessonId}:${summary.releaseDescription}';
     final pending = _topicRequests[key];
@@ -144,6 +173,78 @@ class CloudLearningCatalog {
     } finally {
       if (identical(_topicRequests[key], task)) _topicRequests.remove(key);
     }
+  }
+
+  static Set<String> _levelInTitle(String title) =>
+      RegExp(r'\b(A1|A2|B1|B2|C1|C2)\b')
+          .allMatches(title)
+          .map((match) => match.group(1)!)
+          .toSet();
+
+  /// Combines source references only; no word payloads are downloaded here.
+  Future<VocabularyCatalogPage> combinedCefrPage({int offset = 0}) async {
+    if (offset < 0 || offset > cefrLevels.length) {
+      throw ArgumentError('Invalid CEFR offset');
+    }
+    final generation = _generation;
+    final grouped = <String, List<VocabularyTopicSummary>>{};
+    final releases = <String, String>{};
+    for (final collection in [
+      VocabularyCollection.cefr,
+      VocabularyCollection.expandedCefr
+    ]) {
+      var sourceOffset = 0;
+      final seen = <String>{};
+      while (true) {
+        final page = await vocabularyPage(collection, offset: sourceOffset);
+        final previous = releases[collection.namespace];
+        if (previous != null && previous != page.releaseDescription) {
+          throw const FormatException('CEFR release changed during paging');
+        }
+        releases[collection.namespace] = page.releaseDescription;
+        for (final item in page.items) {
+          final levels = _levelInTitle(item.title);
+          if (levels.length != 1 || !seen.add(item.lessonId)) {
+            throw const FormatException('Invalid CEFR level summary');
+          }
+          final group = grouped.putIfAbsent(levels.single, () => []);
+          if (group.any((source) => source.collection == collection)) {
+            throw const FormatException('Duplicate CEFR source level');
+          }
+          group.add(item);
+        }
+        if (page.nextOffset == null) break;
+        if (page.nextOffset! <= sourceOffset) {
+          throw const FormatException('Invalid CEFR source cursor');
+        }
+        sourceOffset = page.nextOffset!;
+      }
+    }
+    if (generation != _generation) {
+      throw StateError('Catalog request invalidated');
+    }
+    final levels = cefrLevels.where(grouped.containsKey).toList();
+    if (offset > levels.length) {
+      throw const FormatException('CEFR page changed');
+    }
+    final release = jsonEncode(releases);
+    final end = (offset + pageSize).clamp(0, levels.length);
+    return VocabularyCatalogPage(
+        items: [
+          for (var i = offset; i < end; i++)
+            VocabularyTopicSummary(
+                collection: VocabularyCollection.cefr,
+                courseId: 'combined-cefr',
+                lessonId: 'combined-cefr-${levels[i]}',
+                title: 'CEFR ${levels[i]}',
+                orderIndex: i,
+                releaseDescription: release,
+                cefrLevel: levels[i],
+                sources: List.unmodifiable(grouped[levels[i]]!))
+        ],
+        totalTopics: levels.length,
+        nextOffset: end < levels.length ? end : null,
+        releaseDescription: release);
   }
 
   Future<Map<String, dynamic>> _fetchVocabularyTopic(
@@ -159,7 +260,9 @@ class CloudLearningCatalog {
       throw StateError('Catalog request invalidated');
     }
     final cached = _topicCache.remove(key);
-    if (cached != null) {
+    // Owner approvals can change independently of the release description.
+    // Recheck approved topics when reopened instead of caching authorization.
+    if (cached != null && cached['catalog_owner_approved'] != true) {
       _topicCache[key] = cached;
       return cached;
     }
@@ -194,18 +297,28 @@ class CloudLearningCatalog {
       if (word is! Map<String, dynamic> ||
           word['id'] is! int ||
           !ids.add(word['id'] as int) ||
-          word['title'] is! String) {
+          (!summary.collection.isCefr && word['title'] is! String)) {
         throw const FormatException('Invalid or duplicate topic word');
       }
     }
-    final pendingWord = (payload['words'] as List).any((word) => const [
+    final visiblePayload =
+        summary.collection.isCefr ? completeCefrTopic(payload) : payload;
+    final reviewedWords = await _reviewedTopicWords(
+        summary.lessonId, envelope['vocabulary_bindings'], visiblePayload);
+    final words = reviewedWords ?? visiblePayload['words'] as List;
+    final ownerApproved = reviewedWords != null &&
+        words.isNotEmpty &&
+        words.every((word) => word['review_status'] == 'approved');
+    final pendingWord = words.any((word) => const [
           'pending',
           'pending_review',
           'rejected'
         ].contains(word['review_status']));
     final topic = _freezeVocabulary({
-      ...payload,
-      'catalog_preview': summary.previewOnly || pendingWord,
+      ...visiblePayload,
+      'words': words,
+      'catalog_owner_approved': ownerApproved,
+      'catalog_preview': (summary.previewOnly && !ownerApproved) || pendingWord,
       'catalog_lesson_id': summary.lessonId,
       'catalog_course_id': summary.courseId
     }) as Map<String, dynamic>;
@@ -226,6 +339,68 @@ class CloudLearningCatalog {
       }
     }
     return topic;
+  }
+
+  /// Read review decisions from server-owned rows; source JSON is provenance,
+  /// not the current owner approval. Missing bindings never unlock a preview.
+  Future<List<Map<String, dynamic>>?> _reviewedTopicWords(String lessonId,
+      Object? rawBindings, Map<String, dynamic> payload) async {
+    if (rawBindings is! List) return null;
+    final bindings = <int, String>{};
+    final vocabularyIds = <String>{};
+    for (final binding in rawBindings) {
+      if (binding is! Map ||
+          binding['original_id'] is! int ||
+          binding['vocabulary_id'] is! String ||
+          (binding['vocabulary_id'] as String).isEmpty ||
+          bindings.containsKey(binding['original_id']) ||
+          !vocabularyIds.add(binding['vocabulary_id'] as String)) {
+        throw const FormatException('Invalid vocabulary review binding');
+      }
+      bindings[binding['original_id'] as int] =
+          binding['vocabulary_id'] as String;
+    }
+    final words = (payload['words'] as List).cast<Map<String, dynamic>>();
+    final requested = <String>[];
+    for (final word in words) {
+      final id = bindings[word['id']];
+      if (id == null) {
+        throw const FormatException('Missing vocabulary review binding');
+      }
+      requested.add(id);
+    }
+    final reviews = <String, String>{};
+    for (var offset = 0; offset < requested.length; offset += 100) {
+      final batch =
+          requested.sublist(offset, (offset + 100).clamp(0, requested.length));
+      final rows = await client
+          .from('vocabulary')
+          .select('id,review_status')
+          .eq('lesson_id', lessonId)
+          .inFilter('id', batch)
+          .limit(batch.length);
+      for (final row in rows) {
+        if (row['id'] is! String ||
+            !batch.contains(row['id']) ||
+            reviews.containsKey(row['id']) ||
+            !const ['approved', 'pending', 'rejected']
+                .contains(row['review_status'])) {
+          throw const FormatException('Invalid vocabulary review response');
+        }
+        reviews[row['id'] as String] = row['review_status'] as String;
+      }
+    }
+    return [
+      for (final word in words)
+        {
+          ...word,
+          if (word.containsKey('review_status'))
+            'source_review_status': word['review_status'],
+          'review_status': word['review_status'] == 'rejected'
+              ? 'rejected'
+              : reviews[bindings[word['id']]] ?? 'pending',
+        }
+    ];
   }
 
   static Object? _freezeVocabulary(Object? value) {
@@ -316,7 +491,13 @@ class CloudLearningCatalog {
               'Catalog payload or order is invalid: $namespace, '
               'index ${row['order_index']}, expected ${payloads.length}.');
         }
-        payloads.add(preview ? {...payload, 'catalog_preview': true} : payload);
+        final visiblePayload =
+            const {'cefr', 'expanded_cefr'}.contains(namespace)
+                ? completeCefrTopic(payload)
+                : payload;
+        payloads.add(preview
+            ? {...visiblePayload, 'catalog_preview': true}
+            : visiblePayload);
       }
       if (rows.isEmpty) break;
     }

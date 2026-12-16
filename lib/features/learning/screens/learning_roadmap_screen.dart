@@ -14,7 +14,6 @@ import '../../../services/eduwords_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/flashcard_progress_service.dart';
 import 'course_list_screen.dart';
-import '../widgets/content_sources_button.dart';
 import '../../../shared/widgets/app_back_button.dart';
 
 class LearningRoadmapScreen extends StatefulWidget {
@@ -109,11 +108,6 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
           children: [
             _buildIntro('Từ vựng IELTS', '${topics.length} chủ đề',
                 Icons.school_outlined, AppTheme.tintIndigoBg),
-            if (CloudLearningCatalog.enabled) ...[
-              const Text('Chờ duyệt nội dung · Xem trước 19 chủ đề'),
-              const SizedBox(height: AppSpace.s8),
-            ],
-            const ContentSourcesButton(),
             const SizedBox(height: AppSpace.s16),
             for (final raw in topics) ...[
               Builder(builder: (context) {
@@ -130,7 +124,11 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
                   icon: Icons.menu_book_outlined,
                   color: AppTheme.tintIndigoBg,
                   iconColor: AppTheme.tintIndigoText,
-                  onTap: () => context.push('/ielts-topic', extra: topic),
+                  onTap: () => context.push('/ielts-topic', extra: {
+                    ...topic,
+                    if (CloudLearningCatalog.enabled)
+                      'catalog_show_review_status': false,
+                  }),
                 );
               }),
               const SizedBox(height: AppSpace.s8),
@@ -196,7 +194,6 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
                   Icons.auto_stories_outlined, AppTheme.tintPurpleBg),
               const Text('Chờ duyệt nội dung · Xem trước bộ CEFR mới'),
               const Text('CEFR-J Wordlist v1.6 · Yukio Tono / TUFS'),
-              const ContentSourcesButton(wordAtlas: false),
               const SizedBox(height: AppSpace.s16),
               for (final topic in topics) ...[
                 _buildItem(
@@ -205,7 +202,10 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
                   icon: Icons.style_outlined,
                   color: AppTheme.tintPurpleBg,
                   iconColor: AppTheme.tintPurpleText,
-                  onTap: () => context.push('/ielts-topic', extra: topic),
+                  onTap: () => context.push('/ielts-topic', extra: {
+                    ...topic,
+                    'catalog_show_review_status': true,
+                  }),
                 ),
                 const SizedBox(height: AppSpace.s8),
               ],

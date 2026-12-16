@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../../app/theme.dart';
+import '../../../core/storage/user_scope.dart';
+import '../../../models/user_deck_progress.dart';
+import '../../../services/flashcard_progress_service.dart';
+import '../../../shared/widgets/learning_ui.dart';
+
+class QuizHistoryScreen extends StatefulWidget {
+  const QuizHistoryScreen({super.key, this.sessionId, this.deckId});
+  final String? sessionId, deckId;
+  @override
+  State<QuizHistoryScreen> createState() => _QuizHistoryScreenState();
+}
+
+class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
+  final _lease = UserScope.instance.capture();
+  final _service = FlashcardProgressService();
+  List<QuizSession> _sessions = const [];
+  bool _loading = true, _error = false;
+  int _limit = 30;
+  @override
+  void initState() {
+    super.initState();
+    UserScope.instance.addListener(_scopeChanged);
+    _load();
+  }
+
+  void _scopeChanged() {
+    if (mounted && !_lease.isCurrent) setState(() => _sessions = const []);
+  }
+
+  @override
+  void dispose() {
+    UserScope.instance.removeListener(_scopeChanged);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    if (!_lease.isCurrent) return;
+    setState(() {
+      _loading = true;
+      _error = false;
+    });
+    try {
+      final sessions = await _service.getAllQuizSessions();
+      if (mounted && _lease.isCurrent) setState(() => _sessions = sessions);
+    } catch (_) {
+      if (mounted && _lease.isCurrent) setState(() => _error = true);
+    } finally {
+      if (mounted && _lease.isCurrent) setState(() => _loading = false);
+    }
+  }
+
+  String _date(DateTime date) =>
+      date.toLocal().toIso8601String().split('T').first;
+  @override
+  Widget build(BuildContext context) {
+    final detail = widget.sessionId != null;
+    final sessions = _lease.isCurrent ? _sessions : <QuizSession>[];
+    final selected = sessions
+        .where((s) => s.id == widget.sessionId && s.deckId == widget.deckId)
+        .firstOrNull;
+    final type = Theme.of(context).textTheme;
+    return LearningPage(
+        title: detail ? 'Chi tiết Quiz' : 'Lịch sử Quiz',
+        showBackButton: true,
+        children: [
+          if (_lease.isCurrent && _loading)
+            const LearningStatePanel(kind: LearningStateKind.loading)
+          else if (_lease.isCurrent && _error)
+            LearningStatePanel(
+                kind: LearningStateKind.error,
+                message:
+                    'Chưa đọc được lịch sử. Bản lưu của bạn không bị thay đổi.',
+                onRetry: _load)
+          else if (detail && selected == null) ...[
+            const LearningStatePanel(
+                kind: LearningStateKind.empty,
+                title: 'Không tìm thấy kết quả',
+                message:
+                    'Kết quả không còn trong lịch sử của tài khoản này trên thiết bị.'),
+            OutlinedButton(
+                onPressed: () => context.go('/profile/history'),
+                child: const Text('Xem lịch sử Quiz')),
+          ] else if (detail) ...[
+            LearningPageHeader(
+                title: 'Quiz ${selected!.deckId}',
+                description: _date(selected.completedAt)),
+            const SizedBox(height: AppSpace.s24),
+            Card(
+                child: Padding(
+                    padding: const EdgeInsets.all(AppSpace.s24),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                              '${selected.correctAnswers}/${selected.totalQuestions} câu đúng',
+                              style: type.headlineSmall),
+                          const SizedBox(height: AppSpace.s12),
+                          Text(
+                              'Điểm Quiz đã lưu: ${selected.score.toStringAsFixed(1)}/100',
+                              style: type.bodyLarge),
+                          const SizedBox(height: AppSpace.s12),
+                          const Text(
+                              'Kết quả luyện tập trên thiết bị, không phải điểm IELTS hay đánh giá trình độ chính thức.'),
+                        ]))),
+            const SizedBox(height: AppSpace.s16),
+            const Text(
+                'Lần luyện này chỉ lưu tổng kết. Chưa có bản lưu từng câu trả lời để xem lại.'),
+          ] else ...[
+            const LearningPageHeader(
+                title: 'Những lần luyện đã lưu',
+                description:
+                    'Quiz từ các bộ thẻ của tài khoản này trên thiết bị. Mới nhất hiển thị trước.'),
+            const SizedBox(height: AppSpace.s16),
+            if (sessions.isEmpty)
+              const LearningStatePanel(
+                  kind: LearningStateKind.empty,
+                  title: 'Chưa có kết quả Quiz',
+                  message:
+                      'Hoàn thành một lượt Quiz trong bộ thẻ để lưu kết quả.'),
+            if (sessions.isEmpty && _lease.isCurrent)
+              OutlinedButton(
+                  onPressed: () => context.go('/learning/vocabulary'),
+                  child: const Text('Mở thư viện từ vựng')),
+            for (final session in sessions.take(_limit))
+              Card(
+                  child: ListTile(
+                      title: Text('Quiz ${session.deckId}'),
+                      subtitle: Text(
+                          '${_date(session.completedAt)} · ${session.correctAnswers}/${session.totalQuestions} câu đúng'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push(
+                          '/profile/history/${Uri.encodeComponent(session.deckId)}/${Uri.encodeComponent(session.id)}'))),
+            if (sessions.length > _limit)
+              OutlinedButton(
+                  onPressed: () => setState(() => _limit += 30),
+                  child: const Text('Xem thêm kết quả')),
+          ],
+        ]);
+  }
+}
