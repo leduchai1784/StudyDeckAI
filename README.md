@@ -12,6 +12,19 @@ Nền tảng học tập thông minh tích hợp AI (Mobile App - Flutter):
 flutter run
 ```
 
+### Chạy thử trên Web (Chrome)
+
+Từ thư mục dự án, chạy trong CMD:
+
+```cmd
+tool\run_web.cmd
+```
+
+Ứng dụng mở tại `http://localhost:7357`. Giữ cửa sổ lệnh đang chạy;
+nhấn `r` để hot reload, `R` để hot restart hoặc `q` để dừng.
+VS Code có cấu hình **StudyDeck AI — Web (localhost:7357)** để chạy bằng F5.
+[Hướng dẫn Web, đăng nhập Google và giới hạn hiện tại](docs/FLUTTER_WEB_LOCAL.md).
+
 ### Build ứng dụng:
 ```bash
 # Android APK
@@ -22,6 +35,9 @@ flutter build appbundle
 
 # iOS
 flutter build ios
+
+# Web (JavaScript)
+flutter build web
 ```
 
 ---

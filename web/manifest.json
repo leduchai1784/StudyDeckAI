@@ -1,12 +1,12 @@
 {
-    "name": "studydeck_ai",
-    "short_name": "studydeck_ai",
+    "name": "StudyDeck AI",
+    "short_name": "StudyDeck AI",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F8F9FC",
+    "theme_color": "#5145E5",
+    "description": "Học tiếng Anh và luyện IELTS cùng StudyDeck AI.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

@@ -27,6 +27,8 @@ dependencies:
 
 dependency_overrides:
   record_platform_interface: 1.2.0
+  # Keep the web recorder compatible with the existing record 5.x interface.
+  record_web: 1.1.9
 
 dev_dependencies:
   crypto: 3.0.8

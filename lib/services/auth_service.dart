@@ -99,7 +99,9 @@ class AuthService {
     try {
       final launched = await _client.auth.signInWithOAuth(
         OAuthProvider.google,
-        redirectTo: kIsWeb ? null : SupabaseConfig.authRedirectUrlMobile,
+        redirectTo: kIsWeb
+            ? '${Uri.base.origin}/'
+            : SupabaseConfig.authRedirectUrlMobile,
         queryParams: const {'prompt': 'select_account'},
       );
       if (!launched) {

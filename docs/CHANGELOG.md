@@ -1,5 +1,13 @@
 # Changelog
 
+## Local Flutter Web setup — 2026-12-17
+
+Add fixed-port Chrome CMD/VSCode launchers and Web instructions. Pair existing
+record interface1.2.0 with record_web1.1.9 to fix Web compile; use current-origin
+OAuth redirect and app metadata/theme token. Releasebuild46.2s/analyzerclean135s/
+4VMtests/HTTPstartup PASS. LiveOAuth/media/nativevisual unverified; no Cloud or
+hosting deployment. [Receipt](FLUTTER_WEB_LOCAL.md).
+
 ## Automatic Git checkpoints confirmed — 2026-12-17
 
 Owner requests automatic commit/push after each completed batch. Latest preserved

@@ -1,5 +1,15 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+Bounded owner-requested Web setup2026-12-17: JavaScript release build PASS46.2s;
+Chrome debug starts from fixed localhost7357 launcher, main/Supabase init logged,
+HTTP200/title confirmed. Analyzer clean135s, existing VM regression4PASS7s.
+Web recorder paired1.1.9 with existing interface1.2.0; no native upgrade. OAuth
+returns current origin; Dashboard allowlist/liveOAuth/media/fullvisual remain
+UNVERIFIED. No Cloud/deploy/provider action or phase acceptance.
+One Chrome widget test stalled during loading and was interrupted; no browser
+assertions passed. Independent web-server remains available for owner testing.
+[Run instructions and limits](FLUTTER_WEB_LOCAL.md).
+
 Fresh owner-authorized Git checkpoint: analyzer clean77.9s, selected Flutter30
 PASS37s, offline Deno25PASS, secret scan0. Debug APK build/install PASS; cold
 launch Statusok10506ms and MainActivity foreground confirmed on Pixel7Pro.

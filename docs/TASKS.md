@@ -1,5 +1,10 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+UI-01/QA-01 bounded Web local configuration IMPLEMENTED/LOCAL_VERIFIED:
+build/analyzer/4VMtests/HTTPstartup PASS; CMD/VSCode launcher localhost7357.
+LiveGoogle/Cloudallowlist/nativevisual/Webmedia and fullfeature acceptance remain
+UNVERIFIED, no phase advance. [Commands and evidence](FLUTTER_WEB_LOCAL.md).
+
 Owner2026-12-17 confirms automatic commit/push after completed work batches,
 following diff review, relevant checks and secret scan. Current checkpoint:
 analyzer clean, Flutter30PASS, offlineDeno25PASS, APK install/foreground launch
