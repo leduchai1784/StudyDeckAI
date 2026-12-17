@@ -1,5 +1,31 @@
 # Changelog
 
+## Automatic Git checkpoints confirmed — 2026-12-17
+
+Owner requests automatic commit/push after each completed batch. Latest preserved
+progress-center/Tutor work checked locally: analyzer clean, 30 selected Flutter
+tests and 25 offline Deno tests PASS, secret scan zero findings. Fresh APK install
+and foreground launch succeeded on Pixel 7 Pro. [Checkpoint receipt](GIT_CHECKPOINT_20261217.md).
+
+## Combined progress-center APK — 2026-12-17
+
+108 selected Flutter tests PASS31s, analyzer clean27.5s, scan0/diffPASS.
+Debug build90.5s/install-r Success,261 Dart library hashes unchanged; launch
+command timeout remains visible in [receipt](MATERIAL_PROGRESS_CENTER.md).
+Includes frozen [Tutor chat UI](AI_TUTOR_CHAT_PRESENTATION.md); native Vietnamese
+typing is not established by widget composition checks or APK installation.
+
+## Material progress center — 2026-12-17
+
+Replaced Profile's three-stage directory with tracked-progress overview/module/
+topic screens and an explicit-answer study header. Reuses existing stores and
+catalog, restores stable vocabulary IDs and exact IPA attempts, distinguishes
+unknown/legacy/local/pending/confirmed data. Initial17focused +7visual checks
+PASS; [current verification and limitations](MATERIAL_PROGRESS_CENTER.md).
+
+Concurrent peer Tutor system prompt:25offlineDeno contract tests PASS; no real
+provider/deploy verification. [Peer evidence](AI_TUTOR_SYSTEM_PROMPT.md).
+
 ## Owner-authorized main checkpoint — 2026-12-16
 
 Consolidate preserved onboarding/entry-check, catalog/flashcards, IPA and app UI

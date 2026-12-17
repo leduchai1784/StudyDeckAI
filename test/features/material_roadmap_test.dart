@@ -1,46 +1,335 @@
+// Synthetic local fixtures; never production history or mock production data.
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/models/edu_word.dart';
+import 'package:studydeck_ai/models/material_progress.dart';
+import 'package:studydeck_ai/models/user_profile.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
 import 'package:studydeck_ai/features/profile/screens/profile_screen.dart';
-import 'package:studydeck_ai/models/user_deck_progress.dart';
-import 'package:studydeck_ai/models/user_profile.dart';
+import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/material_progress_repository.dart';
+import 'package:studydeck_ai/shared/widgets/material_progress_widgets.dart';
+
+class FixtureRepository extends MaterialProgressRepository {
+  FixtureRepository() : super(loadIpa: false);
+  Completer<MaterialProgressSnapshot>? delayed;
+  bool fail = false;
+  @override
+  Future<MaterialProgressSnapshot> load() => fail
+      ? Future.error(StateError('Fixture offline'))
+      : delayed?.future ?? super.load();
+  @override
+  Future<Map<String, dynamic>> vocabularyTopic(MaterialActivity a) async => {
+        'id': 'A1',
+        'title': 'Bài fixture A1',
+        'catalog_preview': false,
+        'words': [
+          for (final id in [1, 2, 3])
+            {
+              'id': id,
+              'title': 'Fixture word $id',
+              'viword': 'Nghĩa fixture $id',
+              'description': 'Fixture definition',
+              'part_of_speech': 'noun',
+              'level': 'A1',
+              'transcription': '/test/',
+              'example': 'Fixture example',
+              'review_status': 'approved',
+            }
+        ],
+      };
+}
 
 void main() {
+  final boundary = GlobalKey();
+  setUpAll(() async {
+    final font = FontLoader('BeVietnamPro');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      font.addFont(rootBundle
+          .load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+    }
+    await font.load();
+    await (FontLoader('MaterialIcons')
+          ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+        .load();
+  });
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    UserScope.instance.selectForTesting('roadmap-a');
+    UserScope.instance.selectForTesting('roadmap-fixture-a');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+            const MethodChannel('flutter_tts'), (_) async => 1);
   });
   tearDown(() => UserScope.instance.selectForTesting(null));
 
-  testWidgets('Profile entry opens real roadmap route and returns to Profile',
+  Future<void> seed() async {
+    final service = FlashcardProgressService();
+    await service.saveDeckCheckpoint('A1',
+        wordIds: [1, 2, 3], index: 1, title: 'Bài fixture A1');
+    await service.recordStudyResponse(
+        word: EduWord.fromJson({
+          'id': 1,
+          'title': 'Fixture word 1',
+          'viword': 'Nghĩa',
+          'description': 'Definition',
+          'level': 'A1',
+          'transcription': '/test/',
+          'example': 'Fixture example',
+        }),
+        deckId: 'A1',
+        totalCards: 3,
+        cardIndex: 0,
+        isMastered: false,
+        studyMode: true,
+        completesSession: false);
+    await service.saveDeckCheckpoint('A1',
+        wordIds: [1, 2, 3], index: 1, title: 'Bài fixture A1');
+  }
+
+  Future<void> capture(WidgetTester tester, String name) async {
+    if (!const bool.fromEnvironment('CAPTURE_MATERIAL_PROGRESS')) return;
+    final render =
+        boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    await tester.runAsync(() async {
+      final shot = await render.toImage(pixelRatio: 1);
+      final bytes = await shot.toByteData(format: ui.ImageByteFormat.png);
+      await File('scratch/material-progress-$name.png')
+          .writeAsBytes(bytes!.buffer.asUint8List());
+      shot.dispose();
+    });
+  }
+
+  Widget app(GoRouter router, {bool dark = false, double scale = 1}) =>
+      MaterialApp.router(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: RepaintBoundary(key: boundary, child: child!)));
+
+  testWidgets(
+      'Four real screen types keep stack, restore exact checkpoint and refresh on return',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await seed();
+    final repo = FixtureRepository();
+    final router = GoRouter(routes: [
+      GoRoute(
+          path: '/',
+          builder: (_, __) => MaterialRoadmapScreen(repository: repo)),
+      GoRoute(
+          path: '/profile/roadmap/:module',
+          builder: (_, __) => MaterialRoadmapScreen(
+              module: MaterialModule.cefr, repository: repo)),
+      GoRoute(
+          path: '/profile/roadmap/:module/:id',
+          builder: (_, state) => MaterialRoadmapScreen(
+              module: MaterialModule.cefr,
+              activityId: state.pathParameters['id'],
+              repository: repo)),
+      userRoutes
+          .whereType<GoRoute>()
+          .singleWhere((r) => r.path == '/flashcard-review'),
+    ]);
+    await tester.pumpWidget(app(router));
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa thiết lập lộ trình cá nhân'), findsOneWidget);
+    await capture(tester, 'overview');
+    final cefr = find.byWidgetPredicate(
+        (w) => w is ModuleProgressCard && w.data.module == MaterialModule.cefr);
+    await tester.ensureVisible(cefr);
+    await tester.tap(cefr);
+    await tester.pumpAndSettle();
+    await capture(tester, 'module');
+    await tester.ensureVisible(find.text('Bài fixture A1'));
+    await tester.tap(find.text('Xem tiến độ').first);
+    await tester.pumpAndSettle();
+    await capture(tester, 'topic');
+    await tester.ensureVisible(find.text('Tiếp tục học'));
+    await tester.tap(find.text('Tiếp tục học'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+    expect(find.text('Fixture word 2'), findsOneWidget);
+    expect(find.text('1/3 từ đã học'), findsOneWidget);
+    expect(find.text('Đang xem 2/3'), findsOneWidget);
+    await capture(tester, 'session');
+    await tester.tap(find.text('Chưa nhớ'));
+    await tester.pumpAndSettle();
+    expect(find.text('2/3 từ đã học'), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('2/3 từ đã làm'), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(FilterChip), findsNWidgets(4));
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Lộ trình & học liệu'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    router.dispose();
+  });
+
+  testWidgets(
+      'Late local response cannot reintroduce A progress after account B',
+      (tester) async {
+    await seed();
+    final repo = FixtureRepository();
+    final data = await repo.load();
+    repo.delayed = Completer();
+    final router = GoRouter(routes: [
+      GoRoute(
+          path: '/',
+          builder: (_, __) => MaterialRoadmapScreen(repository: repo))
+    ]);
+    await tester.pumpWidget(app(router));
+    await tester.pump();
+    UserScope.instance.selectForTesting('roadmap-fixture-b');
+    repo.delayed!.complete(data);
+    await tester.pumpAndSettle();
+    expect(find.text('Bài fixture A1'), findsNothing);
+    expect(find.byType(ModuleProgressCard), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    router.dispose();
+  });
+
+  testWidgets(
+      'Failed reads show retry, never fabricated 0 percent or empty success',
+      (tester) async {
+    final repo = FixtureRepository()..fail = true;
+    final router = GoRouter(routes: [
+      GoRoute(
+          path: '/',
+          builder: (_, __) => MaterialRoadmapScreen(repository: repo))
+    ]);
+    await tester.pumpWidget(app(router));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Chưa đọc được tiến độ'), findsOneWidget);
+    expect(find.text('0%'), findsNothing);
+    repo.fail = false;
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ModuleProgressCard), findsNWidgets(7));
+    await tester.pumpWidget(const SizedBox());
+    router.dispose();
+  });
+
+  testWidgets(
+      'Reordered content resumes stable word ID; Next saves cursor without progress',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final service = FlashcardProgressService();
+    await service.saveDeckCheckpoint('A1', wordIds: [1, 2, 3], index: 2);
+    final topic = await FixtureRepository().vocabularyTopic(
+        const MaterialActivity(
+            id: 'A1',
+            module: MaterialModule.cefr,
+            title: 'Fixture',
+            status: MaterialProgressStatus.notStarted));
+    final words = (topic['words'] as List)
+        .cast<Map<String, dynamic>>()
+        .map(EduWord.fromJson)
+        .toList()
+        .reversed
+        .toList();
+    final router = GoRouter(routes: [
+      GoRoute(
+          path: '/',
+          builder: (_, __) => FlashcardReviewScreen(
+              level: 'A1',
+              levelTitle: 'Fixture',
+              customWords: words,
+              startIndex: 2))
+    ]);
+    await tester.pumpWidget(app(router));
+    await tester.pumpAndSettle();
+    expect(find.text('Fixture word 3'), findsOneWidget);
+    expect(find.text('Đang xem 1/3'), findsOneWidget);
+    await tester.tap(find.byTooltip('Thẻ tiếp theo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fixture word 2'), findsOneWidget);
+    expect(find.text('0/3 từ đã học'), findsOneWidget);
+    final saved = (await service.getDeckProgress('A1'))!;
+    expect(saved.lastViewedWordId, 2);
+    expect(saved.completedCards, 0);
+    await tester.pumpWidget(const SizedBox());
+    router.dispose();
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets(
+        'Overview/module/topic fit 320dp at 2x with app font dark=$dark',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await seed();
+      final repo = FixtureRepository();
+      for (final (module, id) in [
+        (null, null),
+        (MaterialModule.cefr, null),
+        (MaterialModule.cefr, 'A1'),
+        (MaterialModule.writing, null)
+      ]) {
+        final router = GoRouter(routes: [
+          GoRoute(
+              path: '/',
+              builder: (_, __) => MaterialRoadmapScreen(
+                  module: module, activityId: id, repository: repo))
+        ]);
+        await tester.pumpWidget(app(router, dark: dark, scale: 2));
+        await tester.pumpAndSettle();
+        await tester.drag(
+            find.byType(SingleChildScrollView).first, const Offset(0, -1600));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        router.dispose();
+      }
+    });
+  }
+
+  testWidgets(
+      'Profile library uses production roadmap route and Back preserves Profile',
       (tester) async {
     final router = GoRouter(routes: [
       GoRoute(
           path: '/',
           builder: (_, __) => Scaffold(
-                  body: SingleChildScrollView(
-                      child: ProfileFoundation(
-                data: ProfileSnapshot(
-                    user: UserProfileModel(name: 'Fixture'),
-                    targetBand: 6.5,
-                    streak: 0,
-                    favoriteCount: 0,
-                    activityDays: 0,
-                    completedDecks: 0,
-                    history: const []),
-              )))),
+              body: SingleChildScrollView(
+                  child: ProfileFoundation(
+                      data: ProfileSnapshot(
+                          user: UserProfileModel(name: 'Fixture'),
+                          targetBand: 5,
+                          streak: 0,
+                          favoriteCount: 0,
+                          activityDays: 0,
+                          completedDecks: 0,
+                          history: const []))))),
       userRoutes
           .whereType<GoRoute>()
-          .singleWhere((route) => route.path == '/profile/roadmap'),
+          .singleWhere((r) => r.path == '/profile/roadmap'),
     ]);
-    await tester.pumpWidget(
-        MaterialApp.router(routerConfig: router, theme: AppTheme.lightTheme));
+    await tester.pumpWidget(app(router));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Lộ trình & học liệu'));
     await tester.tap(find.text('Lộ trình & học liệu'));
@@ -52,70 +341,4 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     router.dispose();
   });
-
-  testWidgets('Saved counts are real and cleared when account changes',
-      (tester) async {
-    final service = FlashcardProgressService();
-    await service.toggleFavoriteWordId(7);
-    await service.toggleFavoriteWordId(8);
-    await service.saveDeckProgress(UserDeckProgress(
-        deckId: 'fixture', totalCards: 5, status: DeckStatus.completed));
-    await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.lightTheme, home: const MaterialRoadmapScreen()));
-    await tester.pumpAndSettle();
-    expect(find.text('2 từ đã lưu'), findsOneWidget);
-    expect(
-        find.text('1 bộ thẻ đã hoàn tất trên thiết bị này.'), findsOneWidget);
-    UserScope.instance.selectForTesting('roadmap-b');
-    await tester.pumpAndSettle();
-    expect(find.text('2 từ đã lưu'), findsNothing);
-    expect(find.text('1 bộ thẻ đã hoàn tất trên thiết bị này.'), findsNothing);
-  });
-
-  testWidgets(
-      'Material link opens destination and refreshes saved counts on Back',
-      (tester) async {
-    final router = GoRouter(routes: [
-      GoRoute(path: '/', builder: (_, __) => const MaterialRoadmapScreen()),
-      GoRoute(
-          path: '/learning/vocabulary',
-          builder: (_, __) => const Scaffold(body: Text('CEFR destination'))),
-    ]);
-    await tester.pumpWidget(
-        MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Khám phá từ vựng CEFR'));
-    await tester.pumpAndSettle();
-    expect(find.text('CEFR destination'), findsOneWidget);
-    await FlashcardProgressService().toggleFavoriteWordId(9);
-    router.pop();
-    await tester.pumpAndSettle();
-    expect(find.text('1 từ đã lưu'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    router.dispose();
-  });
-
-  for (final dark in [false, true]) {
-    testWidgets('Full page fits 320dp and 2x text dark=$dark', (tester) async {
-      tester.view.physicalSize = const Size(320, 640);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(MaterialApp(
-          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
-          builder: (_, child) => MediaQuery(
-              data: const MediaQueryData(
-                  size: Size(320, 640), textScaler: TextScaler.linear(2)),
-              child: child!),
-          home: const MaterialRoadmapScreen()));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      await tester.ensureVisible(find.text('Speaking'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      await tester.ensureVisible(find.text('0 từ đã lưu'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
-  }
 }

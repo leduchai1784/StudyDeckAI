@@ -99,6 +99,7 @@ void main() {
       {double width = 390,
       double height = 844,
       bool dark = false,
+      String? initialAttemptId,
       double scale = 1}) async {
     await tester.runAsync(() async {
       await ListeningService.effective.fetchIpaCategories();
@@ -117,7 +118,11 @@ void main() {
                 textScaler: TextScaler.linear(scale)),
             child: child!),
         home: RepaintBoundary(
-            key: boundary, child: ListeningIpaScreen(progress: progress))));
+            key: boundary,
+            child: ListeningIpaScreen(
+                progress: progress,
+                initialSoundPairId: initialAttemptId == null ? null : pair.id,
+                initialAttemptId: initialAttemptId))));
     await tester.pumpAndSettle();
   }
 
@@ -187,6 +192,22 @@ void main() {
     await capture(tester, 'dark-large');
     await tap(tester, find.text('Câu tiếp theo'));
     expect(progress.attempt(answer.id)!.cursor, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Roadmap resumes exact existing IPA attempt and cursor, without a new attempt',
+      (tester) async {
+    final saved = IpaPracticeAttempt.start(pair)
+        .answer(pair.questions.first, 'bad')
+        .next();
+    await progress.save(saved);
+    await progress.sync();
+    await pump(tester, initialAttemptId: saved.id);
+    expect(find.text('Đang xem 2/2'), findsOneWidget);
+    expect(find.text('1/2 câu đã trả lời'), findsOneWidget);
+    expect(progress.attempts, hasLength(1));
+    expect(progress.attempt(saved.id)!.cursor, 1);
     expect(tester.takeException(), isNull);
   });
 

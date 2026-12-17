@@ -1,5 +1,27 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+Owner2026-12-17 confirms automatic commit/push after completed work batches,
+following diff review, relevant checks and secret scan. Current checkpoint:
+analyzer clean, Flutter30PASS, offlineDeno25PASS, APK install/foreground launch
+PASS. No phase or full-suite acceptance added. [Receipt](GIT_CHECKPOINT_20261217.md).
+
+UI-01/QA-01 progress-center final selected regression108PASS31s/analyzer
+clean27.5s. APK build90.5s/261Dart hashes unchanged/install-r Success; launch
+timing timeout retained, native receipt separate. Full seven-module checkpoint
+acceptance remains PARTIAL. [Scope/receipt](MATERIAL_PROGRESS_CENTER.md).
+
+Peer Tutor UI local verification included in root108tests/finalAPK; Vietnamese
+native IME currently Gboard English(US) selected; no setting change or provider
+send. Native Vietnamese typing unverified. [Report](AI_TUTOR_CHAT_PRESENTATION.md).
+
+UI-01/QA-01 owner-requested material-progress replacement IMPLEMENTED with
+bounded local verification; full7module checkpoints remain PARTIAL. Four-screen
+actual-route flow/explicit-answer counts/source gates/account isolation covered;
+unsupported progress is unknown, AI path unavailable. [Audit and receipts](MATERIAL_PROGRESS_CENTER.md).
+
+Peer Tutor prompt contract LOCAL_VERIFIED:25mockedDeno PASS; actual Gemini and
+trusted assessment-state behavior UNVERIFIED. [Bounded report](AI_TUTOR_SYSTEM_PROMPT.md).
+
 QA-01: full Flutter regression during owner-authorized main checkpoint **FAIL**.
 Triage remaining timer/fixture-bootstrap/layout failures before release
 acceptance; focused passing checks do not certify the full suite.

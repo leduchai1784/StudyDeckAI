@@ -57,9 +57,10 @@ class FlashcardProgressService {
               deckId, totalCards, cardIndex, isMastered);
         }
         if (completesSession) {
-          if (studyMode) {
+          if (studyMode &&
+              (await getDeckProgress(deckId))?.status == DeckStatus.completed) {
             await recordDeckCompletion(deckId, totalCards);
-          } else {
+          } else if (!studyMode) {
             await incrementDeckReviewCount(deckId);
           }
         }
@@ -119,7 +120,42 @@ class FlashcardProgressService {
     });
   }
 
-  // Update progress as cards are studied in 'study' mode
+  /// Viewing saves a stable checkpoint without answering, completing or
+  /// awarding activity/streak credit. Uses the existing account-scoped record.
+  Future<void> saveDeckCheckpoint(
+    String deckId, {
+    required List<int> wordIds,
+    required int index,
+    String? title,
+    String? catalogLessonId,
+    String? catalogCollection,
+  }) =>
+      _storage.run(() async {
+        if (wordIds.isEmpty ||
+            wordIds.toSet().length != wordIds.length ||
+            index < 0 ||
+            index >= wordIds.length) {
+          throw const FormatException('Invalid deck checkpoint');
+        }
+        final old = await getDeckProgress(deckId) ??
+            UserDeckProgress(
+                deckId: deckId.toUpperCase(), totalCards: wordIds.length);
+        await saveDeckProgress(old.copyWith(
+          title: title,
+          catalogLessonId: catalogLessonId,
+          catalogCollection: catalogCollection,
+          contentWordIds: List.of(wordIds),
+          totalCards: wordIds.length,
+          lastStudiedIndex: index,
+          lastViewedWordId: wordIds[index],
+          lastStudiedAt: DateTime.now(),
+        ));
+      });
+
+  Future<double?> getSavedTargetBand() => _storage
+      .run(() async => (await _storage.open()).getDouble(_targetBandKey));
+
+  // Update progress only from explicit answers, independently of navigation.
   Future<void> recordDeckCardStudied(
     String deckId,
     int totalCards,
@@ -128,52 +164,27 @@ class FlashcardProgressService {
   ) async {
     return _storage.run(() async {
       final upperId = deckId.toUpperCase();
-      var progress = await getDeckProgress(upperId);
-
+      final old = await getDeckProgress(upperId) ??
+          UserDeckProgress(deckId: upperId, totalCards: totalCards);
+      final stats = await getCardStats(upperId);
+      final ids = old.contentWordIds?.toSet();
+      final answered = stats.values
+          .where((stat) =>
+              stat.lastReviewedAt != null &&
+              (ids == null || ids.contains(stat.wordId)))
+          .length;
+      final count = answered.clamp(0, totalCards);
+      final finished = totalCards > 0 && count == totalCards;
       final now = DateTime.now();
-      if (progress == null) {
-        final completedCards = isMastered ? 1 : 0;
-        final double percent =
-            totalCards > 0 ? (completedCards / totalCards) * 100 : 0.0;
-        final isFinished = completedCards >= totalCards && totalCards > 0;
-
-        progress = UserDeckProgress(
-          deckId: upperId,
+      final progress = old.copyWith(
           totalCards: totalCards,
-          completedCards: completedCards,
-          progress: percent,
-          status: isFinished ? DeckStatus.completed : DeckStatus.inProgress,
-          startedAt: now,
+          completedCards: count,
+          progress: totalCards > 0 ? count / totalCards * 100 : 0,
+          status: finished ? DeckStatus.completed : DeckStatus.inProgress,
+          startedAt: old.startedAt ?? now,
           lastStudiedAt: now,
-          completedAt: isFinished ? now : null,
-          lastStudiedIndex: cardIndex,
-        );
-      } else {
-        // If already completed, preserve status and 100% progress
-        final wasCompleted = progress.status == DeckStatus.completed ||
-            progress.progress >= 100.0;
-
-        final newCompletedCards = max(progress.completedCards, cardIndex + 1);
-        final isFinished = newCompletedCards >= totalCards && totalCards > 0;
-        final double calculatedPercent =
-            totalCards > 0 ? (newCompletedCards / totalCards) * 100 : 0.0;
-
-        progress = progress.copyWith(
-          totalCards: totalCards > 0 ? totalCards : progress.totalCards,
-          completedCards:
-              wasCompleted ? progress.totalCards : newCompletedCards,
-          progress:
-              wasCompleted ? 100.0 : (isFinished ? 100.0 : calculatedPercent),
-          status: wasCompleted || isFinished
-              ? DeckStatus.completed
-              : DeckStatus.inProgress,
-          lastStudiedAt: now,
-          completedAt: (wasCompleted || isFinished)
-              ? (progress.completedAt ?? now)
-              : null,
-          lastStudiedIndex: cardIndex,
-        );
-      }
+          completedAt: finished ? now : null,
+          lastStudiedIndex: cardIndex);
 
       await saveDeckProgress(progress);
       await recordTodayStudyActivity();

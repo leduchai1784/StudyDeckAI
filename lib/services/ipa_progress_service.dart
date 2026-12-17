@@ -178,7 +178,7 @@ class IpaProgressService extends ChangeNotifier {
             }));
       });
 
-  Future<void> load() async {
+  Future<void> load({bool synchronize = true}) async {
     if (!canSave) return;
     try {
       await _storage.run(() async {
@@ -205,7 +205,9 @@ class IpaProgressService extends ChangeNotifier {
       _notify();
       return;
     }
-    await refresh();
+    if (synchronize) {
+      await refresh();
+    }
   }
 
   Future<void> refresh() async {

@@ -1,0 +1,94 @@
+import 'user_deck_progress.dart';
+
+enum MaterialModule {
+  ielts('Từ vựng IELTS', 'từ'),
+  cefr('Từ vựng CEFR', 'từ'),
+  grammar('Ngữ pháp', 'câu'),
+  reading('Reading', 'câu'),
+  listening('Listening', 'câu'),
+  writing('Writing', 'bài'),
+  speaking('Speaking', 'bài');
+
+  const MaterialModule(this.label, this.unit);
+  final String label, unit;
+}
+
+enum MaterialProgressStatus {
+  notStarted('Chưa học'),
+  inProgress('Đang học'),
+  completed('Hoàn thành'),
+  reviewDue('Cần ôn tập'),
+  unavailable('Chưa khả dụng');
+
+  const MaterialProgressStatus(this.label);
+  final String label;
+}
+
+/// Read projection of existing ledgers. Does not create a second progress store.
+class MaterialActivity {
+  const MaterialActivity(
+      {required this.id,
+      required this.module,
+      required this.title,
+      required this.status,
+      this.done,
+      this.total,
+      this.position,
+      this.updatedAt,
+      this.deck,
+      this.ipaCategoryId,
+      this.syncLabel = 'Lưu trên thiết bị',
+      this.note});
+  final String id, title, syncLabel;
+  final MaterialModule module;
+  final MaterialProgressStatus status;
+  final int? done, total, position;
+  final DateTime? updatedAt;
+  final UserDeckProgress? deck;
+  final String? ipaCategoryId, note;
+  double? get fraction => done != null && total != null && total! > 0
+      ? (done! / total!).clamp(0.0, 1.0)
+      : null;
+  bool get canOpen =>
+      deck != null ||
+      ipaCategoryId != null ||
+      (module == MaterialModule.grammar &&
+          status == MaterialProgressStatus.completed);
+  bool get finished =>
+      status == MaterialProgressStatus.completed ||
+      status == MaterialProgressStatus.reviewDue;
+}
+
+class MaterialModuleProgress {
+  const MaterialModuleProgress(this.module, this.activities, {this.error});
+  final MaterialModule module;
+  final List<MaterialActivity> activities;
+  final String? error;
+  int get completed => activities.where((a) => a.finished).length;
+  double? get fraction => error == null &&
+          activities.isNotEmpty &&
+          activities.every((a) => a.fraction != null)
+      ? completed / activities.length
+      : null;
+}
+
+class MaterialProgressSnapshot {
+  const MaterialProgressSnapshot(
+      {required this.modules,
+      this.targetBand,
+      required this.dueCards,
+      required this.reviewedToday,
+      required this.completedDecks});
+  final List<MaterialModuleProgress> modules;
+  final double? targetBand;
+  final int dueCards, reviewedToday, completedDecks;
+  List<MaterialActivity> get continuing => [
+        for (final m in modules)
+          ...m.activities.where((a) =>
+              a.canOpen &&
+              (a.status == MaterialProgressStatus.inProgress ||
+                  (a.status == MaterialProgressStatus.notStarted &&
+                      a.position != null)))
+      ]..sort((a, b) => (b.updatedAt ?? DateTime(1970))
+          .compareTo(a.updatedAt ?? DateTime(1970)));
+}

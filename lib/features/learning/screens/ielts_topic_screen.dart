@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../models/edu_word.dart';
-import '../../../models/user_deck_progress.dart';
 import '../../../services/flashcard_progress_service.dart';
 
 class IeltsTopicScreen extends StatefulWidget {
@@ -36,6 +35,22 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
     try {
       final id = topic['id'] as String;
       final progress = await FlashcardProgressService().getDeckProgress(id);
+      final words = (topic['words'] as List).cast<Map<String, dynamic>>();
+      var start = progress?.lastStudiedIndex ?? 0;
+      if (progress?.lastViewedWordId case final wordId?) {
+        final matched = words.indexWhere((word) => word['id'] == wordId);
+        start = matched < 0 ? 0 : matched;
+      }
+      start = start.clamp(0, words.length - 1);
+      await FlashcardProgressService().saveDeckCheckpoint(id,
+          wordIds: words.map((word) => word['id'] as int).toList(),
+          index: start,
+          title: topic['title'] as String?,
+          catalogLessonId: topic['catalog_lesson_id'] as String?,
+          catalogCollection: topic['catalog_collection'] as String? ??
+              (const ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].contains(id)
+                  ? 'cefr'
+                  : null));
       if (!mounted) return;
       await context.push('/flashcard-review', extra: {
         'level': id,
@@ -44,9 +59,7 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
         'customWords': (topic['words'] as List<dynamic>)
             .map((raw) => EduWord.fromJson(raw as Map<String, dynamic>))
             .toList(),
-        'startIndex': progress?.status == DeckStatus.inProgress
-            ? progress!.lastStudiedIndex
-            : 0,
+        'startIndex': start,
       });
     } catch (_) {
       if (mounted) {

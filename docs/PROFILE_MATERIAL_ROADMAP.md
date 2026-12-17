@@ -1,5 +1,10 @@
 # Profile — Lộ trình & học liệu, 2026-12-16
 
+Superseded2026-12-17: owner rejected the directory approach and requested a
+personal material-progress center. Current implementation, four-screen flow
+and actual data/verification limits: [progress center](MATERIAL_PROGRESS_CENTER.md).
+The remainder below is historical evidence for the replaced screen.
+
 Owner requested designing this destination in Profile. Previously its library
 row switched to the Learning tab. It now pushes `/profile/roadmap`, preserving
 the return path to Profile. Existing Learning/catalog screens remain shared.

@@ -66,7 +66,7 @@ void main() {
   }
 
   testWidgets(
-      'Stored chat renders readable roles, formatted answer and actions',
+      'Stored chat renders themed answer without copy or pronunciation actions',
       (tester) async {
     final storage = UserScopedStorage();
     await storage.run(() async => (await storage.open()).setString(
@@ -81,7 +81,7 @@ void main() {
           {
             'id': 'ai-fixture',
             'text':
-                '## Present simple\nUse it for **habits**.\n- I study every day.',
+                '## Present simple\nUse it for **habits**, *routines* and `facts`.\n- I study every day.',
             'isUser': false,
             'timestamp': '2026-12-16T01:00:01Z'
           },
@@ -89,8 +89,31 @@ void main() {
     await render(tester, dark: true);
     expect(find.text('Bạn'), findsOneWidget);
     expect(find.text('Present simple'), findsOneWidget);
-    expect(find.text('Sao chép'), findsOneWidget);
-    expect(find.text('Phát âm'), findsOneWidget);
+    expect(find.text('Sao chép'), findsNothing);
+    expect(find.text('Phát âm'), findsNothing);
+    expect(find.byIcon(Icons.copy_outlined), findsNothing);
+    expect(find.byIcon(Icons.volume_up_outlined), findsNothing);
+    final answer = tester.widget<Text>(find.byWidgetPredicate((widget) =>
+        widget is Text &&
+        widget.textSpan?.toPlainText() ==
+            'Use it for habits, routines and facts.'));
+    final paragraph = answer.textSpan! as TextSpan;
+    expect(paragraph.style!.fontFamily, 'BeVietnamPro');
+    expect(paragraph.style!.fontSize,
+        AppTheme.darkTheme.textTheme.bodyLarge!.fontSize);
+    expect(paragraph.style!.color, AppTheme.darkTheme.colorScheme.onSurface);
+    final spans = paragraph.children!.cast<TextSpan>();
+    for (final span in spans.where((span) => span.style != null)) {
+      expect(span.style!.fontSize, isNull,
+          reason: 'Emphasis must inherit body size rather than shrink text.');
+      expect(span.style!.fontFamily, isNull,
+          reason: 'Vietnamese examples must retain the shared app font.');
+    }
+    final code = spans.singleWhere((span) => span.text == 'facts');
+    expect(code.style!.backgroundColor,
+        AppTheme.darkTheme.colorScheme.primaryContainer);
+    expect(
+        code.style!.color, AppTheme.darkTheme.colorScheme.onPrimaryContainer);
     await tester.tap(find.byTooltip('Gợi ý câu hỏi'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Học từ vựng IELTS'));
@@ -99,6 +122,41 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
         'Hướng dẫn tôi học từ vựng IELTS theo chủ đề.');
     expect(find.text('Present simple'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Vietnamese IME composition, diacritics and newlines survive rebuilds',
+      (tester) async {
+    await render(tester);
+    final input = find.byType(TextField);
+    await tester.tap(input);
+    await tester.showKeyboard(input);
+    final field = tester.widget<TextField>(input);
+    expect(field.hintLocales, const [Locale('vi'), Locale('en')]);
+    expect(field.inputFormatters, isNull);
+    expect(field.textInputAction, TextInputAction.newline);
+    const composing = TextEditingValue(
+      text: 'Mình muốn hỏi tiếng Vie',
+      selection: TextSelection.collapsed(offset: 22),
+      composing: TextRange(start: 19, end: 22),
+    );
+    tester.testTextInput.updateEditingValue(composing);
+    await tester.pump();
+    expect(field.controller!.value, composing);
+    const committed =
+        'Mình muốn hỏi tiếng Việt.\nSửa câu “I’m learning English” giúp mình nhé!';
+    tester.testTextInput.updateEditingValue(const TextEditingValue(
+      text: committed,
+      selection: TextSelection.collapsed(offset: committed.length),
+    ));
+    await tester.pump();
+    expect(field.controller!.text, committed);
+    expect(field.controller!.value.composing, TextRange.empty);
+    await tester.tap(find.byKey(const ValueKey('ai-chat-submit')));
+    await tester.pumpAndSettle();
+    expect(field.controller!.text, committed,
+        reason: 'Failed send must preserve Vietnamese text for retry.');
     expect(tester.takeException(), isNull);
   });
 }

@@ -318,6 +318,7 @@ class CloudLearningCatalog {
       ...visiblePayload,
       'words': words,
       'catalog_owner_approved': ownerApproved,
+      'catalog_collection': summary.collection.name,
       'catalog_preview': (summary.previewOnly && !ownerApproved) || pendingWord,
       'catalog_lesson_id': summary.lessonId,
       'catalog_course_id': summary.courseId

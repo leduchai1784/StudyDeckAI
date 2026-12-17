@@ -2,10 +2,8 @@ import '../../../shared/responsive/responsive_builder.dart';
 import '../widgets/ai_center_overview.dart';
 import '../services/ai_error.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
-import '../../../services/tts_service.dart';
 import '../models/chat_message_model.dart';
 import '../services/gemini_ai_tutor_service.dart';
 import '../../../shared/widgets/app_back_button.dart';
@@ -29,7 +27,6 @@ class AiTutorChatScreen extends StatefulWidget {
 
 class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   final GeminiAiTutorService _aiService = GeminiAiTutorService();
-  final TtsService _ttsService = TtsService();
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _focusNode = FocusNode();
@@ -39,7 +36,6 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   bool _historyLoadFailed = false;
   bool _initialPromptApplied = false;
   String? _lastError, _failedPrompt, _failedMode;
-  String? _currentlySpeakingId;
   String _selectedMode = 'all';
 
   // Danh sách câu hỏi gợi ý chuẩn theo 4 kỹ năng IELTS (Listening, Speaking, Reading, Writing)
@@ -48,8 +44,6 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     super.initState();
     if (widget.centerOverview) return;
     _selectedMode = widget.initialMode ?? 'all';
-    _ttsService.init();
-    _ttsService.isSpeakingNotifier.addListener(_onTtsStateChanged);
     _initChat();
   }
 
@@ -95,20 +89,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   @override
   void dispose() {
     _aiService.cancelCurrentRequest();
-    _ttsService.isSpeakingNotifier.removeListener(_onTtsStateChanged);
-    _ttsService.stop();
     _textController.dispose();
     _scrollController.dispose();
     _focusNode.dispose();
     super.dispose();
-  }
-
-  void _onTtsStateChanged() {
-    if (!_ttsService.isSpeaking && _currentlySpeakingId != null && mounted) {
-      setState(() {
-        _currentlySpeakingId = null;
-      });
-    }
   }
 
   void _scrollToBottom() {
@@ -169,35 +153,6 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     }
   }
 
-  Future<void> _toggleTts(String messageId, String text) async {
-    if (_currentlySpeakingId == messageId) {
-      // Đang phát âm câu này -> Dừng phát âm ngay lập tức
-      await _ttsService.stop();
-      if (mounted) {
-        setState(() {
-          _currentlySpeakingId = null;
-        });
-      }
-    } else {
-      // Dừng câu trước nếu đang phát
-      await _ttsService.stop();
-      if (!mounted) return;
-
-      setState(() {
-        _currentlySpeakingId = messageId;
-      });
-
-      // Loại bỏ các ký tự markdown và dấu gạch để giọng đọc tự nhiên
-      final cleanedText = text
-          .replaceAll(RegExp(r'\*\*|\*|#+|`'), '')
-          .replaceAll(RegExp(r'\[.*?\]\(.*?\)'), '')
-          .replaceAll(RegExp(r'^[-*_]{3,}$', multiLine: true), '')
-          .trim();
-
-      await _ttsService.speak(cleanedText);
-    }
-  }
-
   void _confirmClearHistory() {
     showDialog(
       context: context,
@@ -236,12 +191,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           ElevatedButton(
             onPressed: () async {
               Navigator.pop(ctx);
-              await _ttsService.stop();
               await _aiService.clearHistory();
               if (mounted) {
-                setState(() {
-                  _currentlySpeakingId = null;
-                });
+                setState(() {});
               }
             },
             style: ElevatedButton.styleFrom(
@@ -271,10 +223,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: context.canPop()
-            ? AppBackButton(onPressed: () {
-                _ttsService.stop();
-                context.pop();
-              })
+            ? AppBackButton(onPressed: () => context.pop())
             : null,
         title: Text('AI Tutor', style: Theme.of(context).textTheme.titleMedium),
         bottom: PreferredSize(
@@ -511,9 +460,16 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       padding: const EdgeInsets.only(bottom: AppSpace.s24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(Icons.auto_awesome_outlined,
-              color: AppColors.of(context).primary,
-              size: AppDimensions.iconMedium),
+          Container(
+            padding: const EdgeInsets.all(AppSpace.s8),
+            decoration: BoxDecoration(
+              color: AppColors.of(context).primaryContainer,
+              borderRadius: BorderRadius.circular(AppRadius.input),
+            ),
+            child: Icon(Icons.auto_awesome_outlined,
+                color: AppColors.of(context).onPrimaryContainer,
+                size: AppDimensions.iconExtraSmall),
+          ),
           const SizedBox(width: AppSpace.s8),
           Text('StudyDeck AI', style: Theme.of(context).textTheme.titleSmall),
         ]),
@@ -528,28 +484,6 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           child: SelectionArea(
               child: _buildFormattedText(message.text, isUser: false)),
         ),
-        const SizedBox(height: AppSpace.s8),
-        Wrap(spacing: AppSpace.s8, children: [
-          TextButton.icon(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: message.text));
-                ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Đã sao chép câu trả lời')));
-              },
-              icon: const Icon(Icons.copy_outlined,
-                  size: AppDimensions.iconExtraSmall),
-              label: const Text('Sao chép')),
-          TextButton.icon(
-              onPressed: () => _toggleTts(message.id, message.text),
-              icon: Icon(
-                  _currentlySpeakingId == message.id
-                      ? Icons.stop_rounded
-                      : Icons.volume_up_outlined,
-                  size: AppDimensions.iconExtraSmall),
-              label: Text(_currentlySpeakingId == message.id
-                  ? 'Dừng phát âm'
-                  : 'Phát âm')),
-        ]),
       ]),
     );
   }
@@ -608,23 +542,25 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
+                      color: AppColors.of(context).errorContainer,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Wrap(
                       runSpacing: AppSpace.s8,
                       children: [
-                        const Icon(Icons.stop_rounded,
+                        Icon(Icons.stop_rounded,
                             size: AppDimensions.iconExtraSmall,
-                            color: Color(0xFFDC2626)),
+                            color: AppColors.of(context).onErrorContainer),
                         const SizedBox(width: 3),
                         Text(
                           'Dừng',
-                          style:
-                              Theme.of(context).textTheme.labelMedium!.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFFDC2626),
-                                  ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium!
+                              .copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.of(context).onErrorContainer,
+                              ),
                         ),
                       ],
                     ),
@@ -681,7 +617,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               minLines: 1,
               maxLines: compact ? 2 : 4,
               keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              hintLocales: const [Locale('vi'), Locale('en')],
+              keyboardAppearance: Theme.of(context).brightness,
               textCapitalization: TextCapitalization.sentences,
+              style: Theme.of(context).textTheme.bodyLarge,
               decoration: InputDecoration(
                 hintText: 'Viết câu hỏi của bạn…',
                 prefixIcon: IconButton(
@@ -718,10 +658,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   Widget _buildFormattedText(String text, {required bool isUser}) {
-    final defaultStyle = Theme.of(context).textTheme.bodyLarge!.copyWith(
-          height: 1.5,
-          color: isUser ? Colors.white : AppColors.of(context).onSurface,
-        );
+    final defaultStyle = Theme.of(context).textTheme.bodyLarge!;
 
     if (isUser) {
       return Text(text, style: defaultStyle);
@@ -825,10 +762,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         spans.add(
           TextSpan(
             text: matchedText.substring(2, matchedText.length - 2),
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall!
-                .copyWith(fontWeight: FontWeight.bold),
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         );
       } else if (matchedText.startsWith('*') &&
@@ -837,10 +771,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         spans.add(
           TextSpan(
             text: matchedText.substring(1, matchedText.length - 1),
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium!
-                .copyWith(fontStyle: FontStyle.italic),
+            style: const TextStyle(fontStyle: FontStyle.italic),
           ),
         );
       } else if (matchedText.startsWith('`') &&
@@ -849,11 +780,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         spans.add(
           TextSpan(
             text: matchedText.substring(1, matchedText.length - 1),
-            style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                  backgroundColor:
-                      isUser ? Colors.black26 : const Color(0xFFF3F4F6),
-                  fontFamily: 'monospace',
-                ),
+            style: TextStyle(
+              color: AppColors.of(context).onPrimaryContainer,
+              backgroundColor: AppColors.of(context).primaryContainer,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         );
       } else {

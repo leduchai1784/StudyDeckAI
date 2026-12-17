@@ -1,5 +1,35 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+Fresh owner-authorized Git checkpoint: analyzer clean77.9s, selected Flutter30
+PASS37s, offline Deno25PASS, secret scan0. Debug APK build/install PASS; cold
+launch Statusok10506ms and MainActivity foreground confirmed on Pixel7Pro.
+Historical full-suite failures and integration/device limits remain open.
+[Current checkpoint receipt](GIT_CHECKPOINT_20261217.md).
+
+Final progress-center/Tutor combined14-file regression108PASS31s; whole analyzer
+clean27.5s, scan0/diffPASS. Debug APK built90.5s,261 Dart hashes unchanged and
+install-r Success. Cold-launch command timed out12589ms; native UI receipt is
+separate. [Current artifact/limits](MATERIAL_PROGRESS_CENTER.md).
+
+Tutor chat peer UI removes Copy/TTS, inherits app typography/theme and preserves
+Vietnamese composing/diacritics in widget tests. Included in combined108 checks
+and final APK; native keyboard behavior remains unverified. Bounded native IME
+read finds Gboard selected subtype1594443099 =English(US)/en-US/qwerty; settings
+unchanged. [Peer UI report](AI_TUTOR_CHAT_PRESENTATION.md).
+
+Owner2026-12-17 replaces Profile material directory with a real progress center:
+tracked local scope, seven module details, topic details and existing study
+header; stable vocabulary checkpoints, explicit-response counts and permission
+recheck on resume. Initial17focused +7updatedvisual tests PASS; analyzer clean
+at recorded revision. Grammar/Reading resume and Writing/Speaking/confirmed AI
+path remain limited/unavailable; no invented percentages or phase completion.
+[Current scope and final receipts](MATERIAL_PROGRESS_CENTER.md).
+
+Concurrent bounded Tutor backend prompt IMPLEMENTED/LOCAL_VERIFIED by peer:
+25Deno mocked contract checks PASS, including7requested scenarios; peer reports
+typecheck/fmt/lint/secret scan PASS. This is not independent rerun or real Gemini
+behavior/deployment evidence. [Peer report](AI_TUTOR_SYSTEM_PROMPT.md).
+
 Owner authorized consolidating current work into `main`. Secret scan and staged
 diff check PASS; latest analyzer/build and focused UI checks retain their prior
 evidence. The fresh full Flutter regression **fails**, with unresolved timer,

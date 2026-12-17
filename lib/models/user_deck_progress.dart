@@ -48,6 +48,9 @@ class UserDeckProgress {
   final DateTime? completedAt;
   final int reviewCount;
   final int lastStudiedIndex;
+  final int? lastViewedWordId;
+  final String? title, catalogLessonId, catalogCollection;
+  final List<int>? contentWordIds;
 
   UserDeckProgress({
     this.userId = 'default_user',
@@ -61,6 +64,11 @@ class UserDeckProgress {
     this.completedAt,
     this.reviewCount = 0,
     this.lastStudiedIndex = 0,
+    this.lastViewedWordId,
+    this.title,
+    this.catalogLessonId,
+    this.catalogCollection,
+    this.contentWordIds,
   });
 
   bool get isCompleted => status == DeckStatus.completed || progress >= 100.0;
@@ -77,6 +85,11 @@ class UserDeckProgress {
     DateTime? completedAt,
     int? reviewCount,
     int? lastStudiedIndex,
+    int? lastViewedWordId,
+    String? title,
+    String? catalogLessonId,
+    String? catalogCollection,
+    List<int>? contentWordIds,
   }) {
     return UserDeckProgress(
       userId: userId ?? this.userId,
@@ -90,6 +103,11 @@ class UserDeckProgress {
       completedAt: completedAt ?? this.completedAt,
       reviewCount: reviewCount ?? this.reviewCount,
       lastStudiedIndex: lastStudiedIndex ?? this.lastStudiedIndex,
+      lastViewedWordId: lastViewedWordId ?? this.lastViewedWordId,
+      title: title ?? this.title,
+      catalogLessonId: catalogLessonId ?? this.catalogLessonId,
+      catalogCollection: catalogCollection ?? this.catalogCollection,
+      contentWordIds: contentWordIds ?? this.contentWordIds,
     );
   }
 
@@ -110,11 +128,22 @@ class UserDeckProgress {
       completedCards: json['completed_cards'] as int? ?? 0,
       progress: (json['progress'] as num?)?.toDouble() ?? 0.0,
       status: status,
-      startedAt: json['started_at'] != null ? DateTime.tryParse(json['started_at'] as String) : null,
-      lastStudiedAt: json['last_studied_at'] != null ? DateTime.tryParse(json['last_studied_at'] as String) : null,
-      completedAt: json['completed_at'] != null ? DateTime.tryParse(json['completed_at'] as String) : null,
+      startedAt: json['started_at'] != null
+          ? DateTime.tryParse(json['started_at'] as String)
+          : null,
+      lastStudiedAt: json['last_studied_at'] != null
+          ? DateTime.tryParse(json['last_studied_at'] as String)
+          : null,
+      completedAt: json['completed_at'] != null
+          ? DateTime.tryParse(json['completed_at'] as String)
+          : null,
       reviewCount: json['review_count'] as int? ?? 0,
       lastStudiedIndex: json['last_studied_index'] as int? ?? 0,
+      lastViewedWordId: json['last_viewed_word_id'] as int?,
+      title: json['title'] as String?,
+      catalogLessonId: json['catalog_lesson_id'] as String?,
+      catalogCollection: json['catalog_collection'] as String?,
+      contentWordIds: (json['content_word_ids'] as List?)?.cast<int>(),
     );
   }
 
@@ -131,6 +160,11 @@ class UserDeckProgress {
       'completed_at': completedAt?.toIso8601String(),
       'review_count': reviewCount,
       'last_studied_index': lastStudiedIndex,
+      if (lastViewedWordId != null) 'last_viewed_word_id': lastViewedWordId,
+      if (title != null) 'title': title,
+      if (catalogLessonId != null) 'catalog_lesson_id': catalogLessonId,
+      if (catalogCollection != null) 'catalog_collection': catalogCollection,
+      if (contentWordIds != null) 'content_word_ids': contentWordIds,
     };
   }
 }
@@ -185,8 +219,12 @@ class CardLearningStat {
       incorrectCount: json['incorrect_count'] as int? ?? 0,
       correctCount: json['correct_count'] as int? ?? 0,
       masteryLevel: json['mastery_level'] as int? ?? 0,
-      lastReviewedAt: json['last_reviewed_at'] != null ? DateTime.tryParse(json['last_reviewed_at'] as String) : null,
-      nextReviewDue: json['next_review_due'] != null ? DateTime.tryParse(json['next_review_due'] as String) : null,
+      lastReviewedAt: json['last_reviewed_at'] != null
+          ? DateTime.tryParse(json['last_reviewed_at'] as String)
+          : null,
+      nextReviewDue: json['next_review_due'] != null
+          ? DateTime.tryParse(json['next_review_due'] as String)
+          : null,
       isMastered: json['is_mastered'] as bool? ?? false,
     );
   }
@@ -229,7 +267,8 @@ class QuizSession {
       totalQuestions: json['total_questions'] as int? ?? 0,
       correctAnswers: json['correct_answers'] as int? ?? 0,
       score: (json['score'] as num?)?.toDouble() ?? 0.0,
-      completedAt: DateTime.tryParse(json['completed_at'] as String? ?? '') ?? DateTime.now(),
+      completedAt: DateTime.tryParse(json['completed_at'] as String? ?? '') ??
+          DateTime.now(),
     );
   }
 

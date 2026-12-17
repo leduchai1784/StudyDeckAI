@@ -40,7 +40,22 @@ void main() {
     expect(data['ownerId'], 'study-a');
   });
   test('completion awaited and survives new service instance', () async {
-    await save(FlashcardProgressService(), complete: true);
+    final service = FlashcardProgressService();
+    await save(service, complete: true);
+    expect((await service.getDeckProgress('A1'))!.isCompleted, isFalse);
+    await service.recordStudyResponse(
+        word: EduWord.fromJson({
+          'id': 418,
+          'title': 'Other fixture',
+          'viword': 'Fixture',
+          'level': 'A1'
+        }),
+        deckId: 'A1',
+        totalCards: 2,
+        cardIndex: 0,
+        isMastered: false,
+        studyMode: true,
+        completesSession: true);
     final progress = await FlashcardProgressService().getDeckProgress('A1');
     expect(progress!.isCompleted, isTrue);
   });

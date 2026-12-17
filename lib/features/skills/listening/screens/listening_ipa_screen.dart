@@ -10,14 +10,20 @@ import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/app_states.dart';
 import '../../../../shared/widgets/foundation_buttons.dart';
 import '../../../../shared/widgets/learning_ui.dart';
+import '../../../../shared/widgets/material_progress_widgets.dart';
 import '../models/dictation_model.dart';
 import '../models/ipa_practice_attempt.dart';
 
 enum _IpaPage { catalog, detail, practice, result }
 
 class ListeningIpaScreen extends StatefulWidget {
-  const ListeningIpaScreen({super.key, this.initialSoundPairId, this.progress});
+  const ListeningIpaScreen(
+      {super.key,
+      this.initialSoundPairId,
+      this.initialAttemptId,
+      this.progress});
   final String? initialSoundPairId;
+  final String? initialAttemptId;
   final IpaProgressService? progress;
 
   @override
@@ -89,6 +95,13 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           if (_pair != null) _page = _IpaPage.detail;
         }
       });
+      if (widget.initialAttemptId != null) {
+        final saved = _progress.attempt(widget.initialAttemptId!);
+        if (_pair == null || saved == null || !saved.matches(_pair!)) {
+          throw const FormatException('Saved IPA attempt is unavailable');
+        }
+        await _openAttempt(saved);
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -593,17 +606,14 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     final q = _pair!.questions.firstWhere((q) => q.id == a.currentId);
     final answered = a.selectedWord != null;
     return _scroll([
-      Row(children: [
-        Expanded(
-            child: Text('Câu ${a.cursor + 1}/${a.questionIds.length}',
-                style: _type.titleMedium)),
-        Text('${a.correct(_pair!)} đúng', style: _type.labelLarge),
-      ]),
-      const SizedBox(height: AppSpace.s12),
-      LinearProgressIndicator(
-          value: a.answers.length / a.questionIds.length,
-          minHeight: 6,
-          borderRadius: BorderRadius.circular(8)),
+      LearningSessionProgressHeader(
+          title: 'Phân biệt âm IPA',
+          done: a.answers.length,
+          total: a.questionIds.length,
+          position: a.cursor + 1,
+          actions: [
+            Text('${a.correct(_pair!)} đúng', style: _type.labelLarge)
+          ]),
       const SizedBox(height: AppSpace.s24),
       _panel([
         Text('Bạn nghe được từ nào?',

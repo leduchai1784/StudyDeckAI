@@ -10,6 +10,8 @@ import '../../../services/flashcard_progress_service.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/material_progress_widgets.dart';
+import '../../../core/storage/user_scope.dart';
 import '../deck_words.dart';
 import '../widgets/flashcard_study_card.dart';
 import '../widgets/flashcard_mode_bottom_bar.dart';
@@ -47,6 +49,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   final EduwordsService _eduwordsService = EduwordsService();
   final FlashcardProgressService _progressService = FlashcardProgressService();
   final TtsService _ttsService = TtsService();
+  final _lease = UserScope.instance.capture();
+  final Set<int> _answeredWordIds = {};
   List<EduWord> _words = [];
   List<EduWord> _originalDeckWords = [];
   final List<EduWord> _unmasteredWords = [];
@@ -102,11 +106,13 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       CurvedAnimation(parent: _flipController, curve: Curves.easeInOut),
     );
     _ttsService.init();
+    UserScope.instance.addListener(_accountChanged);
     _loadWords();
   }
 
   @override
   void dispose() {
+    UserScope.instance.removeListener(_accountChanged);
     _ttsService.stop();
     _flipController.dispose();
     super.dispose();
@@ -147,15 +153,35 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
 
       final originalList = List<EduWord>.from(initialWords);
 
-      final startIdx =
+      var startIdx =
           (widget.startIndex >= 0 && widget.startIndex < initialWords.length)
               ? widget.startIndex
               : 0;
+      final saved = await _progressService.getDeckProgress(widget.level);
+      final checkpointId =
+          widget.mode == 'study' ? saved?.lastViewedWordId : null;
+      if (checkpointId case final id?) {
+        final found = initialWords.indexWhere((word) => word.id == id);
+        startIdx = found < 0 ? 0 : found;
+      }
+      final stats = await _progressService.getCardStats(widget.level);
+      if (initialWords.isNotEmpty && widget.mode == 'study') {
+        await _progressService.saveDeckCheckpoint(widget.level,
+            wordIds: initialWords.map((word) => word.id).toList(),
+            index: startIdx,
+            title: widget.levelTitle);
+      }
+      if (!mounted || !_lease.isCurrent) return;
 
       setState(() {
         _originalDeckWords = originalList;
         _words = initialWords;
         _currentIndex = startIdx;
+        _answeredWordIds
+          ..clear()
+          ..addAll(stats.values
+              .where((s) => s.lastReviewedAt != null)
+              .map((s) => s.wordId));
         _unmasteredWords.clear();
         _starredWordIds.clear();
         _starredWordIds.addAll(favIds);
@@ -181,6 +207,36 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     setState(() {
       _isFlipped = !_isFlipped;
     });
+  }
+
+  void _accountChanged() {
+    if (mounted && !_lease.isCurrent) {
+      setState(() {
+        _words = [];
+        _originalDeckWords = [];
+        _answeredWordIds.clear();
+        _isLoading = false;
+        _loadError = true;
+      });
+    }
+  }
+
+  Future<bool> _checkpoint(int index) async {
+    if (widget.mode != 'study') return true;
+    try {
+      await _progressService.saveDeckCheckpoint(widget.level,
+          wordIds: _words.map((word) => word.id).toList(),
+          index: index,
+          title: widget.levelTitle);
+      return mounted && _lease.isCurrent;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                'Chưa lưu được vị trí. Vui lòng thử lại trước khi rời bài.')));
+      }
+      return false;
+    }
   }
 
   Future<void> _toggleStar(int wordId) async {
@@ -247,6 +303,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         studyMode: widget.mode == 'study',
         completesSession: _currentIndex + 1 >= _words.length,
       );
+      if (!mounted || !_lease.isCurrent) return;
+      _answeredWordIds.add(currentWord.id);
       if (!isMastered) {
         if (!_unmasteredWords.any((word) => word.id == currentWord.id)) {
           _unmasteredWords.add(currentWord);
@@ -262,14 +320,25 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       }
 
       if (_currentIndex + 1 < _words.length) {
+        if (!await _checkpoint(_currentIndex + 1)) return;
         setState(() {
           _currentIndex++;
         });
         _triggerAutoPlayIfEnabled();
       } else {
-        setState(() {
-          _isCompleted = true;
-        });
+        final remaining =
+            _words.indexWhere((word) => !_answeredWordIds.contains(word.id));
+        if (remaining >= 0) {
+          if (!await _checkpoint(remaining)) return;
+          setState(() => _currentIndex = remaining);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text(
+                    'Bài còn từ chưa học. Đã chuyển đến từ chưa trả lời.')));
+          }
+        } else {
+          setState(() => _isCompleted = true);
+        }
       }
     } catch (_) {
       if (mounted) {
@@ -282,31 +351,26 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
   }
 
-  void _recordWordResult(EduWord word, bool isMastered) {
-    final targetDeckId =
-        (word.customDeckId != null && word.customDeckId!.isNotEmpty)
-            ? word.customDeckId!
-            : (word.level.isNotEmpty ? word.level : widget.level);
-
-    _progressService.updateCardAnswerGlobal(
-      word.id,
-      isMastered,
-      targetDeckId: targetDeckId,
-    );
-
-    if (widget.level != targetDeckId && widget.level != 'SM2_REVIEW') {
-      _progressService.updateCardAnswer(widget.level, word.id, isMastered);
+  Future<void> _recordWordResult(EduWord word, bool isMastered) async {
+    if (!_lease.isCurrent) return;
+    try {
+      await _progressService.recordStudyResponse(
+          word: word,
+          deckId: widget.level,
+          totalCards: _originalDeckWords.length,
+          cardIndex: _currentIndex,
+          isMastered: isMastered,
+          studyMode: widget.mode == 'study',
+          completesSession: false);
+      if (!mounted || !_lease.isCurrent) return;
+      setState(() => _answeredWordIds.add(word.id));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Chưa lưu được câu trả lời. Vui lòng thử lại.')));
+      }
+      return;
     }
-
-    if (widget.mode == 'study') {
-      _progressService.recordDeckCardStudied(
-        widget.level,
-        _originalDeckWords.length,
-        _currentIndex,
-        isMastered,
-      );
-    }
-
     if (!isMastered) {
       if (!_unmasteredWords.any((w) => w.id == word.id)) {
         _unmasteredWords.add(word);
@@ -318,29 +382,35 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
   }
 
-  void _goToPreviousCard() {
+  Future<void> _goToPreviousCard() async {
+    if (_savingAnswer || !_lease.isCurrent) return;
     if (_currentIndex > 0) {
+      final target = _currentIndex - 1;
+      if (!await _checkpoint(target)) return;
       _ttsService.stop();
       if (_isFlipped) {
         _flipController.reset();
         _isFlipped = false;
       }
       setState(() {
-        _currentIndex--;
+        _currentIndex = target;
       });
       _triggerAutoPlayIfEnabled();
     }
   }
 
-  void _goToNextCard() {
+  Future<void> _goToNextCard() async {
+    if (_savingAnswer || !_lease.isCurrent) return;
     if (_currentIndex + 1 < _words.length) {
+      final target = _currentIndex + 1;
+      if (!await _checkpoint(target)) return;
       _ttsService.stop();
       if (_isFlipped) {
         _flipController.reset();
         _isFlipped = false;
       }
       setState(() {
-        _currentIndex++;
+        _currentIndex = target;
       });
       _triggerAutoPlayIfEnabled();
     }
@@ -533,7 +603,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
 
     final total = _words.length;
-    final progress = total > 0 ? (_currentIndex + 1) / total : 0.0;
+    final answered =
+        _words.where((word) => _answeredWordIds.contains(word.id)).length;
 
     return Scaffold(
       backgroundColor: AppColors.of(context).surface,
@@ -541,61 +612,29 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
           child: SafeArea(
         child: Column(
           children: [
-            // 1. Top Header Bar (Close X, Progress bar, Counter, More Vert)
-            Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: Icon(Icons.close,
-                        color: AppColors.of(context).onSurface,
-                        size: AppDimensions.iconMedium),
-                    onPressed: () => context.pop(),
-                  ),
-                  const SizedBox(width: AppSpace.s8),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(2),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 8,
-                        backgroundColor: AppColors.of(context).outlineVariant,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.of(context).primary),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Text(
-                    '${_currentIndex + 1}/$total',
-                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.of(context).primary,
-                        ),
-                  ),
-                  const SizedBox(width: AppSpace.s8),
-
-                  // Nút Trộn thẻ nhanh (Quick Shuffle Action)
-                  IconButton(
-                    icon: Icon(Icons.shuffle_rounded,
-                        color: AppColors.of(context).onSurface,
-                        size: AppDimensions.iconMedium),
-                    tooltip: 'Trộn ngẫu nhiên thẻ',
-                    onPressed: _shuffleCards,
-                  ),
-                  const SizedBox(width: 2),
-
-                  // Nút Cài đặt toàn diện (Tune / Settings)
-                  IconButton(
-                    icon: Icon(Icons.tune_rounded,
-                        color: AppColors.of(context).onSurface,
-                        size: AppDimensions.iconMedium),
-                    tooltip: 'Cài đặt học tập',
-                    onPressed: () => _showStudySettingsBottomSheet(context),
-                  ),
-                ],
-              ),
+            LearningSessionProgressHeader(
+              title: widget.levelTitle,
+              done: answered,
+              total: total,
+              position: _currentIndex + 1,
+              unit: 'từ đã học',
+              onBack: () => context.pop(),
+              actions: [
+                IconButton(
+                  icon: Icon(Icons.shuffle_rounded,
+                      color: AppColors.of(context).onSurface,
+                      size: AppDimensions.iconMedium),
+                  tooltip: 'Trộn ngẫu nhiên thẻ',
+                  onPressed: _shuffleCards,
+                ),
+                IconButton(
+                  icon: Icon(Icons.tune_rounded,
+                      color: AppColors.of(context).onSurface,
+                      size: AppDimensions.iconMedium),
+                  tooltip: 'Cài đặt học tập',
+                  onPressed: () => _showStudySettingsBottomSheet(context),
+                ),
+              ],
             ),
 
             // 2. Main Content
@@ -1038,6 +1077,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                     icon: Icon(AppIcons.next,
                         color: AppColors.of(context).onSurface,
                         size: AppDimensions.navigationIcon),
+                    tooltip: 'Thẻ tiếp theo',
                     onPressed: _currentIndex + 1 < total ? _goToNextCard : null,
                   ),
                 ),
