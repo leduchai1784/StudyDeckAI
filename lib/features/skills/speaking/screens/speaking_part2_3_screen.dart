@@ -74,7 +74,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
         topic.questions.where((q) => q.part == SpeakingPart.part3).toList();
 
     final buffer = StringBuffer();
-    buffer.writeln('PART 3 CUE CARD & DISCUSSION: ${topic.title}');
+    buffer.writeln('PART 2 CUE CARD & PART 3 DISCUSSION: ${topic.title}');
     buffer.writeln('Dịch nghĩa: ${topic.titleVi}');
     buffer.writeln('---------------------------');
     buffer.writeln('You should say:');
@@ -94,7 +94,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content:
-            Text('Đã sao chép chủ đề Part 3 "${topic.title}" vào bộ nhớ tạm'),
+            Text('Đã sao chép chủ đề Part 2–3 "${topic.title}" vào bộ nhớ tạm'),
         duration: const Duration(seconds: 2),
         backgroundColor: const Color(0xFF1E293B),
         behavior: SnackBarBehavior.floating,
@@ -137,14 +137,14 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Part 3: Thuyết Trình & Thảo Luận',
+              'Part 2–3 · Cue Card và thảo luận',
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppColors.of(context).onSurface,
                   ),
             ),
             Text(
-              '66 đề Cue Card độc thoại 2p & câu hỏi Part 3',
+              'Cue Card Part 2 và câu hỏi mở rộng Part 3',
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
@@ -176,7 +176,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                                 setState(() => _searchQuery = val.trim()),
                             decoration: InputDecoration(
                               hintText:
-                                  'Tìm đề Part 3 (Describe a person, gift, movie...)...',
+                                  'Tìm chủ đề Part 2–3 (Describe a person, gift, movie...)...',
                               hintStyle: Theme.of(context)
                                   .textTheme
                                   .bodyMedium!
@@ -373,7 +373,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'PART 3',
+                            'PART 2–3',
                             style: Theme.of(context)
                                 .textTheme
                                 .labelMedium!
