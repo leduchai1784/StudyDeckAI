@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/features/learning/widgets/learning_overview.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,6 +22,29 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
             const MethodChannel('flutter_tts'), (_) async => 1);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('xyz.luan/audioplayers.global'),
+      (_) async => null,
+    );
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('xyz.luan/audioplayers.global/events'),
+      (_) async => null,
+    );
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('xyz.luan/audioplayers'),
+      (call) async {
+        if (call.method == 'create') {
+          final id = (call.arguments as Map)['playerId'];
+          messenger.setMockMethodCallHandler(
+            MethodChannel('xyz.luan/audioplayers/events/$id'),
+            (_) async => null,
+          );
+        }
+        return null;
+      },
+    );
   });
 
   tearDown(() {
@@ -102,6 +128,17 @@ void main() {
               'total_sentences': 1,
               'difficulty_tier': 'Dễ',
             },
+            {
+              'id': 'dict_fixture_02',
+              'title': 'IELTS: Campus tour',
+              'band_level': 'Band 5.0 - 6.0',
+              'source_topic': 'Campus',
+              'category': 'ielts_speaking',
+              'description': '',
+              'duration_minutes': 5,
+              'total_sentences': 1,
+              'difficulty_tier': 'Vừa',
+            },
           ];
         } else if (req.url.path.endsWith('/dictation_sentences')) {
           body = [
@@ -175,8 +212,80 @@ void main() {
     expect(find.text('Part 1: Booking'), findsOneWidget);
     expect(find.text('Customer Name: [1]'), findsOneWidget);
     expect(find.text('B. local animals'), findsOneWidget);
-    expect(find.text('Chưa mở chấm bài'), findsWidgets);
+    expect(find.text('Chưa mở chấm bài'), findsNothing);
+    final status = find.text('Chỉ xem');
+    final progress = find.text('Đã làm: 0/2');
+    expect(status, findsOneWidget);
+    expect(
+        tester.getCenter(status).dy, closeTo(tester.getCenter(progress).dy, 2));
+    expect(tester.getCenter(find.byTooltip('Tốc độ phát')).dx,
+        greaterThan(tester.getCenter(find.byTooltip('Tiến 5s')).dx));
     expect(find.text('Nộp bài & Xem điểm'), findsNothing);
+  });
+
+  testWidgets(
+      '390dp Dictation: catalog filter, icon hint, local check and result',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    ListeningService.overrideForTesting = buildFixtureService();
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => const Scaffold(body: LearningOverview()),
+      ),
+      userRoutes
+          .whereType<GoRoute>()
+          .singleWhere((r) => r.path == '/dictation'),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Chép chính tả'));
+    expect(find.text('Robots & AI'), findsOneWidget);
+    expect(find.text('Campus tour'), findsOneWidget);
+    await tap(find.byTooltip('Lọc bài chính tả'));
+    final dropdowns = find.byType(DropdownButton<String>);
+    await tap(dropdowns.first);
+    await tap(find.text('Dễ').last);
+    await tap(dropdowns.last);
+    await tap(find.text('Band 6.5 - 7.5').last);
+    expect(find.text('Campus tour'), findsOneWidget); // draft isn't applied yet
+    await tap(find.text('Áp dụng'));
+    expect(find.text('Robots & AI'), findsOneWidget);
+    expect(find.text('Campus tour'), findsNothing);
+
+    await tap(find.text('Robots & AI'));
+    expect(find.byTooltip('Gợi ý'), findsOneWidget);
+    expect(find.text('Gợi ý'), findsNothing);
+    await tap(find.byTooltip('Gợi ý'));
+    expect(find.text('R_____ a_____ h_____.'), findsOneWidget);
+    await tap(find.byTooltip('Ẩn gợi ý'));
+    final answer = find.byType(TextField).last;
+    await tester.ensureVisible(answer);
+    await tester.enterText(answer, 'Robots assist humans.');
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Gợi ý'), findsOneWidget);
+    expect(find.text('Gợi ý'), findsNothing);
+    await tap(find.text('Kiểm tra câu trả lời'));
+    expect(find.text('Đã làm: 1/1'), findsOneWidget);
+    expect(find.text('Độ chính xác: 100%'), findsOneWidget);
+    expect(find.textContaining('Chẩn đoán lỗi nghe'), findsNothing);
+    await tap(find.text('Hoàn thành bài tập'));
+    await tap(find.text('Xem kết quả'));
+    expect(find.textContaining('Không phải điểm đánh giá chính thức'),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('ListeningHubScreen surfaces DB error and retries cleanly',
