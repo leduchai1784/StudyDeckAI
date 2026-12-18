@@ -489,6 +489,17 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     }
 
     final currentSentence = _exercise.sentences[_currentIndex];
+    final feedbackBorder = _isChecked
+        ? OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.input),
+            borderSide: BorderSide(
+              color: _lastAccuracy >= 0.70
+                  ? const Color(0xFF10B981)
+                  : const Color(0xFFF59E0B),
+              width: 2.5,
+            ),
+          )
+        : null;
     final totalSentences = _exercise.sentences.length;
     final completedCount = _completedMap.length;
 
@@ -796,9 +807,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor:
                               AppColors.of(context).onSurfaceVariant,
-                          side: BorderSide(
-                            color: AppColors.of(context).outlineVariant,
-                          ),
                           padding: const EdgeInsets.symmetric(
                             vertical: 8,
                             horizontal: 4,
@@ -829,7 +837,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                                 .copyWith(color: const Color(0xFF0284C7)),
                           ),
                           style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Color(0xFFBAE6FD)),
                             padding: const EdgeInsets.symmetric(
                               vertical: 8,
                               horizontal: 4,
@@ -863,9 +870,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.of(context).primary,
-                            side: BorderSide(
-                              color: AppColors.of(context).outline,
-                            ),
                             padding: const EdgeInsets.symmetric(
                               vertical: 8,
                               horizontal: 4,
@@ -928,62 +932,49 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 ],
               ),
               const SizedBox(height: 6),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: _isChecked
-                        ? (_lastAccuracy >= 0.70
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFFF59E0B))
-                        : AppColors.of(context).outlineVariant,
-                    width: 1.5,
-                  ),
-                ),
-                child: TextField(
-                  controller: _inputController,
-                  focusNode: _inputFocusNode,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) {
-                    if (_inputController.text.trim().isNotEmpty) {
-                      _checkAnswer();
+              TextField(
+                controller: _inputController,
+                focusNode: _inputFocusNode,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) {
+                  if (_inputController.text.trim().isNotEmpty) {
+                    _checkAnswer();
+                  }
+                },
+                maxLines: 3,
+                onChanged: (val) {
+                  // Rebuild to update button enable state and clear icon
+                  setState(() {
+                    if (_isChecked && !_isRevealed) {
+                      _isChecked = false;
                     }
-                  },
-                  maxLines: 3,
-                  onChanged: (val) {
-                    // Rebuild to update button enable state and clear icon
-                    setState(() {
-                      if (_isChecked && !_isRevealed) {
-                        _isChecked = false;
-                      }
-                    });
-                  },
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyMedium!
-                      .copyWith(height: 1.4),
-                  decoration: InputDecoration(
-                    hintText: 'Gõ lại chính xác câu bạn nghe được...',
-                    hintStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                        color: AppColors.of(context).onSurfaceVariant),
-                    contentPadding: const EdgeInsets.all(12),
-                    border: InputBorder.none,
-                    suffixIcon: _inputController.text.isNotEmpty
-                        ? IconButton(
-                            icon: Icon(Icons.clear_rounded,
-                                size: AppDimensions.iconSmall,
-                                color: AppColors.of(context).onSurfaceVariant),
-                            onPressed: () {
-                              _inputController.clear();
-                              setState(() {
-                                _isChecked = false;
-                                _isRevealed = false;
-                              });
-                            },
-                          )
-                        : null,
-                  ),
+                  });
+                },
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium!
+                    .copyWith(height: 1.4),
+                decoration: InputDecoration(
+                  hintText: 'Gõ lại chính xác câu bạn nghe được...',
+                  hintStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      color: AppColors.of(context).onSurfaceVariant),
+                  contentPadding: const EdgeInsets.all(12),
+                  enabledBorder: feedbackBorder,
+                  focusedBorder: feedbackBorder,
+                  suffixIcon: _inputController.text.isNotEmpty
+                      ? IconButton(
+                          icon: Icon(Icons.clear_rounded,
+                              size: AppDimensions.iconSmall,
+                              color: AppColors.of(context).onSurfaceVariant),
+                          onPressed: () {
+                            _inputController.clear();
+                            setState(() {
+                              _isChecked = false;
+                              _isRevealed = false;
+                            });
+                          },
+                        )
+                      : null,
                 ),
               ),
               const SizedBox(height: 10),
@@ -1486,8 +1477,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   label: const Text('Làm lại từ đầu'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.of(context).onSurfaceVariant,
-                    side:
-                        BorderSide(color: AppColors.of(context).outlineVariant),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.button)),
                     padding: const EdgeInsets.symmetric(vertical: 11),
@@ -1506,8 +1495,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   label: const Text('Về danh sách'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.of(context).onSurfaceVariant,
-                    side:
-                        BorderSide(color: AppColors.of(context).outlineVariant),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.button)),
                     padding: const EdgeInsets.symmetric(vertical: 11),
@@ -1675,10 +1662,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
 ButtonStyle _dictationControlStyle(Color tint) => OutlinedButton.styleFrom(
       backgroundColor: tint,
+      side: const BorderSide(color: LearnHub.ink, width: 1.8),
       foregroundColor: LearnHub.ink,
       minimumSize: const Size(48, 48),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-      side: const BorderSide(color: LearnHub.ink),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.button),
       ),

@@ -1,3 +1,8 @@
+import 'package:go_router/go_router.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/features/learning/widgets/learning_overview.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,4 +131,94 @@ void main() {
       }
     }
   });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Dictation answer states at ${width}dp', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+              const MethodChannel('flutter_tts'), (_) async => 1);
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('xyz.luan/audioplayers.global'),
+        (_) async => null,
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('xyz.luan/audioplayers.global/events'),
+        (_) async => null,
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('xyz.luan/audioplayers'),
+        (call) async {
+          if (call.method == 'create') {
+            final id = (call.arguments as Map)['playerId'];
+            messenger.setMockMethodCallHandler(
+              MethodChannel('xyz.luan/audioplayers/events/$id'),
+              (_) async => null,
+            );
+          }
+          return null;
+        },
+      );
+
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() => service.fetchDictationExercises());
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const Scaffold(body: LearningOverview()),
+        ),
+        userRoutes
+            .whereType<GoRoute>()
+            .singleWhere((r) => r.path == '/dictation'),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tap(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.text('Chép chính tả'));
+      await tap(find.text('Higher band'));
+      final field = find.byType(TextField);
+      final check = find.text('Kiểm tra câu trả lời');
+      ElevatedButton button() => tester
+          .widget(find.widgetWithText(ElevatedButton, 'Kiểm tra câu trả lời'));
+      InputDecoration decoration() =>
+          tester.widget<InputDecorator>(find.byType(InputDecorator)).decoration;
+      expect(button().enabled, isFalse);
+      expect((decoration().enabledBorder as OutlineInputBorder).borderRadius,
+          BorderRadius.circular(AppRadius.input));
+      await tap(field);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.enterText(field, 'wrong');
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(decoration().focusedBorder,
+          AppTheme.lightTheme.inputDecorationTheme.focusedBorder);
+      expect(button().enabled, isTrue);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(decoration().enabledBorder!.borderSide.color,
+          const Color(0xFFF59E0B));
+      await tap(find.text('Làm lại'));
+      expect(button().enabled, isFalse);
+      await tester.enterText(field, 'Real practice sentence.');
+      await tester.pumpAndSettle();
+      await tap(check);
+      expect(decoration().enabledBorder!.borderSide.color,
+          const Color(0xFF10B981));
+      expect(find.text('Độ chính xác: 100%'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
