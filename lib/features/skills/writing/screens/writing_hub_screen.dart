@@ -1,3 +1,4 @@
+import '../models/writing_model.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/stitch_bento_card.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +8,8 @@ import 'writing_translation_hub_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 
 class WritingHubScreen extends StatelessWidget {
-  const WritingHubScreen({super.key});
+  const WritingHubScreen({super.key, this.loadPrompts});
+  final Future<List<WritingPrompt>> Function()? loadPrompts;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +60,8 @@ class WritingHubScreen extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (context) => const WritingTestsListScreen()),
+                      builder: (context) =>
+                          WritingTestsListScreen(loadPrompts: loadPrompts)),
                 );
               },
             ),
