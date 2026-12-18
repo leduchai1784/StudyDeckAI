@@ -1,10 +1,13 @@
 import '../../../core/widgets/custom_loading.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/theme.dart';
 import '../../../models/vocabulary_catalog.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/learn_hub.dart';
 
 /// Metadata pages only. Selecting a topic opens the existing topic viewer via
 /// a typed reference; this list never owns a namespace of word payloads.
@@ -86,10 +89,11 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
       }
     });
     try {
-      final page = await (widget.cefr
-              ? _catalog.combinedCefrPage(offset: offset)
-              : _catalog.vocabularyPage(collection, offset: offset))
-          .timeout(const Duration(seconds: 30));
+      final page =
+          await (widget.cefr
+                  ? _catalog.combinedCefrPage(offset: offset)
+                  : _catalog.vocabularyPage(collection, offset: offset))
+              .timeout(const Duration(seconds: 30));
       if (!mounted || revision != _revision) return;
       final known = _items.map((item) => item.lessonId).toSet();
       if ((_release != null && _release != page.releaseDescription) ||
@@ -105,8 +109,9 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
       });
     } catch (_) {
       if (mounted && revision == _revision) {
-        setState(() =>
-            _error = 'Không thể tải danh sách từ vựng. Vui lòng thử lại.');
+        setState(
+          () => _error = 'Không thể tải danh sách từ vựng. Vui lòng thử lại.',
+        );
       }
     } finally {
       if (mounted && revision == _revision) setState(() => _loading = false);
@@ -122,24 +127,26 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.all(
-            AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
+          AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+        ),
         itemCount: _items.length + 2,
         itemBuilder: (context, index) {
           if (index == 0) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(widget.cefr ? 'Từ vựng theo trình độ' : 'Khám phá chủ đề',
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  widget.cefr ? 'Từ vựng theo trình độ' : 'Khám phá chủ đề',
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: AppSpace.s8),
                 Text(
-                    widget.cefr
-                        ? 'Chọn cấp độ phù hợp để khám phá từ vựng.'
-                        : 'Chọn chủ đề để xem từ vựng, phiên âm và ví dụ.',
-                    style: Theme.of(context).textTheme.bodyMedium),
+                  widget.cefr
+                      ? 'Chọn cấp độ phù hợp để khám phá từ vựng.'
+                      : 'Chọn chủ đề để xem từ vựng, phiên âm và ví dụ.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
                 const SizedBox(height: AppSpace.s16),
                 if (!_loading || _items.isNotEmpty)
                   Text('$_total ${widget.cefr ? 'cấp độ' : 'chủ đề'}'),
@@ -150,60 +157,53 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
           if (index == _items.length + 1) {
             if (_loading) {
               return const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CustomLoading()));
+                padding: EdgeInsets.all(24),
+                child: Center(child: CustomLoading()),
+              );
             }
             if (_error != null) {
               return LearningStatePanel(
-                  kind: LearningStateKind.error,
-                  message: _error,
-                  onRetry: () =>
-                      _load(reset: _items.isEmpty || _restartRequired));
+                kind: LearningStateKind.error,
+                message: _error,
+                onRetry: () => _load(reset: _items.isEmpty || _restartRequired),
+              );
             }
             if (_items.isEmpty) {
               return LearningStatePanel(
-                  kind: LearningStateKind.empty,
-                  title: widget.cefr
-                      ? 'Chưa có cấp độ trong bộ từ vựng'
-                      : 'Chưa có chủ đề trong bộ này',
-                  message: widget.cefr
-                      ? 'Tải lại để cập nhật bộ từ vựng CEFR.'
-                      : 'Tải lại để cập nhật danh sách chủ đề IELTS.',
-                  onRetry: () => _load(reset: true));
+                kind: LearningStateKind.empty,
+                title: widget.cefr
+                    ? 'Chưa có cấp độ trong bộ từ vựng'
+                    : 'Chưa có chủ đề trong bộ này',
+                message: widget.cefr
+                    ? 'Tải lại để cập nhật bộ từ vựng CEFR.'
+                    : 'Tải lại để cập nhật danh sách chủ đề IELTS.',
+                onRetry: () => _load(reset: true),
+              );
             }
             return _next == null
                 ? const SizedBox(height: 16)
                 : OutlinedButton(
                     onPressed: () => _load(),
                     child: Text(
-                        widget.cefr ? 'Tải thêm cấp độ' : 'Tải thêm chủ đề'));
+                      widget.cefr ? 'Tải thêm cấp độ' : 'Tải thêm chủ đề',
+                    ),
+                  );
           }
           final topic = _items[index - 1];
           return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpace.s8),
-              child: Card(
-                  child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.s16, vertical: AppSpace.s8),
-                leading: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(12)),
-                    child: Icon(
-                        widget.cefr
-                            ? Icons.school_outlined
-                            : Icons.menu_book_rounded,
-                        color:
-                            Theme.of(context).colorScheme.onPrimaryContainer)),
-                title: Text(topic.title),
-                subtitle: Text(widget.cefr
-                    ? 'Từ vựng theo cấp độ'
-                    : 'Từ vựng · Phiên âm · Ví dụ'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/ielts-topic', extra: topic),
-              )));
+            padding: const EdgeInsets.only(bottom: AppSpace.s12, right: 3),
+            child: HubTile(
+              icon: widget.cefr
+                  ? Icons.school_outlined
+                  : Icons.menu_book_rounded,
+              title: topic.title,
+              description: widget.cefr
+                  ? 'Từ vựng theo cấp độ'
+                  : 'Từ vựng · Phiên âm · Ví dụ',
+              tint: widget.cefr ? LearnHub.mint : LearnHub.sky,
+              onTap: () => context.push('/ielts-topic', extra: topic),
+            ),
+          );
         },
       ),
     );
