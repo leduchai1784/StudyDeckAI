@@ -1,5 +1,60 @@
 # Changelog
 
+## Completed-work checkpoint and Dictation self-practice — 2026-12-18
+
+Gather completed auth/onboarding, Back and loading changes with the server-list
+audit and owner-authorized public Dictation self-practice. Dictation now derives
+band filters from actual catalog metadata, sorts by band and exposes missing
+categories. Practice results remain local and explicitly unofficial.
+Combined verification and limits: [checkpoint receipt](GIT_CHECKPOINT_20261218.md).
+
+## No-session restart — 2026-12-18
+
+Opening without an Auth session now stays on Welcome even with a stale cached
+login flag. Login starts on explicit Start; genuine SDK expiry handling retained.
+
+## Welcome and survey Back navigation — 2026-12-18
+
+Fixed first-question Back looping into survey and restored-root Android Back.
+Normal survey steps replace the route; review edits use a temporary page.
+Back preserves answers, final submit blocks duplicate navigation, and Home has
+no survey pages behind it. Explicit Google-sheet pop cancels pending login intent.
+
+## Remove standalone consent page — 2026-12-18
+
+Missing-consent accounts remain Welcome; Start reuses the existing login sheet
+for confirmation. Removed full-page confirmation/title/logout and retired
+/consent navigation to Welcome. No server consent bypass or Cloud change.
+
+## Unified loading and simplified questions — 2026-12-18
+
+Centralized indeterminate waiting UI on a centered circular spinner, removing
+loading cards/copy. Removed survey question skip and header descriptions;
+whole-survey skip and final-save-only flow remain.
+
+## Logout loading — 2026-12-18
+
+Signed-out session switches to guest immediately; background cache cleanup no
+longer holds the app on profile loading. Account data on server remains intact.
+
+## Delayed Google consent — 2026-12-18
+
+Fixed automatic login-sheet disposal clearing accepted consent before a delayed
+OAuth callback. Explicit closure still revokes pending consent; server validation
+and version checks remain required.
+
+## Cancelled login copy — 2026-12-18
+
+Hide cancelled/incomplete OAuth notice and its retry action on the login sheet;
+Google CTA remains available. Genuine launch/connection errors retain retry.
+Removed manual “Tôi đã quay lại từ Google” button; lifecycle handling stays active.
+
+## Welcome copy reduction — 2026-12-18
+
+Removed success/account-ready notices and Google helper sentence from Welcome;
+kept Start CTA and post-login account routing.
+Removed the Welcome Google sheet description about saving account progress.
+
 ## Post-Google Welcome — 2026-12-18
 
 Interactive Welcome login returns to a success message and waits for Start;

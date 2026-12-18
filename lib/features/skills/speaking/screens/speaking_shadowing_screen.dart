@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../ai_tutor/services/ai_error.dart';
 import 'dart:async';
@@ -902,29 +903,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
 
             // 3. Kết Quả Phân Tích & Đối Chiếu Giọng Kép (Word Analysis & Dual Playback)
             if (_isAnalyzing)
-              Container(
-                padding: const EdgeInsets.all(24),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  children: [
-                    CircularProgressIndicator(
-                        color: AppColors.of(context).primary),
-                    const SizedBox(height: AppSpace.s12),
-                    Text(
-                      'AI đang phân tích độ chuẩn phát âm & ngữ điệu...',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium!
-                          .copyWith(color: const Color(0xFF64748B)),
-                    ),
-                  ],
-                ),
-              )
+              const CustomLoading()
             else if (_evaluationResult != null) ...[
               // Kịch bản 3: Không phát hiện giọng đọc (No Speech Detected)
               if (_evaluationResult!.noSpeechDetected)

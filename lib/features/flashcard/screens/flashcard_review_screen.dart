@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -528,7 +529,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         backgroundColor: AppColors.backgroundOf(context),
         body: const ResponsiveContent(
             child: Center(
-          child: CircularProgressIndicator(),
+          child: CustomLoading(),
         )),
       );
     }

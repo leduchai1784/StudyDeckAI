@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
@@ -88,10 +89,12 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                     const SizedBox(height: AppSpace.s8),
                     OutlinedButton.icon(
                       onPressed: _checkingConnection ? null : _checkConnection,
-                      icon: const Icon(Icons.wifi_tethering_rounded),
-                      label: Text(_checkingConnection
-                          ? 'Đang kiểm tra…'
-                          : 'Kiểm tra kết nối Gemini'),
+                      icon: _checkingConnection
+                          ? const CustomLoading()
+                          : const Icon(Icons.wifi_tethering_rounded),
+                      label: _checkingConnection
+                          ? const SizedBox.shrink()
+                          : const Text('Kiểm tra kết nối Gemini'),
                     ),
                     if (_connectionMessage != null)
                       Semantics(

@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -161,7 +162,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                       onPressed: _loadTopics, child: const Text('Thử lại')),
                 ]))
               : _isLoading && _topics.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: CustomLoading())
                   : SingleChildScrollView(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 12),

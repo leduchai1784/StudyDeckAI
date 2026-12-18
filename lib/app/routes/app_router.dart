@@ -67,7 +67,7 @@ class AppRouter {
       case SetupStatus.error:
         return path == '/setup-error' ? null : '/setup-error';
       case SetupStatus.consent:
-        return path == '/consent' ? null : '/consent';
+        return path == '/onboarding' || path == '/login' ? null : '/onboarding';
       case SetupStatus.conflict:
         return path == '/setup-conflict' ? null : '/setup-conflict';
       case SetupStatus.claimDraft:
@@ -92,6 +92,7 @@ class AppRouter {
         }
         return '/onboarding';
       case SetupStatus.survey:
+        if (path == '/onboarding') return null;
         if (path == SurveyStep.resultPath &&
             setup.survey.draft?.complete != true) {
           return setup.survey.resumePath;

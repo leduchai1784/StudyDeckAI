@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -414,7 +415,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                       onPressed: _loadTopics, child: const Text('Thử lại')),
                 ]))
               : _isLoading && _topics.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: CustomLoading())
                   : SingleChildScrollView(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 12),

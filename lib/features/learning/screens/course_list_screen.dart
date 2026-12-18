@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
@@ -222,8 +223,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
             child: SafeArea(
           child: _isLoading
               ? Center(
-                  child: CircularProgressIndicator(
-                      color: AppColors.of(context).primary))
+                  child: CustomLoading(color: AppColors.of(context).primary))
               : _loadError
                   ? Center(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [

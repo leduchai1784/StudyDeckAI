@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -445,7 +446,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         body: ResponsiveContent(
           child: Center(
             child: _isLoadingDetail
-                ? const CircularProgressIndicator()
+                ? const CustomLoading()
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [

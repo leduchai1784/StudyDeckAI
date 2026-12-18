@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -77,12 +78,14 @@ class _EntryCheckAudioState extends State<EntryCheckAudio> {
             Wrap(spacing: 8, children: [
               TextButton.icon(
                 onPressed: _busy ? null : () => _play(),
-                icon: Icon(_state == PlayerState.playing
-                    ? Icons.pause_rounded
-                    : Icons.play_arrow_rounded),
-                label: Text(_busy
-                    ? 'Đang mở audio…'
-                    : _state == PlayerState.playing
+                icon: _busy
+                    ? const CustomLoading()
+                    : Icon(_state == PlayerState.playing
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded),
+                label: _busy
+                    ? const SizedBox.shrink()
+                    : Text(_state == PlayerState.playing
                         ? 'Tạm dừng'
                         : 'Phát audio'),
               ),

@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -1085,7 +1086,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 onPressed: !_submitting && answers.length == questions.length
                     ? _submitSubtopic
                     : null,
-                child: Text(_submitting ? 'Đang xác nhận…' : 'Nộp bài')),
+                child: _submitting
+                    ? const CustomLoading()
+                    : const Text('Nộp bài')),
             if (_submissionError != null)
               Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),

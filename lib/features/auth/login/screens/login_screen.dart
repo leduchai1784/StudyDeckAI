@@ -7,19 +7,21 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_icon_badge.dart';
 import '../../../../services/learner_setup.dart';
-import '../../../../shared/widgets/confirm_sign_out.dart';
 import '../../../../shared/widgets/studydeck_policy.dart';
 import '../../../../shared/widgets/foundation_buttons.dart';
 
 class LoginSheetPage extends Page<void> {
-  const LoginSheetPage({super.key, required this.entry});
+  const LoginSheetPage(
+      {super.key, required this.entry, this.consentOnly = false});
 
   final AuthEntryPoint entry;
+  final bool consentOnly;
 
   @override
   Route<void> createRoute(BuildContext context) => ModalBottomSheetRoute<void>(
         settings: this,
-        builder: (context) => LoginScreen(asSheet: true, entry: entry),
+        builder: (context) =>
+            LoginScreen(asSheet: true, entry: entry, consentOnly: consentOnly),
         barrierLabel:
             MaterialLocalizations.of(context).modalBarrierDismissLabel,
         isScrollControlled: true,
@@ -83,13 +85,28 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
       });
       return;
     }
+    if (widget.consentOnly &&
+        !_closing &&
+        _setup.hasValidSession &&
+        const {SetupStatus.survey, SetupStatus.ready}.contains(_setup.status)) {
+      final owner = _setup.accountId;
+      _closing = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _setup.accountId == owner) {
+          context.go(_setup.status == SetupStatus.ready
+              ? '/'
+              : _setup.survey.resumePath);
+        }
+      });
+      return;
+    }
     if (!widget.consentOnly &&
         _setup.oauthCancelled &&
         !_setup.hasValidSession &&
         !_closing) {
       _closing = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _close();
+        if (mounted) _close(revokeConsent: false);
       });
     }
   }
@@ -116,12 +133,18 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _setup.removeListener(_onSetupChanged);
     if (!widget.consentOnly) {
-      _setup.returnedWithoutAuthentication(notify: false);
+      // Route replacement/lifecycle cancellation is not explicit withdrawal.
+      // The OAuth callback may still be exchanging its code for a session.
+      _setup.returnedWithoutAuthentication(revokeConsent: false, notify: false);
     }
     super.dispose();
   }
 
-  void _close() {
+  void _close({bool revokeConsent = true}) {
+    _closing = true;
+    if (revokeConsent && !widget.consentOnly) {
+      _setup.returnedWithoutAuthentication();
+    }
     if (widget.entry == AuthEntryPoint.sessionExpired) {
       _setup.dismissExpired();
       context.go('/onboarding');
@@ -146,14 +169,11 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final (title, description) = widget.consentOnly
-        ? (
-            'Xác nhận trước khi học',
-            'Đọc các chính sách và xác nhận để tiếp tục.'
-          )
+        ? ('Tiếp tục', '')
         : switch (widget.entry) {
             AuthEntryPoint.welcomeLogin => (
                 'Tiếp tục với Google',
-                'Đăng nhập để lưu tiến độ học tập vào tài khoản của bạn.',
+                '',
               ),
             AuthEntryPoint.onboardingCompleted => (
                 'Lưu câu trả lời khảo sát',
@@ -230,25 +250,26 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                     ..._consentControls(context)
                   else ...[
                     ..._consentControls(context, showSubmit: false),
-                    if (_setup.oauthError case final error?) ...[
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(error,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium!
-                                .copyWith(color: theme.colorScheme.error)),
-                      ),
-                      const SizedBox(height: AppSpace.s16),
-                      TextButton(
-                          onPressed: _setup.oauthBusy ||
-                                  !_acceptedPolicies ||
-                                  !_confirmedAge
-                              ? null
-                              : () => _setup.beginGoogle(widget.entry,
-                                  acceptedConsent: true),
-                          child: const Text('Thử lại')),
-                    ],
+                    if (!_setup.oauthCancelled)
+                      if (_setup.oauthError case final error?) ...[
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(error,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium!
+                                  .copyWith(color: theme.colorScheme.error)),
+                        ),
+                        const SizedBox(height: AppSpace.s16),
+                        TextButton(
+                            onPressed: _setup.oauthBusy ||
+                                    !_acceptedPolicies ||
+                                    !_confirmedAge
+                                ? null
+                                : () => _setup.beginGoogle(widget.entry,
+                                    acceptedConsent: true),
+                            child: const Text('Thử lại')),
+                      ],
                     GoogleSignInButton(
                       loading: _setup.oauthBusy,
                       onPressed: _setup.oauthBusy ||
@@ -269,11 +290,6 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                               style: theme.textTheme.bodySmall
                                   ?.copyWith(fontSize: 12))),
                     ]),
-                    if (_setup.oauthBusy)
-                      TextButton(
-                        onPressed: _setup.returnedWithoutAuthentication,
-                        child: const Text('Tôi đã quay lại từ Google'),
-                      ),
                   ],
                 ],
               ),
@@ -282,24 +298,29 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
         ),
       ),
     );
-    if (widget.asSheet) return content;
-    return Scaffold(
-      backgroundColor: AppColors.backgroundOf(context),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        actions: [
-          if (widget.consentOnly)
-            TextButton(
-                onPressed: () => confirmSignOut(context),
-                child: const Text('Đăng xuất'))
-          else
-            IconButton(
-                onPressed: _close,
-                tooltip: 'Đóng',
-                icon: const Icon(Icons.close)),
-        ],
-      ),
-      body: content,
+    final page = widget.asSheet
+        ? content
+        : Scaffold(
+            backgroundColor: AppColors.backgroundOf(context),
+            appBar: AppBar(
+              automaticallyImplyLeading: false,
+              actions: [
+                IconButton(
+                    onPressed: _close,
+                    tooltip: 'Đóng',
+                    icon: const Icon(Icons.close)),
+              ],
+            ),
+            body: content,
+          );
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && !_closing && !widget.consentOnly) {
+          _closing = true;
+          _setup.returnedWithoutAuthentication(notify: false);
+        }
+      },
+      child: page,
     );
   }
 

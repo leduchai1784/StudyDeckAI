@@ -46,11 +46,16 @@ class _SurveyQuestionScreenState extends ConsumerState<SurveyQuestionScreen> {
   }
 
   void _back() {
-    if (context.canPop()) {
-      context.pop();
-    } else if (GoRouterState.of(context).uri.queryParameters['edit'] ==
-        'true') {
-      context.go(SurveyStep.resultPath);
+    if (_saving) return;
+    if (GoRouterState.of(context).uri.queryParameters['edit'] == 'true') {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(SurveyStep.resultPath);
+      }
+    } else if (widget.step == SurveyStep.goal) {
+      ref.read(onboardingSetupProvider).returnToWelcome();
+      context.go('/onboarding');
     } else {
       context.go(widget.step.index == 0
           ? '/onboarding'
@@ -58,17 +63,16 @@ class _SurveyQuestionScreenState extends ConsumerState<SurveyQuestionScreen> {
     }
   }
 
-  Future<void> _advance({bool skip = false}) async {
+  Future<void> _advance() async {
     if (_saving) return;
     final survey = ref.read(onboardingSurveyProvider);
     final setup = ref.read(onboardingSetupProvider);
     final owner = setup.accountId;
     if (owner == null) return;
-    if (!skip && survey.draft?.validAnswer(widget.step) != true) return;
+    if (survey.draft?.validAnswer(widget.step) != true) return;
     setState(() => _saving = true);
     try {
-      if (skip) await survey.skipQuestion(widget.step);
-      if (!skip) await survey.confirmQuestion(widget.step);
+      await survey.confirmQuestion(widget.step);
       if (!mounted || setup.accountId != owner) return;
       await ref.read(onboardingControllerProvider.notifier).load();
       if (!mounted || setup.accountId != owner) return;
@@ -85,10 +89,10 @@ class _SurveyQuestionScreenState extends ConsumerState<SurveyQuestionScreen> {
         if (survey.draft?.hasAnswers != true) {
           await setup.submitSurvey();
         } else {
-          context.push(SurveyStep.resultPath);
+          context.go(SurveyStep.resultPath);
         }
       } else {
-        context.push(SurveyStep.values[widget.step.index + 1].path);
+        context.go(SurveyStep.values[widget.step.index + 1].path);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -120,41 +124,46 @@ class _SurveyQuestionScreenState extends ConsumerState<SurveyQuestionScreen> {
         completedSteps.add(step.index + 1);
       }
     }
-    return state.when(
-      loading: () => const Scaffold(
-          body: SafeArea(child: LoadingState(message: 'Đang mở khảo sát…'))),
-      error: (_, __) => Scaffold(
-          body: SafeArea(
-              child: ErrorState(
-        title: 'Chưa tải được khảo sát',
-        message: 'Không thể mở khảo sát. Vui lòng thử lại.',
-        onRetry: () => ref.read(onboardingControllerProvider.notifier).load(),
-      ))),
-      data: (_) => SurveyStepLayout(
-        step: widget.step.index + 1,
-        title: question.title,
-        description: question.description,
-        options: [
-          for (var index = 0; index < question.options.length; index++)
-            {
-              'title': question.labelFor(question.options[index]),
-              'subtitle': _subtitles[widget.step]![index],
-              'icon': _icons[widget.step]![index],
-            }
-        ],
-        selectedIndex: valid ? question.options.indexOf(selected.single) : -1,
-        saving: _saving,
-        canContinue: valid && !_saving,
-        completedSteps: completedSteps,
-        onBack: _back,
-        onChanged: (index) => _select(question, question.options[index]),
-        onContinue: () => _advance(),
-        onSkipQuestion: () => _advance(skip: true),
-        onSkipSurvey: _skipSurvey,
-        notice: widget.step == SurveyStep.time &&
-                draft?.unavailableStudyTime == true
-            ? 'Mốc 60 phút không còn khả dụng. Bạn chọn lại thời lượng nhé.'
-            : null,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: state.when(
+        loading: () => const Scaffold(
+            body: SafeArea(child: LoadingState(message: 'Đang mở khảo sát…'))),
+        error: (_, __) => Scaffold(
+            body: SafeArea(
+                child: ErrorState(
+          title: 'Chưa tải được khảo sát',
+          message: 'Không thể mở khảo sát. Vui lòng thử lại.',
+          onRetry: () => ref.read(onboardingControllerProvider.notifier).load(),
+        ))),
+        data: (_) => SurveyStepLayout(
+          step: widget.step.index + 1,
+          title: question.title,
+          description: question.description,
+          options: [
+            for (var index = 0; index < question.options.length; index++)
+              {
+                'title': question.labelFor(question.options[index]),
+                'subtitle': _subtitles[widget.step]![index],
+                'icon': _icons[widget.step]![index],
+              }
+          ],
+          selectedIndex: valid ? question.options.indexOf(selected.single) : -1,
+          saving: _saving,
+          canContinue: valid && !_saving,
+          completedSteps: completedSteps,
+          onBack: _back,
+          onChanged: (index) => _select(question, question.options[index]),
+          onContinue: () => _advance(),
+          onSkipSurvey: _skipSurvey,
+          notice: widget.step == SurveyStep.time &&
+                  draft?.unavailableStudyTime == true
+              ? 'Mốc 60 phút không còn khả dụng. Bạn chọn lại thời lượng nhé.'
+              : null,
+        ),
       ),
     );
   }

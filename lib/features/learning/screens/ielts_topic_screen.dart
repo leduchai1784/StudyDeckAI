@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -107,8 +108,12 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
                       'Tự ôn · Tiến độ lưu trên thiết bị, không phải điểm đánh giá.'),
                   FilledButton.icon(
                       onPressed: _opening ? null : _study,
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(_opening ? 'Đang mở…' : 'Học bộ thẻ')),
+                      icon: _opening
+                          ? const CustomLoading()
+                          : const Icon(Icons.play_arrow),
+                      label: _opening
+                          ? const SizedBox.shrink()
+                          : const Text('Học bộ thẻ')),
                 ],
                 const SizedBox(height: AppSpace.s16),
               ],

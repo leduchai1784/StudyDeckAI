@@ -101,7 +101,6 @@ void main() {
               bottomNavigationBar: SurveyActionFooter(
                 label: 'Hoàn thành khảo sát',
                 onPressed: () {},
-                onSkipQuestion: () {},
               ),
             ),
           ));

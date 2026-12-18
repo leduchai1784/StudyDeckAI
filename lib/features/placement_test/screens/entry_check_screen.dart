@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
@@ -220,7 +221,8 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
       ] else if (_store.canSynchronize)
         TextButton(
             onPressed: _syncBusy ? null : _manualSync,
-            child: Text(_syncBusy ? 'Đang đồng bộ…' : 'Thử đồng bộ')),
+            child:
+                _syncBusy ? const CustomLoading() : const Text('Thử đồng bộ')),
     ];
   }
 

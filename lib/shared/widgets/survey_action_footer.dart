@@ -10,13 +10,11 @@ class SurveyActionFooter extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.loading = false,
-    this.onSkipQuestion,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool loading;
-  final VoidCallback? onSkipQuestion;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -53,10 +51,6 @@ class SurveyActionFooter extends StatelessWidget {
                               loading: loading,
                               onPressed: onPressed),
                         ),
-                        if (onSkipQuestion != null)
-                          TextButton(
-                              onPressed: loading ? null : onSkipQuestion,
-                              child: const Text('Bỏ qua câu hỏi')),
                       ]),
                 ),
               ),

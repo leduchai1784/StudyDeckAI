@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
@@ -136,7 +137,7 @@ class _WritingTranslationHubScreenState
         ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CustomLoading())
           : _failed
               ? Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [

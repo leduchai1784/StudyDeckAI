@@ -1,3 +1,4 @@
+import '../../core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import 'learning_state_kind.dart';
@@ -191,6 +192,7 @@ class AppStatePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final loading = kind == LearningStateKind.loading ||
         kind == LearningStateKind.refreshing;
+    if (loading) return const CustomLoading();
     final (icon, label, detail) = switch (kind) {
       LearningStateKind.initial => (
           Icons.school_outlined,
@@ -250,19 +252,16 @@ class AppStatePanel extends StatelessWidget {
             child: Padding(
                 padding: const EdgeInsets.all(AppSpace.s24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  if (loading)
-                    const CircularProgressIndicator()
-                  else
-                    Icon(icon,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: AppDimensions.iconExtraLarge),
+                  Icon(icon,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: AppDimensions.iconExtraLarge),
                   const SizedBox(height: AppSpace.s16),
                   Text(title ?? label,
                       style: Theme.of(context).textTheme.titleMedium,
                       textAlign: TextAlign.center),
                   const SizedBox(height: AppSpace.s8),
                   Text(message ?? detail, textAlign: TextAlign.center),
-                  if (onRetry != null && !loading) ...[
+                  if (onRetry != null) ...[
                     const SizedBox(height: AppSpace.s16),
                     SecondaryButton(
                         label: kind == LearningStateKind.unauthorized ||

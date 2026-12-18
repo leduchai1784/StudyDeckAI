@@ -4,10 +4,6 @@ import '../core/network/supabase_service.dart';
 import '../features/skills/listening/models/dictation_model.dart';
 import '../features/skills/listening/models/listening_test_model.dart';
 
-class ListeningAssessmentUnavailable implements Exception {
-  const ListeningAssessmentUnavailable();
-}
-
 /// Loads public Listening catalog data (Cambridge tests, Dictation, IPA) from
 /// Supabase Data API using explicit ascending pagination and lazy detail fetches.
 class ListeningService {
@@ -20,9 +16,6 @@ class ListeningService {
 
   final SupabaseClient? _client;
   final int pageSize;
-  // No safe audio/prompt-only dictation attempt endpoint is deployed yet.
-  bool get dictationPracticeAvailable => false;
-
   List<ListeningTest>? _testsCache;
   final Map<String, ListeningTest> _testDetailsCache = {};
   List<DictationExercise>? _dictationCache;
@@ -171,9 +164,6 @@ class ListeningService {
     DictationExercise summary, {
     bool forceRefresh = false,
   }) async {
-    if (!dictationPracticeAvailable) {
-      throw const ListeningAssessmentUnavailable();
-    }
     if (!forceRefresh && summary.sentences.isNotEmpty) return summary;
     if (!forceRefresh && _dictationDetailsCache.containsKey(summary.id)) {
       return _dictationDetailsCache[summary.id]!;
@@ -197,6 +187,11 @@ class ListeningService {
 
     final sentences =
         sRows.map(DictationSentence.fromJson).toList(growable: false);
+    if (sentences.any((s) => s.targetText.trim().isEmpty) ||
+        (summary.totalSentences > 0 &&
+            sentences.length != summary.totalSentences)) {
+      throw const FormatException('Incomplete dictation study material.');
+    }
     final detailed = summary.copyWithSentences(sentences);
     _dictationDetailsCache[summary.id] = detailed;
     return detailed;

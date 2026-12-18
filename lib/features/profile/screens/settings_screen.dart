@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
@@ -116,57 +117,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => LearningPage(
-        title: 'Cài đặt',
-        showBackButton: true,
-        children: [
-          _heading('Tài khoản', first: true),
-          _group([
-            _row(Icons.person_outline_rounded, 'Thông tin hồ sơ',
-                onTap: () => context.push('/edit-profile')),
-            _row(Icons.shield_outlined, 'Quyền riêng tư & dữ liệu',
-                onTap: _showPrivacyAndData),
-          ]),
-          _heading('Tùy chọn học tập'),
-          _group([
-            _row(Icons.flag_outlined, 'Mục tiêu & trình độ',
-                onTap: () => context.go('/profile')),
-            _row(Icons.schedule_outlined, 'Thời gian học mỗi ngày',
-                status: 'Chưa hỗ trợ chỉnh'),
-            _row(Icons.notifications_none_rounded, 'Nhắc nhở học tập',
-                status: 'Chưa hỗ trợ'),
-          ]),
-          _heading('Ứng dụng'),
-          _group([
-            _row(Icons.language_outlined, 'Ngôn ngữ giao diện',
-                status: 'Tiếng Việt · cố định'),
-            const ThemeModePicker(),
-            _row(Icons.volume_up_outlined, 'Âm thanh học tập',
-                onTap: () => context.push('/settings/audio')),
-          ]),
-          _heading('Hỗ trợ & pháp lý'),
-          _group([
-            _row(Icons.help_outline_rounded, 'Trợ giúp & góp ý',
-                onTap: () => context.push('/settings/help')),
-            _row(Icons.article_outlined, 'Điều khoản sử dụng',
-                onTap: () => StudyDeckPolicy.terms.show(context)),
-            _row(Icons.privacy_tip_outlined, 'Chính sách bảo mật',
-                onTap: () => StudyDeckPolicy.privacy.show(context)),
-          ]),
-          const SizedBox(height: AppSpace.s20),
-          _group([
-            _row(Icons.logout_rounded,
-                _isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất',
-                onTap: _isSigningOut ? null : _handleSignOut,
-                destructive: true,
-                showChevron: false),
-          ]),
-          const SizedBox(height: AppSpace.s16),
-          Text('StudyDeck AI · Phiên bản $_appVersion',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall),
-        ],
-      );
+  Widget build(BuildContext context) => _isSigningOut
+      ? const Scaffold(body: CustomLoading())
+      : LearningPage(
+          title: 'Cài đặt',
+          showBackButton: true,
+          children: [
+            _heading('Tài khoản', first: true),
+            _group([
+              _row(Icons.person_outline_rounded, 'Thông tin hồ sơ',
+                  onTap: () => context.push('/edit-profile')),
+              _row(Icons.shield_outlined, 'Quyền riêng tư & dữ liệu',
+                  onTap: _showPrivacyAndData),
+            ]),
+            _heading('Tùy chọn học tập'),
+            _group([
+              _row(Icons.flag_outlined, 'Mục tiêu & trình độ',
+                  onTap: () => context.go('/profile')),
+              _row(Icons.schedule_outlined, 'Thời gian học mỗi ngày',
+                  status: 'Chưa hỗ trợ chỉnh'),
+              _row(Icons.notifications_none_rounded, 'Nhắc nhở học tập',
+                  status: 'Chưa hỗ trợ'),
+            ]),
+            _heading('Ứng dụng'),
+            _group([
+              _row(Icons.language_outlined, 'Ngôn ngữ giao diện',
+                  status: 'Tiếng Việt · cố định'),
+              const ThemeModePicker(),
+              _row(Icons.volume_up_outlined, 'Âm thanh học tập',
+                  onTap: () => context.push('/settings/audio')),
+            ]),
+            _heading('Hỗ trợ & pháp lý'),
+            _group([
+              _row(Icons.help_outline_rounded, 'Trợ giúp & góp ý',
+                  onTap: () => context.push('/settings/help')),
+              _row(Icons.article_outlined, 'Điều khoản sử dụng',
+                  onTap: () => StudyDeckPolicy.terms.show(context)),
+              _row(Icons.privacy_tip_outlined, 'Chính sách bảo mật',
+                  onTap: () => StudyDeckPolicy.privacy.show(context)),
+            ]),
+            const SizedBox(height: AppSpace.s20),
+            _group([
+              _row(Icons.logout_rounded,
+                  _isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất',
+                  onTap: _isSigningOut ? null : _handleSignOut,
+                  destructive: true,
+                  showChevron: false),
+            ]),
+            const SizedBox(height: AppSpace.s16),
+            Text('StudyDeck AI · Phiên bản $_appVersion',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall),
+          ],
+        );
 
   Widget _heading(String title, {bool first = false}) => Padding(
         padding:

@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -1773,7 +1774,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
         backgroundColor: AppColors.backgroundOf(context),
         body: const ResponsiveContent(
             child: Center(
-          child: CircularProgressIndicator(),
+          child: CustomLoading(),
         )),
       );
     }

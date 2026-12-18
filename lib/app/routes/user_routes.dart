@@ -105,7 +105,7 @@ List<RouteBase> get userRoutes => [
             builder: (context, state) => const LearnerSetupScreen()),
       GoRoute(
         path: '/consent',
-        builder: (context, state) => const LoginScreen(consentOnly: true),
+        redirect: (context, state) => '/onboarding',
       ),
       GoRoute(
         path: '/reauth',
@@ -169,6 +169,8 @@ List<RouteBase> get userRoutes => [
       GoRoute(
         path: '/login',
         pageBuilder: (context, state) {
+          final needsConsent = LearnerSetup.instance.hasValidSession &&
+              LearnerSetup.instance.status == SetupStatus.consent;
           final requested = state.extra;
           final entry = switch (state.uri.queryParameters['entry']) {
             'survey' => AuthEntryPoint.onboardingCompleted,
@@ -179,10 +181,12 @@ List<RouteBase> get userRoutes => [
                     ? AuthEntryPoint.onboardingCompleted
                     : AuthEntryPoint.welcomeLogin,
           };
-          if (state.uri.queryParameters['sheet'] == 'true' ||
+          if (needsConsent ||
+              state.uri.queryParameters['sheet'] == 'true' ||
               requested is AuthEntryPoint ||
               requested == 'sheet') {
-            return LoginSheetPage(key: state.pageKey, entry: entry);
+            return LoginSheetPage(
+                key: state.pageKey, entry: entry, consentOnly: needsConsent);
           }
           return MaterialPage<void>(
               key: state.pageKey, child: LoginScreen(entry: entry));

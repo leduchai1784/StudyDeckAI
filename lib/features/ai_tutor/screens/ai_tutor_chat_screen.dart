@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import '../widgets/ai_center_overview.dart';
 import '../services/ai_error.dart';
@@ -254,7 +255,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             // Chat Messages Area
             Expanded(
               child: _historyLoading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: CustomLoading())
                   : _historyLoadFailed
                       ? LearningStatePanel(
                           kind: LearningStateKind.error,
@@ -488,91 +489,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     );
   }
 
-  Widget _buildLoadingBubble() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Wrap(
-        runSpacing: AppSpace.s8,
-        crossAxisAlignment: WrapCrossAlignment.start,
-        children: [
-          Container(
-            margin: const EdgeInsets.only(right: 8, top: 2),
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: AppColors.of(context).primaryContainer,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(Icons.auto_awesome_rounded,
-                color: AppColors.of(context).primary,
-                size: AppDimensions.iconExtraSmall),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.of(context).surface,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.of(context).outlineVariant),
-            ),
-            child: Wrap(
-              runSpacing: AppSpace.s8,
-              children: [
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.of(context).primary),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.s8),
-                Text(
-                  'AI Tutor đang soạn câu trả lời...',
-                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                        color: AppColors.of(context).onSurfaceVariant,
-                        fontStyle: FontStyle.italic,
-                      ),
-                ),
-                const SizedBox(width: 10),
-                InkWell(
-                  onTap: _stopGeneration,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.of(context).errorContainer,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Wrap(
-                      runSpacing: AppSpace.s8,
-                      children: [
-                        Icon(Icons.stop_rounded,
-                            size: AppDimensions.iconExtraSmall,
-                            color: AppColors.of(context).onErrorContainer),
-                        const SizedBox(width: 3),
-                        Text(
-                          'Dừng',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium!
-                              .copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.of(context).onErrorContainer,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildLoadingBubble() => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 14),
+        child: CustomLoading(),
+      );
 
   Widget _buildInputBar() {
     final available = _aiService.isAvailable;

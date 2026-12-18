@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/stitch_bento_card.dart';
 import 'package:flutter/material.dart';
@@ -168,8 +169,7 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
           reading: true,
           child: _isLoading
               ? Center(
-                  child: CircularProgressIndicator(
-                      color: AppColors.of(context).primary),
+                  child: CustomLoading(color: AppColors.of(context).primary),
                 )
               : SingleChildScrollView(
                   padding: EdgeInsets.all(

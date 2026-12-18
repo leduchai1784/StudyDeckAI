@@ -1,5 +1,37 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+Completed auth/UI/Dictation work is gathered in the bounded
+[2026-12-18 checkpoint](GIT_CHECKPOINT_20261218.md). Dictation filters/sorting and
+public self-practice have local regression evidence; native audio traversal and
+full live account/Google acceptance remain unverified. No new phase opened.
+
+AUTH-01 no-session restart: Welcome until explicit Start; stale display-cache flag
+must not infer session expiry/open Google automatically. NO_SESSION_RESTART.md.
+
+AUTH-01/UI-01 Back flow audit/fix from Welcome: preserve account/draft, align
+header/system Back, block pending-submit back, clear survey history on Home.
+Acceptance/verification limits in ONBOARDING_BACK_NAVIGATION.md.
+
+AUTH-01 remove standalone consent page: reuse existing login bottom sheet from
+Welcome; missing consent does not bypass server checks. Auth/login67PASS.
+
+UI-01 app-wide spinner-only loading + simplified survey question actions/copy
+implemented; bounded verification in LOADING_AND_SURVEY_SIMPLIFICATION.md.
+No phase advance; previous data/auth contracts preserved.
+
+AUTH-01 logout loading fix: invalidate old work and route signed-out guest before
+awaiting cache cleanup; no survey/account write. [Checks](LOGOUT_LOADING_FIX.md).
+
+AUTH-01 duplicate consent fix: preserve in-process pre-Google acceptance through
+automatic sheet disposal, retain explicit cancellation/server confirmation.
+Regression reproduced before fix; final check receipt in WELCOME_AFTER_GOOGLE.md.
+
+UI-01 bounded cancellation copy: hide incomplete-login notice/retry for cancelled
+OAuth; preserve genuine error handling and explicit Start routing.
+
+UI-01 bounded Welcome copy removal: three helper/status sentences removed at
+owner request; explicit Start continuation retained. No phase advance.
+
 AUTH-01 bounded post-Google Welcome confirmation implemented; explicit Start
 continues to verified survey/Home state. Focused158PASS/analyzer clean6.3s;
 localSQL7groupsPASS. Native/live acceptance pending; no phase acceptance.

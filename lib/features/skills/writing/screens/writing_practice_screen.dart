@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../core/storage/scoped_temporary_files.dart';
 import '../../../ai_tutor/services/ai_error.dart';
@@ -528,14 +529,6 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     if (_wordCount < 50 &&
         _attachedFile != null &&
         _attachedFileType == 'image') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-              'Đang tự động nhận diện chữ từ ảnh bài làm qua AI OCR...'),
-          backgroundColor: AppColors.of(context).primary,
-          duration: const Duration(seconds: 2),
-        ),
-      );
       await _extractTextFromAttachment();
     }
 
@@ -721,15 +714,13 @@ In conclusion, I think online learning will become more popular in the future be
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                        child:
+                            CustomLoading(strokeWidth: 2, color: Colors.white),
                       )
                     : const Icon(Icons.psychology_rounded,
                         size: AppDimensions.iconSmall, color: Colors.white),
                 label: Text(
-                  _isEvaluating
-                      ? 'Giám khảo AI đang chấm điểm...'
-                      : 'Nộp Bài & Chấm Điểm AI 🤖',
+                  _isEvaluating ? '' : 'Nộp Bài & Chấm Điểm AI 🤖',
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium!
@@ -1094,15 +1085,15 @@ In conclusion, I think online learning will become more popular in the future be
                     ? const SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                        child:
+                            CustomLoading(strokeWidth: 2, color: Colors.white),
                       )
                     : const Icon(Icons.auto_awesome_rounded,
                         size: AppDimensions.iconExtraSmall,
                         color: Colors.white),
                 label: Text(
                   _isExtractingText
-                      ? 'Đang trích xuất chữ qua AI OCR...'
+                      ? ''
                       : 'Trích xuất nội dung từ ảnh (AI OCR)',
                   style: Theme.of(context)
                       .textTheme

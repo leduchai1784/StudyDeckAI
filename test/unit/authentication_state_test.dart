@@ -56,6 +56,33 @@ void main() {
     return setup!;
   }
 
+  for (final cachedLogin in [false, true]) {
+    test('Cold restart without a session shows Welcome (cached=$cachedLogin)',
+        () async {
+      if (cachedLogin) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('is_logged_in', true);
+        await prefs.setString('user_name', 'Cached learner');
+      }
+      setup = LearnerSetup(
+          backend.client, survey, AuthService(client: backend.client));
+      await setup!.refresh();
+      expect(setup!.status, SetupStatus.guest);
+      expect(setup!.sessionExpired, isFalse);
+      expect(AppRouter.redirectFor(setup!, '/entry'), '/onboarding');
+      expect(AppRouter.redirectFor(setup!, '/onboarding'), isNull);
+      setup!.dispose();
+      setup = LearnerSetup(backend.client, SurveyService.isolated(),
+          AuthService(client: backend.client));
+      await setup!.refresh();
+      expect(AppRouter.redirectFor(setup!, '/entry'), '/onboarding');
+      expect(setup!.accountId, isNull);
+      expect(backend.reads, 0);
+      expect(backend.saves, 0);
+      expect(backend.consentWrites, 0);
+    });
+  }
+
   testWidgets(
       'Rendered configuration and session errors use safe copy and correct CTA',
       (tester) async {
@@ -247,7 +274,9 @@ void main() {
       () async {
     final s = await start();
     expect(s.status, SetupStatus.consent);
-    expect(AppRouter.redirectFor(s, '/'), '/consent');
+    expect(AppRouter.redirectFor(s, '/'), '/onboarding');
+    expect(AppRouter.redirectFor(s, '/onboarding'), isNull);
+    expect(AppRouter.redirectFor(s, '/login'), isNull);
     expect(backend.consentWrites, 0);
   });
   test(
@@ -585,6 +614,31 @@ void main() {
     expect(survey.draft, isNull);
     expect(backend.saves, 0);
     expect(jsonEncode(backend.rows[owner]), originalOwnerRow);
+  });
+
+  test('Logout reaches Welcome without waiting for profile cache cleanup',
+      () async {
+    await backend.login(owner);
+    backend.rows[owner] = _row(owner, completed: true);
+    final auth = _DelayedProfileCleanup(backend.client);
+    setup = LearnerSetup(backend.client, survey, auth);
+    await setup!.refresh();
+    expect(setup!.status, SetupStatus.ready);
+    final reads = backend.reads;
+    final cleanup = Completer<void>();
+    auth.cleanup = cleanup;
+    try {
+      await AuthService(client: backend.client).signOut();
+      await Future<void>.delayed(Duration.zero);
+      expect(setup!.status, SetupStatus.guest);
+      expect(AppRouter.redirectFor(setup!, '/setup-loading'), '/onboarding');
+      expect(backend.reads, reads);
+      expect(backend.saves, 0);
+      expect(backend.consentWrites, 0);
+    } finally {
+      cleanup.complete();
+      await Future<void>.delayed(Duration.zero);
+    }
   });
 
   test('Existing completed account without check record goes straight Home',
@@ -1114,4 +1168,12 @@ class _Backend {
         return json([]);
     }
   }
+}
+
+class _DelayedProfileCleanup extends AuthService {
+  _DelayedProfileCleanup(SupabaseClient client) : super(client: client);
+  Completer<void>? cleanup;
+  @override
+  Future<void> clearProfilePresentation() =>
+      cleanup?.future ?? super.clearProfilePresentation();
 }

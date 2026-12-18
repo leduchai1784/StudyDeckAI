@@ -33,7 +33,6 @@ class SurveyStepLayout extends StatelessWidget {
       this.canContinue = true,
       this.completedSteps,
       this.onBack,
-      this.onSkipQuestion,
       this.onSkipSurvey,
       this.notice});
   final int step;
@@ -47,7 +46,6 @@ class SurveyStepLayout extends StatelessWidget {
   final bool canContinue;
   final Set<int>? completedSteps;
   final VoidCallback? onBack;
-  final VoidCallback? onSkipQuestion;
   final VoidCallback? onSkipSurvey;
   final String? notice;
 
@@ -80,6 +78,7 @@ class SurveyStepLayout extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           SurveyProgressHeader(
+                              backEnabled: !saving,
                               currentStep: step,
                               completedSteps: completedSteps,
                               onSkipSurvey: saving ? null : onSkipSurvey,
@@ -92,8 +91,6 @@ class SurveyStepLayout extends StatelessWidget {
                                   style: Theme.of(context)
                                       .textTheme
                                       .headlineMedium)),
-                          const SizedBox(height: AppSpace.s8),
-                          Text(description),
                           if (notice != null) ...[
                             const SizedBox(height: AppSpace.s12),
                             Semantics(liveRegion: true, child: Text(notice!)),
@@ -147,7 +144,6 @@ class SurveyStepLayout extends StatelessWidget {
           label: 'Tiếp tục',
           loading: saving,
           onPressed: canContinue && !saving ? onContinue : null,
-          onSkipQuestion: saving ? null : onSkipQuestion,
         ),
       );
 

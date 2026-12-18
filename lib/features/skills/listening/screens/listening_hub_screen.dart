@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/stitch_bento_card.dart';
 import 'package:flutter/material.dart';
@@ -194,7 +195,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
             if (_isLoading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: CustomLoading()),
               )
             else if (_errorMessage != null)
               Padding(

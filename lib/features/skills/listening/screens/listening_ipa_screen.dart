@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -576,7 +577,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                 a.completed || a.matches(pair) ? () => _openAttempt(a) : null,
           )),
       ],
-      if (_historyLoading) _note('Đang tải các lượt luyện…'),
+      if (_historyLoading) const CustomLoading(),
       if (history.length > _historyVisible || _moreHistory)
         TextButton(
             onPressed: _historyLoading

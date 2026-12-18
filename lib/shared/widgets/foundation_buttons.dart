@@ -1,3 +1,4 @@
+import '../../core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 
@@ -66,12 +67,12 @@ class _ActionButton extends StatelessWidget {
         if (loading)
           SizedBox.square(
               dimension: AppDimensions.iconSmall,
-              child: CircularProgressIndicator(
+              child: CustomLoading(
                   strokeWidth: 2,
                   color: outlined ? colors.primary : colors.onPrimary))
         else if (icon != null)
           Icon(icon, size: AppDimensions.iconSmall),
-        Text(label, textAlign: TextAlign.center),
+        if (!loading) Text(label, textAlign: TextAlign.center),
       ],
     );
     return Semantics(
@@ -125,11 +126,13 @@ class GoogleSignInButton extends StatelessWidget {
           icon: loading
               ? const SizedBox.square(
                   dimension: AppDimensions.iconSmall,
-                  child: CircularProgressIndicator(strokeWidth: 2))
+                  child: CustomLoading(strokeWidth: 2))
               : Image.asset('assets/icons/google_g.png',
                   width: AppDimensions.iconSmall,
                   height: AppDimensions.iconSmall),
-          label: Text(loading ? 'Đang đăng nhập…' : 'Tiếp tục với Google'),
+          label: loading
+              ? const SizedBox.shrink()
+              : const Text('Tiếp tục với Google'),
         ),
       );
 }

@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -266,7 +267,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
       ),
       body: ResponsiveContent(
           child: _isLoadingDecks
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: CustomLoading())
               : _loadError
                   ? LearningStatePanel(
                       kind: LearningStateKind.error,
@@ -492,7 +493,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                       ? SizedBox(
                                           width: 24,
                                           height: 24,
-                                          child: CircularProgressIndicator(
+                                          child: CustomLoading(
                                             strokeWidth: 2.5,
                                             color:
                                                 AppColors.of(context).surface,

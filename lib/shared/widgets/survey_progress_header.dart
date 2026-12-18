@@ -9,6 +9,7 @@ class SurveyProgressHeader extends StatelessWidget {
   final int currentStep;
   final int totalSteps;
   final VoidCallback? onBack;
+  final bool backEnabled;
   final Set<int>? completedSteps;
   final String? label;
   final VoidCallback? onSkipSurvey;
@@ -18,6 +19,7 @@ class SurveyProgressHeader extends StatelessWidget {
     required this.currentStep,
     this.totalSteps = 4,
     this.onBack,
+    this.backEnabled = true,
     this.completedSteps,
     this.label,
     this.onSkipSurvey,
@@ -31,6 +33,7 @@ class SurveyProgressHeader extends StatelessWidget {
         Row(
           children: [
             AppBackButton(
+              enabled: backEnabled,
               onPressed: onBack ??
                   () {
                     if (context.canPop()) {

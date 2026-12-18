@@ -118,6 +118,16 @@ class LearnerSetup extends ChangeNotifier {
       _welcomeAccountId == accountId &&
       const {SetupStatus.survey, SetupStatus.ready}.contains(_status);
 
+  void returnToWelcome() {
+    if (!hasValidSession ||
+        !const {SetupStatus.survey, SetupStatus.ready}.contains(_status)) {
+      return;
+    }
+    _welcomeAccountId = accountId;
+    _returnToWelcomeAfterGoogle = false;
+    notifyListeners();
+  }
+
   void continueFromWelcome() {
     if (!awaitingWelcomeContinue) return;
     _welcomeAccountId = null;
@@ -211,7 +221,24 @@ class LearnerSetup extends ChangeNotifier {
           (data.event == AuthChangeEvent.signedOut &&
               data.signOutReason != SignOutReason.userInitiated);
       _rejectingExpiredSession = false;
+      // The SDK has ended the session. Do not hold Welcome behind cache I/O
+      // or a profile read belonging to the account that just signed out.
+      ++_generation;
+      _userId = null;
+      _entryCheck = null;
+      _entryCheckSuspended = false;
+      savedGoal = null;
+      _surveyRevision = 0;
+      _completedDraftId = null;
+      _savingSurvey = null;
+      surveySaveError = null;
+      oauthBusy = false;
+      oauthError = null;
+      survey.selectAccount(null);
+      _retry = refresh;
+      _set(SetupStatus.guest);
       unawaited(_clearLocalProfile());
+      return;
     } else {
       if (_returnToWelcomeAfterGoogle) _welcomeAccountId = userId;
       _explicitSignOut = false;
@@ -394,7 +421,8 @@ class LearnerSetup extends ChangeNotifier {
         final prefs = await SharedPreferences.getInstance();
         if (!_current(generation, userId)) return;
         if (!_explicitSignOut && prefs.getBool('is_logged_in') == true) {
-          sessionExpired = true;
+          // A presentation cache is not evidence of an expired Auth session.
+          // A cold start without a session stays on Welcome until user action.
           await _clearLocalProfile();
           if (!_current(generation, userId)) return;
         }

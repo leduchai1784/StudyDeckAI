@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -259,7 +260,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
       ),
       body: ResponsiveContent(
           child: _isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: CustomLoading())
               : _questions.isEmpty
                   ? const Center(
                       child: Text('Không đủ từ vựng để tạo bài kiểm tra.'))

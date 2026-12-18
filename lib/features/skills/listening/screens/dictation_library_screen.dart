@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
@@ -5,6 +6,22 @@ import '../../../../services/listening_service.dart';
 import '../models/dictation_model.dart';
 import 'listening_dictation_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
+
+int _compareBands(String a, String b) {
+  List<double> values(String label) => label.startsWith('Band ')
+      ? RegExp(r'\d+(?:\.\d+)?')
+          .allMatches(label)
+          .map((m) => double.parse(m.group(0)!))
+          .toList()
+      : [];
+  final left = values(a), right = values(b);
+  for (var i = 0; i < 2; i++) {
+    final comparison = (i < left.length ? left[i] : double.infinity)
+        .compareTo(i < right.length ? right[i] : double.infinity);
+    if (comparison != 0) return comparison;
+  }
+  return a.compareTo(b);
+}
 
 class DictationLibraryScreen extends StatefulWidget {
   const DictationLibraryScreen({super.key});
@@ -33,6 +50,10 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
     {'key': 'bbc_english', 'label': 'BBC 6-Min'},
     {'key': 'easy_english', 'label': 'Đời sống'},
     {'key': 'kurzgesagt', 'label': 'Khoa học'},
+    {'key': 'general_tasks', 'label': 'Tổng hợp'},
+    {'key': 'numbers', 'label': 'Chữ số'},
+    {'key': 'spelling', 'label': 'Đánh vần'},
+    {'key': 'pref_listening', 'label': 'Luyện nghe khác'},
   ];
 
   @override
@@ -48,10 +69,15 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
     });
     try {
       final exercises = await ListeningService.effective
-          .fetchDictationExercises(forceRefresh: forceRefresh);
+          .fetchDictationExercises(forceRefresh: forceRefresh)
+          .timeout(const Duration(seconds: 30));
       if (mounted) {
         setState(() {
           _allExercises = exercises;
+          if (_selectedBandFilter != null &&
+              !exercises.any((e) => e.bandLevel == _selectedBandFilter)) {
+            _selectedBandFilter = null;
+          }
           _isLoading = false;
         });
       }
@@ -162,16 +188,16 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
             BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
       ),
       builder: (ctx) {
-        final bands = [
-          'Tất cả band',
-          'Band 4.0 - 5.5',
-          'Band 5.5 - 7.0',
-          'Band 6.0 - 7.5',
-          'Band 6.5 - 8.0'
-        ];
+        final actualBands = _allExercises
+            .map((e) => e.bandLevel)
+            .where((band) => band.trim().isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort(_compareBands);
+        final bands = ['Tất cả band', ...actualBands];
 
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -267,7 +293,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
         ),
         body: const ResponsiveContent(
             child: Center(
-          child: CircularProgressIndicator(),
+          child: CustomLoading(),
         )),
       );
     }
@@ -307,7 +333,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
     }
 
     final selectedKey = _categories[_selectedTabIndex]['key']!;
-    List<DictationExercise> displayed = _allExercises;
+    List<DictationExercise> displayed = List.of(_allExercises);
 
     // Filter by Category
     if (selectedKey != 'all') {
@@ -317,9 +343,8 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
 
     // Filter by Band if set
     if (_selectedBandFilter != null) {
-      displayed = displayed
-          .where((e) => e.bandLevel.contains(_selectedBandFilter!))
-          .toList();
+      displayed =
+          displayed.where((e) => e.bandLevel == _selectedBandFilter).toList();
     }
 
     // Filter by Search Query
@@ -336,6 +361,12 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
     // Sorting
     if (_selectedSort == 'shortest') {
       displayed.sort((a, b) => a.durationMinutes.compareTo(b.durationMinutes));
+    } else if (_selectedSort == 'band_asc' || _selectedSort == 'band_desc') {
+      final direction = _selectedSort == 'band_asc' ? 1 : -1;
+      displayed.sort((a, b) {
+        final comparison = _compareBands(a.bandLevel, b.bandLevel) * direction;
+        return comparison == 0 ? a.id.compareTo(b.id) : comparison;
+      });
     }
 
     return Scaffold(

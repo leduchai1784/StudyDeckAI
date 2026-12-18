@@ -1,5 +1,44 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+Completed-work checkpoint scope and combined verification are recorded in
+[the 2026-12-18 receipt](GIT_CHECKPOINT_20261218.md). This does not advance phases.
+Dictation public self-practice, real-data band filters/sorting and category access
+are implemented; results are device-local practice, not trusted assessment.
+[Evidence and native playback limits](DICTATION_PRACTICE_UNLOCK.md).
+
+Cold start without SDK session routes to Welcome. Stale is_logged_in presentation
+flag no longer causes automatic reauthentication sheet. Empty/stale-cache restart
+tests added; [scope and evidence](NO_SESSION_RESTART.md).
+
+Back navigation: first-question Welcome redirect trap reproduced/fixed; header
+and Android Back aligned for survey/review/edit and pending submit, with clean
+Home stack. Login platform dismissal distinguished from automatic replacement.
+[Bounded evidence](ONBOARDING_BACK_NAVIGATION.md).
+
+Standalone consent page removed at owner request: missing-consent accounts stay
+Welcome and use the existing login sheet through Start. Legacy /consent redirects
+Welcome. 67 auth/login regressions PASS; server checks retained.
+
+Latest UI request: app-wide shared spinner-only loading; survey per-question
+skip/header descriptions removed, whole-survey skip retained. Presentation-only
+scope; checks in [receipt](LOADING_AND_SURVEY_SIMPLIFICATION.md).
+
+Logout loading: delayed-cache regression reproduced guest transition blocked by
+generic profile initialization. Signed-out events now select guest immediately
+and clean presentation cache in background. [Receipt](LOGOUT_LOADING_FIX.md).
+
+Duplicate-consent race reproduced in delayed Google callback regression:
+automatic sheet disposal revoked pre-Google acceptance. Source now distinguishes
+automatic closure from explicit withdrawal; server consent checks retained.
+[Evidence and limits](WELCOME_AFTER_GOOGLE.md).
+
+Owner requested hiding the incomplete/cancelled Google-login notice and retry
+action. Google CTA remains; actual connection errors retain their recovery UI.
+
+Latest owner copy refinement: Welcome keeps Start CTA and removes both post-login
+success/account-ready messages and the Google helper sentence. Second-Start
+routing remains unchanged. Focused verification recorded in WELCOME_AFTER_GOOGLE.md.
+
 Owner requested post-Google Welcome success confirmation and explicit second
 Start before server-derived survey/Home. Focused158PASS/analyzer clean6.3s;
 localSQL7groupsPASS/secret scan0; native/live acceptance remains unverified.

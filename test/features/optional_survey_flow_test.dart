@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +32,15 @@ void main() {
             setup, state.matchedLocation,
             editing: state.uri.queryParameters['edit'] == 'true'),
         routes: [
+          GoRoute(
+              path: '/onboarding',
+              builder: (context, _) => Scaffold(
+                  body: FilledButton(
+                      onPressed: () {
+                        setup.continueFromWelcome();
+                        context.go(survey.resumePath);
+                      },
+                      child: const Text('Fixture Start')))),
           for (final step in SurveyStep.values)
             GoRoute(
                 path: step.path,
@@ -70,7 +80,8 @@ void main() {
 
   Future<void> choose(WidgetTester tester, int index) async {
     final target = find.byKey(ValueKey('survey-choice-$index'));
-    await tester.ensureVisible(target);
+    await Scrollable.ensureVisible(tester.element(target), alignment: .5);
+    await tester.pumpAndSettle();
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
@@ -101,14 +112,42 @@ void main() {
         1);
   });
 
-  testWidgets(
-      'partial answers show only answered rows, can edit, and save once',
+  testWidgets('Android and header Back return to Welcome and retain the draft',
       (tester) async {
     final setup = await open(tester);
     await choose(tester, 0);
     await tap(tester, 'Tiếp tục');
-    await tap(tester, 'Bỏ qua câu hỏi');
-    await tap(tester, 'Bỏ qua câu hỏi');
+    await choose(tester, 1);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 1/4'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Quay lại'));
+    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fixture Start'), findsOneWidget);
+    expect(setup.submissions, 0);
+    expect(setup.saves, 0);
+    await tap(tester, 'Fixture Start');
+    expect(find.text('Bước 2/4'), findsOneWidget);
+    expect(
+        tester
+            .widget<SurveyStepLayout>(find.byType(SurveyStepLayout))
+            .selectedIndex,
+        1);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 1/4'), findsOneWidget);
+  });
+
+  testWidgets('answers can be reviewed, edited, and saved once',
+      (tester) async {
+    final setup = await open(tester);
+    await choose(tester, 0);
+    await tap(tester, 'Tiếp tục');
+    await choose(tester, 0);
+    await tap(tester, 'Tiếp tục');
+    await choose(tester, 0);
+    await tap(tester, 'Tiếp tục');
     await choose(tester, 4);
     await tap(tester, 'Tiếp tục');
     expect(find.text('Xem lại câu trả lời'), findsOneWidget);
@@ -117,8 +156,8 @@ void main() {
     expect(find.byIcon(Icons.logout), findsNothing);
     expect(find.text('Mục tiêu học tập'), findsOneWidget);
     expect(find.text('Ưu tiên luyện tập'), findsOneWidget);
-    expect(find.text('Trình độ tự đánh giá'), findsNothing);
-    expect(find.text('Thời gian học mỗi ngày'), findsNothing);
+    expect(find.text('Trình độ tự đánh giá'), findsOneWidget);
+    expect(find.text('Thời gian học mỗi ngày'), findsOneWidget);
     await tap(tester, 'Mục tiêu học tập');
     await choose(tester, 2);
     await tap(tester, 'Tiếp tục');
@@ -130,13 +169,52 @@ void main() {
   });
 
   testWidgets(
-      'skipping each question through the end goes Home with no empty summary',
+      'summary/edit Back and pending final save keep a clean Home stack',
       (tester) async {
     final setup = await open(tester);
-    for (var step = 1; step <= 4; step++) {
-      expect(find.text('Bước $step/4'), findsOneWidget);
-      await tap(tester, 'Bỏ qua câu hỏi');
+    for (var step = 0; step < 4; step++) {
+      await choose(tester, 0);
+      await tap(tester, 'Tiếp tục');
     }
+    await tap(tester, 'Mục tiêu học tập');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Xem lại câu trả lời'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 4/4'), findsOneWidget);
+    await tap(tester, 'Tiếp tục');
+    final gate = Completer<void>();
+    setup.submissionDelay = gate.future;
+    await tester.ensureVisible(find.text('Hoàn tất khảo sát'));
+    await tester.tap(find.text('Hoàn tất khảo sát'));
+    await tester.pump();
+    expect(
+        tester
+            .widget<IconButton>(find.byWidgetPredicate(
+                (w) => w is IconButton && w.tooltip == 'Quay lại'))
+            .onPressed,
+        isNull);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text('Xem lại câu trả lời'), findsOneWidget);
+    expect(setup.submissions, 1);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Fixture Home'), findsOneWidget);
+    expect(GoRouter.of(tester.element(find.text('Fixture Home'))).canPop(),
+        isFalse);
+  });
+
+  testWidgets(
+      'question skip and descriptions are absent; whole survey skip stays available',
+      (tester) async {
+    final setup = await open(tester);
+    expect(find.text('Bỏ qua câu hỏi'), findsNothing);
+    final layout =
+        tester.widget<SurveyStepLayout>(find.byType(SurveyStepLayout));
+    expect(find.text(layout.description), findsNothing);
+    await tap(tester, 'Bỏ qua khảo sát');
     expect(find.text('Fixture Home'), findsOneWidget);
     expect(find.text('Xem lại câu trả lời'), findsNothing);
     expect(setup.survey.draft!.responses, isEmpty);
@@ -178,15 +256,17 @@ void main() {
           (tester) async {
         await open(tester, size: size, scale: scale, keyboard: 180);
         for (var step = 1; step <= 4; step++) {
-          await tester.ensureVisible(find.text('Bỏ qua câu hỏi'));
-          final rect = tester.getRect(find.text('Bỏ qua câu hỏi'));
+          expect(find.text('Bỏ qua câu hỏi'), findsNothing);
+          await choose(tester, 0);
+          await tester.ensureVisible(find.text('Tiếp tục'));
+          final rect = tester.getRect(find.text('Tiếp tục'));
           expect(rect.bottom, lessThanOrEqualTo(size.height - 180));
           expect(rect.left, greaterThanOrEqualTo(0));
           expect(rect.right, lessThanOrEqualTo(size.width));
           expect(tester.takeException(), isNull);
-          await tap(tester, 'Bỏ qua câu hỏi');
+          await tap(tester, 'Tiếp tục');
         }
-        expect(find.text('Fixture Home'), findsOneWidget);
+        expect(find.text('Xem lại câu trả lời'), findsOneWidget);
       });
     }
   }

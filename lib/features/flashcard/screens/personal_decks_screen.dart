@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
@@ -464,7 +465,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
       ),
       body: ResponsiveContent(
           child: _isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: CustomLoading())
               : _loadError
                   ? LearningStatePanel(
                       kind: LearningStateKind.error,

@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/widgets/learning_ui.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../ai_tutor/services/ai_error.dart';
@@ -312,17 +313,6 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   Future<void> _evaluateAnswerWithAI() async {
     // If text is empty and user recorded/uploaded audio, auto-transcribe first
     if (_inputController.text.trim().isEmpty && _userAudioPath != null) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content:
-                const Text('Đang nhận diện giọng nói từ bản ghi âm của bạn...'),
-            backgroundColor: AppColors.of(context).primary,
-            duration: const Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
       await _transcribeAndFillInput(File(_userAudioPath!));
     }
 
@@ -518,16 +508,14 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(
+                              child: CustomLoading(
                                   strokeWidth: 2, color: Colors.white),
                             )
                           : const Icon(Icons.psychology_rounded,
                               size: AppDimensions.iconSmall,
                               color: Colors.white),
                       label: Text(
-                        _isEvaluating
-                            ? 'AI đang chấm điểm...'
-                            : 'Chấm Điểm AI 🤖',
+                        _isEvaluating ? '' : 'Chấm Điểm AI 🤖',
                         style: Theme.of(context)
                             .textTheme
                             .titleSmall!
@@ -1090,7 +1078,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   SizedBox(
                     width: 14,
                     height: 14,
-                    child: CircularProgressIndicator(
+                    child: CustomLoading(
                         strokeWidth: 2, color: AppColors.of(context).primary),
                   ),
                   const SizedBox(width: AppSpace.s8),
@@ -1318,13 +1306,13 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 border: InputBorder.none,
               ),
             )
+          else if (_isTranscribingAudio)
+            const CustomLoading()
           else
             Text(
               hasText
                   ? _inputController.text.trim()
-                  : (_isTranscribingAudio
-                      ? 'Đang nhận diện giọng nói...'
-                      : 'Chưa có nội dung nhận diện.'),
+                  : 'Chưa có nội dung nhận diện.',
               style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                     height: 1.45,
                     fontStyle: FontStyle.italic,

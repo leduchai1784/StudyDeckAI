@@ -9,14 +9,28 @@ class SurveyUiSetup extends ChangeNotifier implements LearnerSetup {
   final SurveyService survey;
   SetupStatus _status = SetupStatus.survey;
   int saves = 0, submissions = 0;
+  Future<void>? submissionDelay;
   bool failNextSave = false;
   final snapshots = <OnboardingDraft>[];
   @override
   SetupStatus get status => _status;
   @override
   bool get hasValidSession => true;
+  bool _welcome = false;
   @override
-  bool get awaitingWelcomeContinue => false;
+  bool get awaitingWelcomeContinue => _welcome;
+  @override
+  void returnToWelcome() {
+    _welcome = true;
+    notifyListeners();
+  }
+
+  @override
+  void continueFromWelcome() {
+    _welcome = false;
+    notifyListeners();
+  }
+
   @override
   String? get accountId => 'fixture-owner';
   @override
@@ -37,6 +51,7 @@ class SurveyUiSetup extends ChangeNotifier implements LearnerSetup {
   @override
   Future<void> submitSurvey() async {
     submissions++;
+    await submissionDelay;
     _status = SetupStatus.ready;
     notifyListeners();
   }

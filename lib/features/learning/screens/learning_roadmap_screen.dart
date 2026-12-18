@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import '../widgets/learning_overview.dart';
 import '../widgets/vocabulary_catalog_browser.dart';
@@ -96,7 +97,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
       future: _ieltsTopics,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: CustomLoading());
         }
         if (snapshot.hasError || !snapshot.hasData) {
           return _catalogError('Không thể tải các chủ đề IELTS.');
@@ -146,7 +147,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
       future: _wordsByLevel,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: CustomLoading());
         }
         if (snapshot.hasError || !snapshot.hasData) {
           return _catalogError('Không thể tải bộ từ vựng.');
@@ -180,7 +181,7 @@ class _LearningRoadmapScreenState extends State<LearningRoadmapScreen> {
         future: _cefrTopics,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: CustomLoading());
           }
           if (snapshot.hasError || !snapshot.hasData) {
             return _catalogError('Không thể tải bộ từ vựng CEFR.');

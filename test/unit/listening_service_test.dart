@@ -173,8 +173,10 @@ void main() {
         ].skip(offset).take(limit).toList();
       }
       if (req.url.path.endsWith('/dictation_sentences')) {
-        fail(
-            'Protected target transcript must not be requested before safe API');
+        return [
+          {'sentence_number': 1, 'target_text': 'First study sentence.'},
+          {'sentence_number': 2, 'target_text': 'Second study sentence.'},
+        ].skip(offset).take(limit).toList();
       }
       if (req.url.path.endsWith('/ipa_categories')) {
         return [
@@ -213,8 +215,9 @@ void main() {
     expect(dictList.first.totalSentences, 2);
     expect(dictList.first.difficultyTier, 'Dễ');
 
-    await expectLater(service.fetchDictationDetail(dictList.first),
-        throwsA(isA<ListeningAssessmentUnavailable>()));
+    final dictation = await service.fetchDictationDetail(dictList.first);
+    expect(dictation.sentences.length, 2);
+    expect(dictation.sentences.first.targetText, 'First study sentence.');
 
     final ipa = await service.fetchIpaCategories();
     expect(ipa.length, 1);

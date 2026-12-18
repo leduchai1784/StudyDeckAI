@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -121,7 +122,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
       ),
       body: ResponsiveContent(
           child: _isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: CustomLoading())
               : _loadError
                   ? LearningStatePanel(
                       kind: LearningStateKind.error,

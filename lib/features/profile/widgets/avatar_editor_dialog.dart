@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -355,7 +356,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                   color: const Color(0xFF0F172A),
                   child: _isLoadingImage
                       ? Center(
-                          child: CircularProgressIndicator(
+                          child: CustomLoading(
                               color: AppColors.of(context).primary))
                       : GestureDetector(
                           onScaleStart: (details) {
@@ -485,7 +486,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(
+                              child: CustomLoading(
                                   color: Colors.white, strokeWidth: 2),
                             )
                           : Wrap(

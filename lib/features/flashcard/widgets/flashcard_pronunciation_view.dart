@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import '../../ai_tutor/services/ai_error.dart';
 import 'dart:async';
 import 'dart:io';
@@ -482,33 +483,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
 
   Widget _buildInteractionArea() {
     // A. Đang phân tích bằng AI
-    if (_isAnalyzing) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const CircularProgressIndicator(
-            strokeWidth: 3,
-            color: Color(0xFFE11D48),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'AI đang phân tích ngữ âm & IPA...',
-            style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.of(context).onSurface,
-                ),
-          ),
-          const SizedBox(height: AppSpace.s4),
-          Text(
-            'Vui lòng chờ trong giây lát',
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall!
-                .copyWith(color: AppColors.of(context).onSurfaceVariant),
-          ),
-        ],
-      );
-    }
+    if (_isAnalyzing) return const CustomLoading();
 
     // B. Đã có kết quả phân tích
     if (_evaluationResult != null) {

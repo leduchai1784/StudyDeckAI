@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
@@ -493,9 +494,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       if (a.canOpen && (a.deck == null || words != null))
         FilledButton(
             onPressed: _opening ? null : () => _resume(a),
-            child: Text(_opening
-                ? 'Đang mở…'
-                : a.finished
+            child: _opening
+                ? const CustomLoading()
+                : Text(a.finished
                     ? 'Ôn lại'
                     : a.status == MaterialProgressStatus.notStarted
                         ? 'Học ngay'

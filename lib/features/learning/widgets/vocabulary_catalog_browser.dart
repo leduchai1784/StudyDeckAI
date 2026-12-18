@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
@@ -150,7 +151,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
             if (_loading) {
               return const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()));
+                  child: Center(child: CustomLoading()));
             }
             if (_error != null) {
               return LearningStatePanel(

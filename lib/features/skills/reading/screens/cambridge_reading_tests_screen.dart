@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -133,8 +134,7 @@ class _CambridgeReadingTestsScreenState
           reading: true,
           child: _isLoading
               ? Center(
-                  child: CircularProgressIndicator(
-                      color: AppColors.of(context).primary),
+                  child: CustomLoading(color: AppColors.of(context).primary),
                 )
               : SingleChildScrollView(
                   padding:

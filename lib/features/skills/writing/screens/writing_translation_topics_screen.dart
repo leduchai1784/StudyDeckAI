@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
@@ -97,8 +98,7 @@ class _WritingTranslationTopicsScreenState
       body: ResponsiveContent(
           child: _isLoading
               ? Center(
-                  child: CircularProgressIndicator(
-                      color: AppColors.of(context).primary),
+                  child: CustomLoading(color: AppColors.of(context).primary),
                 )
               : _failed
                   ? Center(

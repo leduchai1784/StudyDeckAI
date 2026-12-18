@@ -16,6 +16,8 @@ import 'package:studydeck_ai/shared/widgets/custom_button.dart';
 import 'package:studydeck_ai/shared/widgets/learning_ui.dart';
 import 'package:studydeck_ai/shared/widgets/survey_step_layout.dart';
 import 'package:studydeck_ai/shared/layouts/mobile_scaffold.dart';
+import 'package:studydeck_ai/core/widgets/custom_loading.dart';
+import 'package:studydeck_ai/shared/widgets/app_states.dart';
 
 const roadmap = RoadmapDailyGoalSummary(
     targetLessons: 2,
@@ -70,6 +72,29 @@ void main() {
       expect(contrast(pair.$1, pair.$2), greaterThanOrEqualTo(4.5),
           reason: '$pair');
     }
+  });
+
+  testWidgets('shared loading variants show only a centered accessible spinner',
+      (tester) async {
+    for (final loading in <Widget>[
+      const CustomLoading(),
+      const LoadingState(title: 'Hidden title', message: 'Hidden detail'),
+      const LearningStatePanel(kind: LearningStateKind.refreshing),
+    ]) {
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: loading)));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(Card), findsNothing);
+      expect(find.byType(Text), findsNothing);
+      expect(tester.getCenter(find.byType(CircularProgressIndicator)),
+          tester.getCenter(find.byType(Scaffold)));
+      expect(
+          tester
+              .widget<CircularProgressIndicator>(
+                  find.byType(CircularProgressIndicator))
+              .semanticsLabel,
+          isNotEmpty);
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets(

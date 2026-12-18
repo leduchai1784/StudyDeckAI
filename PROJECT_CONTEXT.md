@@ -1,5 +1,20 @@
 # StudyDeck AI — Project Context
 
+## Latest owner flow refinement — no separate consent page, 2026-12-18
+
+Remove standalone confirmation UI. Missing server consent returns to Welcome;
+Start reuses the existing login bottom sheet for explicit confirmation. Retired
+/consent links redirect to Welcome. No extra confirmation page or logout there.
+Existing consent/version/session/server checks remain required.
+
+## Latest UI refinement — 2026-12-18
+
+Use spinner-only loading throughout the app: no loading cards or visible helper
+copy. Survey questions have no per-question skip or introductory description;
+whole-survey skip remains. This supersedes earlier per-question skip presentation
+requirements while preserving historical server/data compatibility and the
+final-save-only rule. See docs/LOADING_AND_SURVEY_SIMPLIFICATION.md.
+
 ## Latest owner update — Welcome after Google, 2026-12-18
 
 Successful interactive Welcome login returns to Welcome with a success message.
@@ -161,5 +176,9 @@ Read AGENTS.md and this file. Audit actual repository without changing applicati
 ## 18. Open decisions
 Actual stack/schema and working features; content inventory and reuse rights; age/consent legal requirements; embedding/LLM provider and budget; SRS and mastery algorithms; evaluation dataset size and relevance labels; deployment configuration; final scope and timeline. Resolve through audit and owner approval, not assumptions.
 
-## 19. Owner Git checkpoint workflow — 2026-12-15
-Owner explicitly requests committing and pushing a Git checkpoint after each completed work batch so changes can be tracked. This is standing authorization for those checkpoints; do not repeatedly ask for the same Git permission. Review the exact diff, run relevant checks and a secret scan, exclude private data/backups/credentials/build outputs, then commit and push the current task branch with a descriptive message. Report the branch, commit and actual validation limits. Do not force-push, rewrite history, merge into main, deploy or modify Cloud under this authorization. Coordinate with active peer writers before checkpointing shared work. See `docs/GIT_CHECKPOINT_20261216_MVP.md` for this initial checkpoint.
+## 19. Owner Git checkpoint workflow — reaffirmed 2026-12-18
+After every completed, coherent work batch that changes tracked project files, automatically review the exact diff, run relevant checks and the secret scan, then commit and push before reporting completion. This is standing owner authorization; do not ask again for routine commit/push. Use the current task branch, including `main` when it is already the current owner-used branch; do not merge branches under this authorization.
+
+Coordinate a stable snapshot and exclusive Git/index access with active peer writers before staging. Include only reviewed completed work; preserve and exclude unfinished peer work, private data/backups/credentials, local agent metadata, logs and build artifacts. Report branch, commit hash, actual push result and verification limits. If checks, coordination, credentials, network or remote divergence block a checkpoint, report the concrete blocker and pending files instead of claiming it was pushed. Read-only/no-change tasks do not require empty commits.
+
+This permission does not authorize force-push, history rewriting, destructive cleanup, deployments or Cloud changes. The local ignored `AGENTS.md` carries the same standing rule; it must not revert to requiring repeated approval for routine checkpoints. See `docs/GIT_CHECKPOINT_20261216_MVP.md` for the initial historical checkpoint.

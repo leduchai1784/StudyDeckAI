@@ -26,7 +26,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _openLogin() async {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
-    if (_setup.awaitingWelcomeContinue) {
+    if (_setup.hasValidSession &&
+        const {SetupStatus.survey, SetupStatus.ready}.contains(_setup.status)) {
       _setup.continueFromWelcome();
       context.go(
           _setup.status == SetupStatus.ready ? '/' : _setup.survey.resumePath);
@@ -108,29 +109,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             AppTheme.tintAmberBg,
                             AppTheme.tintAmberText),
                         const SizedBox(height: AppSpace.s24),
-                        if (_setup.awaitingWelcomeContinue) ...[
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              'Đăng nhập thành công. Nhấn Bắt đầu ngay để tiếp tục.',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w600),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpace.s12),
-                        ],
                         FilledButton(
                             onPressed: _openLogin,
                             child: const Text('Bắt đầu ngay')),
-                        const SizedBox(height: AppSpace.s4),
-                        Text(
-                            _setup.awaitingWelcomeContinue
-                                ? 'Tài khoản của bạn đã sẵn sàng.'
-                                : 'Dùng tài khoản Google để bắt đầu hoặc học tiếp.',
-                            style: theme.textTheme.bodyMedium,
-                            textAlign: TextAlign.center),
                       ],
                     ),
                   )),

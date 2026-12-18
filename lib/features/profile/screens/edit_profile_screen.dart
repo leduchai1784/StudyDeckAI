@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -391,7 +392,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                         color: Colors.black45,
                                         shape: BoxShape.circle),
                                     child: Center(
-                                        child: CircularProgressIndicator(
+                                        child: CustomLoading(
                                             color: AppColors.of(context)
                                                 .onPrimary)),
                                   ),

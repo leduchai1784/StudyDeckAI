@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -282,7 +283,7 @@ class ProfileFoundation extends StatelessWidget {
             ]),
             if (saving) ...[
               const SizedBox(height: AppSpace.s8),
-              const LinearProgressIndicator(),
+              const CustomLoading(),
             ],
           ]),
         ),

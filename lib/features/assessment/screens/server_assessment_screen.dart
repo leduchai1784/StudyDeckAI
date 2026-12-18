@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_loading.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
@@ -236,9 +237,9 @@ class _ServerAssessmentScreenState extends State<ServerAssessmentScreen> {
                           if (_review == null)
                             FilledButton(
                                 onPressed: _submitting ? null : _submit,
-                                child: Text(_submitting
-                                    ? 'Đang xác nhận…'
-                                    : 'Nộp bài')),
+                                child: _submitting
+                                    ? const CustomLoading()
+                                    : const Text('Nộp bài')),
                           if (_review != null) ...[
                             for (final text
                                 in (_review!['transcripts'] as Map).values)
@@ -249,7 +250,7 @@ class _ServerAssessmentScreenState extends State<ServerAssessmentScreen> {
                                     child: SelectableText(text)),
                             TextButton(
                                 onPressed: () {
-                        _audio?.stop();
+                                  _audio?.stop();
                                   setState(() {
                                     _content = null;
                                     _title = null;

@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../ai_tutor/services/ai_error.dart';
 import 'package:flutter/material.dart';
@@ -419,15 +420,12 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
+                      child: CustomLoading(strokeWidth: 2, color: Colors.white),
                     )
                   : const Icon(Icons.auto_awesome_rounded,
                       size: AppDimensions.iconExtraSmall),
               label: Text(
-                _isLoadingAiAnalysis
-                    ? 'Đang phân tích bài thi...'
-                    : 'Tạo Báo Cáo Phân Tích Với AI',
+                _isLoadingAiAnalysis ? '' : 'Tạo Báo Cáo Phân Tích Với AI',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.bold,
                     ),

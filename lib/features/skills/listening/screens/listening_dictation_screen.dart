@@ -1,3 +1,4 @@
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../ai_tutor/services/ai_error.dart';
 import 'dart:async';
@@ -94,7 +95,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         target = list.first;
       }
       final detailed = await ListeningService.effective
-          .fetchDictationDetail(target, forceRefresh: forceRefresh);
+          .fetchDictationDetail(target, forceRefresh: forceRefresh)
+          .timeout(const Duration(seconds: 30));
       if (!mounted) return;
       setState(() {
         _exercise = detailed;
@@ -104,13 +106,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         if (mounted && _exercise.sentences.isNotEmpty) {
           _playCurrentSentence(isSlow: false);
         }
-      });
-    } on ListeningAssessmentUnavailable {
-      if (!mounted) return;
-      setState(() {
-        _loadError =
-            'Chép chính tả chưa khả dụng: đang chờ dịch vụ bài tập an toàn.';
-        _isLoadingDetail = false;
       });
     } catch (_) {
       if (!mounted) return;
@@ -791,7 +786,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         body: ResponsiveContent(
           child: Center(
             child: _isLoadingDetail
-                ? const CircularProgressIndicator()
+                ? const CustomLoading()
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -878,6 +873,13 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(
+                (currentSentence.audioUrl?.trim().isNotEmpty ?? false)
+                    ? 'Tự luyện · Âm thanh từ bài học'
+                    : 'Tự luyện · Giọng đọc hệ thống (TTS)',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: AppSpace.s8),
               // 1. Horizontal Sentence Quick Jump Bar
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -1182,7 +1184,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                               size: AppDimensions.iconExtraSmall),
                       label: Text(_currentIndex < totalSentences - 1
                           ? 'Sau'
-                          : 'Nộp bài'),
+                          : 'Hoàn tất'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.of(context).primary,
                         side: const BorderSide(color: Color(0xFFC7D2FE)),
@@ -1425,7 +1427,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                             ? const SizedBox(
                                 width: 14,
                                 height: 14,
-                                child: CircularProgressIndicator(
+                                child: CustomLoading(
                                     strokeWidth: 2, color: Color(0xFF4F46E5)),
                               )
                             : const Icon(Icons.auto_awesome_rounded,
@@ -1433,7 +1435,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                                 color: Color(0xFF4F46E5)),
                         label: Text(
                           _isDiagnosing
-                              ? 'Đang phân tích...'
+                              ? ''
                               : 'AI giải thích vì sao câu này khó nghe',
                           style: Theme.of(context)
                               .textTheme
@@ -1551,7 +1553,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       ? const SizedBox(
                           width: 14,
                           height: 14,
-                          child: CircularProgressIndicator(
+                          child: CustomLoading(
                               strokeWidth: 2, color: Color(0xFF4F46E5)),
                         )
                       : const Icon(Icons.auto_awesome_rounded,
@@ -1559,7 +1561,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           color: Color(0xFF4F46E5)),
                   label: Text(
                     _isDiagnosing
-                        ? 'Đang phân tích tai nghe...'
+                        ? ''
                         : (_currentSentenceDiagnostic != null
                             ? 'Xem lại phân tích lỗi nghe (AI)'
                             : 'AI Chẩn đoán lỗi nghe 🤖'),
@@ -1718,6 +1720,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           // 1. Header Card with score
+          const Text(
+              'Kết quả tự luyện trên thiết bị · Không phải điểm đánh giá chính thức.'),
+          const SizedBox(height: AppSpace.s8),
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
