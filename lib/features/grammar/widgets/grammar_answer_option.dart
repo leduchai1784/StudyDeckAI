@@ -15,7 +15,7 @@ class GrammarAnswerOption extends StatelessWidget {
 
   final String label, answer;
   final bool answered, selected, correct;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +41,7 @@ class GrammarAnswerOption extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: selected,
-        enabled: !answered,
+        enabled: !answered && onTap != null,
         label: description,
         onTap: answered ? null : onTap,
         excludeSemantics: true,
