@@ -80,7 +80,7 @@ void main() {
     expect(find.text('Chỉ xem'), findsNWidgets(3));
     await tester.tap(find.text('YES'));
     await tester.pumpAndSettle();
-    expect(find.text('Xem tổng kết'), findsOneWidget);
+    expect(find.text('Nộp bài'), findsOneWidget);
   });
 
   testWidgets('Home suggestion opens the selected real catalog item',
@@ -118,7 +118,7 @@ void main() {
     expect(find.text('Second instructions'), findsOneWidget);
     expect(
         find.text('Nguồn chưa có nội dung riêng cho câu này.'), findsOneWidget);
-    expect(find.text('Nộp bài'), findsNothing);
+    expect(find.text('Nộp bài'), findsOneWidget);
     await tester.tap(find.byTooltip('Quay lại'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);

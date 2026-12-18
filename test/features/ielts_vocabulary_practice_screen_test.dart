@@ -1,0 +1,120 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/features/flashcard/screens/ielts_practice_questions.dart';
+import 'package:studydeck_ai/features/flashcard/screens/ielts_vocabulary_practice_screen.dart';
+import 'package:studydeck_ai/models/edu_word.dart';
+
+EduWord word(int id, String title, String meaning) => EduWord(
+      id: id,
+      title: title,
+      viword: meaning,
+      description: '',
+      videscription: '',
+      transcription: '',
+      example: '',
+      level: 'IELTS',
+    );
+
+void main() {
+  final words = [
+    word(1, 'wetland', 'đất ngập nước'),
+    word(2, 'drought', 'hạn hán'),
+  ];
+
+  test(
+    'overlapping definitions and missing definitions never become distractors',
+    () {
+      final questions = buildIeltsPracticeQuestions([
+        word(1, 'wetland', 'đất ngập nước; đầm lầy'),
+        word(2, 'marsh', 'đầm lầy'),
+        word(3, 'drought', 'hạn hán'),
+        word(4, 'unused', ''),
+      ], random: Random(4));
+      expect(questions, hasLength(3));
+      expect(
+        questions.singleWhere((q) => q.word.id == 1).options,
+        unorderedEquals(['đất ngập nước; đầm lầy', 'hạn hán']),
+      );
+      expect(buildIeltsPracticeQuestions([words.first]), isEmpty);
+    },
+  );
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets(
+      'no feedback before submit, locked review and wrong-only retry $width',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, width == 320 ? 700 : 844);
+        addTearDown(tester.view.reset);
+        final questions = buildIeltsPracticeQuestions(
+          words,
+          random: Random(17),
+        );
+        final first = questions.first;
+        final second = questions.last;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: IeltsVocabularyPracticeScreen(
+              deckTitle: 'Môi trường',
+              words: words,
+              random: Random(17),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        Future<void> tap(String label) async {
+          final finder = find.text(label);
+          await tester.ensureVisible(finder);
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
+
+        final correct = first.options[first.correctIndex];
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Nộp đáp án'),
+              )
+              .onPressed,
+          isNull,
+        );
+        await tap(correct);
+        await tap(first.options[1 - first.correctIndex]);
+        expect(find.text('Chính xác'), findsNothing);
+        expect(find.textContaining('Đáp án:'), findsNothing);
+        await tap('Nộp đáp án');
+        expect(find.text('Nộp đáp án'), findsNothing);
+        expect(find.text('Chưa đúng. Đáp án: $correct'), findsOneWidget);
+        expect(
+          tester
+              .widget<LinearProgressIndicator>(
+                find.byType(LinearProgressIndicator),
+              )
+              .value,
+          .5,
+        );
+        await tap('Tiếp tục');
+        await tap(second.options[second.correctIndex]);
+        await tap('Nộp đáp án');
+        expect(find.text('Chính xác'), findsOneWidget);
+        await tap('Tổng kết');
+        expect(find.text('Đúng 1 / 2'), findsOneWidget);
+        await tap('Luyện lại từ sai (1)');
+        expect(find.text('Câu 1 / 1'), findsOneWidget);
+        expect(find.text(first.word.title), findsOneWidget);
+        expect(find.text(second.word.title), findsNothing);
+        expect(find.textContaining('Đáp án:'), findsNothing);
+        await tap(correct);
+        await tap('Nộp đáp án');
+        await tap('Tổng kết');
+        expect(find.text('Đúng 1 / 1'), findsOneWidget);
+        expect(find.textContaining('Luyện lại từ sai'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+}
