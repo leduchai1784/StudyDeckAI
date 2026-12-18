@@ -29,6 +29,11 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   final ScopedTemporaryFiles _privateMedia = ScopedTemporaryFiles();
   final GeminiAiTutorService _aiService = GeminiAiTutorService();
   final TextEditingController _textController = TextEditingController();
+  final _reportKey = GlobalKey();
+  final _editorFocus = FocusNode();
+  // The current gateway supports chat only. Keep in sync with WritingHubScreen.
+  bool get _aiAvailable => false;
+  static const _aiMinimum = 50;
   int _wordCount = 0;
   int _elapsedSeconds = 0;
   Timer? _timer;
@@ -58,6 +63,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _editorFocus.dispose();
     _textController.dispose();
     super.dispose();
   }
@@ -79,6 +85,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
     setState(() {
       _wordCount = words;
+      _evaluationResult = null;
     });
   }
 
@@ -373,7 +380,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
             final content = await file.readAsString();
             if (!mounted || !_privateMedia.lease.isCurrent) return;
             if (content.trim().isNotEmpty) {
-              _textController.text = content.trim();
+              _textController.text = [_textController.text, content.trim()]
+                  .where((part) => part.isNotEmpty)
+                  .join('\n\n');
               _onTextChanged(_textController.text);
             }
           } catch (_) {}
@@ -478,7 +487,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         final content = await _attachedFile!.readAsString();
         if (!mounted || !_privateMedia.lease.isCurrent) return;
         if (content.trim().isNotEmpty) {
-          _textController.text = content.trim();
+          _textController.text = [_textController.text, content.trim()]
+              .where((part) => part.isNotEmpty)
+              .join('\n\n');
           _onTextChanged(_textController.text);
         }
       } catch (_) {}
@@ -508,7 +519,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
           ),
           content: Text(
             'Tệp ${_attachedFileName ?? "tài liệu"} đã được đính kèm vào bài nộp.\n\n'
-            'Để AI giám khảo chấm điểm chi tiết từng câu (Line-by-line corrections), bạn hãy copy nội dung bài viết dán vào ô nhập bên dưới.',
+            'Hãy sao chép nội dung bài viết vào ô nhập bên dưới.',
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium!
@@ -529,8 +540,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   }
 
   Future<void> _evaluateEssayWithAI() async {
+    FocusScope.of(context).unfocus();
     // If text is too short but an image was attached and not yet OCR'd, auto OCR first
-    if (_wordCount < 50 &&
+    if (_wordCount < _aiMinimum &&
         _attachedFile != null &&
         _attachedFileType == 'image') {
       await _extractTextFromAttachment();
@@ -539,7 +551,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     if (!mounted) return;
 
     final text = _textController.text.trim();
-    if (_wordCount < 50) {
+    if (_wordCount < _aiMinimum) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -557,11 +569,16 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     try {
       final output = await _aiService.evaluateWriting(
           prompt: widget.prompt.promptText, text: text);
+      if (!mounted || text != _textController.text.trim()) return;
       final result = AiEvaluationParser.writing(output,
           text: text,
           wordCount: _wordCount,
           task1: widget.prompt.taskType == WritingTaskType.task1);
-      if (mounted) setState(() => _evaluationResult = result);
+      setState(() => _evaluationResult = result);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final report = _reportKey.currentContext;
+        if (report != null) Scrollable.ensureVisible(report);
+      });
     } catch (error) {
       if (mounted) {
         setState(() => _evaluationResult = null);
@@ -573,37 +590,6 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     }
   }
 
-  void _pasteDemoEssayBand55() {
-    final demoText = widget.prompt.taskType == WritingTaskType.task1
-        ? '''The chart show information about energy consumption in different countries between 2000 and 2020. Overall, it is clear that energy use was increased in all nations. In 2000, USA consumed the most energy with 500 units, which is much higher than others. In contrast, Japan used only 100 units. Over the next twenty years, the figure for USA rose up significantly to 650 units in 2020. However, Germany also have a steady increase, rising from 150 to 220 units. In conclusion, all countries experienced upward trends during this period.'''
-        : '''Nowadays, many people believe that online education is much better than traditional classrooms. In my opinion, I agree with this idea because studying online have many benefits for modern students.
-First of all, online learning is very convenient. Students do not need to go to school every day, so they can save a lot of time and money for transport. Furthermore, they can study at home whenever they want. For example, many university students currently learn from international lecturers on the internet without travelling abroad.
-On the other hand, traditional education also has advantages. Teachers can control students directly and students can make friends easily. However, with new technology like Zoom or Google Meet, learners can also discuss together smoothly.
-In conclusion, I think online learning will become more popular in the future because it is flexible and useful.''';
-    _textController.text = demoText;
-    _onTextChanged(demoText);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content:
-            Text('Đã dán đoạn minh họa có lỗi để tự luyện; chưa có điểm chấm.'),
-        backgroundColor: Color(0xFFD97706),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
-  void _pasteDemoEssayBand8() {
-    _textController.text = widget.prompt.sampleEssayBand8;
-    _onTextChanged(widget.prompt.sampleEssayBand8);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đã dán bài mẫu tham khảo để luyện viết.'),
-        backgroundColor: Color(0xFF10B981),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final minutes = (_elapsedSeconds ~/ 60).toString().padLeft(2, '0');
@@ -611,145 +597,185 @@ In conclusion, I think online learning will become more popular in the future be
     final minWords = widget.prompt.minWords;
     final isWordCountMet = _wordCount >= minWords;
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundOf(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.of(context).surface,
-        elevation: 0.5,
-        leading: const AppBackButton(),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.prompt.title,
-              style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.of(context).onSurface),
+    final preview = widget.prompt.taskType == WritingTaskType.task1 &&
+        widget.prompt.imageUrl == null;
+    return PopScope(
+        canPop: _wordCount == 0 && _attachedFile == null,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          final discard = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Rời bài viết?'),
+              content: const Text(
+                  'Bản nháp chỉ có trên màn hình này và sẽ mất khi bạn rời đi.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('Viết tiếp')),
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('Rời bài')),
+              ],
             ),
-            Text(
-              '${widget.prompt.taskType == WritingTaskType.task1 ? "Task 1" : "Task 2"} • Tối thiểu $minWords từ',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall!
-                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
-            ),
-          ],
-        ),
-        actions: [
-          // Timer badge (Tap to pause/resume)
-          GestureDetector(
-            onTap: () => setState(() => _isTimerRunning = !_isTimerRunning),
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: _isTimerRunning
-                    ? AppColors.of(context).surfaceContainerHigh
-                    : const Color(0xFFFEE2E2),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Wrap(
-                runSpacing: AppSpace.s8,
-                children: [
-                  Icon(
-                    _isTimerRunning
-                        ? Icons.timer_outlined
-                        : Icons.pause_circle_outline_rounded,
-                    size: AppDimensions.iconExtraSmall,
-                    color: _isTimerRunning
-                        ? AppColors.of(context).onSurfaceVariant
-                        : const Color(0xFFDC2626),
-                  ),
-                  const SizedBox(width: AppSpace.s4),
-                  Text(
-                    '$minutes:$seconds',
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: _isTimerRunning
-                              ? AppColors.of(context).onSurface
-                              : const Color(0xFFDC2626),
-                        ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // Brainstorm icon button
-          if (widget.prompt.aiBrainstorm != null)
-            IconButton(
-              icon: const Icon(Icons.lightbulb_outline_rounded,
-                  color: Color(0xFFD97706)),
-              tooltip: 'Dàn ý tham khảo',
-              onPressed: _showBrainstormModal,
-            ),
-        ],
-      ),
-      body: ResponsiveContent(
-          child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 1. Prompt Card
-            _buildPromptCard(),
-            const SizedBox(height: AppSpace.s12),
-
-            // 2. Attachment Toolbar & Preview Card
-            _buildAttachmentToolbar(),
-            if (_attachedFile != null) ...[
-              const SizedBox(height: 10),
-              _buildAttachmentPreviewCard(),
-            ],
-            const SizedBox(height: AppSpace.s12),
-
-            // 3. Editor Toolbar (Word count, Font Family, Font Size)
-            _buildEditorToolbar(isWordCountMet, minWords),
-            const SizedBox(height: AppSpace.s8),
-
-            // 4. Essay Text Area
-            _buildEditorTextArea(),
-            const SizedBox(height: 14),
-
-            // 4. Action Button: Submit for AI Grading
-            if (_evaluationResult == null)
-              ElevatedButton.icon(
-                onPressed: _isEvaluating ? null : _evaluateEssayWithAI,
-                icon: _isEvaluating
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child:
-                            CustomLoading(strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Icon(Icons.psychology_rounded,
-                        size: AppDimensions.iconSmall, color: Colors.white),
-                label: Text(
-                  _isEvaluating ? '' : 'Nộp Bài & Chấm Điểm AI 🤖',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium!
-                      .copyWith(fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.of(context).primary,
-                  foregroundColor: Colors.white,
+          );
+          if (discard == true && context.mounted) Navigator.pop(context);
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.backgroundOf(context),
+          appBar: AppBar(
+            backgroundColor: AppColors.of(context).surface,
+            elevation: 0.5,
+            leading: const AppBackButton(),
+            title: Text(
+                widget.prompt.taskType == WritingTaskType.task1
+                    ? 'Task 1'
+                    : 'Task 2',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
+            actions: [
+              // Timer badge (Tap to pause/resume)
+              GestureDetector(
+                onTap: () => setState(() => _isTimerRunning = !_isTimerRunning),
+                child: Container(
+                  margin:
+                      const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                   padding:
-                      const EdgeInsets.symmetric(vertical: 13, horizontal: 12),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button)),
-                  elevation: 0,
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: _isTimerRunning
+                        ? AppColors.of(context).surfaceContainerHigh
+                        : const Color(0xFFFEE2E2),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Wrap(
+                    runSpacing: AppSpace.s8,
+                    children: [
+                      Icon(
+                        _isTimerRunning
+                            ? Icons.timer_outlined
+                            : Icons.pause_circle_outline_rounded,
+                        size: AppDimensions.iconExtraSmall,
+                        color: _isTimerRunning
+                            ? AppColors.of(context).onSurfaceVariant
+                            : const Color(0xFFDC2626),
+                      ),
+                      const SizedBox(width: AppSpace.s4),
+                      Text(
+                        '$minutes:$seconds',
+                        style:
+                            Theme.of(context).textTheme.labelMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: _isTimerRunning
+                                      ? AppColors.of(context).onSurface
+                                      : const Color(0xFFDC2626),
+                                ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-
-            // 5. AI Evaluation Report Result Card
-            if (_evaluationResult != null) ...[
-              const SizedBox(height: AppSpace.s16),
-              _buildEvaluationReport(_evaluationResult!),
+              // Brainstorm icon button
+              if (widget.prompt.aiBrainstorm != null)
+                IconButton(
+                  icon: const Icon(Icons.lightbulb_outline_rounded,
+                      color: Color(0xFFD97706)),
+                  tooltip: 'Dàn ý tham khảo',
+                  onPressed: _showBrainstormModal,
+                ),
             ],
-          ],
-        ),
-      )),
-    );
+          ),
+          body: ResponsiveContent(
+              child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 1. Prompt Card
+                _buildPromptCard(),
+                const SizedBox(height: AppSpace.s12),
+
+                if (!preview) ...[
+                  if (!_aiAvailable)
+                    const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: Text(
+                            'Chấm chữa bằng AI hiện chưa khả dụng. Bản nháp chỉ được giữ khi bạn ở màn hình này.')),
+                  ExpansionTile(
+                      title: const Text('Đính kèm tài liệu'),
+                      children: [_buildAttachmentToolbar()]),
+                  if (_attachedFile != null) ...[
+                    const SizedBox(height: 10),
+                    _buildAttachmentPreviewCard(),
+                  ],
+                  const SizedBox(height: AppSpace.s12),
+
+                  // 3. Editor Toolbar (Word count, Font Family, Font Size)
+                  _buildEditorToolbar(isWordCountMet, minWords),
+                  const SizedBox(height: AppSpace.s8),
+
+                  // 4. Essay Text Area
+                  _buildEditorTextArea(),
+                  const SizedBox(height: 14),
+
+                  if (_aiAvailable && _evaluationResult == null)
+                    ElevatedButton.icon(
+                      onPressed: _isEvaluating ||
+                              _isExtractingText ||
+                              (_wordCount < _aiMinimum &&
+                                  _attachedFileType != 'image')
+                          ? null
+                          : _evaluateEssayWithAI,
+                      icon: _isEvaluating
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CustomLoading(
+                                  strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.psychology_rounded,
+                              size: AppDimensions.iconSmall,
+                              color: Colors.white),
+                      label: Text(
+                        _isEvaluating ? 'Đang phân tích…' : 'Nhận góp ý AI',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium!
+                            .copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.of(context).primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 13, horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
+                        elevation: 0,
+                      ),
+                    ),
+
+                  // 5. AI Evaluation Report Result Card
+                  if (_evaluationResult != null) ...[
+                    const SizedBox(height: AppSpace.s16),
+                    Wrap(key: _reportKey, spacing: 8, children: [
+                      OutlinedButton(
+                          onPressed: () {
+                            setState(() => _evaluationResult = null);
+                            _editorFocus.requestFocus();
+                          },
+                          child: const Text('Sửa bài')),
+                      TextButton(
+                          onPressed: () => Navigator.maybePop(context),
+                          child: const Text('Chọn đề khác')),
+                    ]),
+                    _buildEvaluationReport(_evaluationResult!),
+                  ],
+                ],
+              ],
+            ),
+          )),
+        ));
   }
 
   Widget _buildPromptCard() {
@@ -808,6 +834,11 @@ In conclusion, I think online learning will become more popular in the future be
             ],
           ),
           const SizedBox(height: 10),
+          Text(widget.prompt.title,
+              style: Theme.of(context).textTheme.titleLarge),
+          Text(
+              'Tối thiểu ${widget.prompt.minWords} từ • ${widget.prompt.timeMinutes} phút'),
+          const SizedBox(height: 12),
           Text(
             widget.prompt.promptText,
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
@@ -821,7 +852,7 @@ In conclusion, I think online learning will become more popular in the future be
             const Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
-                    'Nguồn đề chưa có hình biểu đồ/bản đồ. Bạn có thể xem bài tham khảo; chưa đủ dữ liệu để làm đề hoàn chỉnh.')),
+                    'Nguồn đề chưa có hình biểu đồ/bản đồ. Đề này chỉ có thể xem trước.')),
         ],
       ),
     );
@@ -863,7 +894,7 @@ In conclusion, I think online learning will become more popular in the future be
                           ),
                     ),
                     Text(
-                      'Hỗ trợ ảnh chụp bài làm (AI OCR), tệp Word (.docx) và PDF (.pdf)',
+                      'Tệp TXT được nhập vào bài viết. Với Word và PDF, hãy sao chép nội dung vào ô viết.',
                       style: Theme.of(context).textTheme.bodySmall!.copyWith(
                             color: AppColors.of(context).onSurfaceVariant,
                           ),
@@ -874,11 +905,12 @@ In conclusion, I think online learning will become more popular in the future be
             ],
           ),
           const SizedBox(height: 10),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 1. Chụp ảnh camera
-              Expanded(
-                child: OutlinedButton.icon(
+              if (_aiAvailable) ...[
+// 1. Chụp ảnh camera
+                OutlinedButton.icon(
                   onPressed: () => _pickImage(ImageSource.camera),
                   icon: const Icon(Icons.camera_alt_outlined,
                       size: AppDimensions.iconExtraSmall),
@@ -897,11 +929,9 @@ In conclusion, I think online learning will become more popular in the future be
                         borderRadius: BorderRadius.circular(AppRadius.button)),
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              // 2. Chọn ảnh thư viện
-              Expanded(
-                child: OutlinedButton.icon(
+                const SizedBox(height: 6),
+                // 2. Chọn ảnh thư viện
+                OutlinedButton.icon(
                   onPressed: () => _pickImage(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library_outlined,
                       size: AppDimensions.iconExtraSmall),
@@ -920,28 +950,26 @@ In conclusion, I think online learning will become more popular in the future be
                         borderRadius: BorderRadius.circular(AppRadius.button)),
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              // 3. Chọn file Word / PDF
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: _pickDocument,
-                  icon: const Icon(Icons.upload_file_rounded,
-                      size: AppDimensions.iconExtraSmall, color: Colors.white),
-                  label: Text('Word / PDF',
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelMedium!
-                          .copyWith(fontWeight: FontWeight.w600)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.of(context).primary,
-                    foregroundColor: Colors.white,
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button)),
-                    elevation: 0,
-                  ),
+                const SizedBox(height: 6),
+              ],
+// 3. Chọn file Word / PDF
+              ElevatedButton.icon(
+                onPressed: _pickDocument,
+                icon: const Icon(Icons.upload_file_rounded,
+                    size: AppDimensions.iconExtraSmall, color: Colors.white),
+                label: Text('Word / PDF / TXT',
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelMedium!
+                        .copyWith(fontWeight: FontWeight.w600)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.of(context).primary,
+                  foregroundColor: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.button)),
+                  elevation: 0,
                 ),
               ),
             ],
@@ -1224,6 +1252,9 @@ In conclusion, I think online learning will become more popular in the future be
           child: TextField(
             controller: _textController,
             onChanged: _onTextChanged,
+            focusNode: _editorFocus,
+            readOnly: _isEvaluating,
+            minLines: 6,
             maxLines: 15,
             style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                   fontSize: _fontSize,
@@ -1246,69 +1277,6 @@ In conclusion, I think online learning will become more popular in the future be
               border: InputBorder.none,
             ),
           ),
-        ),
-        const SizedBox(height: AppSpace.s8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            InkWell(
-              onTap: _pasteDemoEssayBand55,
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
-                ),
-                child: Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    const Icon(Icons.content_paste_go_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFFB45309)),
-                    const SizedBox(width: 5),
-                    Text(
-                      'Đoạn minh họa có lỗi',
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFFB45309)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            InkWell(
-              onTap: _pasteDemoEssayBand8,
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
-                ),
-                child: Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    const Icon(Icons.verified_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFF15803D)),
-                    const SizedBox(width: 5),
-                    Text(
-                      'Dán bài tham khảo',
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF15803D)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ),
       ],
     );
@@ -1366,6 +1334,8 @@ In conclusion, I think online learning will become more popular in the future be
           ),
           const SizedBox(height: 14),
 
+          Text(result.generalFeedback),
+          const SizedBox(height: 14),
           // 4 Criteria Scores
           Text(
             'Chi tiết 4 tiêu chí chấm thi IELTS Writing:',
