@@ -1,5 +1,13 @@
 # Assessment security fix
 
+## Approved handover status - 2026-12-13
+
+The owner acknowledged Phase 3.6 local testing and approved handing the remediation to Dots for offline Phase 4, limited to two units and ten existing lesson IDs. Offline Pilot Authoring remains **CONDITIONAL GO**; Staging Integration **NO GO**; Production Publishing **NO GO**. [Authoritative scope and acceptance](HANDOVER_TO_DOTS.md).
+
+Publication branch: `review/phase-3-6`, based on application commit `63fb01d917ebffe8a2bda7c8a0613ad3c6618cb9` already pushed by the owner. Local execution results below were recorded before that packaging commit; this documentation publication does not claim a new runtime test. Earlier pending-owner wording is historical and superseded only for this handover/offline scope. Staging, upstream dataset fixes and all production restrictions remain unchanged. No Phase 4.5 execution is authorized.
+
+---
+
 Original failures were reproduced before migration: anon/A read correct_answer; A inserted own Reading score. New [local suite](../../tool/test_schema_remediation.mjs) reports 49/49 PASS, including all three original denial requirements, B ownership, scorer read, direct INSERT/UPDATE/DELETE denial, raw/composite SELECT denial, nested answer quarantine, malformed submission, replay, expiry, revoked release, rollback and identity invariants. [Evidence](evidence/phase3_6/security-after.json). This is PGlite with synthetic auth claims, not PostgREST/GoTrue.
 
 [Migration](../../supabase/migrations/20261213120638_assessment_security_remediation.sql) backfills separate private question/reading/listening answer tables and listening transcripts. No original row/column is deleted. Legacy scorer columns remain for recovery but anon/authenticated lose both table and independent column grants. Safe column grants are reissued; tests deliberately seed legacy column grants to ensure REVOKE does not accidentally leave them effective. Public-schema raw SELECT * and composite-row JSON conversions therefore fail closed. Private tables enable RLS, deny clients schema/table rights and allow service_role explicit scoped reads/writes.

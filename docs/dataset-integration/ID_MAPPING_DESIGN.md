@@ -1,5 +1,13 @@
 # OPEN-02 — stable identity decision
 
+## Approved handover status - 2026-12-13
+
+The owner acknowledged Phase 3.6 local testing and approved handing the remediation to Dots for offline Phase 4, limited to two units and ten existing lesson IDs. Offline Pilot Authoring remains **CONDITIONAL GO**; Staging Integration **NO GO**; Production Publishing **NO GO**. [Authoritative scope and acceptance](HANDOVER_TO_DOTS.md).
+
+Publication branch: `review/phase-3-6`, based on application commit `63fb01d917ebffe8a2bda7c8a0613ad3c6618cb9` already pushed by the owner. Local execution results below were recorded before that packaging commit; this documentation publication does not claim a new runtime test. Earlier pending-owner wording is historical and superseded only for this handover/offline scope. Staging, upstream dataset fixes and all production restrictions remain unchanged. No Phase 4.5 execution is authorized.
+
+---
+
 ## Phase 3.6 implementation update
 
 [Pending typed bridge migration](../../supabase/migrations/20261213120639_typed_content_identity.sql) implements namespace/entity/external primary key, exactly one typed target, real course/lesson/vocabulary UUID and EduWord int FKs, per-namespace unique targets and immutable identity trigger. Binding locks the existing mapping and rejects changed identity, duplicate target, FK failure, same-version hash drift and version downgrade. No title/sequence hash or regenerated internal IDs.

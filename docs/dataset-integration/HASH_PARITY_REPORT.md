@@ -1,5 +1,13 @@
 # SHA-256 parity measurement
 
+## Approved handover status - 2026-12-13
+
+The owner acknowledged Phase 3.6 local testing and approved handing the remediation to Dots for offline Phase 4, limited to two units and ten existing lesson IDs. Offline Pilot Authoring remains **CONDITIONAL GO**; Staging Integration **NO GO**; Production Publishing **NO GO**. [Authoritative scope and acceptance](HANDOVER_TO_DOTS.md).
+
+Publication branch: `review/phase-3-6`, based on application commit `63fb01d917ebffe8a2bda7c8a0613ad3c6618cb9` already pushed by the owner. Local execution results below were recorded before that packaging commit; this documentation publication does not claim a new runtime test. Earlier pending-owner wording is historical and superseded only for this handover/offline scope. Staging, upstream dataset fixes and all production restrictions remain unchanged. No Phase 4.5 execution is authorized.
+
+---
+
 Python 3.11.9 canonicalization remains unchanged: remove metadata.checksum only; json.dumps ensure_ascii=False, sort_keys=True, separators comma/colon, allow_nan=False; UTF-8 encode, SHA-256. No Unicode normalization for record/file hashes. [Vectors](evidence/phase3_6/hash-vectors.json), [generator](../../tool/hash_parity_vectors.py).
 
 11 record vectors cover Vietnamese UTF-8, object key ordering/nesting, null/bool, int 1 versus float 1.0, negative zero, decimal 0.5, small/large exponent, composed/decomposed accents and control/emoji characters. Three raw byte vectors cover UTF-8 CRLF, UTF-8 BOM and binary asset-like bytes (synthetic test data, not publishable media).
