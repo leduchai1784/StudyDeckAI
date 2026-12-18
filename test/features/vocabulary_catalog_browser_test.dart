@@ -267,21 +267,54 @@ void main() {
     expect(find.text('expandedCefr topic 0'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
-  testWidgets('pending detail remains preview-only and detail errors can retry',
-      (tester) async {
-    final catalog = DevelopmentCatalog()
-      ..detailFails = true
-      ..pendingDetail = true;
-    await open(tester, catalog);
-    await tester.tap(find.text('cefr topic 0'));
-    await tester.pumpAndSettle();
-    expect(find.text('Thử lại'), findsOneWidget);
-    catalog.detailFails = false;
-    await tester.tap(find.text('Thử lại'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('fixture word'), findsOneWidget);
-    expect(find.text('Học bộ thẻ'), findsNothing);
-    expect(find.textContaining('Chế độ học sẽ mở'), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-  });
+  for (final retrySucceeds in [true, false]) {
+    testWidgets(
+        'detail retry replaces stale error with loading, then '
+        '${retrySucceeds ? 'preview' : 'new error'}', (tester) async {
+      final catalog = DevelopmentCatalog()..detailFails = true;
+      await open(tester, catalog);
+      await tester.tap(find.text('cefr topic 0'));
+      await tester.pumpAndSettle();
+      expect(catalog.detailRequests, 1);
+      expect(find.text('Thử lại'), findsOneWidget);
+
+      final detail = Completer<Map<String, dynamic>>();
+      catalog
+        ..detailFails = false
+        ..detailHold = detail;
+      await tester.tap(find.text('Thử lại'));
+      // A deliberately unresolved request must paint one loading frame, not
+      // the old error or a second Retry that can start another fetch.
+      await tester.pump();
+      expect(catalog.detailRequests, 2);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
+      expect(find.textContaining('Chưa mở được chủ đề'), findsNothing);
+      expect(find.text('Học bộ thẻ'), findsNothing);
+      expect(find.textContaining('fixture word'), findsNothing);
+
+      if (retrySucceeds) {
+        detail.complete({
+          'id': 'original-topic',
+          'title': 'cefr topic 0',
+          'catalog_preview': true,
+          'words': [
+            {'id': 417, 'title': 'fixture word', 'viword': 'fixture meaning'}
+          ]
+        });
+      } else {
+        detail.completeError(const FormatException('fixture retry failure'));
+      }
+      await tester.pumpAndSettle();
+      expect(catalog.detailRequests, 2);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(
+          find.text('Thử lại'), retrySucceeds ? findsNothing : findsOneWidget);
+      expect(find.textContaining('fixture word'),
+          retrySucceeds ? findsOneWidget : findsNothing);
+      expect(find.text('Học bộ thẻ'), findsNothing);
+      expect(find.textContaining('Chế độ học sẽ mở'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }

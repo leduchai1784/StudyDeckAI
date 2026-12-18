@@ -212,7 +212,7 @@ class _LearningOverviewState extends State<LearningOverview> {
         ],
         if (skills.isNotEmpty) ...[
           _heading('Luyện 4 kỹ năng'),
-          ..._tiles(skills),
+          ..._skillRows(skills),
         ],
         if (tools.isNotEmpty) ...[
           _heading('Công cụ học tập'),
@@ -227,24 +227,45 @@ class _LearningOverviewState extends State<LearningOverview> {
   List<Widget> _tiles(List<_LearningEntry> items) => [
         for (final item in items) ...[
           if (item != items.first) const SizedBox(height: 12),
-          HubTile(
-            title: item.title,
-            description: item.detail,
-            icon: item.icon,
-            tint: switch (item.area) {
-              LearningArea.ai || LearningArea.speaking => LearnHub.peach,
-              LearningArea.grammar || LearningArea.writing => LearnHub.gold,
-              LearningArea.vocabulary || LearningArea.reading => LearnHub.mint,
-              LearningArea.listening => LearnHub.sky,
-            },
-            onTap: () {
-              if (pathways.contains(item)) {
-                context.go(item.route);
-              } else {
-                context.push(item.route);
-              }
-            },
-          ),
+          _tile(item),
         ],
       ];
+
+  List<Widget> _skillRows(List<_LearningEntry> items) => [
+        for (var i = 0; i < items.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 12),
+          IntrinsicHeight(
+              child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _tile(items[i], stacked: true)),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: i + 1 < items.length
+                      ? _tile(items[i + 1], stacked: true)
+                      : const SizedBox.shrink()),
+            ],
+          )),
+        ],
+      ];
+
+  Widget _tile(_LearningEntry item, {bool stacked = false}) => HubTile(
+        stacked: stacked,
+        title: item.title,
+        description: item.detail,
+        icon: item.icon,
+        tint: switch (item.area) {
+          LearningArea.ai || LearningArea.speaking => LearnHub.peach,
+          LearningArea.grammar || LearningArea.writing => LearnHub.gold,
+          LearningArea.vocabulary || LearningArea.reading => LearnHub.mint,
+          LearningArea.listening => LearnHub.sky,
+        },
+        onTap: () {
+          if (pathways.contains(item)) {
+            context.go(item.route);
+          } else {
+            context.push(item.route);
+          }
+        },
+      );
 }

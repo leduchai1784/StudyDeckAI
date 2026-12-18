@@ -1180,7 +1180,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
           onFlip: _flipCard,
           onSpeak: () => _playAudio(currentWord.title),
           onToggleStar: () => _toggleStar(currentWord.id),
-          levelBadgeText: '• Từ vựng - ${currentWord.level}',
+          levelBadgeText: widget.levelTitle,
           isFrontVietnamese: _isFrontVietnamese,
           showIpa: _showIpa,
           showExample: _showExample,

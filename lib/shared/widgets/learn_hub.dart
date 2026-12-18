@@ -71,7 +71,9 @@ class HubTile extends StatelessWidget {
     required this.description,
     required this.tint,
     this.onTap,
+    this.stacked = false,
   });
+  final bool stacked;
   final IconData icon;
   final String title, description;
   final Color tint;
@@ -80,6 +82,28 @@ class HubTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final badge = Container(
+      width: 40,
+      height: 40,
+      decoration: LearnHub.surface(
+        context,
+        color: tint,
+        radius: 11,
+        depth: 0,
+      ),
+      child: Icon(icon, color: LearnHub.ink, size: 22),
+    );
+    final labels = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: text.titleSmall),
+        const SizedBox(height: 4),
+        Text(description, style: text.bodySmall),
+      ],
+    );
+    final arrow = Icon(Icons.chevron_right_rounded,
+        color: AppColors.of(context).onSurface);
     return DecoratedBox(
       decoration: LearnHub.surface(context),
       child: Material(
@@ -89,36 +113,25 @@ class HubTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: LearnHub.surface(
-                    context,
-                    color: tint,
-                    radius: 11,
-                    depth: 0,
-                  ),
-                  child: Icon(icon, color: LearnHub.ink, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+            child: stacked
+                ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: text.titleSmall),
-                      const SizedBox(height: 4),
-                      Text(description, style: text.bodySmall),
+                      Row(children: [
+                        badge,
+                        const Spacer(),
+                        if (onTap != null) arrow
+                      ]),
+                      const SizedBox(height: 8),
+                      labels,
                     ],
-                  ),
-                ),
-                if (onTap != null)
-                  Icon(Icons.chevron_right_rounded,
-                      color: AppColors.of(context).onSurface),
-              ],
-            ),
+                  )
+                : Row(children: [
+                    badge,
+                    const SizedBox(width: 12),
+                    Expanded(child: labels),
+                    if (onTap != null) arrow
+                  ]),
           ),
         ),
       ),

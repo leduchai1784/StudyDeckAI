@@ -73,6 +73,8 @@ void main() {
       final screen = tester
           .widget<FlashcardReviewScreen>(find.byType(FlashcardReviewScreen));
       expect(screen.level, deck);
+      expect(find.byTooltip(topic['title'] as String), findsOneWidget);
+      expect(find.textContaining('Từ vựng - '), findsNothing);
       expect(screen.customWords!.map((w) => w.id), [100, 101]);
       expect(screen.startIndex, 1);
       expect(find.byType(FlashcardStudyCard), findsOneWidget);

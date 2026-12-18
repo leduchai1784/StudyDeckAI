@@ -19,6 +19,7 @@ class GrammarAnswerOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pendingSelection = selected && !answered;
     final highlighted = answered && (correct || selected);
     final foreground = highlighted
         ? (correct ? AppTheme.success : AppColors.of(context).error)
@@ -28,23 +29,34 @@ class GrammarAnswerOption extends StatelessWidget {
             ? AppTheme.successContainer
             : AppColors.of(context).errorContainer)
         : Theme.of(context).colorScheme.surface;
+    final answerText = Text(answer,
+        style:
+            Theme.of(context).textTheme.bodyLarge!.copyWith(color: foreground));
+    var description = '$label. $answer';
+    if (highlighted) {
+      description += correct ? '. Đáp án đúng' : '. Đáp án đã chọn chưa đúng';
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s12),
       child: Semantics(
         button: true,
         selected: selected,
         enabled: !answered,
-        label:
-            '$label. $answer${highlighted ? (correct ? ". Đáp án đúng" : ". Đáp án đã chọn chưa đúng") : ""}',
+        label: description,
+        onTap: answered ? null : onTap,
         excludeSemantics: true,
         child: Material(
           color: background,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.input),
             side: BorderSide(
-                color: highlighted
-                    ? foreground
-                    : AppColors.of(context).outlineVariant),
+                width: pendingSelection ? 2.5 : 1,
+                strokeAlign: BorderSide.strokeAlignInside,
+                color: pendingSelection
+                    ? AppColors.of(context).primary
+                    : highlighted
+                        ? foreground
+                        : AppColors.of(context).outlineVariant),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -60,12 +72,7 @@ class GrammarAnswerOption extends StatelessWidget {
                           .titleMedium!
                           .copyWith(color: foreground)),
                   const SizedBox(width: AppSpace.s16),
-                  Expanded(
-                      child: Text(answer,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge!
-                              .copyWith(color: foreground))),
+                  Expanded(child: answerText),
                   if (highlighted) ...[
                     const SizedBox(width: AppSpace.s8),
                     Icon(

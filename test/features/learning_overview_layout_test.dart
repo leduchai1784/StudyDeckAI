@@ -51,6 +51,32 @@ void main() {
     });
   }
 
+  const skills = ['Listening', 'Reading', 'Writing', 'Speaking'];
+  for (final width in [320.0, 390.0]) {
+    testWidgets('skill grid taps at $width', (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const LearningOverview()),
+        for (final name in skills)
+          GoRoute(
+              path: routes[name]!,
+              builder: (_, __) => Scaffold(body: Text(routes[name]!))),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+          MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
+      for (final name in skills) {
+        await tester.ensureVisible(find.text(name));
+        await tester.tap(find.text(name));
+        await tester.pumpAndSettle();
+        expect(find.text(routes[name]!), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+      }
+    });
+  }
   for (final dark in [false, true]) {
     for (final width in [320.0, 390.0, 800.0]) {
       for (final scale in [1.0, 2.0]) {
@@ -71,6 +97,18 @@ void main() {
           expect(tester.takeException(), isNull);
           await tester.ensureVisible(find.text('Bộ thẻ cá nhân'));
           expect(tester.takeException(), isNull);
+          final boxes = [
+            for (final name in skills)
+              tester.getRect(find.widgetWithText(InkWell, name))
+          ];
+          for (final i in [0, 2]) {
+            expect(boxes[i].top, boxes[i + 1].top);
+            expect(boxes[i].size, boxes[i + 1].size);
+            expect(boxes[i].right, lessThan(boxes[i + 1].left));
+            expect(boxes[i].height, greaterThanOrEqualTo(48));
+          }
+          expect(boxes[0].bottom, lessThan(boxes[2].top));
+          expect(boxes[0].left, boxes[2].left);
           final ielts = tester.getRect(find.text('IELTS'));
           final vocabulary = tester.getRect(find.text('Từ vựng'));
           final grammar = tester.getRect(find.text('Ngữ pháp'));
