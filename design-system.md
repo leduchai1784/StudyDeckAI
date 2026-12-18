@@ -10,6 +10,10 @@ The reference [The IELTS Dictionary](https://theieltsdictionary.com/) was viewed
 
 Current approval supersedes v1's five tabs, 7-11dp body/label typography and mandatory 8dp button/12dp card radius. Existing Material icons remain; no Tabler package is added. Root PROJECT_CONTEXT remains unchanged as the target brief; docs/ROADMAP is the current phase sequence.
 
+## Button shape
+
+Interactive buttons use a rounded rectangle with `AppRadius.button` (14 dp) across screens. Use the same radius for the visible border and tap feedback. Do not apply this rule to cards, status badges, avatars, progress indicators or selection markers.
+
 ## Theme, colors and contrast
 
 Implementation: [AppTheme](lib/app/theme.dart), ColorScheme, TextTheme and Material 3 component themes. No separate ThemeExtension is needed while only one actual light palette ships. PrimaryContainer is now a light tint, with dark primary text; white-on-primary controls use primary. The two legacy flashcard uses that expected primaryContainer to be a solid CTA were adjusted to primary.

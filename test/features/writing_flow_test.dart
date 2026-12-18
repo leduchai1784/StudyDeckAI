@@ -1,3 +1,4 @@
+import 'package:studydeck_ai/features/skills/writing/screens/writing_hub_screen.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -38,6 +39,10 @@ void main() {
 
   for (final width in [320.0, 390.0]) {
     Future<void> mount(WidgetTester t, Widget home) async {
+      // Cached futures from another widget test belong to its fake clock.
+      for (final step in WritingTranslationStepMeta.allSteps) {
+        rootBundle.evict('assets/data/writing_translation_buoc${step.step}.json');
+      }
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = Size(width, width == 320 ? 640 : 844);
       addTearDown(t.view.reset);
@@ -73,7 +78,27 @@ void main() {
       await t.ensureVisible(target);
       await t.pumpAndSettle();
       await t.tap(target);
+      if (!const bool.fromEnvironment('USE_CLOUD_CATALOG',
+          defaultValue: true)) {
+        await t.pump();
+        // Allow real asset decoding between frames while loading the offline catalog.
+        for (var i = 0; i < 100 && t.binding.hasScheduledFrame; i++) {
+          await t.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await t.pump(const Duration(milliseconds: 100));
+        }
+      }
       await t.pumpAndSettle();
+    }
+
+    if (!const bool.fromEnvironment('USE_CLOUD_CATALOG', defaultValue: true)) {
+      testWidgets('Writing hub to translation at $width', (t) async {
+        await mount(t, const WritingHubScreen());
+        await tap(t, 'Luyện Dịch IELTS');
+        await tap(t, WritingTranslationStepMeta.allSteps.first.title);
+        await tap(t, lessons.first.title);
+        expect(find.byTooltip('Gửi bản dịch'), findsOneWidget);
+      });
     }
 
     testWidgets('Translation retry, comparison and next at $width', (t) async {
@@ -98,15 +123,13 @@ void main() {
       expect(find.text(lesson.sentences.first.vi), findsOneWidget);
       await capture(t, '04-prompt');
       final field = find.byType(TextField);
-      expect(
-          t
-              .widget<ElevatedButton>(
-                  find.widgetWithText(ElevatedButton, 'NỘP (ENTER)'))
-              .onPressed,
-          isNull);
+      final send = find.widgetWithIcon(IconButton, Icons.send_rounded);
+      expect(find.descendant(of: field, matching: send), findsOneWidget);
+      expect(find.text('NỘP (ENTER)'), findsNothing);
+      expect(t.widget<IconButton>(send).onPressed, isNull);
       await t.enterText(field, '   ');
       await t.pump();
-      await tap(t, 'NỘP (ENTER)');
+      expect(t.widget<IconButton>(send).onPressed, isNull);
       expect(find.byType(SelectableText), findsNothing);
       t.view.viewInsets = const FakeViewPadding(bottom: 260);
       await t.enterText(field, 'I practise English.');
@@ -124,7 +147,11 @@ void main() {
       expect(find.byType(SelectableText), findsNothing);
       await capture(t, '07-redo');
       await t.enterText(field, lesson.sentences.first.answer);
-      await tap(t, 'NỘP (ENTER)');
+      await t.pumpAndSettle();
+      await t.ensureVisible(send);
+      await t.pumpAndSettle();
+      await t.tap(send);
+      await t.pumpAndSettle();
       expect(find.textContaining('khớp bản dịch'), findsOneWidget);
       await capture(t, '08-match');
       await t.enterText(field, 'Edited');
@@ -134,6 +161,8 @@ void main() {
       expect(find.text(lesson.sentences[1].vi), findsOneWidget);
       expect(t.widget<TextField>(field).controller!.text, isEmpty);
       await capture(t, '09-next');
+      await tap(t, 'Câu trước');
+      expect(find.text(lesson.sentences.first.vi), findsOneWidget);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(find.text(lesson.title), findsOneWidget);
@@ -172,6 +201,10 @@ void main() {
       expect(find.textContaining('Chấm chữa bằng AI hiện chưa khả dụng'),
           findsOneWidget);
       await capture(t, '12-essay');
+      await tap(t, 'Đính kèm tài liệu');
+      expect(find.text('Word / PDF / TXT'), findsOneWidget);
+      expect(find.text('Chụp ảnh'), findsNothing);
+      await tap(t, 'Đính kèm tài liệu');
       final field = find.byType(TextField);
       await t.enterText(field, 'City traffic ' * 26);
       await t.pumpAndSettle();

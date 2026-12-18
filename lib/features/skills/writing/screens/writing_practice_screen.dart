@@ -702,6 +702,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                         child: Text(
                             'Chấm chữa bằng AI hiện chưa khả dụng. Bản nháp chỉ được giữ khi bạn ở màn hình này.')),
                   ExpansionTile(
+                      dense: true,
+                      tilePadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.attach_file),
                       title: const Text('Đính kèm tài liệu'),
                       children: [_buildAttachmentToolbar()]),
                   if (_attachedFile != null) ...[
@@ -859,123 +862,73 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   }
 
   Widget _buildAttachmentToolbar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).primaryContainer,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Icon(Icons.cloud_upload_outlined,
-                    size: AppDimensions.iconExtraSmall,
-                    color: AppColors.of(context).primary),
-              ),
-              const SizedBox(width: AppSpace.s8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Tải bài viết từ bên ngoài',
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.of(context).onSurface,
-                          ),
-                    ),
-                    Text(
-                      'Tệp TXT được nhập vào bài viết. Với Word và PDF, hãy sao chép nội dung vào ô viết.',
-                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                            color: AppColors.of(context).onSurfaceVariant,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_aiAvailable) ...[
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+            'TXT tự nhập vào bài viết. Với Word và PDF, hãy sao chép nội dung vào ô viết.',
+            style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: AppSpace.s8),
+        if (_aiAvailable) ...[
 // 1. Chụp ảnh camera
-                OutlinedButton.icon(
-                  onPressed: () => _pickImage(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt_outlined,
-                      size: AppDimensions.iconExtraSmall),
-                  label: Text('Chụp ảnh',
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelMedium!
-                          .copyWith(fontWeight: FontWeight.w600)),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.of(context).onSurface,
-                    side:
-                        BorderSide(color: AppColors.of(context).outlineVariant),
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button)),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                // 2. Chọn ảnh thư viện
-                OutlinedButton.icon(
-                  onPressed: () => _pickImage(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_outlined,
-                      size: AppDimensions.iconExtraSmall),
-                  label: Text('Chọn ảnh',
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelMedium!
-                          .copyWith(fontWeight: FontWeight.w600)),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.of(context).onSurface,
-                    side:
-                        BorderSide(color: AppColors.of(context).outlineVariant),
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button)),
-                  ),
-                ),
-                const SizedBox(height: 6),
-              ],
-// 3. Chọn file Word / PDF
-              ElevatedButton.icon(
-                onPressed: _pickDocument,
-                icon: const Icon(Icons.upload_file_rounded,
-                    size: AppDimensions.iconExtraSmall, color: Colors.white),
-                label: Text('Word / PDF / TXT',
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelMedium!
-                        .copyWith(fontWeight: FontWeight.w600)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.of(context).primary,
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button)),
-                  elevation: 0,
-                ),
-              ),
-            ],
+          OutlinedButton.icon(
+            onPressed: () => _pickImage(ImageSource.camera),
+            icon: const Icon(Icons.camera_alt_outlined,
+                size: AppDimensions.iconExtraSmall),
+            label: Text('Chụp ảnh',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelMedium!
+                    .copyWith(fontWeight: FontWeight.w600)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.of(context).onSurface,
+              side: BorderSide(color: AppColors.of(context).outlineVariant),
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.button)),
+            ),
           ),
+          const SizedBox(height: 6),
+          // 2. Chọn ảnh thư viện
+          OutlinedButton.icon(
+            onPressed: () => _pickImage(ImageSource.gallery),
+            icon: const Icon(Icons.photo_library_outlined,
+                size: AppDimensions.iconExtraSmall),
+            label: Text('Chọn ảnh',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelMedium!
+                    .copyWith(fontWeight: FontWeight.w600)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.of(context).onSurface,
+              side: BorderSide(color: AppColors.of(context).outlineVariant),
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.button)),
+            ),
+          ),
+          const SizedBox(height: 6),
         ],
-      ),
+// 3. Chọn file Word / PDF
+        ElevatedButton.icon(
+          onPressed: _pickDocument,
+          icon: const Icon(Icons.upload_file_rounded,
+              size: AppDimensions.iconExtraSmall, color: Colors.white),
+          label: Text('Word / PDF / TXT',
+              style: Theme.of(context)
+                  .textTheme
+                  .labelMedium!
+                  .copyWith(fontWeight: FontWeight.w600)),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.of(context).primary,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.button)),
+            elevation: 0,
+          ),
+        ),
+      ],
     );
   }
 

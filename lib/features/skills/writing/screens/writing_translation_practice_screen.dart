@@ -560,6 +560,14 @@ class _WritingTranslationPracticeScreenState
                               .bodyMedium!
                               .copyWith(height: 1.4),
                           decoration: InputDecoration(
+                            suffixIcon: IconButton(
+                              tooltip: 'Gửi bản dịch',
+                              onPressed: _saving ||
+                                      _inputController.text.trim().isEmpty
+                                  ? null
+                                  : _handleSubmit,
+                              icon: const Icon(Icons.send_rounded),
+                            ),
                             hintText: widget.exercise.step == 5
                                 ? 'Nhập đoạn văn tiếng Anh dịch của bạn tại đây...'
                                 : 'Nhập câu tiếng Anh dịch của bạn tại đây...',
@@ -573,67 +581,37 @@ class _WritingTranslationPracticeScreenState
                             border: InputBorder.none,
                           ),
                         ),
-                        Divider(
-                            height: 1,
-                            color: AppColors.of(context).outlineVariant),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 6),
-                          child: Wrap(
-                            runSpacing: AppSpace.s8,
-                            alignment: WrapAlignment.spaceBetween,
-                            children: [
-                              TextButton.icon(
-                                onPressed: () {
-                                  _inputController.clear();
-                                  _focusNode.requestFocus();
-                                  if (_isSubmitted) {
-                                    _revealedAll.remove(_currentIndex);
-                                    _revealedWordIndices.remove(_currentIndex);
-                                  }
-                                  setState(() {
-                                    _isSubmitted = false;
-                                  });
-                                },
-                                icon: Icon(Icons.clear_all_rounded,
-                                    size: AppDimensions.iconExtraSmall,
-                                    color:
-                                        AppColors.of(context).onSurfaceVariant),
-                                label: Text(
-                                  _isSubmitted ? 'Làm lại' : 'XOÁ HẾT',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium!
-                                      .copyWith(
-                                          color: AppColors.of(context)
-                                              .onSurfaceVariant,
-                                          fontWeight: FontWeight.bold),
-                                ),
+                        if (_inputController.text.isNotEmpty)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: () {
+                                _inputController.clear();
+                                _focusNode.requestFocus();
+                                if (_isSubmitted) {
+                                  _revealedAll.remove(_currentIndex);
+                                  _revealedWordIndices.remove(_currentIndex);
+                                }
+                                setState(() {
+                                  _isSubmitted = false;
+                                });
+                              },
+                              icon: Icon(Icons.clear_all_rounded,
+                                  size: AppDimensions.iconExtraSmall,
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
+                              label: Text(
+                                _isSubmitted ? 'Làm lại' : 'XOÁ HẾT',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium!
+                                    .copyWith(
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
+                                        fontWeight: FontWeight.bold),
                               ),
-                              ElevatedButton.icon(
-                                onPressed: _saving ||
-                                        _inputController.text.trim().isEmpty
-                                    ? null
-                                    : _handleSubmit,
-                                icon: const Icon(Icons.send_rounded,
-                                    size: AppDimensions.iconExtraSmall),
-                                label: const Text('NỘP (ENTER)',
-                                    style:
-                                        TextStyle(fontWeight: FontWeight.bold)),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                      AppColors.of(context).primary,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 8),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                          AppRadius.button)),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -777,7 +755,8 @@ class _WritingTranslationPracticeScreenState
                   const SizedBox(width: AppSpace.s8),
                   Expanded(
                     flex: 4,
-                    child: ElevatedButton.icon(
+                    child: OutlinedButton.icon(
+                      iconAlignment: IconAlignment.end,
                       onPressed: _currentIndex < total - 1
                           ? () => _goToSentence(_currentIndex + 1)
                           : null,
@@ -785,9 +764,7 @@ class _WritingTranslationPracticeScreenState
                           size: AppDimensions.navigationIcon),
                       label: Text(
                           widget.exercise.step == 5 ? 'Đoạn sau' : 'Câu sau'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.of(context).primary,
-                        foregroundColor: Colors.white,
+                      style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 10),
                         shape: RoundedRectangleBorder(

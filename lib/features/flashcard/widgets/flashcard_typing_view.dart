@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../app/theme.dart';
 import '../../../models/edu_word.dart';
+import 'cefr_exercise_controls.dart';
 
 /// Giao diện chế độ Gõ từ (Typing Mode)
 /// Đọc tiếng Việt, gõ lại tiếng Anh - Nhập trực tiếp vào các ô chữ cái (Interactive Letter Slots)
@@ -11,12 +12,14 @@ class FlashcardTypingView extends StatefulWidget {
   final EduWord word;
   final ValueChanged<bool> onAnswer;
   final VoidCallback onSpeak;
+  final bool cefrLayout;
 
   const FlashcardTypingView({
     super.key,
     required this.word,
     required this.onAnswer,
     required this.onSpeak,
+    this.cefrLayout = false,
   });
 
   @override
@@ -276,6 +279,15 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
     );
   }
 
+  String get _exampleSupportText => widget.cefrLayout
+      ? widget.word.exampleVi.trim()
+      : (widget.word.videscription.isNotEmpty
+          ? widget.word.videscription
+          : widget.word.description);
+
+  String _displayLabel(String value) =>
+      cefrDisplayInitial(value, enabled: widget.cefrLayout);
+
   // --- MẶT TRƯỚC (Front: Gõ từ vựng vào ô ký tự) ---
   Widget _buildCardFront(
     BuildContext context,
@@ -301,9 +313,8 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
       child: Column(
         children: [
           // Header: Tag chế độ
-          Wrap(
-            runSpacing: AppSpace.s8,
-            alignment: WrapAlignment.spaceBetween,
+          CefrExerciseHeader(
+            enabled: widget.cefrLayout,
             children: [
               Container(
                 padding:
@@ -329,14 +340,17 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                   ],
                 ),
               ),
-              IconButton(
-                icon: Icon(Icons.volume_up_rounded,
-                    color: AppColors.of(context).primary,
-                    size: AppDimensions.iconMedium),
-                onPressed: widget.onSpeak,
-                tooltip: 'Phát âm',
-                visualDensity: VisualDensity.compact,
-              ),
+              if (widget.cefrLayout)
+                CefrSpeakerButton(onPressed: widget.onSpeak)
+              else
+                IconButton(
+                  icon: Icon(Icons.volume_up_rounded,
+                      color: AppColors.of(context).primary,
+                      size: AppDimensions.iconMedium),
+                  onPressed: widget.onSpeak,
+                  tooltip: 'Phát âm',
+                  visualDensity: VisualDensity.compact,
+                ),
             ],
           ),
 
@@ -354,9 +368,11 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
 
                     // Nghĩa tiếng Việt gợi ý
                     Text(
-                      widget.word.viword.isNotEmpty
-                          ? widget.word.viword
-                          : widget.word.description,
+                      _displayLabel(
+                        widget.word.viword.isNotEmpty
+                            ? widget.word.viword
+                            : widget.word.description,
+                      ),
                       textAlign: TextAlign.center,
                       style:
                           Theme.of(context).textTheme.headlineSmall!.copyWith(
@@ -606,9 +622,8 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header: Tag "TIẾNG ANH" (trái) + Nút "Sửa" và Loa (phải)
-          Wrap(
-            runSpacing: AppSpace.s8,
-            alignment: WrapAlignment.spaceBetween,
+          CefrExerciseHeader(
+            enabled: widget.cefrLayout,
             children: [
               Text(
                 'TIẾNG ANH',
@@ -618,14 +633,17 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                       color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
-              IconButton(
-                icon: Icon(Icons.volume_up_rounded,
-                    color: AppColors.of(context).primary,
-                    size: AppDimensions.iconMedium),
-                onPressed: widget.onSpeak,
-                tooltip: 'Phát âm',
-                visualDensity: VisualDensity.compact,
-              ),
+              if (widget.cefrLayout)
+                CefrSpeakerButton(onPressed: widget.onSpeak)
+              else
+                IconButton(
+                  icon: Icon(Icons.volume_up_rounded,
+                      color: AppColors.of(context).primary,
+                      size: AppDimensions.iconMedium),
+                  onPressed: widget.onSpeak,
+                  tooltip: 'Phát âm',
+                  visualDensity: VisualDensity.compact,
+                ),
             ],
           ),
 
@@ -644,7 +662,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                     children: [
                       // Từ vựng tiếng Anh to đậm
                       Text(
-                        widget.word.title,
+                        _displayLabel(widget.word.title),
                         style:
                             Theme.of(context).textTheme.displayMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
@@ -686,9 +704,9 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                             ),
                           ],
                           Text(
-                            widget.word.viword.isNotEmpty
+                            _displayLabel(widget.word.viword.isNotEmpty
                                 ? widget.word.viword
-                                : widget.word.description,
+                                : widget.word.description),
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium!
@@ -730,13 +748,10 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                       height: 1.4,
                                     ),
                               ),
-                              if (widget.word.videscription.isNotEmpty ||
-                                  widget.word.description.isNotEmpty) ...[
+                              if (_exampleSupportText.isNotEmpty) ...[
                                 const SizedBox(height: AppSpace.s4),
                                 Text(
-                                  widget.word.videscription.isNotEmpty
-                                      ? widget.word.videscription
-                                      : widget.word.description,
+                                  _displayLabel(_exampleSupportText),
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodyMedium!
@@ -790,7 +805,9 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
           const SizedBox(width: AppSpace.s8),
           Flexible(
             child: Text(
-              isCorrect ? 'Chính xác!' : 'Đáp án: ${widget.word.title}',
+              isCorrect
+                  ? 'Chính xác!'
+                  : 'Đáp án: ${_displayLabel(widget.word.title)}',
               style: Theme.of(context).textTheme.titleSmall!.copyWith(
                     fontWeight: FontWeight.bold,
                     color: isCorrect
@@ -813,15 +830,18 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
             minWidth: double.infinity),
         child: ElevatedButton(
           onPressed: _onContinue,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0D9488),
-            foregroundColor: AppColors.of(context).surface,
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.button), // 8px
-            ),
-            elevation: 0,
-          ),
+          style: widget.cefrLayout
+              ? cefrHubButtonStyle(context)
+              : ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0D9488),
+                  foregroundColor: AppColors.of(context).surface,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(AppRadius.button), // 8px
+                  ),
+                  elevation: 0,
+                ),
           child: Wrap(
             runSpacing: AppSpace.s8,
             alignment: WrapAlignment.center,
@@ -841,45 +861,55 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
 
     return Row(
       children: [
-        OutlinedButton.icon(
-          onPressed: _showHint ? null : _giveHint,
-          icon: Icon(
-            _showHint
-                ? Icons.lightbulb_rounded
-                : Icons.lightbulb_outline_rounded,
-            size: AppDimensions.iconExtraSmall,
-            color: const Color(0xFFF59E0B),
-          ),
-          label: Text(
-            'Gợi ý',
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium!
-                .copyWith(color: AppColors.of(context).onSurface),
-          ),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.button), // 8px
+        if (widget.cefrLayout)
+          CefrHintButton(
+            active: _showHint,
+            onPressed: _showHint ? null : _giveHint,
+          )
+        else
+          OutlinedButton.icon(
+            onPressed: _showHint ? null : _giveHint,
+            icon: Icon(
+              _showHint
+                  ? Icons.lightbulb_rounded
+                  : Icons.lightbulb_outline_rounded,
+              size: AppDimensions.iconExtraSmall,
+              color: const Color(0xFFF59E0B),
             ),
-            side: BorderSide(color: AppColors.of(context).outlineVariant),
+            label: Text(
+              'Gợi ý',
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium!
+                  .copyWith(color: AppColors.of(context).onSurface),
+            ),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.button), // 8px
+              ),
+              side: BorderSide(color: AppColors.of(context).outlineVariant),
+            ),
           ),
-        ),
         const SizedBox(width: 10),
         Expanded(
           child: ElevatedButton(
             onPressed:
                 _textController.text.trim().isEmpty ? null : _checkAnswer,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0D9488),
-              foregroundColor: AppColors.of(context).surface,
-              disabledBackgroundColor: AppColors.of(context).outlineVariant,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.button), // 8px
-              ),
-              elevation: 0,
-            ),
+            style: widget.cefrLayout
+                ? cefrHubButtonStyle(context)
+                : ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0D9488),
+                    foregroundColor: AppColors.of(context).surface,
+                    disabledBackgroundColor:
+                        AppColors.of(context).outlineVariant,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius:
+                          BorderRadius.circular(AppRadius.button), // 8px
+                    ),
+                    elevation: 0,
+                  ),
             child: Text(
               'Kiểm tra',
               style: Theme.of(context)

@@ -68,10 +68,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.filter_alt_outlined));
     await tester.pumpAndSettle();
+    final bandMenu = find.byType(DropdownButton<String>).last;
+    await tester.tap(bandMenu);
+    await tester.pumpAndSettle();
     expect(find.text('Band 5.5 - 7.0'), findsNothing);
-    final choice = find.widgetWithText(ChoiceChip, 'Band 4.0 - 5.0');
+    final choice = find.text('Band 4.0 - 5.0').last;
     expect(choice, findsOneWidget);
     await tester.tap(choice);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Áp dụng'));
     await tester.pumpAndSettle();
     expect(find.text('Lower band'), findsOneWidget);
     expect(find.text('Higher band'), findsNothing);

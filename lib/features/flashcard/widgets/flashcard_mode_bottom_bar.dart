@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
+import '../../../shared/widgets/learn_hub.dart';
 
 /// Enum định nghĩa các chế độ luyện tập flashcard
 enum FlashcardStudyMode {
@@ -9,7 +10,6 @@ enum FlashcardStudyMode {
   listening, // Luyện nghe
   cloze, // Điền vào chỗ trống
   pronunciation, // Luyện phát âm AI
-  cardBlast, // Card Blast phản xạ tốc độ
   mixed, // Tổng hợp (mỗi thẻ một chế độ ngẫu nhiên, trừ lật thẻ)
 }
 
@@ -28,8 +28,6 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
         return 'Điền vào chỗ trống';
       case FlashcardStudyMode.pronunciation:
         return 'Luyện phát âm AI';
-      case FlashcardStudyMode.cardBlast:
-        return 'Card Blast';
       case FlashcardStudyMode.mixed:
         return 'Tổng hợp';
     }
@@ -49,8 +47,6 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
         return 'Hoàn thành câu theo ngữ cảnh';
       case FlashcardStudyMode.pronunciation:
         return 'Chấm điểm IPA real-time';
-      case FlashcardStudyMode.cardBlast:
-        return 'Phản xạ chớp nhoáng 4 đáp án';
       case FlashcardStudyMode.mixed:
         return 'Xoay tua ngẫu nhiên các chế độ';
     }
@@ -70,8 +66,6 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
         return 'Điền từ';
       case FlashcardStudyMode.pronunciation:
         return 'Phát âm AI';
-      case FlashcardStudyMode.cardBlast:
-        return 'Card Blast';
       case FlashcardStudyMode.mixed:
         return 'Tổng hợp';
     }
@@ -91,8 +85,6 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
         return Icons.edit_note_rounded;
       case FlashcardStudyMode.pronunciation:
         return Icons.mic_rounded;
-      case FlashcardStudyMode.cardBlast:
-        return Icons.track_changes_rounded;
       case FlashcardStudyMode.mixed:
         return Icons.category_rounded;
     }
@@ -112,8 +104,6 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
         return const Color(0xFF136276); // Teal
       case FlashcardStudyMode.pronunciation:
         return const Color(0xFFE11D48); // Rose/Red
-      case FlashcardStudyMode.cardBlast:
-        return const Color(0xFF3F86E0); // Blue Target (theo ảnh)
       case FlashcardStudyMode.mixed:
         return const Color(0xFFD4549C); // Pink Category (theo ảnh)
     }
@@ -131,8 +121,6 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
         return 'Miễn phí';
       case FlashcardStudyMode.pronunciation:
         return 'AI Pro';
-      case FlashcardStudyMode.cardBlast:
-        return 'Tốc độ';
       case FlashcardStudyMode.mixed:
         return 'Đa dạng';
     }
@@ -144,12 +132,14 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
 class FlashcardModeBottomBar extends StatelessWidget {
   final FlashcardStudyMode currentMode;
   final FlashcardStudyMode? currentSubMode;
+  final bool cefrLayout;
   final VoidCallback onChangeMode;
 
   const FlashcardModeBottomBar({
     super.key,
     required this.currentMode,
     this.currentSubMode,
+    this.cefrLayout = false,
     required this.onChangeMode,
   });
 
@@ -167,8 +157,6 @@ class FlashcardModeBottomBar extends StatelessWidget {
         return 'Điền từ';
       case FlashcardStudyMode.pronunciation:
         return 'Phát âm AI';
-      case FlashcardStudyMode.cardBlast:
-        return 'Card Blast';
       case FlashcardStudyMode.mixed:
         return 'Tổng hợp';
     }
@@ -249,12 +237,16 @@ class FlashcardModeBottomBar extends StatelessWidget {
             // Nút "Đổi chế độ ^"
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.backgroundOf(context),
-                borderRadius: BorderRadius.circular(AppTheme.radiusSm), // 8px
-                border: Border.all(
-                    color: AppColors.of(context).outline, width: 1.5),
-              ),
+              decoration: cefrLayout
+                  ? LearnHub.surface(context,
+                      color: Colors.white, radius: AppRadius.button, depth: 2)
+                  : BoxDecoration(
+                      color: AppColors.backgroundOf(context),
+                      borderRadius:
+                          BorderRadius.circular(AppRadius.button),
+                      border: Border.all(
+                          color: AppColors.of(context).outline, width: 1.5),
+                    ),
               child: Wrap(
                 runSpacing: AppSpace.s8,
                 children: [
@@ -262,14 +254,18 @@ class FlashcardModeBottomBar extends StatelessWidget {
                     'Đổi chế độ',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.of(context).onSurface,
+                          color: cefrLayout
+                              ? LearnHub.ink
+                              : AppColors.of(context).onSurface,
                         ),
                   ),
                   const SizedBox(width: AppSpace.s4),
                   Icon(
                     Icons.keyboard_arrow_up_rounded,
                     size: AppDimensions.iconExtraSmall,
-                    color: AppColors.of(context).onSurfaceVariant,
+                    color: cefrLayout
+                        ? LearnHub.ink
+                        : AppColors.of(context).onSurfaceVariant,
                   ),
                 ],
               ),

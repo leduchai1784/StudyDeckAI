@@ -1,0 +1,461 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import '../widgets/cefr_exercise_controls.dart';
+import '../../../app/theme.dart';
+import '../../../core/storage/user_scope.dart';
+import '../../../models/edu_word.dart';
+import '../../../shared/widgets/learn_hub.dart';
+import 'cefr_practice_questions.dart';
+
+/// In-memory CEFR practice. This screen deliberately does not read or write
+/// flashcard checkpoints, SRS, or assessment scores.
+class CefrVocabularyPracticeScreen extends StatefulWidget {
+  const CefrVocabularyPracticeScreen({
+    super.key,
+    required this.deckTitle,
+    required this.words,
+    this.random,
+    this.isCurrent,
+  });
+
+  final String deckTitle;
+  final List<EduWord> words;
+  final Random? random;
+  final bool Function()? isCurrent;
+
+  @override
+  State<CefrVocabularyPracticeScreen> createState() =>
+      _CefrVocabularyPracticeScreenState();
+}
+
+class _CefrVocabularyPracticeScreenState
+    extends State<CefrVocabularyPracticeScreen> {
+  late final List<CefrPracticeQuestion> _initialQuestions;
+  final _scroll = ScrollController();
+  late List<CefrPracticeQuestion> _questions;
+  final _missed = <CefrPracticeQuestion>[];
+  int _index = 0;
+  int? _selected;
+  bool _checked = false;
+  bool _finished = false;
+  bool _retrying = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialQuestions = buildCefrPracticeQuestions(
+      widget.words,
+      random: widget.random,
+    );
+    _questions = _initialQuestions;
+    UserScope.instance.addListener(_accountChanged);
+  }
+
+  void _accountChanged() {
+    if (mounted &&
+        widget.isCurrent?.call() == false &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  void dispose() {
+    UserScope.instance.removeListener(_accountChanged);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _reset(List<CefrPracticeQuestion> questions, {required bool retrying}) {
+    setState(() {
+      _questions = questions;
+      _missed.clear();
+      _index = 0;
+      _selected = null;
+      _checked = false;
+      _finished = false;
+      _retrying = retrying;
+    });
+  }
+
+  void _check(CefrPracticeQuestion question) {
+    if (_checked || _selected == null) return;
+    setState(() {
+      _checked = true;
+      if (_selected != question.correctIndex) _missed.add(question);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _checked && _scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _advance() {
+    if (!_checked || _finished) return;
+    setState(() {
+      if (_index + 1 == _questions.length) {
+        _finished = true;
+      } else {
+        _index++;
+        _selected = null;
+        _checked = false;
+      }
+    });
+  }
+
+  void _backToDeck() => Navigator.of(context).pop();
+
+  String _displayFirstLetter(String value) {
+    if (value.isEmpty) return value;
+    final first = value.characters.first;
+    return first.toUpperCase() + value.substring(first.length);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final question =
+        _questions.isEmpty || _finished ? null : _questions[_index];
+    final title = _finished
+        ? 'Kết quả luyện từ'
+        : _questions.isEmpty
+            ? 'Chưa đủ từ để luyện'
+            : widget.deckTitle;
+    final colors = AppColors.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Luyện từ')),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    key: ValueKey((_index, _finished, _retrying)),
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(16, 16, 19, 16),
+                    children: [
+                      Text(title, style: theme.textTheme.titleLarge),
+                      const SizedBox(height: 12),
+                      if (question != null) ...[
+                        Text(
+                          '${_retrying ? 'Ôn lại · ' : ''}Câu ${_index + 1}/${_questions.length}',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          value:
+                              (_index + (_checked ? 1 : 0)) / _questions.length,
+                          color: colors.primary,
+                          semanticsLabel: 'Tiến độ luyện từ',
+                        ),
+                        const SizedBox(height: 16),
+                        DecoratedBox(
+                          decoration: LearnHub.surface(
+                            context,
+                            color: LearnHub.sky,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Chọn nghĩa tiếng Việt',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: LearnHub.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _displayFirstLetter(question.word.title),
+                                  style: theme.textTheme.headlineSmall
+                                      ?.copyWith(color: LearnHub.ink),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        for (var i = 0; i < question.options.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: _CefrOption(
+                              index: i,
+                              label: _displayFirstLetter(question.options[i]),
+                              selected: _selected == i,
+                              checked: _checked,
+                              correct: question.correctIndex == i,
+                              onTap: () => setState(() => _selected = i),
+                            ),
+                          ),
+                        if (_checked) ...[
+                          const SizedBox(height: 8),
+                          _feedback(
+                            context,
+                            question,
+                            correct: _selected == question.correctIndex,
+                          ),
+                        ],
+                      ] else if (_finished)
+                        _resultSummary(context)
+                      else
+                        const Text(
+                          'Bộ thẻ này chưa có đủ nghĩa tiếng Việt khác nhau '
+                          'để tạo câu hỏi. Bạn vẫn có thể ôn bằng Lật thẻ.',
+                        ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 19, 14),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: question == null
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_finished && _missed.isNotEmpty)
+                                HubAction(
+                                  'Luyện lại từ sai',
+                                  onPressed: () =>
+                                      _reset(List.of(_missed), retrying: true),
+                                ),
+                              if (_finished && _missed.isNotEmpty)
+                                const SizedBox(height: 10),
+                              HubAction(
+                                'Về bộ thẻ',
+                                secondary: true,
+                                onPressed: _backToDeck,
+                              ),
+                            ],
+                          )
+                        : !_checked && _selected == null
+                            ? FilledButton(
+                                onPressed: null,
+                                style: cefrHubButtonStyle(context),
+                                child: const Text('Kiểm tra'),
+                              )
+                            : HubAction(
+                                _checked
+                                    ? (_index + 1 == _questions.length
+                                        ? 'Xem kết quả'
+                                        : 'Tiếp tục')
+                                    : 'Kiểm tra',
+                                onPressed: _checked
+                                    ? _advance
+                                    : () => _check(question),
+                              ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _resultSummary(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final correct = _questions.length - _missed.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DecoratedBox(
+          decoration: LearnHub.surface(context, color: LearnHub.gold),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.emoji_events_outlined, color: LearnHub.ink),
+                const SizedBox(height: 8),
+                Text(
+                  '$correct/${_questions.length} câu đúng',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    color: LearnHub.ink,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: correct / _questions.length,
+                    minHeight: 8,
+                    color: LearnHub.ink,
+                    backgroundColor: LearnHub.ink.withValues(alpha: .18),
+                    semanticsLabel: 'Tỷ lệ câu đúng trong lượt này',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Kết quả chỉ tính trong lượt luyện này.',
+                  style:
+                      theme.textTheme.bodySmall?.copyWith(color: LearnHub.ink),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        if (_missed.isEmpty)
+          Text('Không có từ cần ôn lại.', style: theme.textTheme.bodyMedium)
+        else ...[
+          Text('Từ cần ôn lại', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (final item in _missed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: DecoratedBox(
+                decoration:
+                    LearnHub.surface(context, color: colors.surface, depth: 0),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        child: Icon(Icons.refresh_rounded,
+                            color: colors.onSurface),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_displayFirstLetter(item.word.title),
+                                style: theme.textTheme.titleSmall),
+                            Text(_displayFirstLetter(item.word.viword.trim()),
+                                style: theme.textTheme.bodyMedium),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+        if (_missed.isEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => _reset(_initialQuestions, retrying: false),
+              child: const Text('Làm lại từ đầu'),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _feedback(
+    BuildContext context,
+    CefrPracticeQuestion question, {
+    required bool correct,
+  }) {
+    final word = question.word;
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: LearnHub.surface(
+          context,
+          color: correct ? LearnHub.mint : LearnHub.peach,
+          depth: 0,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(color: LearnHub.ink),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  correct ? 'Chính xác!' : 'Chưa đúng',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                Text('${_displayFirstLetter(word.title)} · '
+                    '${_displayFirstLetter(word.viword.trim())}'),
+                if (word.videscription.trim().isNotEmpty &&
+                    cefrPracticeCanonical(word.videscription) !=
+                        cefrPracticeCanonical(word.viword))
+                  Text(word.videscription.trim()),
+                if (word.example.trim().isNotEmpty) Text(word.example.trim()),
+                if (word.exampleVi.trim().isNotEmpty)
+                  Text(word.exampleVi.trim()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CefrOption extends StatelessWidget {
+  const _CefrOption({
+    required this.index,
+    required this.label,
+    required this.selected,
+    required this.checked,
+    required this.correct,
+    required this.onTap,
+  });
+
+  final int index;
+  final String label;
+  final bool selected, checked, correct;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final marked = checked && (selected || correct);
+    final tint = marked
+        ? correct
+            ? LearnHub.mint
+            : LearnHub.peach
+        : colors.surface;
+    final border = marked
+        ? LearnHub.ink
+        : selected
+            ? colors.onSurface
+            : colors.outline;
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        key: ValueKey('cefr-option-$index'),
+        style: ButtonStyle(
+          alignment: AlignmentDirectional.centerStart,
+          minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          ),
+          backgroundColor: WidgetStatePropertyAll(tint),
+          foregroundColor: WidgetStatePropertyAll(
+            marked ? LearnHub.ink : colors.onSurface,
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.button)),
+          ),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: border, width: selected || marked ? 2 : 1),
+          ),
+        ),
+        onPressed: checked ? null : onTap,
+        child: Text('${String.fromCharCode(65 + index)}.  $label'),
+      ),
+    );
+  }
+}

@@ -181,6 +181,8 @@ class AppTheme {
                   Size.square(AppDimensions.touchTarget)))),
       iconButtonTheme: const IconButtonThemeData(
           style: ButtonStyle(
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.button)))),
         minimumSize:
             WidgetStatePropertyAll(Size.square(AppDimensions.touchTarget)),
         iconSize: WidgetStatePropertyAll(AppDimensions.iconMedium),

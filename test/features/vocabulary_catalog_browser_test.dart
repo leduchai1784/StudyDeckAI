@@ -241,7 +241,9 @@ void main() {
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
     expect(find.text('Chưa có cấp độ trong bộ từ vựng'), findsOneWidget);
-    expect(find.text('0 cấp độ'), findsOneWidget);
+    expect(find.text('Từ vựng CEFR'), findsOneWidget);
+    expect(find.text('0 cấp độ'), findsNothing);
+    expect(find.text('A1'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
   testWidgets('switching catalog discards late original-list response',

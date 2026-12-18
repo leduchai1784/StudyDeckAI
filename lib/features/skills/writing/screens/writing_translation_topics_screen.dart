@@ -287,7 +287,7 @@ class _WritingTranslationTopicsScreenState
                               child: Text(
                                 stepNum == 5
                                     ? 'BƯỚC 5 • DỊCH ESSAY THEO ĐOẠN'
-                                    : 'BƯỚC $stepNum • NHẤN TỪ ĐỂ XEM GỢI Ý',
+                                    : 'BƯỚC $stepNum',
                                 style: Theme.of(context)
                                     .textTheme
                                     .labelMedium!
