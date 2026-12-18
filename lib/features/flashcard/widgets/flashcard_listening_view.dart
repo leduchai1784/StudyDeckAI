@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../app/theme.dart';
 import '../../../models/edu_word.dart';
+import '../../../shared/widgets/learn_hub.dart';
+import 'cefr_exercise_controls.dart';
 
 /// Giao diện chế độ Luyện nghe chính tả (Listening Mode)
 /// - Nghe audio chuẩn 1.0x và chậm 0.75x, ẩn từ vựng và gõ chính tả
@@ -13,12 +15,14 @@ import '../../../models/edu_word.dart';
 /// - Thiết kế an toàn chống tràn màn hình (Overflow-Proof) khi bàn phím ảo hiển thị.
 class FlashcardListeningView extends StatefulWidget {
   final EduWord word;
+  final bool cefrLayout;
   final ValueChanged<bool> onAnswer;
   final Function(double rate) onPlayAudio;
 
   const FlashcardListeningView({
     super.key,
     required this.word,
+    this.cefrLayout = false,
     required this.onAnswer,
     required this.onPlayAudio,
   });
@@ -324,17 +328,20 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                           icon: const Icon(Icons.volume_up_rounded,
                               size: AppDimensions.iconSmall),
                           label: const Text('Nghe 1.0x'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2563EB),
-                            foregroundColor: AppColors.of(context).surface,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.button),
-                            ),
-                            elevation: 0,
-                          ),
+                          style: widget.cefrLayout
+                              ? cefrHubButtonStyle(context)
+                              : ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF2563EB),
+                                  foregroundColor:
+                                      AppColors.of(context).surface,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 10),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.button),
+                                  ),
+                                  elevation: 0,
+                                ),
                         ),
                         const SizedBox(width: 10),
                         OutlinedButton.icon(
@@ -342,17 +349,20 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                           icon: const Icon(Icons.slow_motion_video_rounded,
                               size: AppDimensions.iconSmall),
                           label: const Text('Chậm 0.75x'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.of(context).primary,
-                            side: BorderSide(
-                                color: AppColors.of(context).primary),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.button),
-                            ),
-                          ),
+                          style: widget.cefrLayout
+                              ? cefrHubButtonStyle(context, tint: LearnHub.sky)
+                              : OutlinedButton.styleFrom(
+                                  foregroundColor:
+                                      AppColors.of(context).primary,
+                                  side: BorderSide(
+                                      color: AppColors.of(context).primary),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 10),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.button),
+                                  ),
+                                ),
                         ),
                       ],
                     ),
@@ -534,9 +544,8 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header: Tag "TIẾNG ANH" (trái) + Loa (phải)
-          Wrap(
-            runSpacing: AppSpace.s8,
-            alignment: WrapAlignment.spaceBetween,
+          CefrExerciseHeader(
+            enabled: widget.cefrLayout,
             children: [
               Text(
                 'TIẾNG ANH',
@@ -546,14 +555,17 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                       color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
-              IconButton(
-                icon: Icon(Icons.volume_up_rounded,
-                    color: AppColors.of(context).primary,
-                    size: AppDimensions.iconMedium),
-                onPressed: () => _play(0.5),
-                tooltip: 'Phát âm',
-                visualDensity: VisualDensity.compact,
-              ),
+              if (widget.cefrLayout)
+                CefrSpeakerButton(onPressed: () => _play(0.5))
+              else
+                IconButton(
+                  icon: Icon(Icons.volume_up_rounded,
+                      color: AppColors.of(context).primary,
+                      size: AppDimensions.iconMedium),
+                  onPressed: () => _play(0.5),
+                  tooltip: 'Phát âm',
+                  visualDensity: VisualDensity.compact,
+                ),
             ],
           ),
 
@@ -742,15 +754,18 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
             minWidth: double.infinity),
         child: ElevatedButton(
           onPressed: _onContinue,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0D9488),
-            foregroundColor: AppColors.of(context).surface,
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.button), // 8px
-            ),
-            elevation: 0,
-          ),
+          style: widget.cefrLayout
+              ? cefrHubButtonStyle(context)
+              : ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0D9488),
+                  foregroundColor: AppColors.of(context).surface,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(AppRadius.button), // 8px
+                  ),
+                  elevation: 0,
+                ),
           child: Wrap(
             runSpacing: AppSpace.s8,
             alignment: WrapAlignment.center,
@@ -771,34 +786,41 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
     // Khi chưa nộp: Nút Gợi ý nghĩa & Nút Kiểm tra
     return Row(
       children: [
-        OutlinedButton.icon(
-          onPressed: () {
-            setState(() {
-              _showMeaningHint = !_showMeaningHint;
-            });
-          },
-          icon: Icon(
-            _showMeaningHint
-                ? Icons.lightbulb_rounded
-                : Icons.lightbulb_outline_rounded,
-            size: AppDimensions.iconExtraSmall,
-            color: const Color(0xFFF59E0B),
-          ),
-          label: Text(
-            'Gợi ý',
-            style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.of(context).onSurface,
-                ),
-          ),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.button),
+        if (widget.cefrLayout)
+          CefrHintButton(
+            active: _showMeaningHint,
+            onPressed: () =>
+                setState(() => _showMeaningHint = !_showMeaningHint),
+          )
+        else
+          OutlinedButton.icon(
+            onPressed: () {
+              setState(() {
+                _showMeaningHint = !_showMeaningHint;
+              });
+            },
+            icon: Icon(
+              _showMeaningHint
+                  ? Icons.lightbulb_rounded
+                  : Icons.lightbulb_outline_rounded,
+              size: AppDimensions.iconExtraSmall,
+              color: const Color(0xFFF59E0B),
             ),
-            side: BorderSide(color: AppColors.of(context).outlineVariant),
+            label: Text(
+              'Gợi ý',
+              style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.of(context).onSurface,
+                  ),
+            ),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.button),
+              ),
+              side: BorderSide(color: AppColors.of(context).outlineVariant),
+            ),
           ),
-        ),
         const SizedBox(width: 10),
         Expanded(
           child: ConstrainedBox(
@@ -807,15 +829,18 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
             child: ElevatedButton(
               onPressed:
                   _textController.text.trim().isEmpty ? null : _checkAnswer,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
-                foregroundColor: AppColors.of(context).surface,
-                disabledBackgroundColor: AppColors.of(context).outlineVariant,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.button),
-                ),
-                elevation: 0,
-              ),
+              style: widget.cefrLayout
+                  ? cefrHubButtonStyle(context)
+                  : ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2563EB),
+                      foregroundColor: AppColors.of(context).surface,
+                      disabledBackgroundColor:
+                          AppColors.of(context).outlineVariant,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                      ),
+                      elevation: 0,
+                    ),
               child: Text(
                 'Kiểm tra',
                 style: Theme.of(context)

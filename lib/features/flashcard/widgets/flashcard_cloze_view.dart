@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../app/theme.dart';
 import '../../../models/edu_word.dart';
+import 'cefr_exercise_controls.dart';
 
 /// Giao diện chế độ Điền vào chỗ trống (Cloze Test)
 /// - Ẩn từ vựng trong câu ví dụ, người học điền từ vựng đúng ngữ cảnh.
@@ -13,12 +14,14 @@ import '../../../models/edu_word.dart';
 /// - Thiết kế an toàn chống tràn màn hình (Overflow-Proof) khi mở bàn phím ảo.
 class FlashcardClozeView extends StatefulWidget {
   final EduWord word;
+  final bool cefrLayout;
   final ValueChanged<bool> onAnswer;
   final VoidCallback onSpeak;
 
   const FlashcardClozeView({
     super.key,
     required this.word,
+    this.cefrLayout = false,
     required this.onAnswer,
     required this.onSpeak,
   });
@@ -256,9 +259,8 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
       child: Column(
         children: [
           // Header: Tag Điền chỗ trống + Nút Loa
-          Wrap(
-            runSpacing: AppSpace.s8,
-            alignment: WrapAlignment.spaceBetween,
+          CefrExerciseHeader(
+            enabled: widget.cefrLayout,
             children: [
               Container(
                 padding:
@@ -284,14 +286,17 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                   ],
                 ),
               ),
-              IconButton(
-                icon: Icon(Icons.volume_up_rounded,
-                    color: AppColors.of(context).primary,
-                    size: AppDimensions.iconMedium),
-                onPressed: widget.onSpeak,
-                tooltip: 'Phát âm',
-                visualDensity: VisualDensity.compact,
-              ),
+              if (widget.cefrLayout)
+                CefrSpeakerButton(onPressed: widget.onSpeak)
+              else
+                IconButton(
+                  icon: Icon(Icons.volume_up_rounded,
+                      color: AppColors.of(context).primary,
+                      size: AppDimensions.iconMedium),
+                  onPressed: widget.onSpeak,
+                  tooltip: 'Phát âm',
+                  visualDensity: VisualDensity.compact,
+                ),
             ],
           ),
 
@@ -521,9 +526,8 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header: Tag "TIẾNG ANH" (trái) + Loa (phải)
-          Wrap(
-            runSpacing: AppSpace.s8,
-            alignment: WrapAlignment.spaceBetween,
+          CefrExerciseHeader(
+            enabled: widget.cefrLayout,
             children: [
               Text(
                 'TIẾNG ANH',
@@ -533,14 +537,17 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                       color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
-              IconButton(
-                icon: Icon(Icons.volume_up_rounded,
-                    color: AppColors.of(context).primary,
-                    size: AppDimensions.iconMedium),
-                onPressed: widget.onSpeak,
-                tooltip: 'Phát âm',
-                visualDensity: VisualDensity.compact,
-              ),
+              if (widget.cefrLayout)
+                CefrSpeakerButton(onPressed: widget.onSpeak)
+              else
+                IconButton(
+                  icon: Icon(Icons.volume_up_rounded,
+                      color: AppColors.of(context).primary,
+                      size: AppDimensions.iconMedium),
+                  onPressed: widget.onSpeak,
+                  tooltip: 'Phát âm',
+                  visualDensity: VisualDensity.compact,
+                ),
             ],
           ),
 
@@ -729,15 +736,18 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
             minWidth: double.infinity),
         child: ElevatedButton(
           onPressed: _onContinue,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0D9488),
-            foregroundColor: AppColors.of(context).surface,
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.button), // 8px
-            ),
-            elevation: 0,
-          ),
+          style: widget.cefrLayout
+              ? cefrHubButtonStyle(context)
+              : ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0D9488),
+                  foregroundColor: AppColors.of(context).surface,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.circular(AppRadius.button), // 8px
+                  ),
+                  elevation: 0,
+                ),
           child: Wrap(
             runSpacing: AppSpace.s8,
             alignment: WrapAlignment.center,
@@ -758,34 +768,40 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
     // Khi chưa nộp: Hàng nút Gợi ý & Kiểm tra
     return Row(
       children: [
-        OutlinedButton.icon(
-          onPressed: () {
-            setState(() {
-              _showHint = !_showHint;
-            });
-          },
-          icon: Icon(
-            _showHint
-                ? Icons.lightbulb_rounded
-                : Icons.lightbulb_outline_rounded,
-            size: AppDimensions.iconExtraSmall,
-            color: const Color(0xFFF59E0B),
-          ),
-          label: Text(
-            'Gợi ý',
-            style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.of(context).onSurface,
-                ),
-          ),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.button),
+        if (widget.cefrLayout)
+          CefrHintButton(
+            active: _showHint,
+            onPressed: () => setState(() => _showHint = !_showHint),
+          )
+        else
+          OutlinedButton.icon(
+            onPressed: () {
+              setState(() {
+                _showHint = !_showHint;
+              });
+            },
+            icon: Icon(
+              _showHint
+                  ? Icons.lightbulb_rounded
+                  : Icons.lightbulb_outline_rounded,
+              size: AppDimensions.iconExtraSmall,
+              color: const Color(0xFFF59E0B),
             ),
-            side: BorderSide(color: AppColors.of(context).outlineVariant),
+            label: Text(
+              'Gợi ý',
+              style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.of(context).onSurface,
+                  ),
+            ),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.button),
+              ),
+              side: BorderSide(color: AppColors.of(context).outlineVariant),
+            ),
           ),
-        ),
         const SizedBox(width: 10),
         Expanded(
           child: ConstrainedBox(
@@ -794,15 +810,18 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
             child: ElevatedButton(
               onPressed:
                   _textController.text.trim().isEmpty ? null : _checkAnswer,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF136276),
-                foregroundColor: AppColors.of(context).surface,
-                disabledBackgroundColor: AppColors.of(context).outlineVariant,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.button),
-                ),
-                elevation: 0,
-              ),
+              style: widget.cefrLayout
+                  ? cefrHubButtonStyle(context)
+                  : ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF136276),
+                      foregroundColor: AppColors.of(context).surface,
+                      disabledBackgroundColor:
+                          AppColors.of(context).outlineVariant,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                      ),
+                      elevation: 0,
+                    ),
               child: Text(
                 'Kiểm tra',
                 style: Theme.of(context)

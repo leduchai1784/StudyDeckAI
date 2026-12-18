@@ -347,6 +347,7 @@ List<RouteBase> get userRoutes => [
             mode: extra.text('mode') ?? 'study',
             customWords: extra.value<List<EduWord>>('customWords'),
             startIndex: extra.index('startIndex'),
+            cefrPractice: extra.value<bool>('cefrPractice') == true,
           );
         },
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_study_card.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_settings_bottom_sheet.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_mode_bottom_bar.dart';
@@ -9,7 +10,6 @@ import 'package:studydeck_ai/features/flashcard/widgets/flashcard_quiz_view.dart
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_listening_view.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_cloze_view.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_pronunciation_view.dart';
-import 'package:studydeck_ai/features/flashcard/widgets/flashcard_card_blast_view.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
 
 void main() {
@@ -102,7 +102,71 @@ void main() {
   });
 
   group('Flashcard Study Modes Modal Tests', () {
-    testWidgets('Displays 8 study modes and allows selection including Card Blast and mixed mode', (tester) async {
+    for (final brightness in Brightness.values) {
+      testWidgets('CEFR start action has readable foreground in $brightness',
+          (tester) async {
+        final theme = brightness == Brightness.light
+            ? AppTheme.lightTheme
+            : AppTheme.darkTheme;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: FlashcardStudyModesModal(
+                currentMode: FlashcardStudyMode.quiz,
+                cefrPractice: true,
+                onSelectMode: (_) {},
+              ),
+            ),
+          ),
+        );
+        final label = find.text('Bắt đầu với Luyện từ');
+        await tester.ensureVisible(label);
+        await tester.pumpAndSettle();
+        final ink = tester.widget<Text>(label).style!.color!;
+        final cta = tester.widget<ElevatedButton>(find.ancestor(
+          of: label,
+          matching: find.byType(ElevatedButton),
+        ));
+        final fill = cta.style!.backgroundColor!.resolve({})!;
+        expect(ink, theme.colorScheme.onPrimary);
+        expect(fill, theme.colorScheme.primary);
+        final values = [ink.computeLuminance(), fill.computeLuminance()]..sort();
+        expect((values.last + .05) / (values.first + .05),
+            greaterThanOrEqualTo(4.5));
+      });
+    }
+
+    for (final width in [320.0, 390.0]) {
+      testWidgets('CEFR sheet fits $width dp with text scaled 2×', (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: FlashcardStudyModesModal(
+              currentMode: FlashcardStudyMode.quiz,
+              cefrPractice: true,
+              onSelectMode: (_) {},
+            ),
+          ),
+        ));
+        final title = find.text('Chế độ luyện tập');
+        final close = find.byTooltip('Đóng');
+        expect(tester.getRect(close).left, greaterThan(tester.getRect(title).left));
+        expect(tester.getRect(close).width, greaterThanOrEqualTo(48));
+        await tester.ensureVisible(find.text('Bắt đầu với Luyện từ'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('Displays seven study modes and allows selecting mixed mode', (tester) async {
       FlashcardStudyMode? selectedMode;
 
       await tester.pumpWidget(
@@ -125,16 +189,9 @@ void main() {
       expect(find.text('Luyện nghe'), findsOneWidget);
       expect(find.text('Điền vào chỗ trống'), findsOneWidget);
       expect(find.text('Luyện phát âm AI'), findsOneWidget);
-      expect(find.text('Card Blast'), findsOneWidget);
+      expect(find.text('Card Blast'), findsNothing);
+      expect(FlashcardStudyMode.values, hasLength(7));
       expect(find.text('Tổng hợp'), findsOneWidget);
-
-      // Cuộn tới và chọn chế độ Card Blast
-      final blastOption = find.text('Card Blast');
-      await tester.ensureVisible(blastOption);
-      await tester.pumpAndSettle();
-      await tester.tap(blastOption);
-      await tester.pumpAndSettle();
-      expect(find.text('Bắt đầu với Card Blast'), findsOneWidget);
 
       // Cuộn tới và chọn chế độ Tổng hợp
       final mixedOption = find.text('Tổng hợp');
@@ -659,130 +716,6 @@ void main() {
       expect(find.textContaining('Chưa đủ thông tin'), findsOneWidget);
       expect(answered, isFalse);
       expect(answerCalls, 0);
-    });
-  });
-
-  group('Flashcard Card Blast View Tests', () {
-    testWidgets('Renders HUD, falling card meaning, and blasts card when typing English word and submitting', (tester) async {
-      bool? isCorrect;
-      EduWord? reportedWord;
-      bool? reportedMastered;
-      bool spoke = false;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: FlashcardCardBlastView(
-              currentWord: sampleWord,
-              allWords: [sampleWord, ...otherWords],
-              onWordResult: (word, mastered) {
-                reportedWord = word;
-                reportedMastered = mastered;
-              },
-              onAnswer: (correct) => isCorrect = correct,
-              onSpeakWord: (title) => spoke = true,
-              onSpeak: () => spoke = true,
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      // Kiểm tra giao diện HUD chuẩn ảnh mẫu
-      expect(find.text('ĐIỂM'), findsOneWidget);
-      expect(find.text('CẤP'), findsOneWidget);
-      expect(find.text('CHUỖI'), findsOneWidget);
-      expect(find.text('BÌNH THƯỜNG - TỐC ĐỘ 1'), findsOneWidget);
-      expect(find.byIcon(Icons.favorite_rounded), findsNWidgets(3)); // 3 trái tim
-
-      // Kiểm tra thẻ capsule rơi mang nghĩa tiếng Việt và chữ cái đầu "s"
-      expect(find.text('Mùa xuân'), findsOneWidget);
-      expect(find.text('s'), findsOneWidget);
-
-      // Kiểm tra bàn phím phụ chữ cái hiển thị ở đáy
-      expect(find.text('Q'), findsOneWidget);
-      expect(find.text('A'), findsOneWidget);
-      expect(find.text('Z'), findsOneWidget);
-
-      // Nhập từ tiếng Anh "spring" trực tiếp từ bàn phím vào các ô ký tự
-      final inputFinder = find.byType(TextField);
-      expect(inputFinder, findsOneWidget);
-      await tester.enterText(inputFinder, 'spring');
-      await tester.pump();
-
-      expect(isCorrect, isTrue);
-      expect(reportedMastered, isTrue);
-      expect(reportedWord?.title, 'Spring');
-      expect(spoke, isTrue);
-    });
-
-    testWidgets('Loses a life and marks word as unmastered when card reaches bottom', (tester) async {
-      bool? isCorrect;
-      bool? reportedMastered;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: FlashcardCardBlastView(
-              currentWord: sampleWord,
-              allWords: [sampleWord],
-              onWordResult: (word, mastered) {
-                reportedMastered = mastered;
-              },
-              onAnswer: (correct) => isCorrect = correct,
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(find.text('Mùa xuân'), findsOneWidget);
-
-      // Cho thời gian trôi qua từng frame để thẻ rơi chạm vạch nguy hiểm
-      for (int i = 0; i < 200; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      await tester.pump();
-
-      expect(isCorrect, isFalse);
-      expect(reportedMastered, isFalse);
-    });
-
-    testWidgets('Shows Game Over overlay without overflow on compact screen and allows replay', (tester) async {
-      tester.view.physicalSize = const Size(360, 600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: FlashcardCardBlastView(
-              currentWord: sampleWord,
-              allWords: [sampleWord, ...otherWords],
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      // Cho thẻ rơi chạm vạch 3 lần (hết 3 mạng -> Game Over)
-      for (int i = 0; i < 400; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      await tester.pumpAndSettle();
-
-      // Kiểm tra Game Over overlay xuất hiện không bị RenderFlex overflow
-      expect(find.text('HẾT MẠNG! (GAME OVER)'), findsOneWidget);
-      expect(find.text('Chơi lại'), findsOneWidget);
-
-      // Nhấn chơi lại
-      await tester.tap(find.text('Chơi lại'));
-      await tester.pump();
-
-      expect(find.text('HẾT MẠNG! (GAME OVER)'), findsNothing);
     });
   });
 }
