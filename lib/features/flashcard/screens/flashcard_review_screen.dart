@@ -11,10 +11,13 @@ import '../../../services/flashcard_progress_service.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/learn_hub.dart';
 import '../../../shared/widgets/material_progress_widgets.dart';
 import '../../../core/storage/user_scope.dart';
 import '../deck_words.dart';
+import 'cefr_vocabulary_practice_screen.dart';
 import '../widgets/flashcard_study_card.dart';
+import '../widgets/cefr_exercise_controls.dart';
 import '../widgets/flashcard_mode_bottom_bar.dart';
 import '../widgets/flashcard_study_modes_modal.dart';
 import '../widgets/flashcard_typing_view.dart';
@@ -22,7 +25,6 @@ import '../widgets/flashcard_quiz_view.dart';
 import '../widgets/flashcard_listening_view.dart';
 import '../widgets/flashcard_cloze_view.dart';
 import '../widgets/flashcard_pronunciation_view.dart';
-import '../widgets/flashcard_card_blast_view.dart';
 import '../widgets/flashcard_settings_bottom_sheet.dart';
 
 class FlashcardReviewScreen extends StatefulWidget {
@@ -31,6 +33,7 @@ class FlashcardReviewScreen extends StatefulWidget {
   final String mode; // 'study', 'review_all', 'smart_review'
   final List<EduWord>? customWords;
   final int startIndex;
+  final bool cefrPractice;
 
   const FlashcardReviewScreen({
     super.key,
@@ -39,6 +42,7 @@ class FlashcardReviewScreen extends StatefulWidget {
     this.mode = 'study',
     this.customWords,
     this.startIndex = 0,
+    this.cefrPractice = false,
   });
 
   @override
@@ -66,7 +70,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   final Set<int> _starredWordIds = {};
   FlashcardStudyMode _currentStudyMode = FlashcardStudyMode.flipCard;
 
-  // Danh sách các chế độ bài tập tương tác dùng cho chế độ "Tổng hợp" (loại trừ flipCard và cardBlast)
+  // Danh sách các chế độ bài tập tương tác dùng cho chế độ "Tổng hợp" (không gồm Lật thẻ và Tổng hợp)
   static const List<FlashcardStudyMode> _mixedEligibleModes = [
     FlashcardStudyMode.quiz,
     FlashcardStudyMode.typing,
@@ -76,6 +80,36 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   ];
 
   int _mixedModeOffset = 0;
+  bool _modePickerOpen = false;
+
+  Future<void> _changeStudyMode() async {
+    if (_modePickerOpen) return;
+    _modePickerOpen = true;
+    try {
+      final mode = await FlashcardStudyModesModal.show(
+        context: context,
+        currentMode: _currentStudyMode,
+        cefrPractice: widget.cefrPractice,
+        onSelectMode: (_) {},
+      );
+      if (!mounted || !_lease.isCurrent || mode == null) return;
+      if (widget.cefrPractice && mode == FlashcardStudyMode.quiz) {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => CefrVocabularyPracticeScreen(
+              deckTitle: widget.levelTitle,
+              words: List.unmodifiable(_originalDeckWords),
+              isCurrent: () => _lease.isCurrent,
+            ),
+          ),
+        );
+        return;
+      }
+      setState(() => _currentStudyMode = mode);
+    } finally {
+      _modePickerOpen = false;
+    }
+  }
 
   /// Lấy chế độ học thực tế cho từng thẻ. Ở chế độ mixed, mỗi thẻ có một dạng bài tập khác nhau.
   FlashcardStudyMode _getEffectiveStudyMode(int index) {
@@ -83,10 +117,14 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       return _currentStudyMode;
     }
     if (_words.isEmpty || index < 0) {
-      return FlashcardStudyMode.quiz;
+      return widget.cefrPractice
+          ? FlashcardStudyMode.typing
+          : FlashcardStudyMode.quiz;
     }
-    final modeIndex = (index + _mixedModeOffset) % _mixedEligibleModes.length;
-    return _mixedEligibleModes[modeIndex];
+    final start = widget.cefrPractice ? 1 : 0;
+    final count = _mixedEligibleModes.length - start;
+    final modeIndex = (index + _mixedModeOffset) % count;
+    return _mixedEligibleModes[start + modeIndex];
   }
 
   bool _isFrontVietnamese = false;
@@ -352,37 +390,6 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
   }
 
-  Future<void> _recordWordResult(EduWord word, bool isMastered) async {
-    if (!_lease.isCurrent) return;
-    try {
-      await _progressService.recordStudyResponse(
-          word: word,
-          deckId: widget.level,
-          totalCards: _originalDeckWords.length,
-          cardIndex: _currentIndex,
-          isMastered: isMastered,
-          studyMode: widget.mode == 'study',
-          completesSession: false);
-      if (!mounted || !_lease.isCurrent) return;
-      setState(() => _answeredWordIds.add(word.id));
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Chưa lưu được câu trả lời. Vui lòng thử lại.')));
-      }
-      return;
-    }
-    if (!isMastered) {
-      if (!_unmasteredWords.any((w) => w.id == word.id)) {
-        _unmasteredWords.add(word);
-      }
-      _reviewCount++;
-    } else {
-      _unmasteredWords.removeWhere((w) => w.id == word.id);
-      _masteredCount++;
-    }
-  }
-
   Future<void> _goToPreviousCard() async {
     if (_savingAnswer || !_lease.isCurrent) return;
     if (_currentIndex > 0) {
@@ -567,42 +574,6 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       );
     }
 
-    // Khi đang trong chế độ Card Blast: Hiển thị toàn màn hình không gian vũ trụ chuyên biệt
-    if (_currentStudyMode == FlashcardStudyMode.cardBlast) {
-      final currentWord = _words.isNotEmpty ? _words[_currentIndex] : null;
-      return Scaffold(
-        backgroundColor: const Color(0xFF14212F),
-        body: ResponsiveContent(
-            child: SafeArea(
-          child: FlashcardCardBlastView(
-            currentWord: currentWord,
-            allWords: _words.isNotEmpty ? _words : _originalDeckWords,
-            onWordResult: (word, isMastered) =>
-                _recordWordResult(word, isMastered),
-            onAnswer: (correct) => _answerCard(correct),
-            onSpeakWord: (title) => _playAudio(title),
-            onSpeak: () => _playAudio(currentWord?.title ?? ''),
-            onChangeMode: () {
-              FlashcardStudyModesModal.show(
-                context: context,
-                currentMode: _currentStudyMode,
-                onSelectMode: (mode) {
-                  setState(() {
-                    _currentStudyMode = mode;
-                  });
-                },
-              );
-            },
-            onExit: () {
-              setState(() {
-                _currentStudyMode = FlashcardStudyMode.flipCard;
-              });
-            },
-          ),
-        )),
-      );
-    }
-
     final total = _words.length;
     final answered =
         _words.where((word) => _answeredWordIds.contains(word.id)).length;
@@ -678,6 +649,110 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   Widget _buildCompletionState(Color levelColor) {
     final total = _words.length;
     final percent = total > 0 ? ((_masteredCount / total) * 100).round() : 0;
+
+    if (widget.cefrPractice) {
+      final text = Theme.of(context).textTheme;
+      return Align(
+        alignment: Alignment.topCenter,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 23, 24),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 460),
+            decoration: LearnHub.surface(context),
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  decoration: LearnHub.surface(context, color: LearnHub.gold),
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.emoji_events_outlined,
+                          color: LearnHub.ink, size: 32),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Hoàn thành lượt học',
+                                style: text.titleLarge
+                                    ?.copyWith(color: LearnHub.ink)),
+                            const SizedBox(height: 4),
+                            Text(widget.levelTitle,
+                                style: text.bodyMedium
+                                    ?.copyWith(color: LearnHub.ink)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                        child: _cefrResultMetric(
+                            'Đã nhớ', '$_masteredCount', LearnHub.mint)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: _cefrResultMetric(
+                            'Cần ôn', '$_reviewCount', LearnHub.peach)),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  children: [
+                    Text('Tỷ lệ đã nhớ', style: text.bodyMedium),
+                    Text('$percent%', style: text.titleSmall),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: (percent / 100).clamp(0.0, 1.0).toDouble(),
+                    minHeight: 8,
+                    color: LearnHub.green,
+                    backgroundColor: AppColors.of(context).outlineVariant,
+                    semanticsLabel: 'Tỷ lệ đã nhớ',
+                  ),
+                ),
+                const SizedBox(height: 22),
+                if (_unmasteredWords.isNotEmpty) ...[
+                  ElevatedButton.icon(
+                    onPressed: _reviewUnmasteredOnly,
+                    style: cefrHubButtonStyle(context),
+                    icon: const Icon(Icons.replay_rounded),
+                    label: Text('Ôn lại ${_unmasteredWords.length} từ chưa nhớ',
+                        textAlign: TextAlign.center),
+                  ),
+                  const SizedBox(height: 8),
+                ] else ...[
+                  OutlinedButton(
+                    onPressed: _restartDeck,
+                    style: cefrHubButtonStyle(context, tint: LearnHub.sky),
+                    child: const Text('Học lại'),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                ElevatedButton(
+                  onPressed: () => context.pop(true),
+                  style: cefrHubButtonStyle(context,
+                      tint: _unmasteredWords.isEmpty
+                          ? LearnHub.green
+                          : LearnHub.sky),
+                  child: const Text('Hoàn tất'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Center(
       child: SingleChildScrollView(
@@ -831,6 +906,22 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _cefrResultMetric(String label, String value, Color tint) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      decoration: LearnHub.surface(context, color: tint, radius: 13, depth: 0),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+      child: Column(
+        children: [
+          Text(value, style: text.headlineSmall?.copyWith(color: LearnHub.ink)),
+          Text(label,
+              textAlign: TextAlign.center,
+              style: text.bodySmall?.copyWith(color: LearnHub.ink)),
+        ],
       ),
     );
   }
@@ -1008,55 +1099,63 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 const SizedBox(width: 10),
 
                 // "Chưa nhớ" Button
-                Expanded(
-                  child: InkWell(
-                    onTap: () => _answerCard(false),
-                    borderRadius:
-                        BorderRadius.circular(AppTheme.radiusSm), // 8px
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFEBEA), // Soft pinkish red
-                        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Chưa nhớ',
-                        style:
-                            Theme.of(context).textTheme.titleMedium!.copyWith(
-                                  color: const Color(0xFFD32F2F),
-                                  fontWeight: FontWeight.bold,
-                                ),
+                if (widget.cefrPractice)
+                  _cefrRecallButton('Chưa nhớ', const Color(0xFFEAE2FF), false)
+                else
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => _answerCard(false),
+                      borderRadius:
+                          BorderRadius.circular(AppTheme.radiusSm), // 8px
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFEBEA), // Soft pinkish red
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSm),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Chưa nhớ',
+                          style:
+                              Theme.of(context).textTheme.titleMedium!.copyWith(
+                                    color: const Color(0xFFD32F2F),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                        ),
                       ),
                     ),
                   ),
-                ),
                 const SizedBox(width: 10),
 
                 // "Đã nhớ" Button
-                Expanded(
-                  child: InkWell(
-                    onTap: () => _answerCard(true),
-                    borderRadius:
-                        BorderRadius.circular(AppTheme.radiusSm), // 8px
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).primary,
-                        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'Đã nhớ',
-                        style:
-                            Theme.of(context).textTheme.titleMedium!.copyWith(
-                                  color: AppColors.of(context).surface,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                if (widget.cefrPractice)
+                  _cefrRecallButton('Đã nhớ', LearnHub.ink, true)
+                else
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => _answerCard(true),
+                      borderRadius:
+                          BorderRadius.circular(AppTheme.radiusSm), // 8px
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        decoration: BoxDecoration(
+                          color: AppColors.of(context).primary,
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusSm),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Đã nhớ',
+                          style:
+                              Theme.of(context).textTheme.titleMedium!.copyWith(
+                                    color: AppColors.of(context).surface,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                        ),
                       ),
                     ),
                   ),
-                ),
                 const SizedBox(width: 10),
 
                 // Next Arrow Button
@@ -1086,20 +1185,25 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
             Row(
               children: [
                 _buildSm2Box('Lặp lại', '< 1 ngày', const Color(0xFFD32F2F),
-                    () => _answerCard(false)),
+                    () => _answerCard(false),
+                    cefrTint: LearnHub.peach),
                 const SizedBox(width: AppSpace.s8),
                 _buildSm2Box('Khó', '3 ngày', AppColors.of(context).onSurface,
-                    () => _answerCard(false)),
+                    () => _answerCard(false),
+                    cefrTint: LearnHub.gold),
                 const SizedBox(width: AppSpace.s8),
                 _buildSm2Box('Tốt', '5 ngày', AppColors.of(context).primary,
-                    () => _answerCard(true)),
+                    () => _answerCard(true),
+                    cefrTint: LearnHub.sky),
                 const SizedBox(width: AppSpace.s8),
                 _buildSm2Box('Dễ', '8 ngày', AppColors.of(context).onSurface,
-                    () => _answerCard(true)),
+                    () => _answerCard(true),
+                    cefrTint: LearnHub.mint),
               ],
             ),
-          ] else if (effectiveMode != FlashcardStudyMode.cardBlast) ...[
-            // Thanh chuyển câu đơn giản cho các chế độ Quiz, Typing, Listening, Cloze
+          ] else if (widget.cefrPractice) ...[
+            _buildCefrExerciseNavigation(total),
+          ] else ...[
             Wrap(
               runSpacing: AppSpace.s8,
               alignment: WrapAlignment.spaceBetween,
@@ -1137,26 +1241,16 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
             ),
           ],
 
-          // 3. Card cố định ở đáy: Chế độ luyện tập + Nút Đổi chế độ (Tự động ẩn khi mở bàn phím hoặc trong chế độ Card Blast)
-          if (!isKeyboardOpen &&
-              effectiveMode != FlashcardStudyMode.cardBlast) ...[
+          // 3. Card cố định ở đáy: Chế độ luyện tập + Nút Đổi chế độ (Tự động ẩn khi mở bàn phím)
+          if (!isKeyboardOpen) ...[
             const SizedBox(height: 14),
             FlashcardModeBottomBar(
+              cefrLayout: widget.cefrPractice,
               currentMode: _currentStudyMode,
               currentSubMode: _currentStudyMode == FlashcardStudyMode.mixed
                   ? effectiveMode
                   : null,
-              onChangeMode: () {
-                FlashcardStudyModesModal.show(
-                  context: context,
-                  currentMode: _currentStudyMode,
-                  onSelectMode: (mode) {
-                    setState(() {
-                      _currentStudyMode = mode;
-                    });
-                  },
-                );
-              },
+              onChangeMode: _changeStudyMode,
             ),
           ],
         ],
@@ -1175,6 +1269,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         return FlashcardStudyCard(
           word: currentWord,
           isStarred: isStarred,
+          useBookmarkIcon: widget.cefrPractice,
+          capitalizeBackMeaning: widget.cefrPractice,
           isFlipped: _isFlipped,
           flipAnimation: _flipAnimation,
           onFlip: _flipCard,
@@ -1197,6 +1293,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       case FlashcardStudyMode.typing:
         return FlashcardTypingView(
           word: currentWord,
+          cefrLayout: widget.cefrPractice,
           onAnswer: (correct) => _answerCard(correct),
           onSpeak: () => _playAudio(currentWord.title),
         );
@@ -1212,6 +1309,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       case FlashcardStudyMode.listening:
         return FlashcardListeningView(
           word: currentWord,
+          cefrLayout: widget.cefrPractice,
           onAnswer: (correct) => _answerCard(correct),
           onPlayAudio: (rate) {
             _ttsService.setSpeechRate(rate);
@@ -1222,6 +1320,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       case FlashcardStudyMode.cloze:
         return FlashcardClozeView(
           word: currentWord,
+          cefrLayout: widget.cefrPractice,
           onAnswer: (correct) => _answerCard(correct),
           onSpeak: () => _playAudio(currentWord.title),
         );
@@ -1229,37 +1328,125 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       case FlashcardStudyMode.pronunciation:
         return FlashcardPronunciationView(
           word: currentWord,
+          cefrLayout: widget.cefrPractice,
           onAnswer: (correct) => _answerCard(correct),
           onSpeak: () => _playAudio(currentWord.title),
-        );
-
-      case FlashcardStudyMode.cardBlast:
-        return FlashcardCardBlastView(
-          currentWord: currentWord,
-          allWords: _words.isNotEmpty ? _words : _originalDeckWords,
-          onWordResult: (word, isMastered) =>
-              _recordWordResult(word, isMastered),
-          onAnswer: (correct) => _answerCard(correct),
-          onSpeakWord: (title) => _playAudio(title),
-          onSpeak: () => _playAudio(currentWord.title),
-          onChangeMode: () {
-            FlashcardStudyModesModal.show(
-              context: context,
-              currentMode: _currentStudyMode,
-              onSelectMode: (mode) {
-                setState(() {
-                  _currentStudyMode = mode;
-                });
-              },
-            );
-          },
-          onExit: () => context.pop(),
         );
     }
   }
 
+  Widget _buildCefrExerciseNavigation(int total) {
+    Widget button(String label, IconData icon, VoidCallback? onPressed,
+            {required bool next}) =>
+        OutlinedButton(
+          style: cefrHubButtonStyle(context, tint: LearnHub.sky),
+          onPressed: onPressed,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (!next) ...[Icon(icon, size: 16), const SizedBox(width: 4)],
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
+              if (next) ...[const SizedBox(width: 4), Icon(icon, size: 16)],
+            ],
+          ),
+        );
+
+    return Row(
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 116,
+              child: button('Trước', AppIcons.back,
+                  _currentIndex > 0 ? _goToPreviousCard : null,
+                  next: false),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text('${_currentIndex + 1} / $total',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.of(context).onSurfaceVariant)),
+        ),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: SizedBox(
+              width: 116,
+              child: button('Sau', AppIcons.next,
+                  _currentIndex + 1 < total ? _goToNextCard : null,
+                  next: true),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _cefrRecallButton(String label, Color tint, bool mastered) {
+    return Expanded(
+      child: DecoratedBox(
+        decoration: LearnHub.surface(context,
+            color: tint, radius: AppRadius.button, depth: 2),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.button),
+            onTap: _savingAnswer ? null : () => _answerCard(mastered),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Text(label,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: mastered ? Colors.white : LearnHub.ink,
+                      fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSm2Box(
-      String label, String time, Color timeColor, VoidCallback onTap) {
+      String label, String time, Color timeColor, VoidCallback onTap,
+      {required Color cefrTint}) {
+    if (widget.cefrPractice) {
+      return Expanded(
+        child: DecoratedBox(
+          decoration: LearnHub.surface(context,
+              color: cefrTint, radius: AppRadius.button, depth: 2),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _savingAnswer ? null : onTap,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
+                child: Column(children: [
+                  Text(label,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelMedium!
+                          .copyWith(color: LearnHub.ink)),
+                  const SizedBox(height: 2),
+                  Text(time,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                          color: LearnHub.ink, fontWeight: FontWeight.bold)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Expanded(
       child: InkWell(
         onTap: onTap,

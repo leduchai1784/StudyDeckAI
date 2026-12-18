@@ -407,7 +407,21 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: const Text('Ngữ pháp'),
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Ngữ pháp'),
+        ),
+        titleSpacing: 4,
+        actions: [
+          if (_tabController.index == 1 &&
+              currentSub != null &&
+              questionCount > 0)
+            TextButton(
+              onPressed: () =>
+                  _showQuestionGridSheet(currentSub.questions, _currentAnswers),
+              child: const Text('Xem tất cả'),
+            ),
+        ],
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(
               48 * MediaQuery.textScalerOf(context).scale(14) / 14),
@@ -982,8 +996,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Step Counter & Header stats
           Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppSpace.s12,
             runSpacing: AppSpace.s8,
             children: [
@@ -995,60 +1010,21 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                       letterSpacing: 0.5,
                     ),
               ),
-              Wrap(
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppTheme.successContainer,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      _reviewed(subtopic.id)
-                          ? 'Đúng: $correctCount/${answers.length}'
-                          : 'Đã chọn: ${answers.length}/${questions.length}',
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.success,
-                          ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.s8),
-                  InkWell(
-                    onTap: () => _showQuestionGridSheet(questions, answers),
-                    borderRadius: BorderRadius.circular(4),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).primaryContainer,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                            color: AppColors.of(context).primaryContainer),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppTheme.successContainer,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  _reviewed(subtopic.id)
+                      ? 'Đúng: $correctCount/${answers.length}'
+                      : 'Đã chọn: ${answers.length}/${questions.length}',
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.success,
                       ),
-                      child: Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Icon(Icons.grid_view_rounded,
-                              size: AppDimensions.iconExtraSmall,
-                              color: AppColors.of(context).primary),
-                          const SizedBox(width: AppSpace.s4),
-                          Text(
-                            'Xem tất cả',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).primary,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
@@ -1146,63 +1122,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           // Vietnamese Explanation Box
           if (isAnswered) ...[
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isCorrect
-                    ? AppTheme.successContainer
-                    : AppTheme.tintAmberBg,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                border: Border.all(
-                  color: isCorrect
-                      ? const Color(0xFFBBF7D0)
-                      : AppTheme.tintAmberBg,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        isCorrect
-                            ? Icons.check_circle_outline_rounded
-                            : Icons.info_outline_rounded,
-                        size: AppDimensions.iconSmall,
-                        color: isCorrect
-                            ? AppTheme.success
-                            : AppTheme.tintAmberText,
-                      ),
-                      const SizedBox(width: AppSpace.s8),
-                      Expanded(
-                          child: Text(
-                        isCorrect
-                            ? 'Chính xác! 👏'
-                            : 'Chưa đúng! Giải thích chi tiết:',
-                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: isCorrect
-                                  ? AppTheme.success
-                                  : AppTheme.tintAmberText,
-                            ),
-                      )),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.s8),
-                  Text(
-                    q.explanation.isNotEmpty
-                        ? q.explanation
-                        : 'Đáp án chính xác là: ${q.options[q.correctIndex]}',
-                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          color: isCorrect
-                              ? AppTheme.success
-                              : AppTheme.tintAmberText,
-                          height: 1.45,
-                        ),
-                  ),
-                ],
-              ),
-            ),
+            _FeedbackFrame(q, isCorrect),
           ],
           const SizedBox(height: AppSpace.s40),
         ],
@@ -1243,9 +1163,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               borderColor = AppTheme.successContainer;
               textColor = AppTheme.success;
             } else {
-              bgColor = AppColors.of(context).errorContainer;
-              borderColor = AppColors.of(context).errorContainer;
-              textColor = AppColors.of(context).error;
+              bgColor = AppTheme.tintAmberBg;
+              borderColor = AppTheme.tintAmberBg;
+              textColor = AppTheme.tintAmberText;
             }
           } else {
             bgColor = AppColors.backgroundOf(context);
@@ -1353,8 +1273,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 children: [
                   _buildLegendItem(
                       AppTheme.successContainer, AppTheme.success, 'Đúng'),
-                  _buildLegendItem(AppColors.of(context).errorContainer,
-                      AppColors.of(context).error, 'Sai'),
+                  _buildLegendItem(AppTheme.tintAmberBg,
+                      AppTheme.tintAmberText, 'Sai'),
                   _buildLegendItem(AppColors.of(context).primary,
                       AppColors.of(context).surface, 'Đang làm'),
                   _buildLegendItem(AppColors.backgroundOf(context),
@@ -1397,9 +1317,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                         border = AppTheme.successContainer;
                         text = AppTheme.success;
                       } else {
-                        bg = AppColors.of(context).errorContainer;
-                        border = AppColors.of(context).errorContainer;
-                        text = AppColors.of(context).error;
+                        bg = AppTheme.tintAmberBg;
+                        border = AppTheme.tintAmberBg;
+                        text = AppTheme.tintAmberText;
                       }
                     } else {
                       bg = AppColors.backgroundOf(context);
@@ -1481,8 +1401,6 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      // Keep the reviewed answer behind the sheet out of sight during retry.
-      barrierColor: AppColors.of(context).primary,
       useSafeArea: true,
       builder: (context) => _GrammarResults(
         total: sub.questions.length,
@@ -1554,118 +1472,206 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     }
 
     return SafeArea(
-        child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(children: [
-        if (!theory && _currentQuestionIndex > 0)
-          IconButton(
-              tooltip: 'Câu trước',
-              onPressed:
-                  _submitting ? null : () => go(_currentQuestionIndex - 1),
-              icon: const Icon(AppIcons.back)),
-        Expanded(
-            child: FilledButton(
-                onPressed: _submitting ? null : action,
-                child: Text(label, textAlign: TextAlign.center))),
-      ]),
-    ));
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _submitting ? null : action,
+            child: Text(label, textAlign: TextAlign.center),
+          ),
+        ),
+      ),
+    );
   }
 }
 
-// Practice uses released keys only. The original answers and progress stay
-// outside the sheet and are never mutated by a retry.
-class _GrammarResults extends StatefulWidget {
-  const _GrammarResults(
-      {required this.total,
-      required this.wrong,
-      required this.onReturn,
-      required this.onNext});
+class _FeedbackFrame extends StatelessWidget {
+  const _FeedbackFrame(this.q, this.isCorrect);
+  final GrammarQuestion q;
+  final bool isCorrect;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isCorrect ? AppTheme.successContainer : AppTheme.tintAmberBg,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(
+            color: isCorrect ? AppTheme.success : AppTheme.tintAmberText,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  isCorrect
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.info_outline_rounded,
+                  size: AppDimensions.iconSmall,
+                  color: isCorrect ? AppTheme.success : AppTheme.tintAmberText,
+                ),
+                const SizedBox(width: AppSpace.s8),
+                Expanded(
+                  child: Text(
+                    isCorrect ? 'Chính xác!' : 'Chưa đúng!',
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: isCorrect
+                              ? AppTheme.success
+                              : AppTheme.tintAmberText,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s8),
+            Text(
+              q.explanation.isNotEmpty
+                  ? q.explanation
+                  : 'Đáp án chính xác là: ${q.options[q.correctIndex]}',
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                    color:
+                        isCorrect ? AppTheme.success : AppTheme.tintAmberText,
+                    height: 1.45,
+                  ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _GrammarResults extends StatelessWidget {
+  const _GrammarResults({
+    required this.total,
+    required this.wrong,
+    required this.onReturn,
+    required this.onNext,
+  });
   final int total;
   final List<GrammarQuestion> wrong;
   final VoidCallback onReturn;
   final VoidCallback? onNext;
 
   @override
-  State<_GrammarResults> createState() => _GrammarResultsState();
+  Widget build(BuildContext context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Tổng kết', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Text(
+                'Đúng ${total - wrong.length}/$total câu',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 20),
+              if (wrong.isNotEmpty)
+                FilledButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _WrongAnswerReview(wrong),
+                    ),
+                  ),
+                  child: const Text('Ôn câu sai'),
+                ),
+              if (onNext != null)
+                OutlinedButton(
+                  onPressed: onNext,
+                  child: const Text('Mục tiếp theo'),
+                ),
+              TextButton(onPressed: onReturn, child: const Text('Về bài học')),
+            ],
+          ),
+        ),
+      );
 }
 
-class _GrammarResultsState extends State<_GrammarResults> {
-  int? index;
+// Released questions only. Choices live on this route and never enter scoring.
+class _WrongAnswerReview extends StatefulWidget {
+  const _WrongAnswerReview(this.questions);
+  final List<GrammarQuestion> questions;
+  @override
+  State<_WrongAnswerReview> createState() => _WrongAnswerReviewState();
+}
+
+class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
+  int index = 0;
   int? choice;
   bool checked = false;
 
-  void move(int? next) => setState(() {
-        index = next;
+  void advance() {
+    if (!checked) {
+      setState(() => checked = true);
+    } else if (index == widget.questions.length - 1) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        index++;
         choice = null;
         checked = false;
       });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final i = index;
-    final q = i == null ? null : widget.wrong[i];
-    final last = i == widget.wrong.length - 1;
-    return SafeArea(
+    final q = widget.questions[index];
+    final last = index == widget.questions.length - 1;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ôn câu sai')),
+      body: SafeArea(
         child: SingleChildScrollView(
-      key: ValueKey(i),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (q == null) ...[
-              Text('Kết quả của mục',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
+          key: ValueKey(index),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Text(
-                  'Đúng ${widget.total - widget.wrong.length}/${widget.total} câu',
-                  style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 20),
-              if (widget.wrong.isNotEmpty)
-                FilledButton(
-                    onPressed: () => move(0),
-                    child: const Text('Làm lại câu sai')),
-              if (widget.onNext != null)
-                OutlinedButton(
-                    onPressed: widget.onNext,
-                    child: const Text('Mục tiếp theo')),
-              TextButton(
-                  onPressed: widget.onReturn, child: const Text('Về bài học')),
-            ] else ...[
-              Text('Ôn câu sai · ${i! + 1}/${widget.wrong.length}',
-                  style: Theme.of(context).textTheme.titleLarge),
+                'CÂU ${index + 1} / ${widget.questions.length}',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: 8),
               const Text('Luyện lại không thay đổi kết quả đã ghi nhận.'),
               const SizedBox(height: 16),
-              Text(q.questionText,
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                q.questionText,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: 12),
               for (final (j, option) in q.options.indexed)
                 GrammarAnswerOption(
-                    label: String.fromCharCode(65 + j),
-                    answer: option,
-                    answered: checked,
-                    selected: choice == j,
-                    correct: checked && q.correctIndex == j,
-                    onTap: () => setState(() => choice = j)),
-              if (checked) ...[
-                Text(choice == q.correctIndex ? 'Chính xác!' : 'Chưa đúng!',
-                    style: Theme.of(context).textTheme.titleMedium),
-                Text('Đáp án: ${q.options[q.correctIndex]}'),
-                if (q.explanation.isNotEmpty) Text(q.explanation),
-              ],
-              FilledButton(
-                  onPressed: choice == null
-                      ? null
-                      : checked
-                          ? () => move(last ? null : i + 1)
-                          : () => setState(() => checked = true),
-                  child: Text(!checked
-                      ? 'Kiểm tra'
-                      : last
-                          ? 'Về kết quả'
-                          : 'Câu tiếp theo')),
+                  label: String.fromCharCode(65 + j),
+                  answer: option,
+                  answered: checked,
+                  reviewPractice: true,
+                  selected: choice == j,
+                  correct: checked && q.correctIndex == j,
+                  onTap: () => setState(() => choice = j),
+                ),
+              if (checked) _FeedbackFrame(q, choice == q.correctIndex),
             ],
-          ]),
-    ));
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: FilledButton(
+            onPressed: choice == null ? null : advance,
+            child: Text(
+              !checked
+                  ? 'Kiểm tra'
+                  : last
+                      ? 'Về kết quả'
+                      : 'Câu tiếp theo',
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

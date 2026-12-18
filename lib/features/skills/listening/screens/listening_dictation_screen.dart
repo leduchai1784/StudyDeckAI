@@ -1,6 +1,5 @@
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
-import '../../../ai_tutor/services/ai_error.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -10,7 +9,7 @@ import '../../../../app/theme.dart';
 import '../../../../services/listening_service.dart';
 import '../models/dictation_model.dart';
 import '../../../../shared/widgets/app_back_button.dart';
-import '../../../ai_tutor/services/gemini_ai_tutor_service.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 
 class ListeningDictationScreen extends StatefulWidget {
   final DictationExercise? exercise;
@@ -26,7 +25,6 @@ class ListeningDictationScreen extends StatefulWidget {
 }
 
 class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
-  final GeminiAiTutorService _aiService = GeminiAiTutorService();
   late DictationExercise _exercise;
   bool _isLoadingDetail = false;
   String? _loadError;
@@ -44,8 +42,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   double _lastAccuracy = 0.0;
   bool _isFinished = false;
 
-  bool _isDiagnosing = false;
-  ListeningDiagnosticResult? _currentSentenceDiagnostic;
 
   String _selectedAccent = 'en-GB'; // 'en-GB' (UK) or 'en-US' (US)
 
@@ -281,7 +277,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _lastAccuracy = 0.0;
       _inputController.clear();
       _userAnswers[_currentIndex] = '';
-      _currentSentenceDiagnostic = null;
     });
     _playCurrentSentence(isSlow: false);
     _unfocus();
@@ -337,341 +332,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     _isChecked = _completedMap[_currentIndex] == true;
     _isRevealed = false;
     _showHint = false;
-    _currentSentenceDiagnostic = null;
     if (existingAnswer.isNotEmpty) {
       _lastAccuracy =
           _exercise.sentences[_currentIndex].calculateAccuracy(existingAnswer);
     } else {
       _lastAccuracy = 0.0;
     }
-  }
-
-  Future<void> _diagnoseListeningErrors() async {
-    final currentSentence = _exercise.sentences[_currentIndex];
-    final userText = _inputController.text.trim();
-    if (_isDiagnosing) return;
-
-    if (_currentSentenceDiagnostic != null) {
-      _showAiEarDiagnosticModal(_currentSentenceDiagnostic!);
-      return;
-    }
-
-    setState(() => _isDiagnosing = true);
-    try {
-      final diag = await _aiService.evaluateListeningDiagnostic(
-        targetText: currentSentence.targetText,
-        userTranscription:
-            userText.isEmpty ? '(Chưa nghe kịp/Để trống)' : userText,
-        topicTitle: _exercise.title,
-      );
-      if (!mounted) return;
-      setState(() {
-        _currentSentenceDiagnostic = diag;
-        _isDiagnosing = false;
-      });
-      _showAiEarDiagnosticModal(diag);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isDiagnosing = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AiException.messageFor(e)),
-          backgroundColor: const Color(0xFFEF4444),
-        ),
-      );
-    }
-  }
-
-  void _showAiEarDiagnosticModal(ListeningDiagnosticResult diagnostic) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          height: MediaQuery.of(ctx).size.height * 0.82,
-          decoration: BoxDecoration(
-            color: AppColors.of(context).surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-            children: [
-              // Modal Header
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(
-                  border: Border(
-                      bottom: BorderSide(
-                          color: AppColors.of(context).outlineVariant)),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).primaryContainer,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(Icons.auto_awesome_rounded,
-                          color: AppColors.of(context).primary,
-                          size: AppDimensions.iconSmall),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'AI Chẩn Đoán Lỗi Nghe',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium!
-                                .copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.of(context).onSurface),
-                          ),
-                          Text(
-                            'Phân tích hiện tượng thính giác & nối âm Cambridge',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall!
-                                .copyWith(
-                                    color:
-                                        AppColors.of(context).onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(Icons.close_rounded,
-                          color: AppColors.of(context).onSurfaceVariant),
-                      onPressed: () => Navigator.of(ctx).pop(),
-                    ),
-                  ],
-                ),
-              ),
-              // Body
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.all(
-                      AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
-                  children: [
-                    // Nguyên nhân không nghe được
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: AppColors.of(context).outline, width: 1.5),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            runSpacing: AppSpace.s8,
-                            children: [
-                              Icon(Icons.hearing_rounded,
-                                  size: AppDimensions.iconSmall,
-                                  color: AppColors.of(context).primary),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Tại sao tai bạn nghe nhầm hoặc bị lướt qua?',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall!
-                                    .copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.of(context).onSurface),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpace.s8),
-                          Text(
-                            diagnostic.diagnosticReason,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium!
-                                .copyWith(
-                                    height: 1.45,
-                                    color: AppColors.of(context).onSurface),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Hiện tượng ngữ âm & từ vựng bẫy tai
-                    if (diagnostic.phoneticBreakdown.isNotEmpty) ...[
-                      Text(
-                        'Từ vựng & Hiện tượng ngữ âm cản trở tai nghe:',
-                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.of(context).onSurface),
-                      ),
-                      const SizedBox(height: AppSpace.s8),
-                      ...diagnostic.phoneticBreakdown.map((item) {
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.of(context).surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                                color: AppColors.of(context).outline,
-                                width: 1.5),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                runSpacing: AppSpace.s8,
-                                children: [
-                                  Text(
-                                    item.word,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleSmall!
-                                        .copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color: AppColors.of(context)
-                                                .onSurface),
-                                  ),
-                                  if (item.ipa.isNotEmpty) ...[
-                                    const SizedBox(width: AppSpace.s8),
-                                    Text(
-                                      '/${item.ipa}/',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium!
-                                          .copyWith(
-                                              fontStyle: FontStyle.italic,
-                                              color: AppColors.of(context)
-                                                  .onSurfaceVariant),
-                                    ),
-                                  ],
-                                  if (item.auditoryPhenomenon.isNotEmpty)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.of(context)
-                                            .primaryContainer,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        item.auditoryPhenomenon,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelMedium!
-                                            .copyWith(
-                                                fontWeight: FontWeight.bold,
-                                                color: AppColors.of(context)
-                                                    .primary),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                item.explanation,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium!
-                                    .copyWith(
-                                        color: AppColors.of(context)
-                                            .onSurfaceVariant),
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
-                      const SizedBox(height: 10),
-                    ],
-
-                    // Bí quyết luyện tai (Ear-training Tips)
-                    if (diagnostic.earTrainingTips.isNotEmpty) ...[
-                      Text(
-                        'Bí quyết luyện tai cho lần nghe tới:',
-                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.of(context).onSurface),
-                      ),
-                      const SizedBox(height: AppSpace.s8),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFA7F3D0)),
-                        ),
-                        child: Column(
-                          children: diagnostic.earTrainingTips.map((tip) {
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Icon(Icons.check_circle_outline_rounded,
-                                      size: AppDimensions.iconExtraSmall,
-                                      color: Color(0xFF059669)),
-                                  const SizedBox(width: AppSpace.s8),
-                                  Expanded(
-                                    child: Text(tip,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyMedium!
-                                            .copyWith(
-                                                color:
-                                                    const Color(0xFF065F46))),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-
-                    // Lời động viên
-                    if (diagnostic.encouragement.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFFBEB),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFFDE68A)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.emoji_events_rounded,
-                                size: AppDimensions.iconSmall,
-                                color: Color(0xFFD97706)),
-                            const SizedBox(width: AppSpace.s8),
-                            Expanded(
-                              child: Text(
-                                diagnostic.encouragement,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium!
-                                    .copyWith(
-                                        fontStyle: FontStyle.italic,
-                                        color: const Color(0xFF92400E)),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   DictationExercise? _getNextExercise() {
@@ -990,235 +656,234 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
               const SizedBox(height: AppSpace.s12),
 
               // 2. Audio Card with Controls (Safe responsive layout)
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: AppColors.of(context).outline, width: 1.5),
-                  boxShadow: const [
-                    AppColors.cardShadow,
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    // Play button
-                    GestureDetector(
-                      onTap: () => _playCurrentSentence(isSlow: false),
-                      child: Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColors.of(context).primary,
-                              const Color(0xFF3B82F6)
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(29),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.of(context)
-                                  .primary
-                                  .withValues(alpha: 0.35),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Icon(
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 16,
+                    horizontal: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.of(context).surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.of(context).outline,
+                      width: 1.5,
+                    ),
+                    boxShadow: const [AppColors.cardShadow],
+                  ),
+                  child: Column(
+                    children: [
+                      // Play button
+                      IconButton(
+                        tooltip: 'Phát câu nghe',
+                        onPressed: () => _playCurrentSentence(isSlow: false),
+                        style: _dictationControlStyle(LearnHub.sky),
+                        icon: Icon(
                           _isPlaying
                               ? Icons.volume_up_rounded
                               : Icons.play_arrow_rounded,
-                          color: Colors.white,
-                          size: AppDimensions.iconExtraLarge,
+                          color: LearnHub.ink,
+                          size: AppDimensions.iconLarge,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpace.s8),
-                    Text(
-                      'Chạm nút để nghe câu phát âm',
-                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                          color: AppColors.of(context).onSurfaceVariant),
-                    ),
-                    const SizedBox(height: AppSpace.s12),
+                      const SizedBox(height: AppSpace.s8),
+                      Text(
+                        'Chạm nút để nghe câu phát âm',
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                              color: AppColors.of(context).onSurfaceVariant,
+                            ),
+                      ),
+                      const SizedBox(height: AppSpace.s12),
 
-                    // Helper Controls Row (Flexible to prevent any overflow)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
-                                _playCurrentSentence(isSlow: false),
-                            icon: Icon(Icons.replay_rounded,
+                      // Helper Controls Row (Flexible to prevent any overflow)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () =>
+                                  _playCurrentSentence(isSlow: false),
+                              icon: const Icon(
+                                Icons.replay_rounded,
                                 size: AppDimensions.iconExtraSmall,
-                                color: AppColors.of(context).primary),
-                            label: Text('Nghe 1.0x',
-                                style: Theme.of(context).textTheme.bodySmall!),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.of(context).primary,
-                              side: BorderSide(
-                                  color: AppColors.of(context).outline),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 4, vertical: 6),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.button)),
+                                color: LearnHub.ink,
+                              ),
+                              label: Text(
+                                'Nghe 1.0x',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: LearnHub.ink,
+                                    ),
+                              ),
+                              style: _dictationControlStyle(LearnHub.sky),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _playCurrentSentence(isSlow: true),
-                            icon: Icon(Icons.slow_motion_video_rounded,
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () =>
+                                  _playCurrentSentence(isSlow: true),
+                              icon: const Icon(
+                                Icons.slow_motion_video_rounded,
                                 size: AppDimensions.iconExtraSmall,
-                                color: AppColors.of(context).primary),
-                            label: Text('Chậm 0.75x',
-                                style: Theme.of(context).textTheme.bodySmall!),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.of(context).primary,
-                              side: BorderSide(
-                                  color: AppColors.of(context).outline),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 4, vertical: 6),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.button)),
+                                color: LearnHub.ink,
+                              ),
+                              label: Text(
+                                'Chậm 0.75x',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: LearnHub.ink,
+                                    ),
+                              ),
+                              style: _dictationControlStyle(LearnHub.sky),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
-                                setState(() => _showHint = !_showHint),
-                            icon: Icon(
-                              _showHint
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.lightbulb_outline_rounded,
-                              size: AppDimensions.iconExtraSmall,
-                              color: const Color(0xFFD97706),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _DictationHintButton(
+                              visible: _showHint,
+                              onPressed: () =>
+                                  setState(() => _showHint = !_showHint),
                             ),
-                            label: Text(_showHint ? 'Ẩn gợi ý' : 'Gợi ý',
-                                style: Theme.of(context).textTheme.bodySmall!),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFFD97706),
-                              side: const BorderSide(color: Color(0xFFFDE68A)),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 4, vertical: 6),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.button)),
-                            ),
+                          ),
+                        ],
+                      ),
+
+                      // Hint box
+                      if (_showHint) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            currentSentence.hint,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium!
+                                .copyWith(
+                                  letterSpacing: 1.1,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF92400E),
+                                ),
                           ),
                         ),
                       ],
-                    ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
 
-                    // Hint box
-                    if (_showHint) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEF3C7),
-                          borderRadius: BorderRadius.circular(6),
+                // 3. Sentence Navigation (Câu trước ‹ & Đáp án 👁 & Câu sau ›)
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _currentIndex > 0 ? _prevSentence : null,
+                        icon: const Icon(
+                          AppIcons.back,
+                          size: AppDimensions.navigationIcon,
                         ),
-                        child: Text(
-                          currentSentence.hint,
-                          style:
-                              Theme.of(context).textTheme.labelMedium!.copyWith(
-                                    letterSpacing: 1.1,
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF92400E),
-                                  ),
+                        label: const Text('Trước'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor:
+                              AppColors.of(context).onSurfaceVariant,
+                          side: BorderSide(
+                            color: AppColors.of(context).outlineVariant,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                            horizontal: 4,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.button,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_isChecked) ...[
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _revealAnswer,
+                          icon: const Icon(
+                            Icons.visibility_rounded,
+                            size: AppDimensions.iconExtraSmall,
+                            color: Color(0xFF0284C7),
+                          ),
+                          label: Text(
+                            'Đáp án',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium!
+                                .copyWith(color: const Color(0xFF0284C7)),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Color(0xFFBAE6FD)),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 8,
+                              horizontal: 4,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.button,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (_currentIndex < totalSentences - 1 && !_isChecked) ...[
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _currentIndex < totalSentences - 1
+                              ? _nextSentence
+                              : _showFinishConfirmation,
+                          icon: _currentIndex < totalSentences - 1
+                              ? null
+                              : const Icon(
+                                  Icons.check_circle_outline_rounded,
+                                  size: AppDimensions.iconExtraSmall,
+                                ),
+                          label: Text(
+                            _currentIndex < totalSentences - 1
+                                ? 'Sau'
+                                : 'Hoàn tất',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.of(context).primary,
+                            side: BorderSide(
+                              color: AppColors.of(context).outline,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 8,
+                              horizontal: 4,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.button,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ],
                 ),
-              ),
-              const SizedBox(height: 10),
+                const SizedBox(height: 10),
 
-              // 3. Sentence Navigation (Câu trước ‹ & Đáp án 👁 & Câu sau ›)
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _currentIndex > 0 ? _prevSentence : null,
-                      icon: const Icon(AppIcons.back,
-                          size: AppDimensions.navigationIcon),
-                      label: const Text('Trước'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.of(context).onSurfaceVariant,
-                        side: BorderSide(
-                            color: AppColors.of(context).outlineVariant),
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 8, horizontal: 4),
-                        shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.button)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _revealAnswer,
-                      icon: const Icon(Icons.visibility_rounded,
-                          size: AppDimensions.iconExtraSmall,
-                          color: Color(0xFF0284C7)),
-                      label: Text('Đáp án',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium!
-                              .copyWith(color: const Color(0xFF0284C7))),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFBAE6FD)),
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 8, horizontal: 4),
-                        shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.button)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _currentIndex < totalSentences - 1
-                          ? _nextSentence
-                          : _showFinishConfirmation,
-                      icon: _currentIndex < totalSentences - 1
-                          ? null
-                          : const Icon(Icons.check_circle_outline_rounded,
-                              size: AppDimensions.iconExtraSmall),
-                      label: Text(_currentIndex < totalSentences - 1
-                          ? 'Sau'
-                          : 'Hoàn tất'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.of(context).primary,
-                        side: BorderSide(color: AppColors.of(context).outline),
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 8, horizontal: 4),
-                        shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.button)),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-
-              // 4. Word count indicator & Input TextField
+                // 4. Word count indicator & Input TextField
               Row(
                 children: [
                   Container(
@@ -1323,58 +988,27 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
               ),
               const SizedBox(height: 10),
 
-              // 5. Action Button: Kiểm tra / Làm lại
-              Row(
-                children: [
-                  Expanded(
-                    flex: 3,
+              if (!_isChecked)
+                  SizedBox(
+                    width: double.infinity,
                     child: ElevatedButton(
                       onPressed: _inputController.text.trim().isEmpty
                           ? null
                           : _checkAnswer,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.of(context).primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        foregroundColor: AppColors.of(context).onPrimary,
+                        minimumSize: const Size(0, 48),
                         shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.button)),
+                          borderRadius: BorderRadius.circular(AppRadius.button),
+                        ),
                         elevation: 0,
                       ),
-                      child: Text('Kiểm tra câu trả lời',
-                          style:
-                              Theme.of(context).textTheme.titleSmall!.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  )),
+                      child: const Text('Kiểm tra câu trả lời'),
                     ),
                   ),
-                  if (_isChecked || _isRevealed) ...[
-                    const SizedBox(width: AppSpace.s8),
-                    Expanded(
-                      flex: 2,
-                      child: OutlinedButton.icon(
-                        onPressed: _resetCurrentSentence,
-                        icon: const Icon(Icons.replay_rounded,
-                            size: AppDimensions.iconExtraSmall),
-                        label: Text('Làm lại',
-                            style: Theme.of(context).textTheme.bodyMedium!),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor:
-                              AppColors.of(context).onSurfaceVariant,
-                          side: BorderSide(
-                              color: AppColors.of(context).outlineVariant),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.button)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
 
-              // 6. Reveal Mode Banner
+                // 6. Reveal Mode Banner
               if (_isRevealed) ...[
                 const SizedBox(height: AppSpace.s12),
                 Container(
@@ -1438,46 +1072,21 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                             fontStyle: FontStyle.italic,
                             color: AppColors.of(context).onSurfaceVariant),
                       ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed:
-                            _isDiagnosing ? null : _diagnoseListeningErrors,
-                        icon: _isDiagnosing
-                            ? SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CustomLoading(
-                                    strokeWidth: 2,
-                                    color: AppColors.of(context).primary),
-                              )
-                            : Icon(Icons.auto_awesome_rounded,
-                                size: AppDimensions.iconExtraSmall,
-                                color: AppColors.of(context).primary),
-                        label: Text(
-                          _isDiagnosing
-                              ? ''
-                              : 'AI giải thích vì sao câu này khó nghe',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium!
-                              .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).primary),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 38),
-                          side:
-                              BorderSide(color: AppColors.of(context).outline),
-                          backgroundColor: AppColors.of(context).surface,
-                          shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.button)),
-                        ),
-                      ),
+
                     ],
                   ),
                 ),
               ],
+
+              if (_isRevealed)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: _resetCurrentSentence,
+                    icon: const Icon(Icons.replay_rounded),
+                    label: const Text('Làm lại'),
+                  ),
+                ),
 
               // 7. Feedback & Word Diff Box (When checked)
               if (_isChecked && !_isRevealed) ...[
@@ -1569,59 +1178,32 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: _isDiagnosing ? null : _diagnoseListeningErrors,
-                  icon: _isDiagnosing
-                      ? SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CustomLoading(
-                              strokeWidth: 2,
-                              color: AppColors.of(context).primary),
-                        )
-                      : Icon(Icons.auto_awesome_rounded,
-                          size: AppDimensions.iconExtraSmall,
-                          color: AppColors.of(context).primary),
-                  label: Text(
-                    _isDiagnosing
-                        ? ''
-                        : (_currentSentenceDiagnostic != null
-                            ? 'Xem lại phân tích lỗi nghe (AI)'
-                            : 'AI Chẩn đoán lỗi nghe 🤖'),
-                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).primary),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 42),
-                    side: BorderSide(color: AppColors.of(context).outline),
-                    backgroundColor: AppColors.of(context).primaryContainer,
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button)),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ElevatedButton(
-                  onPressed: _nextSentence,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF10B981),
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 44),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button)),
-                    elevation: 0,
-                  ),
-                  child: Text(
-                    _currentIndex < totalSentences - 1
-                        ? 'Câu tiếp theo'
-                        : 'Hoàn thành bài tập',
-                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                          fontWeight: FontWeight.bold,
+                Row(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _resetCurrentSentence,
+                        icon: const Icon(Icons.replay_rounded),
+                        label: const Text('Làm lại'),
+                      ),
+                      const SizedBox(width: AppSpace.s8),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _nextSentence,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF007D53),
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(0, 48),
+                          ),
+                          child: Text(
+                            _currentIndex < totalSentences - 1
+                                ? 'Câu tiếp theo'
+                                : 'Hoàn thành bài tập',
+                          ),
                         ),
+                      ),
+                    ],
                   ),
-                ),
+
               ],
               const SizedBox(height: AppSpace.s32),
             ],
@@ -2086,6 +1668,43 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 fontWeight: FontWeight.w500),
           ),
         ],
+      ),
+    );
+  }
+}
+
+ButtonStyle _dictationControlStyle(Color tint) => OutlinedButton.styleFrom(
+      backgroundColor: tint,
+      foregroundColor: LearnHub.ink,
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      side: const BorderSide(color: LearnHub.ink),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.button),
+      ),
+    );
+
+class _DictationHintButton extends StatelessWidget {
+  const _DictationHintButton({required this.visible, required this.onPressed});
+
+  final bool visible;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tooltip = visible ? 'Ẩn gợi ý' : 'Gợi ý';
+    return Semantics(
+      toggled: visible,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        style: _dictationControlStyle(
+          visible ? LearnHub.gold : AppColors.of(context).surface,
+        ),
+        icon: Icon(
+          Icons.lightbulb_rounded,
+          color: visible ? LearnHub.ink : const Color(0xFFB86D05),
+        ),
       ),
     );
   }

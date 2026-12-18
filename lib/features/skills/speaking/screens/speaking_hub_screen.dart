@@ -1,5 +1,6 @@
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/stitch_bento_card.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme.dart';
@@ -22,7 +23,7 @@ class SpeakingHubScreen extends StatelessWidget {
         elevation: 0,
         leading: const AppBackButton(),
         title: Text(
-          'IELTS Speaking Lab',
+          'Luyện nói IELTS',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
                 color: AppColors.of(context).onSurface,
@@ -38,7 +39,7 @@ class SpeakingHubScreen extends StatelessWidget {
           children: [
             // 1. Section Title: Kho Đề Thi IELTS
             Text(
-              'KHO ĐỀ THI IELTS (3 PHẦN THI)',
+              'LUYỆN THEO PHẦN',
               style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppColors.of(context).onSurfaceVariant,
@@ -50,11 +51,11 @@ class SpeakingHubScreen extends StatelessWidget {
             // 1. Part 1 Bắt Buộc Tile
             _buildActionTile(
               icon: Icons.push_pin_rounded,
-              iconBgColor: AppTheme.tintAmberBg,
+              iconBgColor: LearnHub.peach,
               iconColor: AppTheme.tintAmberText,
-              title: 'Part 1: Bắt Buộc',
-              subtitle: 'Where you live & Work/Study (21 câu)',
-              tagText: '2 đề',
+              title: 'Part 1 · Chủ đề cơ bản',
+              subtitle: 'Nơi ở, công việc và học tập',
+              tagText: 'Khởi động',
               onTap: () {
                 Navigator.push(
                   context,
@@ -69,11 +70,11 @@ class SpeakingHubScreen extends StatelessWidget {
             // 2. Part 2 Chủ Đề Tile
             _buildActionTile(
               icon: Icons.record_voice_over_rounded,
-              iconBgColor: AppTheme.tintIndigoBg,
+              iconBgColor: LearnHub.sky,
               iconColor: AppColors.of(context).primary,
-              title: 'Part 2: Dự Đoán',
-              subtitle: 'Chủ đề thi thật mới nhất (196 câu)',
-              tagText: '44 đề',
+              title: 'Part 1 · Luyện theo chủ đề',
+              subtitle: 'Tập trả lời câu hỏi ngắn theo chủ đề',
+              tagText: 'Câu hỏi ngắn',
               onTap: () {
                 Navigator.push(
                   context,
@@ -89,9 +90,9 @@ class SpeakingHubScreen extends StatelessWidget {
               icon: Icons.timer_outlined,
               iconBgColor: AppColors.of(context).primaryContainer,
               iconColor: AppTheme.tintPurpleText,
-              title: 'Part 3: Thảo Luận',
-              subtitle: 'Cue Card 2 phút & câu hỏi thảo luận',
-              tagText: '66 đề',
+              title: 'Part 2–3 · Cue Card và thảo luận',
+              subtitle: 'Luyện nói theo đề và trả lời câu hỏi mở rộng',
+              tagText: 'Luyện nói dài',
               onTap: () {
                 Navigator.push(
                   context,
@@ -118,7 +119,7 @@ class SpeakingHubScreen extends StatelessWidget {
               icon: Icons.casino_rounded,
               iconBgColor: AppColors.of(context).primaryContainer,
               iconColor: AppColors.of(context).primary,
-              title: 'Vòng Quay Bốc Bài',
+              title: 'Vòng quay chủ đề',
               subtitle: 'Rút thẻ ngẫu nhiên, phản xạ tức thì',
               tagText: 'Phản xạ',
               onTap: () {
@@ -135,8 +136,8 @@ class SpeakingHubScreen extends StatelessWidget {
               icon: Icons.psychology_rounded,
               iconBgColor: const Color(0xFFECFDF5),
               iconColor: AppTheme.tintGreenText,
-              title: 'Chấm Speaking AI',
-              subtitle: 'Chưa khả dụng · Luyện với chủ đề tham khảo trước',
+              title: 'Phản hồi Speaking AI',
+              subtitle: 'Chưa mở từ màn này · Có thể luyện các chủ đề bên trên',
               tagText: 'Chưa mở',
               onTap: () {
                 context.push('/ai/tools/speaking');
@@ -149,7 +150,7 @@ class SpeakingHubScreen extends StatelessWidget {
               iconBgColor: AppTheme.tintAmberBg,
               iconColor: AppTheme.tintAmberText,
               title: 'Luyện Shadowing',
-              subtitle: 'Nhại giọng theo audio người bản xứ',
+              subtitle: 'Nghe mẫu rồi nói theo để luyện nhịp và ngữ điệu',
               tagText: 'Ngữ điệu',
               onTap: () {
                 Navigator.push(

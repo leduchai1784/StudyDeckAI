@@ -1,3 +1,4 @@
+import '../core/storage/user_scope.dart';
 import 'dart:convert';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -133,46 +134,66 @@ class CloudLearningCatalog {
 
   Future<Map<String, dynamic>> vocabularyTopic(
       VocabularyTopicSummary summary) async {
-    if (summary.sources.isNotEmpty) {
-      final level = summary.cefrLevel;
-      if (!cefrLevels.contains(level) ||
-          summary.sources.length > 2 ||
-          summary.sources.any((s) =>
-              !s.collection.isCefr ||
-              s.sources.isNotEmpty ||
-              !_levelInTitle(s.title).contains(level))) {
-        throw const FormatException('Invalid combined CEFR reference');
-      }
-      final generation = _generation;
-      final topics = <Map<String, dynamic>>[];
-      for (final source in summary.sources) {
-        topics.add(await vocabularyTopic(source));
-      }
-      for (final source in summary.sources) {
-        final release = await _vocabularyRelease(source.collection,
-            courseId: source.courseId);
-        if (release['description'] != source.releaseDescription) {
-          throw const FormatException('CEFR release changed while merging');
-        }
-      }
-      if (generation != _generation) {
-        throw StateError('Catalog request invalidated');
-      }
-      return _freezeVocabulary(mergeCompleteCefrTopics(level!, topics))
-          as Map<String, dynamic>;
-    }
+    final lease = UserScope.instance.capture();
+    final ownerGeneration = lease.generation;
     final key =
-        '${summary.collection.name}:${summary.lessonId}:${summary.releaseDescription}';
+        summary.sources.isEmpty
+            ? '$ownerGeneration:${summary.collection.name}:${summary.lessonId}:${summary.releaseDescription}'
+            : jsonEncode([
+                'combined', ownerGeneration, summary.cefrLevel, summary.releaseDescription,
+                for (final source in summary.sources)
+                  [source.collection.name, source.courseId, source.lessonId,
+                    source.title, source.orderIndex, source.releaseDescription],
+              ]);
     final pending = _topicRequests[key];
-    if (pending != null) return pending;
+    if (pending != null) {
+      final topic = await pending;
+      lease.validate();
+      return topic;
+    }
     final generation = _generation;
-    final task = _fetchVocabularyTopic(summary, key, generation);
+    final task = summary.sources.isEmpty
+        ? _fetchVocabularyTopic(summary, key, generation)
+        : _mergeCefrTopics(summary, generation, lease);
     _topicRequests[key] = task;
     try {
-      return await task;
+      final topic = await task;
+      lease.validate();
+      return topic;
     } finally {
       if (identical(_topicRequests[key], task)) _topicRequests.remove(key);
     }
+  }
+
+  Future<Map<String, dynamic>> _mergeCefrTopics(
+      VocabularyTopicSummary summary, int generation, UserLease lease) async {
+    final level = summary.cefrLevel;
+    if (!cefrLevels.contains(level) ||
+        summary.sources.length > 2 ||
+        summary.sources.any((s) =>
+            !s.collection.isCefr ||
+            s.sources.isNotEmpty ||
+            !_levelInTitle(s.title).contains(level))) {
+      throw const FormatException('Invalid combined CEFR reference');
+    }
+    final topics = <Map<String, dynamic>>[];
+    for (final source in summary.sources) {
+      lease.validate();
+      topics.add(await vocabularyTopic(source));
+    }
+    for (final source in summary.sources) {
+      lease.validate();
+      final release = await _vocabularyRelease(source.collection,
+          courseId: source.courseId);
+      if (release['description'] != source.releaseDescription) {
+        throw const FormatException('CEFR release changed while merging');
+      }
+    }
+    if (generation != _generation) {
+      throw StateError('Catalog request invalidated');
+    }
+    return _freezeVocabulary(mergeCompleteCefrTopics(level!, topics))
+        as Map<String, dynamic>;
   }
 
   static Set<String> _levelInTitle(String title) =>

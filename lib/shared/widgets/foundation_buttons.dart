@@ -110,7 +110,7 @@ class GoogleSignInButton extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(double.infinity, 56),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.s16)),
+                borderRadius: BorderRadius.circular(AppRadius.button)),
             padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s12, vertical: AppSpacing.s12),
             backgroundColor:

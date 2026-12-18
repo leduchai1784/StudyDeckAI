@@ -10,6 +10,8 @@ import '../../../models/edu_word.dart';
 class FlashcardStudyCard extends StatelessWidget {
   final EduWord word;
   final bool isStarred;
+  final bool useBookmarkIcon;
+  final bool capitalizeBackMeaning;
   final bool isFlipped;
   final Animation<double> flipAnimation;
   final VoidCallback onFlip;
@@ -24,6 +26,8 @@ class FlashcardStudyCard extends StatelessWidget {
     super.key,
     required this.word,
     required this.isStarred,
+    this.useBookmarkIcon = false,
+    this.capitalizeBackMeaning = false,
     required this.isFlipped,
     required this.flipAnimation,
     required this.onFlip,
@@ -170,9 +174,9 @@ class FlashcardStudyCard extends StatelessWidget {
                   ),
                   IconButton(
                     icon: Icon(
-                      isStarred
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
+                      useBookmarkIcon
+                          ? (isStarred ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded)
+                          : (isStarred ? Icons.star_rounded : Icons.star_outline_rounded),
                       color: isStarred
                           ? AppTheme.brandAccent
                           : AppColors.of(context).onSurfaceVariant,
@@ -297,9 +301,13 @@ class FlashcardStudyCard extends StatelessWidget {
     final backBadgeText =
         isFrontVietnamese ? 'Từ vựng tiếng Anh' : 'Giải nghĩa chi tiết';
 
-    final backMainTitle = isFrontVietnamese
+    final backMeaning = word.viword;
+    final backMainTitle = isFrontVietnamese || backMeaning.isEmpty
         ? word.title
-        : (word.viword.isNotEmpty ? word.viword : word.title);
+        : (capitalizeBackMeaning
+            ? backMeaning.characters.first.toUpperCase() +
+                backMeaning.characters.skip(1).toString()
+            : backMeaning);
 
     return Container(
       width: double.infinity,
@@ -347,9 +355,9 @@ class FlashcardStudyCard extends StatelessWidget {
                   ),
                   IconButton(
                     icon: Icon(
-                      isStarred
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
+                      useBookmarkIcon
+                          ? (isStarred ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded)
+                          : (isStarred ? Icons.star_rounded : Icons.star_outline_rounded),
                       color: isStarred
                           ? AppTheme.brandAccent
                           : AppColors.of(context).onSurfaceVariant,

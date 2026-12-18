@@ -626,7 +626,12 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                 height: 88,
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                      shape: const CircleBorder(), padding: EdgeInsets.zero),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(AppRadius.button),
+                        ),
+                      ),
+                      padding: EdgeInsets.zero),
                   onPressed:
                       _playing ? null : () => _play(q.targetWord, target: true),
                   child: Icon(

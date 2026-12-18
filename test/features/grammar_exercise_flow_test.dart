@@ -428,7 +428,7 @@ void main() {
       expect(find.text('CÂU 1 / 3'), findsOneWidget);
       final option = find.byType(GrammarAnswerOption);
       final submit = find.text('Nộp bài để kiểm tra');
-      if (scale == 1) await capture(tester, '04-question');
+      await capture(tester, '${width.toInt()}dp-${scale}x-04-question');
       await tap(tester, option.first);
       await tap(tester, option.at(2));
       expect(tester.widget<GrammarAnswerOption>(option.at(2)).selected, isTrue);
@@ -436,12 +436,19 @@ void main() {
         tester.widget<GrammarAnswerOption>(option.at(2)).answered,
         isFalse,
       );
+      Color? optionColor(Finder item) => tester
+          .widget<Material>(
+              find.descendant(of: item, matching: find.byType(Material)))
+          .color;
+      expect(optionColor(option.at(2)), isNot(AppColors.sky));
       expect(submit, findsNothing);
-      if (scale == 1.0) await capture(tester, '05-selected');
+      await capture(tester, '${width.toInt()}dp-${scale}x-05-selected');
+      expect(find.widgetWithText(AppBar, 'Xem tất cả'), findsOneWidget);
       await tap(tester, find.text('Xem tất cả'));
       final sheet = find.byType(GridView);
       await tap(tester, find.descendant(of: sheet, matching: find.text('2')));
       await tap(tester, option.at(1));
+      expect(find.byTooltip('Câu trước'), findsNothing);
       await tap(tester, find.text('Câu tiếp theo'));
       await tap(tester, option.at(2));
       if (scale == 1.0) {
@@ -459,6 +466,8 @@ void main() {
       }
       await tap(tester, scale == 1 ? find.text('Thử lại') : submit);
       expect(tester.widget<GrammarAnswerOption>(option.at(2)).answered, isTrue);
+      expect(optionColor(option.at(2)), AppTheme.tintAmberBg);
+      expect(optionColor(option.first), AppTheme.successContainer);
       expect(find.text('Dùng quieter than.'), findsOneWidget);
       expect(await RoadmapProgressService().getAllCompletedLessonIds(),
           contains('grm_test'));
@@ -466,34 +475,48 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Dùng quieter than.'));
       await tester.pumpAndSettle();
-      if (scale == 1) await capture(tester, '06-wrong');
+      await capture(tester, '${width.toInt()}dp-${scale}x-06-wrong');
       await tap(tester, find.text('Câu tiếp theo'));
       expect(find.textContaining('Chính xác!'), findsOneWidget);
       await tester.ensureVisible(find.text('Dùng more modern than.'));
       await tester.pumpAndSettle();
-      if (scale == 1) await capture(tester, '07-correct');
+      await capture(tester, '${width.toInt()}dp-${scale}x-07-correct');
       await tap(tester, find.text('Câu tiếp theo'));
       await tap(tester, find.text('Xem kết quả'));
       expect(find.text('Đúng 2/3 câu'), findsOneWidget);
-      if (scale == 1) await capture(tester, '08-result');
-      await tap(tester, find.text('Làm lại câu sai'));
-      final retry =
-          find.descendant(of: find.byType(BottomSheet), matching: option);
+      await capture(tester, '${width.toInt()}dp-${scale}x-08-result');
+      expect(find.text('Tổng kết'), findsOneWidget);
+      final beforePractice = List.of(calls);
+      await tap(tester, find.text('Ôn câu sai'));
+      expect(find.byType(BottomSheet), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Đúng 2/3 câu'), findsOneWidget);
+      await tap(tester, find.text('Ôn câu sai'));
+      final retry = option;
       expect(retry, findsNWidgets(4));
       await tap(tester, retry.at(1));
       await tap(tester, retry.first);
       expect(tester.widget<GrammarAnswerOption>(retry.first).answered, isFalse);
-      if (scale == 1) await capture(tester, '09-retry');
+      expect(optionColor(retry.first), AppColors.sky);
+      await capture(tester, '${width.toInt()}dp-${scale}x-09-retry');
       await tap(tester, find.text('Kiểm tra'));
       expect(tester.widget<GrammarAnswerOption>(retry.first).answered, isTrue);
       expect(find.text('Dùng quieter than.'), findsOneWidget);
-      if (scale == 1) await capture(tester, '10-rechecked');
+      await tester.ensureVisible(find.text('Dùng quieter than.'));
+      await tester.pumpAndSettle();
+      await capture(tester, '${width.toInt()}dp-${scale}x-10-rechecked');
       await tap(tester, find.text('Về kết quả'));
       expect(find.text('Đúng 2/3 câu'), findsOneWidget);
-      expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')),
-          hasLength(1));
-      expect(calls.where((p) => p.endsWith('/rpc/begin_assessment_attempt')),
-          hasLength(1));
+      expect(calls, beforePractice);
+      expect(
+        calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')),
+        hasLength(1),
+      );
+      expect(
+        calls.where((p) => p.endsWith('/rpc/begin_assessment_attempt')),
+        hasLength(1),
+      );
       await tap(tester, find.text('Về bài học'));
       await tap(tester, find.byTooltip('Quay lại').last);
       expect(find.byType(GrammarLessonDetailScreen), findsNothing);
@@ -601,6 +624,24 @@ void main() {
       await tap(tester, find.text('Câu tiếp theo'));
       await tap(tester, options.at(1));
       expect(find.textContaining('Chính xác!'), findsOneWidget);
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, options.first);
+      await tap(tester, find.text('Xem kết quả'));
+      expect(find.text('Đúng 1/3 câu'), findsOneWidget);
+      await tap(tester, find.text('Ôn câu sai'));
+      expect(find.text('CÂU 1 / 2'), findsOneWidget);
+      await tap(tester, options.first);
+      await tap(tester, find.text('Kiểm tra'));
+      await tap(tester, find.text('Câu tiếp theo'));
+      expect(find.text('CÂU 2 / 2'), findsOneWidget);
+      expect(
+          tester.widget<GrammarAnswerOption>(options.first).selected, isFalse);
+      await tap(tester, options.first);
+      await tap(tester, find.text('Kiểm tra'));
+      expect(find.text('Chưa đúng!'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Đúng 1/3 câu'), findsOneWidget);
     },
   );
 }

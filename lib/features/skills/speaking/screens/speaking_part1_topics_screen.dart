@@ -78,7 +78,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-            'Đã sao chép câu hỏi chủ đề Part 2 "${topic.title}" vào bộ nhớ tạm'),
+            'Đã sao chép câu hỏi chủ đề Part 1 "${topic.title}" vào bộ nhớ tạm'),
         duration: const Duration(seconds: 2),
         backgroundColor: const Color(0xFF1E293B),
         behavior: SnackBarBehavior.floating,
@@ -119,14 +119,14 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Part 2: Chủ Đề',
+              'Part 1 · Luyện theo chủ đề',
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppColors.of(context).onSurface,
                   ),
             ),
             Text(
-              '44 chủ đề dự đoán thi thật · 196 câu hỏi',
+              'Tập trả lời câu hỏi ngắn theo chủ đề',
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
@@ -158,7 +158,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                 setState(() => _searchQuery = val.trim()),
                             decoration: InputDecoration(
                               hintText:
-                                  'Tìm chủ đề Part 2 (Computers, Music, Film...)...',
+                                  'Tìm chủ đề Part 1 (Computers, Music, Film...)...',
                               hintStyle: Theme.of(context)
                                   .textTheme
                                   .bodyMedium!
@@ -347,7 +347,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'PART 2 CHỦ ĐỀ',
+                            'PART 1 CHỦ ĐỀ',
                             style: Theme.of(context)
                                 .textTheme
                                 .labelMedium!

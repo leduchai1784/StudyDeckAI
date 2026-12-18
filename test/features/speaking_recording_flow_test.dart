@@ -1,0 +1,229 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/skills/speaking/data/speaking_forecast_repository.dart';
+import 'package:studydeck_ai/features/skills/speaking/screens/speaking_hub_screen.dart';
+import 'package:studydeck_ai/features/skills/speaking/screens/speaking_part1_topics_screen.dart';
+import 'package:studydeck_ai/features/skills/speaking/screens/speaking_practice_screen.dart';
+
+import 'speaking_cloud_fixture.dart';
+
+void main() {
+  useSpeakingFixture();
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Speaking $width: Part 1, mic retry, submit, and next question',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      UserScope.instance.selectForTesting('speaking-widget-fixture');
+      addTearDown(() => UserScope.instance.selectForTesting(null));
+      final capture = Platform.environment['SPEAKING_CAPTURE_DIR'];
+      final shotKey = GlobalKey();
+      final temporary = Directory.systemTemp.createTempSync('speaking-test-');
+      addTearDown(() => temporary.deleteSync(recursive: true));
+      var permitted = false;
+      var starts = 0;
+      var stops = 0;
+      final messenger = tester.binding.defaultBinaryMessenger;
+
+      void handle(String channel, Future<dynamic> Function(MethodCall) fn) {
+        messenger.setMockMethodCallHandler(MethodChannel(channel), fn);
+        addTearDown(() =>
+            messenger.setMockMethodCallHandler(MethodChannel(channel), null));
+      }
+
+      handle('flutter_tts', (_) async => 1);
+      handle('plugins.flutter.io/path_provider', (_) async => temporary.path);
+      handle('xyz.luan/audioplayers.global', (_) async => null);
+      handle('xyz.luan/audioplayers.global/events', (_) async => null);
+      handle('xyz.luan/audioplayers', (call) async {
+        if (call.method == 'create') {
+          final id = (call.arguments as Map)['playerId'];
+          handle('xyz.luan/audioplayers/events/$id', (_) async => null);
+        }
+        return null;
+      });
+      handle('com.llfbandit.record/messages', (call) async {
+        switch (call.method) {
+          case 'create':
+            final id = (call.arguments as Map)['recorderId'];
+            handle('com.llfbandit.record/events/$id', (_) async => null);
+            return null;
+          case 'hasPermission':
+            return permitted;
+          case 'start':
+            starts++;
+            return null;
+          case 'stop':
+            stops++;
+            return null; // No audio file; must not report a recording or score.
+          default:
+            return null;
+        }
+      });
+      await tester.runAsync(() async {
+        final font = FontLoader('BeVietnamPro');
+        for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+          font.addFont(rootBundle
+              .load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+        }
+        await font.load();
+        await (FontLoader('MaterialIcons')
+              ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+            .load();
+        await SpeakingForecastRepository.ensureLoaded();
+      });
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const SpeakingHubScreen(),
+        builder: (_, child) => RepaintBoundary(key: shotKey, child: child),
+      ));
+      await tester.pumpAndSettle();
+
+      Future<void> frame(String number) async {
+        if (capture == null || width != 390) return;
+        final layer =
+            shotKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final img = await layer.toImage(pixelRatio: 2);
+          final png = await img.toByteData(format: ui.ImageByteFormat.png);
+          File('$capture/$number.png')
+              .writeAsBytesSync(png!.buffer.asUint8List());
+          img.dispose();
+        });
+      }
+
+      await frame('01-hub');
+      final open = find.text('Part 1 · Luyện theo chủ đề');
+      expect(open, findsOneWidget);
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(find.byType(SpeakingPart1TopicsScreen), findsOneWidget);
+      expect(find.text('Part 1 · Luyện theo chủ đề'), findsOneWidget);
+      await frame('02-catalog');
+      final practice = find.text('Luyện tập').first;
+      await tester.ensureVisible(practice);
+      await tester.tap(practice);
+      await tester.pumpAndSettle();
+      expect(find.byType(SpeakingPracticeScreen), findsOneWidget);
+
+      Future<void> press(String text) async {
+        final button = find.text(text);
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      void expectMatchingAudioButtons({required bool submitted}) {
+        final record = find.widgetWithText(OutlinedButton, 'Ghi âm');
+        final upload = find.widgetWithText(OutlinedButton, 'Tải tệp âm thanh');
+        final recordWidget = tester.widget<OutlinedButton>(record);
+        final uploadWidget = tester.widget<OutlinedButton>(upload);
+        final states = <WidgetState>{
+          if (submitted) WidgetState.disabled,
+        };
+        expect(recordWidget.onPressed == null, submitted);
+        expect(uploadWidget.onPressed == null, submitted);
+        expect(recordWidget.style!.shape!.resolve(states),
+            uploadWidget.style!.shape!.resolve(states));
+        expect(
+            (recordWidget.style!.shape!.resolve(states)
+                    as RoundedRectangleBorder)
+                .borderRadius,
+            BorderRadius.circular(AppRadius.button));
+        expect(recordWidget.style!.side!.resolve(states),
+            uploadWidget.style!.side!.resolve(states));
+        expect(tester.getSize(record).height, tester.getSize(upload).height);
+        final recordTop = tester.getTopLeft(record).dy;
+        final uploadTop = tester.getTopLeft(upload).dy;
+        if (width == 390) {
+          expect(recordTop, uploadTop);
+        } else {
+          // The Wrap may stack the two actions on a narrow viewport.
+          expect(recordTop, lessThanOrEqualTo(uploadTop));
+        }
+      }
+
+      await tester.ensureVisible(find.text('Ghi âm'));
+      await tester.pumpAndSettle();
+      expectMatchingAudioButtons(submitted: false);
+      await frame('03-practice');
+      await press('Ghi âm');
+      expect(find.textContaining('Chưa có quyền micro'), findsOneWidget);
+      expect(starts, 0);
+      await frame('04-denied');
+      permitted = true;
+      await tester.tap(find.text('Ghi âm'));
+      // Recording setup uses an actual temporary directory. Yield for that
+      // IO and pump control-channel continuations instead of blocking the
+      // widget test zone on a platform completion.
+      for (var i = 0; i < 30 && starts == 0; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Dừng ghi âm'), findsOneWidget);
+      expect(find.textContaining('Đang ghi âm'), findsOneWidget);
+      expect(starts, 1);
+      final submit = find.widgetWithText(FilledButton, 'Nộp câu trả lời');
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      expect(find.text('Nhận phản hồi AI'), findsNothing);
+      await frame('05-recording');
+
+      await press('Dừng ghi âm');
+      expect(stops, 1);
+      expect(find.text('Ghi âm'), findsOneWidget);
+      expect(find.text('Chưa thu được âm thanh. Hãy thử ghi lại.'),
+          findsOneWidget);
+      expect(find.textContaining('Đã có bản ghi âm'), findsNothing);
+      await frame('06-retry');
+      expect(find.text('Gợi ý'), findsOneWidget);
+      expect(find.text('Dùng mẫu ngắn'), findsNothing);
+      expect(find.text('Dùng mẫu mở rộng'), findsNothing);
+      expect(find.text('Câu tiếp theo'), findsNothing);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      final progress = find.byType(LinearProgressIndicator);
+      expect(tester.widget<LinearProgressIndicator>(progress).value, 0);
+      await tester.enterText(find.byType(TextField), '   ');
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      await tester.enterText(find.byType(TextField),
+          'I use a computer when I need to write reports for school.');
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      expect(find.text('Nhận phản hồi AI'), findsNothing);
+      expectMatchingAudioButtons(submitted: false);
+      await frame('07-answer');
+      await press('Nộp câu trả lời');
+      expect(find.text('Đã nộp câu trả lời'), findsOneWidget);
+      expect(
+          find.text('Câu này chưa có câu trả lời tham khảo.'), findsOneWidget);
+      expect(find.text('Nhận phản hồi AI'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
+      expect(tester.widget<LinearProgressIndicator>(progress).value,
+          greaterThan(0));
+      expectMatchingAudioButtons(submitted: true);
+      await frame('08-submitted');
+      await press('Câu tiếp theo');
+      expect(find.textContaining('Câu 2/'), findsOneWidget);
+      expect(find.text('Nhận phản hồi AI'), findsNothing);
+      expect(find.text('Câu tiếp theo'), findsNothing);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          isEmpty);
+      await frame('09-next');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    });
+  }
+}

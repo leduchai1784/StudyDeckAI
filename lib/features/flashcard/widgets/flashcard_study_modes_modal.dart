@@ -1,18 +1,21 @@
 import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/learn_hub.dart';
 import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import 'flashcard_mode_bottom_bar.dart';
 
 /// Modal BottomSheet "Chế độ luyện tập" chuẩn ảnh tham khảo thực tế của người dùng
-/// Mở từ đáy lên, bo góc đỉnh 16px, chứa lưới 7 phương pháp học (kèm chế độ Tổng hợp)
+/// Mở từ đáy lên, bo góc đỉnh 16px, chứa lưới 7 chế độ luyện tập, gồm cả Tổng hợp
 class FlashcardStudyModesModal extends StatefulWidget {
   final FlashcardStudyMode currentMode;
   final ValueChanged<FlashcardStudyMode> onSelectMode;
+  final bool cefrPractice;
 
   const FlashcardStudyModesModal({
     super.key,
     required this.currentMode,
     required this.onSelectMode,
+    this.cefrPractice = false,
   });
 
   /// Hàm tiện ích mở modal nhanh từ bất kỳ đâu
@@ -20,6 +23,7 @@ class FlashcardStudyModesModal extends StatefulWidget {
     required BuildContext context,
     required FlashcardStudyMode currentMode,
     required ValueChanged<FlashcardStudyMode> onSelectMode,
+    bool cefrPractice = false,
   }) {
     return showModalBottomSheet<FlashcardStudyMode>(
       context: context,
@@ -28,6 +32,7 @@ class FlashcardStudyModesModal extends StatefulWidget {
       builder: (ctx) => FlashcardStudyModesModal(
         currentMode: currentMode,
         onSelectMode: onSelectMode,
+        cefrPractice: cefrPractice,
       ),
     );
   }
@@ -46,10 +51,18 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
     _selectedMode = widget.currentMode;
   }
 
+  String _title(FlashcardStudyMode mode) =>
+      widget.cefrPractice && mode == FlashcardStudyMode.quiz
+          ? 'Luyện từ'
+          : mode.title;
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
+      decoration: widget.cefrPractice
+          ? LearnHub.surface(context, depth: 0).copyWith(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.hero)))
+          : BoxDecoration(
         color: AppColors.of(context).surface,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(
@@ -77,6 +90,32 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
               const SizedBox(height: AppSpace.s8),
 
               // 2. Header: Tiêu đề + Nút đóng
+              if (widget.cefrPractice)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Chế độ luyện tập',
+                                style: Theme.of(context).textTheme.titleLarge),
+                            Text('Chọn phương pháp học bạn muốn',
+                                style: Theme.of(context).textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Đóng',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                )
+              else
               Wrap(
                 runSpacing: AppSpace.s8,
                 alignment: WrapAlignment.spaceBetween,
@@ -111,12 +150,14 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
               ),
               const SizedBox(height: 10),
 
-              // 3. Grid 2 cột: 8 chế độ học đồng đều, gọn gàng và cân đối màn hình
+              // 3. Grid 2 cột: 7 chế độ học đồng đều, gọn gàng và cân đối màn hình
               LearningGrid(
                 compact: true,
                 children: FlashcardStudyMode.values.map((mode) {
                   final isSelected = _selectedMode == mode;
-                  return _buildModeGridItem(mode, isSelected);
+                  return widget.cefrPractice
+                      ? _buildCefrModeTile(mode, isSelected)
+                      : _buildModeGridItem(mode, isSelected);
                 }).toList(),
               ),
               const SizedBox(height: 10),
@@ -131,7 +172,9 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.of(context).primary,
-                    foregroundColor: AppColors.of(context).surface,
+                    foregroundColor: widget.cefrPractice
+                        ? AppColors.of(context).onPrimary
+                        : AppColors.of(context).surface,
                     padding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     shape: RoundedRectangleBorder(
@@ -142,16 +185,83 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                     alignment: Alignment.center,
                   ),
                   child: Text(
-                    'Bắt đầu với ${_selectedMode.title}',
+                    'Bắt đầu với ${_title(_selectedMode)}',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleMedium!.copyWith(
                           fontWeight: FontWeight.bold,
                           height: 1.2,
+                          color: widget.cefrPractice
+                              ? AppColors.of(context).onPrimary
+                              : null,
                         ),
                   ),
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCefrModeTile(FlashcardStudyMode mode, bool selected) {
+    final tint = switch (mode) {
+      FlashcardStudyMode.flipCard => LearnHub.mint,
+      FlashcardStudyMode.typing => LearnHub.sky,
+      FlashcardStudyMode.quiz => LearnHub.gold,
+      FlashcardStudyMode.listening => AppTheme.tintIndigoBg,
+      FlashcardStudyMode.cloze => AppTheme.tintGreenBg,
+      FlashcardStudyMode.pronunciation => LearnHub.peach,
+      FlashcardStudyMode.mixed => AppTheme.tintPurpleBg,
+    };
+    final typography = Theme.of(context).textTheme;
+    final labelColor = selected ? LearnHub.ink : AppColors.of(context).onSurface;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: DecoratedBox(
+        decoration: LearnHub.surface(context,
+            color: selected ? tint : null, radius: AppRadius.button, depth: 2),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => setState(() => _selectedMode = mode),
+            borderRadius: BorderRadius.circular(AppRadius.button),
+            child: Padding(
+              padding: const EdgeInsets.all(9),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: LearnHub.surface(context, color: tint,
+                          radius: 8, depth: 0),
+                      child: Icon(mode.icon, color: LearnHub.ink, size: 17),
+                    ),
+                    const Spacer(),
+                    if (selected)
+                      const Icon(Icons.check_circle_rounded,
+                          color: LearnHub.ink, size: 19),
+                  ]),
+                  const SizedBox(height: 5),
+                  Text(_title(mode),
+                      style: typography.labelMedium?.copyWith(color: labelColor)),
+                  Text(mode == FlashcardStudyMode.quiz
+                          ? 'Chọn nghĩa và kiểm tra từng câu'
+                          : mode.subtitle,
+                      style: typography.bodySmall?.copyWith(
+                          color: selected ? LearnHub.ink : null, height: 1.15)),
+                  if (mode == widget.currentMode)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text('Đang dùng',
+                          style: typography.labelMedium?.copyWith(color: labelColor)),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -234,7 +344,7 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  mode.title,
+                  _title(mode),
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppColors.of(context).onSurface,
@@ -242,7 +352,9 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  mode.subtitle,
+                  widget.cefrPractice && mode == FlashcardStudyMode.quiz
+                      ? 'Chọn nghĩa và kiểm tra từng câu'
+                      : mode.subtitle,
                   style: Theme.of(context).textTheme.bodySmall!.copyWith(
                         color: AppColors.of(context).onSurfaceVariant,
                         height: 1.15,
@@ -251,17 +363,18 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
               ],
             ),
 
-            const SizedBox(height: AppSpace.s8),
-            // Badge trạng thái ở đáy thẻ
-            Text(
-              mode.badgeText,
-              style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: isSelected
-                        ? mode.color
-                        : AppColors.of(context).onSurfaceVariant,
-                  ),
-            ),
+            if (!widget.cefrPractice || mode == widget.currentMode) ...[
+              const SizedBox(height: AppSpace.s8),
+              Text(
+                widget.cefrPractice ? 'Đang dùng' : mode.badgeText,
+                style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: isSelected
+                          ? mode.color
+                          : AppColors.of(context).onSurfaceVariant,
+                    ),
+              ),
+            ],
           ],
         ),
       ),

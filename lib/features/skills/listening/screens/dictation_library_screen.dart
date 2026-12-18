@@ -37,6 +37,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
       'recommended'; // recommended, shortest, band_asc, band_desc
   String _selectedSortLabel = 'Gợi ý nhất';
   String? _selectedBandFilter;
+  String? _selectedDifficultyFilter;
 
   List<DictationExercise> _allExercises = [];
   bool _isLoading = true;
@@ -77,6 +78,10 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
           if (_selectedBandFilter != null &&
               !exercises.any((e) => e.bandLevel == _selectedBandFilter)) {
             _selectedBandFilter = null;
+          }
+          if (_selectedDifficultyFilter != null &&
+              !exercises.any((e) => e.difficultyTier == _selectedDifficultyFilter)) {
+            _selectedDifficultyFilter = null;
           }
           _isLoading = false;
         });
@@ -180,96 +185,122 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   }
 
   void _showFilterBottomSheet() {
-    showModalBottomSheet(
+    final bands = _allExercises
+        .map((e) => e.bandLevel)
+        .where((band) => band.trim().isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort(_compareBands);
+    final tiers = _allExercises
+        .map((e) => e.difficultyTier)
+        .where((tier) => tier.trim().isNotEmpty)
+        .toSet()
+        .toList();
+    var draftTier = _selectedDifficultyFilter ?? '';
+    var draftBand = _selectedBandFilter ?? '';
+
+    showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
       backgroundColor: AppColors.of(context).surface,
       shape: const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.hero),
+        ),
       ),
-      builder: (ctx) {
-        final actualBands = _allExercises
-            .map((e) => e.bandLevel)
-            .where((band) => band.trim().isNotEmpty)
-            .toSet()
-            .toList()
-          ..sort(_compareBands);
-        final bands = ['Tất cả band', ...actualBands];
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDraft) {
+          Widget filterField({
+            required String label,
+            required String selected,
+            required List<String> choices,
+            required ValueChanged<String?> onChanged,
+          }) =>
+              InputDecorator(
+                decoration: InputDecoration(
+                  labelText: label,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button),
+                  ),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: selected,
+                    isExpanded: true,
+                    items: [
+                      const DropdownMenuItem(value: '', child: Text('Tất cả')),
+                      for (final choice in choices)
+                        DropdownMenuItem(value: choice, child: Text(choice)),
+                    ],
+                    onChanged: onChanged,
+                  ),
+                ),
+              );
 
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  runSpacing: AppSpace.s8,
-                  alignment: WrapAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Bộ lọc nâng cao',
-                      style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.of(context).onSurface,
-                          ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        setState(() => _selectedBandFilter = null);
-                        Navigator.pop(ctx);
-                      },
-                      child: const Text('Đặt lại'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.s12),
-                Text(
-                  'Chọn Band điểm mục tiêu',
-                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.of(context).onSurfaceVariant),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: bands.map((b) {
-                    final isAll = b == 'Tất cả band';
-                    final isSelected = isAll
-                        ? (_selectedBandFilter == null)
-                        : (_selectedBandFilter == b);
-                    return ChoiceChip(
-                      label: Text(b),
-                      selected: isSelected,
-                      selectedColor: AppColors.of(context).primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Lọc bài chính tả',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: AppSpace.s16),
+                  filterField(
+                    label: 'Độ khó',
+                    selected: draftTier,
+                    choices: tiers,
+                    onChanged: (value) =>
+                        setDraft(() => draftTier = value ?? ''),
+                  ),
+                  const SizedBox(height: AppSpace.s12),
+                  filterField(
+                    label: 'Band điểm',
+                    selected: draftBand,
+                    choices: bands,
+                    onChanged: (value) =>
+                        setDraft(() => draftBand = value ?? ''),
+                  ),
+                  const SizedBox(height: AppSpace.s16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => setDraft(() {
+                            draftTier = '';
+                            draftBand = '';
+                          }),
+                          child: const Text('Đặt lại'),
+                        ),
                       ),
-                      labelStyle: Theme.of(context)
-                          .textTheme
-                          .bodySmall!
-                          .copyWith(
-                            color: isSelected
-                                ? Colors.white
-                                : AppColors.of(context).onSurface,
-                            fontWeight:
-                                isSelected ? FontWeight.bold : FontWeight.w500,
-                          ),
-                      onSelected: (_) {
-                        setState(() {
-                          _selectedBandFilter = isAll ? null : b;
-                        });
-                        Navigator.pop(ctx);
-                      },
-                    );
-                  }).toList(),
-                ),
-              ],
+                      const SizedBox(width: AppSpace.s8),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () {
+                            setState(() {
+                              _selectedDifficultyFilter =
+                                  draftTier.isEmpty ? null : draftTier;
+                              _selectedBandFilter =
+                                  draftBand.isEmpty ? null : draftBand;
+                            });
+                            Navigator.pop(ctx);
+                          },
+                          child: const Text('Áp dụng'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -341,6 +372,12 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
           _allExercises.where((e) => e.category == selectedKey).toList();
     }
 
+    if (_selectedDifficultyFilter != null) {
+      displayed = displayed
+          .where((e) => e.difficultyTier == _selectedDifficultyFilter)
+          .toList();
+    }
+
     // Filter by Band if set
     if (_selectedBandFilter != null) {
       displayed =
@@ -402,6 +439,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                   size: AppDimensions.iconSmall,
                   color: AppColors.of(context).onSurfaceVariant,
                 ),
+                tooltip: 'Lọc bài chính tả',
                 onPressed: _showFilterBottomSheet,
               ),
             ),

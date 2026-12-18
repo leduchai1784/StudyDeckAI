@@ -7,7 +7,9 @@ import 'package:record/record.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../../../core/storage/scoped_temporary_files.dart';
 import '../../../app/theme.dart';
+import '../../../shared/widgets/learn_hub.dart';
 import '../../../models/edu_word.dart';
+import 'cefr_exercise_controls.dart';
 import '../../ai_tutor/services/gemini_ai_tutor_service.dart';
 import '../../skills/speaking/models/speaking_shadowing_model.dart';
 
@@ -17,12 +19,16 @@ class FlashcardPronunciationView extends StatefulWidget {
   final EduWord word;
   final ValueChanged<bool> onAnswer;
   final VoidCallback onSpeak;
+  final bool cefrLayout;
+  final GeminiAiTutorService? evaluationService;
 
   const FlashcardPronunciationView({
     super.key,
     required this.word,
     required this.onAnswer,
     required this.onSpeak,
+    this.cefrLayout = false,
+    this.evaluationService,
   });
 
   @override
@@ -32,7 +38,14 @@ class FlashcardPronunciationView extends StatefulWidget {
 
 class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
     with SingleTickerProviderStateMixin {
-  final GeminiAiTutorService _aiService = GeminiAiTutorService();
+  late final GeminiAiTutorService _aiService =
+      widget.evaluationService ?? GeminiAiTutorService();
+  String? _cefrWarning;
+  bool _cefrStarting = false;
+  bool _cefrStopping = false;
+
+  static const _retryRecording =
+      'Chưa thu được giọng nói. Kiểm tra micro rồi chạm để ghi lại.';
   final ScopedTemporaryFiles _privateMedia = ScopedTemporaryFiles();
   final AudioRecorder _audioRecorder = AudioRecorder();
   final AudioPlayer _audioPlayer = AudioPlayer();
@@ -104,6 +117,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       _recordSeconds = 0;
       _evaluationResult = null;
       _submitted = false;
+      _cefrWarning = null;
+      _cefrStarting = false;
+      _cefrStopping = false;
     });
   }
 
@@ -121,8 +137,16 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
   }
 
   Future<void> _startRecording() async {
+    if (widget.cefrLayout) {
+      if (_cefrStarting || _cefrStopping) return;
+      setState(() {
+        _cefrStarting = true;
+        _cefrWarning = null;
+      });
+    }
+    final wordId = widget.word.id;
     final isTest = Platform.environment.containsKey('FLUTTER_TEST');
-    if (isTest) {
+    if (isTest && widget.evaluationService == null) {
       _pulseController.repeat(reverse: true);
       setState(() {
         _isRecording = true;
@@ -130,12 +154,15 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         _recordSeconds = 0;
         _recordedFilePath = null;
         _evaluationResult = null;
+        _cefrStarting = false;
       });
       return;
     }
 
     try {
-      await _audioPlayer.stop();
+      if (!widget.cefrLayout || _isPlayingUser) {
+        await _audioPlayer.stop();
+      }
 
       bool hasPermission = false;
       try {
@@ -151,7 +178,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       }
 
       final tempDir = await _privateMedia.directory();
-      if (!mounted) return;
+      if (!mounted || (widget.cefrLayout && widget.word.id != wordId)) return;
       final path =
           '${tempDir.path}/flashcard_pronun_${widget.word.id}_${DateTime.now().millisecondsSinceEpoch}.m4a';
 
@@ -159,7 +186,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         const RecordConfig(encoder: AudioEncoder.aacLc),
         path: path,
       );
-      if (!mounted || !_privateMedia.lease.isCurrent) {
+      if (!mounted ||
+          !_privateMedia.lease.isCurrent ||
+          (widget.cefrLayout && widget.word.id != wordId)) {
         await _audioRecorder.stop();
         return;
       }
@@ -188,15 +217,33 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       });
     } catch (_) {
       if (mounted) {
-        setState(() => _isRecording = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(AiException.messageFor(
-                const AiException(AiErrorCode.insufficientContext)))));
+        setState(() {
+          _isRecording = false;
+          if (widget.cefrLayout) _cefrWarning = _retryRecording;
+        });
+        if (!widget.cefrLayout) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(AiException.messageFor(
+                  const AiException(AiErrorCode.insufficientContext)))));
+        }
+      }
+    } finally {
+      if (mounted && widget.cefrLayout && widget.word.id == wordId) {
+        setState(() => _cefrStarting = false);
       }
     }
   }
 
   Future<void> _stopRecording() async {
+    if (widget.cefrLayout) {
+      if (_cefrStopping) return;
+      setState(() => _cefrStopping = true);
+    }
+    final wordId = widget.word.id;
+    bool isCurrent() =>
+        mounted &&
+        (!widget.cefrLayout ||
+            (widget.word.id == wordId && _privateMedia.lease.isCurrent));
     _recordTimer?.cancel();
     _autoStopTimer?.cancel();
     _pulseController.stop();
@@ -214,7 +261,8 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
     try {
       path = await _audioRecorder.stop();
     } catch (_) {}
-    final recordedPath = path ?? _recordedFilePath;
+    if (!isCurrent()) return;
+    final recordedPath = widget.cefrLayout ? path : path ?? _recordedFilePath;
     setState(() {
       _isRecording = false;
       _isAnalyzing = true;
@@ -222,21 +270,44 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       _evaluationResult = null;
     });
     try {
-      if (recordedPath == null) {
+      if (widget.cefrLayout) {
+        final file = recordedPath == null ? null : File(recordedPath);
+        if (file == null || !await file.exists() || await file.length() == 0) {
+          if (isCurrent()) setState(() => _cefrWarning = _retryRecording);
+          return;
+        }
+        if (!isCurrent()) return;
+      } else if (recordedPath == null) {
         throw const AiException(AiErrorCode.insufficientContext);
       }
       final result = await _aiService.evaluateShadowingAudio(
-          audioFilePath: recordedPath,
+          audioFilePath: recordedPath!,
           sentence: sentence,
           durationSeconds: _recordSeconds);
-      if (mounted) setState(() => _evaluationResult = result);
+      if (!isCurrent()) return;
+      setState(() {
+        if (widget.cefrLayout && result.noSpeechDetected) {
+          _cefrWarning = _retryRecording;
+        } else {
+          _evaluationResult = result;
+        }
+      });
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AiException.messageFor(error))));
+      if (mounted && isCurrent()) {
+        if (widget.cefrLayout) {
+          setState(() => _cefrWarning = AiException.messageFor(error));
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(AiException.messageFor(error))));
+        }
       }
     } finally {
-      if (mounted) setState(() => _isAnalyzing = false);
+      if (isCurrent()) {
+        setState(() {
+          _isAnalyzing = false;
+          _cefrStopping = false;
+        });
+      }
     }
   }
 
@@ -301,9 +372,40 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
     widget.onAnswer(passed);
   }
 
+  Widget _cefrHeader(BuildContext context) {
+    final label = Theme.of(context)
+        .textTheme
+        .labelMedium
+        ?.copyWith(fontWeight: FontWeight.w700, color: LearnHub.ink);
+    return CefrExerciseHeader(
+      enabled: true,
+      children: [
+        DecoratedBox(
+          decoration: LearnHub.surface(context,
+              color: LearnHub.peach, radius: AppTheme.radiusSm, depth: 0),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Text('Phát âm AI', style: label),
+          ),
+        ),
+        CefrSpeakerButton(onPressed: widget.onSpeak, tooltip: 'Nghe mẫu'),
+      ],
+    );
+  }
+
+  String _cefrDisplayText(String text) {
+    if (!widget.cefrLayout || text.isEmpty) return text;
+    final first = text.characters.first;
+    return first.toUpperCase() + text.substring(first.length);
+  }
+
   @override
   Widget build(BuildContext context) {
     final word = widget.word;
+    final showCefrResult = widget.cefrLayout &&
+        _evaluationResult != null &&
+        !_isRecording &&
+        !_isAnalyzing;
 
     return Container(
       width: double.infinity,
@@ -320,72 +422,76 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // 1. Header: Tag Chế độ + Nút nghe mẫu
-          Wrap(
-            runSpacing: AppSpace.s8,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE11D48).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                ),
-                child: Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    const Icon(Icons.mic_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFFE11D48)),
-                    const SizedBox(width: 5),
-                    Text(
-                      'Luyện phát âm AI',
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFFE11D48),
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-              InkWell(
-                onTap: widget.onSpeak,
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
+          if (widget.cefrLayout)
+            _cefrHeader(context)
+          else
+            Wrap(
+              runSpacing: AppSpace.s8,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color:
-                        AppColors.of(context).primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(AppRadius.card),
+                    color: const Color(0xFFE11D48).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                   ),
                   child: Wrap(
                     runSpacing: AppSpace.s8,
                     children: [
-                      Icon(Icons.volume_up_rounded,
+                      const Icon(Icons.mic_rounded,
                           size: AppDimensions.iconExtraSmall,
-                          color: AppColors.of(context).primary),
-                      const SizedBox(width: AppSpace.s4),
+                          color: Color(0xFFE11D48)),
+                      const SizedBox(width: 5),
                       Text(
-                        'Nghe mẫu',
+                        'Luyện phát âm AI',
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.of(context).primary,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFFE11D48),
                                 ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
+                InkWell(
+                  onTap: widget.onSpeak,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color:
+                          AppColors.of(context).primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                    ),
+                    child: Wrap(
+                      runSpacing: AppSpace.s8,
+                      children: [
+                        Icon(Icons.volume_up_rounded,
+                            size: AppDimensions.iconExtraSmall,
+                            color: AppColors.of(context).primary),
+                        const SizedBox(width: AppSpace.s4),
+                        Text(
+                          'Nghe mẫu',
+                          style:
+                              Theme.of(context).textTheme.labelMedium!.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.of(context).primary,
+                                  ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
 
           const SizedBox(height: AppSpace.s16),
 
           // 2. Từ vựng & Phiên âm IPA
           Text(
-            word.title,
+            _cefrDisplayText(word.title),
             style: Theme.of(context).textTheme.headlineLarge!.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppColors.of(context).onSurface,
@@ -404,18 +510,47 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
           ],
           const SizedBox(height: AppSpace.s4),
           Text(
-            word.displayMeaning,
+            _cefrDisplayText(word.displayMeaning),
             style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                   color: AppColors.of(context).onSurfaceVariant,
                 ),
           ),
 
-          const SizedBox(height: 18),
+          SizedBox(height: showCefrResult ? 24 : 18),
 
           // 3. Khu vực tương tác Micro / Đánh giá
           Expanded(
-            child: Center(
-              child: _buildInteractionArea(),
+            child: Align(
+              alignment:
+                  showCefrResult ? Alignment.topCenter : Alignment.center,
+              child: _cefrWarning == null
+                  ? _buildInteractionArea()
+                  : SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildInteractionArea(),
+                          const SizedBox(height: AppSpace.s8),
+                          Semantics(
+                            liveRegion: true,
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(AppSpace.s8),
+                              decoration: LearnHub.surface(context,
+                                  color: LearnHub.gold,
+                                  radius: AppTheme.radiusSm,
+                                  depth: 0),
+                              child: Text(_cefrWarning!,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(color: LearnHub.ink)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
             ),
           ),
 
@@ -437,15 +572,18 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                     icon: const Icon(Icons.refresh_rounded,
                         size: AppDimensions.iconSmall),
                     label: const Text('Nói lại'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.of(context).onSurface,
-                      side: BorderSide(
-                          color: AppColors.of(context).outlineVariant),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button),
-                      ),
-                    ),
+                    style: widget.cefrLayout
+                        ? cefrHubButtonStyle(context, tint: LearnHub.sky)
+                        : OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.of(context).onSurface,
+                            side: BorderSide(
+                                color: AppColors.of(context).outlineVariant),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.button),
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -457,15 +595,18 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                             final score = _evaluationResult!.accuracyScore;
                             _confirmResult(score >= 60.0);
                           },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.of(context).primary,
-                      foregroundColor: AppColors.of(context).surface,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button),
-                      ),
-                      elevation: 0,
-                    ),
+                    style: widget.cefrLayout
+                        ? cefrHubButtonStyle(context)
+                        : ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.of(context).primary,
+                            foregroundColor: AppColors.of(context).surface,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.button),
+                            ),
+                            elevation: 0,
+                          ),
                     child: const Text('Tiếp tục'),
                   ),
                 ),
@@ -495,35 +636,41 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       return SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: widget.cefrLayout
+              ? CrossAxisAlignment.stretch
+              : CrossAxisAlignment.center,
           children: [
             // Điểm số lớn
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                color: scoreColor.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-                border: Border.all(color: scoreColor, width: 2.5),
-              ),
-              alignment: Alignment.center,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '${score.round()}%',
-                    style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: scoreColor,
-                        ),
-                  ),
-                  Text(
-                    isGreat ? 'Tốt' : (isGood ? 'Khá' : 'Thử lại'),
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: scoreColor,
-                        ),
-                  ),
-                ],
+            Align(
+              alignment: Alignment.topCenter,
+              child: Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: scoreColor.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: scoreColor, width: 2.5),
+                ),
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '${score.round()}%',
+                      style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: scoreColor,
+                          ),
+                    ),
+                    Text(
+                      isGreat ? 'Tốt' : (isGood ? 'Khá' : 'Thử lại'),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: scoreColor,
+                          ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: AppSpace.s12),
@@ -540,7 +687,12 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
               child: Column(
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisAlignment: widget.cefrLayout
+                        ? MainAxisAlignment.start
+                        : MainAxisAlignment.center,
+                    crossAxisAlignment: widget.cefrLayout
+                        ? CrossAxisAlignment.start
+                        : CrossAxisAlignment.center,
                     children: [
                       Icon(
                         isGreat
@@ -553,7 +705,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                       Flexible(
                         child: Text(
                           res.aiFeedback,
-                          textAlign: TextAlign.center,
+                          textAlign: widget.cefrLayout
+                              ? TextAlign.start
+                              : TextAlign.center,
                           style:
                               Theme.of(context).textTheme.titleSmall!.copyWith(
                                     fontWeight: FontWeight.w500,
@@ -583,12 +737,17 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
               const SizedBox(height: AppSpace.s8),
               TextButton.icon(
                 onPressed: _playRecordedAudio,
+                style: widget.cefrLayout
+                    ? cefrHubButtonStyle(context, tint: LearnHub.sky)
+                    : null,
                 icon: Icon(
                   _isPlayingUser
                       ? Icons.pause_circle_rounded
                       : Icons.play_circle_rounded,
                   size: AppDimensions.iconSmall,
-                  color: AppColors.of(context).primary,
+                  color: widget.cefrLayout
+                      ? LearnHub.ink
+                      : AppColors.of(context).primary,
                 ),
                 label: Text(
                   _isPlayingUser
@@ -596,7 +755,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                       : 'Nghe lại giọng của bạn',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.of(context).primary,
+                        color: widget.cefrLayout
+                            ? LearnHub.ink
+                            : AppColors.of(context).primary,
                       ),
                 ),
               ),
@@ -611,7 +772,11 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       mainAxisSize: MainAxisSize.min,
       children: [
         GestureDetector(
-          onTap: _isRecording ? _stopRecording : _startRecording,
+          onTap: widget.cefrLayout && (_cefrStarting || _cefrStopping)
+              ? null
+              : _isRecording
+                  ? _stopRecording
+                  : _startRecording,
           child: AnimatedBuilder(
             animation: _pulseAnimation,
             builder: (context, child) {
@@ -623,10 +788,14 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                   decoration: BoxDecoration(
                     color: _isRecording
                         ? const Color(0xFFE11D48)
-                        : const Color(0xFFE11D48).withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
+                        : widget.cefrLayout
+                            ? LearnHub.peach
+                            : const Color(0xFFE11D48).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(AppRadius.button),
                     border: Border.all(
-                      color: const Color(0xFFE11D48),
+                      color: widget.cefrLayout
+                          ? LearnHub.ink
+                          : const Color(0xFFE11D48),
                       width: _isRecording ? 3 : 2,
                     ),
                     boxShadow: _isRecording
@@ -645,7 +814,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                     size: 36,
                     color: _isRecording
                         ? AppColors.of(context).surface
-                        : const Color(0xFFE11D48),
+                        : widget.cefrLayout
+                            ? LearnHub.ink
+                            : const Color(0xFFE11D48),
                   ),
                 ),
               );
@@ -668,7 +839,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         Text(
           _isRecording
               ? 'Đọc rõ ràng theo phiên âm'
-              : 'Hệ thống AI sẽ phân tích và chấm điểm',
+              : widget.cefrLayout
+                  ? 'Chỉ hiện điểm khi AI phân tích được bản thu.'
+                  : 'Hệ thống AI sẽ phân tích và chấm điểm',
           style: Theme.of(context).textTheme.bodySmall!.copyWith(
                 color: AppColors.of(context).onSurfaceVariant,
               ),
