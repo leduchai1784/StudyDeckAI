@@ -1,5 +1,9 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+Home visual refinement reduces purple to the main CTA/small accents, using neutral
+surfaces and green/amber metric icons. Existing data and start-action priorities
+retained. [Visual direction and evidence](HOME_UI_REFINEMENT.md).
+
 Listening duplicate supplementary cards removed at owner request. Dictation/IPA
 remain on main Learning, with registered destinations and pushed Back history.
 [Navigation audit and verification](LISTENING_NAVIGATION.md).

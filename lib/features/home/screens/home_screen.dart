@@ -228,24 +228,24 @@ class HomeFoundation extends StatelessWidget {
           onPressed: () => context.push('/settings'),
           icon: CircleAvatar(
             radius: AppDimensions.avatarMedium / 2,
-            backgroundColor: colors.primaryContainer,
+            backgroundColor: colors.surfaceContainerHighest,
             backgroundImage: image,
             child: image == null
                 ? Text(
                     name?.isNotEmpty == true
                         ? name!.characters.first.toUpperCase()
                         : 'S',
-                    style: type.titleMedium!.copyWith(color: colors.primary))
+                    style: type.titleMedium!.copyWith(color: colors.onSurface))
                 : null,
           ),
         ),
       ),
-      const SizedBox(height: AppSpace.s24),
+      const SizedBox(height: AppSpace.s20),
       Card(
         margin: EdgeInsets.zero,
-        color: colors.primary,
+        color: colors.surface,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpace.s24),
+          padding: const EdgeInsets.all(AppSpace.s20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -254,11 +254,18 @@ class HomeFoundation extends StatelessWidget {
                 runSpacing: AppSpace.s8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Icon(Icons.wb_sunny_outlined,
-                      color: colors.onPrimary, size: 20),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpace.s8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.tintAmberBg,
+                      borderRadius: BorderRadius.circular(AppRadius.small),
+                    ),
+                    child: const Icon(Icons.wb_sunny_outlined,
+                        color: AppTheme.tintAmberText, size: 20),
+                  ),
                   Text('Hôm nay học gì?',
-                      style:
-                          type.labelLarge!.copyWith(color: colors.onPrimary)),
+                      style: type.labelLarge!
+                          .copyWith(color: colors.onSurfaceVariant)),
                 ],
               ),
               const SizedBox(height: AppSpace.s16),
@@ -270,7 +277,7 @@ class HomeFoundation extends StatelessWidget {
                         : firstLesson != null && data.warmup
                             ? 'Thử một bài khởi động'
                             : firstLesson?.title ?? 'Tự chọn bài trong Học tập',
-                style: type.headlineSmall!.copyWith(color: colors.onPrimary),
+                style: type.headlineSmall!.copyWith(color: colors.onSurface),
               ),
               const SizedBox(height: AppSpace.s8),
               Text(
@@ -282,44 +289,48 @@ class HomeFoundation extends StatelessWidget {
                             (firstLesson != null
                                 ? 'Bắt đầu với một bài học trong thư viện.'
                                 : 'Khám phá học liệu và chọn nội dung bạn muốn học.'),
-                style: type.bodyMedium!.copyWith(color: colors.onPrimary),
+                style:
+                    type.bodyMedium!.copyWith(color: colors.onSurfaceVariant),
               ),
-              const SizedBox(height: AppSpace.s16),
-              Wrap(
-                spacing: AppSpace.s8,
-                runSpacing: AppSpace.s8,
-                children: [
-                  if (data.goal?.trim().isNotEmpty == true)
-                    _HomeLabel(
-                        icon: Icons.track_changes_outlined, text: data.goal!),
-                  if (r.targetLessons > 0)
-                    _HomeLabel(
-                        icon: Icons.schedule_outlined,
-                        text: '${r.timeGoalLabel}/ngày'),
-                ],
-              ),
-              const SizedBox(height: AppSpace.s24),
+              if (data.goal?.trim().isNotEmpty == true ||
+                  r.targetLessons > 0) ...[
+                const SizedBox(height: AppSpace.s16),
+                Wrap(
+                  spacing: AppSpace.s8,
+                  runSpacing: AppSpace.s8,
+                  children: [
+                    if (data.goal?.trim().isNotEmpty == true)
+                      _HomeLabel(
+                          icon: Icons.track_changes_outlined, text: data.goal!),
+                    if (r.targetLessons > 0)
+                      _HomeLabel(
+                          icon: Icons.schedule_outlined,
+                          text: '${r.timeGoalLabel}/ngày'),
+                  ],
+                ),
+              ],
+              const SizedBox(height: AppSpace.s20),
               FilledButton.icon(
                 onPressed: startLearning,
                 style: FilledButton.styleFrom(
-                  backgroundColor: colors.surface,
-                  foregroundColor: colors.primary,
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
                   padding: const EdgeInsets.symmetric(
                       horizontal: AppSpace.s16, vertical: AppSpace.s12),
                 ),
                 icon: const Icon(Icons.arrow_forward_rounded),
                 label: const Text('Bắt đầu học', textAlign: TextAlign.center),
               ),
-              if (!hasContinuing && !hasReview)
+              if (!hasContinuing && !hasReview && firstLesson != null)
                 TextButton(
                     onPressed: () => context.go('/learning'),
                     child: Text('Tự chọn bài',
-                        style: TextStyle(color: colors.onPrimary))),
+                        style: TextStyle(color: colors.onSurfaceVariant))),
             ],
           ),
         ),
       ),
-      const LearningSection('Nhịp học của bạn'),
+      const LearningSection('Hôm nay của bạn'),
       Card(
         margin: EdgeInsets.zero,
         child: Padding(
@@ -329,6 +340,8 @@ class HomeFoundation extends StatelessWidget {
             LearningGrid(compact: true, children: [
               _HomeMetric(
                 icon: Icons.task_alt_rounded,
+                color: AppTheme.tintGreenText,
+                backgroundColor: AppTheme.tintGreenBg,
                 value: r.targetLessons > 0
                     ? '${r.completedLessons}/${r.targetLessons} bài'
                     : '${r.completedLessons} bài',
@@ -336,6 +349,8 @@ class HomeFoundation extends StatelessWidget {
               ),
               _HomeMetric(
                 icon: Icons.local_fire_department_outlined,
+                color: AppTheme.tintAmberText,
+                backgroundColor: AppTheme.tintAmberBg,
                 value: '${data.streak} ngày',
                 label: 'Chuỗi ngày học',
               ),
@@ -349,13 +364,14 @@ class HomeFoundation extends StatelessWidget {
                   value: r.progressPercent.clamp(0, 1),
                   minHeight: 6,
                   borderRadius: BorderRadius.circular(AppRadius.small),
-                  backgroundColor: colors.primaryContainer,
+                  color: colors.onSurfaceVariant,
+                  backgroundColor: colors.surfaceContainerHighest,
                 ),
               ),
           ]),
         ),
       ),
-      const LearningSection('Học theo nhịp của bạn'),
+      const LearningSection('Tiếp nối việc học'),
       LearningGrid(children: [
         StitchBentoCard(
           margin: EdgeInsets.zero,
@@ -366,8 +382,10 @@ class HomeFoundation extends StatelessWidget {
           description: hasReview
               ? 'Củng cố những từ đã học bằng một lượt ôn.'
               : 'Không có flashcard đến hạn hôm nay.',
-          iconBackgroundColor: colors.primaryContainer,
-          iconColor: colors.primary,
+          iconBackgroundColor:
+              hasReview ? AppTheme.tintGreenBg : colors.surfaceContainerHighest,
+          iconColor:
+              hasReview ? AppTheme.tintGreenText : colors.onSurfaceVariant,
           onTap: hasReview ? () => openCards(due: true) : null,
           showArrow: hasReview,
         ),
@@ -376,8 +394,8 @@ class HomeFoundation extends StatelessWidget {
           icon: Icons.auto_stories_outlined,
           title: 'Khám phá học liệu',
           description: 'Tìm bài học theo kỹ năng và mục tiêu của bạn.',
-          iconBackgroundColor: colors.primaryContainer,
-          iconColor: colors.primary,
+          iconBackgroundColor: colors.surfaceContainerHighest,
+          iconColor: colors.onSurfaceVariant,
           onTap: () => context.go('/learning'),
           showArrow: true,
         ),
@@ -393,8 +411,8 @@ class HomeFoundation extends StatelessWidget {
         icon: Icons.auto_awesome_outlined,
         title: 'Không gian AI',
         description: 'Đề xuất cá nhân hóa chưa khả dụng.',
-        iconBackgroundColor: colors.primaryContainer,
-        iconColor: colors.primary,
+        iconBackgroundColor: colors.surfaceContainerHighest,
+        iconColor: colors.onSurfaceVariant,
         onTap: () => context.go('/ai'),
         showArrow: true,
       ),
@@ -414,37 +432,49 @@ class _HomeLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.s12, vertical: AppSpace.s8),
       decoration: BoxDecoration(
-        color: colors.onPrimary.withValues(alpha: .12),
+        color: colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppRadius.small),
       ),
       child: Text.rich(
           TextSpan(children: [
             WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
-                child: Icon(icon, size: 16, color: colors.onPrimary)),
+                child: Icon(icon, size: 16, color: colors.onSurfaceVariant)),
             TextSpan(text: '  $text'),
           ]),
           style: Theme.of(context)
               .textTheme
               .labelMedium!
-              .copyWith(color: colors.onPrimary)),
+              .copyWith(color: colors.onSurfaceVariant)),
     );
   }
 }
 
 class _HomeMetric extends StatelessWidget {
   const _HomeMetric(
-      {required this.icon, required this.value, required this.label});
+      {required this.icon,
+      required this.value,
+      required this.label,
+      required this.color,
+      required this.backgroundColor});
   final IconData icon;
   final String value;
   final String label;
+  final Color color;
+  final Color backgroundColor;
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
     final type = Theme.of(context).textTheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, color: colors.primary, size: 22),
+      Container(
+        padding: const EdgeInsets.all(AppSpace.s8),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(AppRadius.small),
+        ),
+        child: Icon(icon, color: color, size: 20),
+      ),
       const SizedBox(height: AppSpace.s8),
       Text(value, style: type.titleLarge),
       const SizedBox(height: AppSpace.s4),

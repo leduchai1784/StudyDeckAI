@@ -1,5 +1,9 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+UI-01 Home refinement: neutral activity card and clearer sections; less purple,
+primary learning CTA retained, real metrics and existing route priorities kept.
+[Bounded verification](HOME_UI_REFINEMENT.md). No phase advance.
+
 UI-01 Listening navigation cleanup: remove duplicate Dictation/IPA block inside
 Listening; retain main Learning entries and audit destinations/Back behavior.
 [Bounded evidence](LISTENING_NAVIGATION.md). No phase advance.

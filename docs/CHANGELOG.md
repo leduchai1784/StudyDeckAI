@@ -1,5 +1,12 @@
 # Changelog
 
+## Home palette and hierarchy — 2026-12-18
+
+Replaced Home's large purple activity card with a neutral surface and purple
+primary CTA. Simplified secondary colors, added green/amber metric accents and
+removed an empty metadata gap/redundant catalog action. Existing data/routes kept.
+[Verification](HOME_UI_REFINEMENT.md).
+
 ## Listening navigation cleanup — 2026-12-18
 
 Removed duplicate Dictation/IPA supplementary cards from Listening. Both tools
