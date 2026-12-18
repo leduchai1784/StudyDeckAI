@@ -1147,7 +1147,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
       decoration: BoxDecoration(
         color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.of(context).outlineVariant),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
       ),
       child: Material(
         color: Colors.transparent,
@@ -1345,7 +1345,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
           decoration: BoxDecoration(
             color: AppColors.backgroundOf(context),
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: AppColors.of(context).outlineVariant),
+            border:
+                Border.all(color: AppColors.of(context).outline, width: 1.5),
           ),
           child: Text(
             'CHƯA HỌC',
@@ -1805,8 +1806,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.of(context).surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(AppRadius.input),
-                  border:
-                      Border.all(color: AppColors.of(context).outlineVariant),
+                  border: Border.all(
+                      color: AppColors.of(context).outline, width: 1.5),
                 ),
                 child: TextField(
                   controller: _searchController,

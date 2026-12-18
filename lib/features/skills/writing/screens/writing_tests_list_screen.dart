@@ -110,7 +110,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Text(
@@ -139,7 +139,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE2E8F0),
+                          color: AppColors.of(context).outlineVariant,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
@@ -187,7 +187,8 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                                                 : FontWeight.w500,
                                             color: isSelected
                                                 ? AppColors.of(context).primary
-                                                : const Color(0xFF64748B),
+                                                : AppColors.of(context)
+                                                    .onSurfaceVariant,
                                           ),
                                     ),
                                   ),
@@ -209,26 +210,28 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                           hintStyle: Theme.of(context)
                               .textTheme
                               .bodyMedium!
-                              .copyWith(color: const Color(0xFF94A3B8)),
-                          prefixIcon: const Icon(Icons.search_rounded,
-                              color: Color(0xFF94A3B8),
+                              .copyWith(
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
+                          prefixIcon: Icon(Icons.search_rounded,
+                              color: AppColors.of(context).onSurfaceVariant,
                               size: AppDimensions.iconSmall),
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 10),
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: AppColors.of(context).surface,
                           isDense: true,
                           border: OutlineInputBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.input),
-                            borderSide:
-                                const BorderSide(color: Color(0xFFE2E8F0)),
+                            borderSide: BorderSide(
+                                color: AppColors.of(context).outlineVariant),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.input),
-                            borderSide:
-                                const BorderSide(color: Color(0xFFE2E8F0)),
+                            borderSide: BorderSide(
+                                color: AppColors.of(context).outlineVariant),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius:
@@ -260,7 +263,8 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                                   onSelected: (_) => setState(() =>
                                       _selectedSubCategory = item['key']!),
                                   selectedColor: AppColors.of(context).primary,
-                                  backgroundColor: Colors.white,
+                                  backgroundColor:
+                                      AppColors.of(context).surface,
                                   labelStyle: Theme.of(context)
                                       .textTheme
                                       .bodySmall!
@@ -270,14 +274,16 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                                             : FontWeight.w500,
                                         color: isSelected
                                             ? Colors.white
-                                            : const Color(0xFF475569),
+                                            : AppColors.of(context)
+                                                .onSurfaceVariant,
                                       ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8),
                                     side: BorderSide(
                                       color: isSelected
                                           ? AppColors.of(context).primary
-                                          : const Color(0xFFE2E8F0),
+                                          : AppColors.of(context)
+                                              .outlineVariant,
                                     ),
                                   ),
                                   showCheckmark: false,
@@ -315,15 +321,19 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                           alignment: Alignment.center,
                           child: Column(
                             children: [
-                              const Icon(Icons.menu_book_rounded,
-                                  size: 40, color: Color(0xFF94A3B8)),
+                              Icon(Icons.menu_book_rounded,
+                                  size: 40,
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
                               const SizedBox(height: AppSpace.s8),
                               Text(
                                 'Không tìm thấy đề thi phù hợp với "$_searchQuery"',
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodyMedium!
-                                    .copyWith(color: const Color(0xFF64748B)),
+                                    .copyWith(
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant),
                               ),
                             ],
                           ),
@@ -347,15 +357,15 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   }
 
   Widget _buildPromptCard(WritingPrompt prompt) {
-    Color tagBg = const Color(0xFFEEF2FF);
+    Color tagBg = AppColors.of(context).primaryContainer;
     Color tagText = AppTheme.brandPrimary;
 
     if (prompt.category == WritingCategory.problemSolution) {
       tagBg = const Color(0xFFFEE2E2);
       tagText = const Color(0xFFDC2626);
     } else if (prompt.category == WritingCategory.discussBoth) {
-      tagBg = const Color(0xFFF3E8FF);
-      tagText = const Color(0xFF7E22CE);
+      tagBg = AppColors.of(context).primaryContainer;
+      tagText = AppColors.of(context).primary;
     } else if (prompt.category == WritingCategory.pieChart ||
         prompt.category == WritingCategory.map) {
       tagBg = const Color(0xFFECFDF5);
@@ -364,15 +374,11 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Padding(
@@ -404,7 +410,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppColors.of(context).surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
@@ -413,7 +419,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                         : 'Task 2 (≥ 250 từ)',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFF475569),
+                          color: AppColors.of(context).onSurfaceVariant,
                         ),
                   ),
                 ),
@@ -437,7 +443,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                    color: const Color(0xFF475569),
+                    color: AppColors.of(context).onSurfaceVariant,
                     height: 1.35,
                   ),
             ),
@@ -456,14 +462,14 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                 Wrap(
                   runSpacing: AppSpace.s8,
                   children: [
-                    const Icon(Icons.timer_outlined,
+                    Icon(Icons.timer_outlined,
                         size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFF64748B)),
+                        color: AppColors.of(context).onSurfaceVariant),
                     const SizedBox(width: AppSpace.s4),
                     Text(
                       '${prompt.timeMinutes} phút',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          color: const Color(0xFF64748B),
+                          color: AppColors.of(context).onSurfaceVariant,
                           fontWeight: FontWeight.w500),
                     ),
                   ],

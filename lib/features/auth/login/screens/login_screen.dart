@@ -33,9 +33,10 @@ class LoginSheetPage extends Page<void> {
                 duration: Duration(milliseconds: 250),
                 reverseDuration: Duration(milliseconds: 250)),
         constraints: const BoxConstraints(maxWidth: 520),
-        shape: const RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: AppColors.of(context).onSurface, width: 2),
+          borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.sheet)),
         ),
         clipBehavior: Clip.antiAlias,
       );
@@ -204,7 +205,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                   if (widget.asSheet) ...[
                     Center(
                         child: Container(
-                            width: 36,
+                            width: 44,
                             height: 4,
                             decoration: BoxDecoration(
                                 color: theme.colorScheme.outlineVariant,

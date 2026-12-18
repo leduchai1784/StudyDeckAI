@@ -16,7 +16,7 @@ enum DeckStatus {
       case DeckStatus.inProgress:
         return const Color(0xFFFEF3C7); // Soft amber
       case DeckStatus.reviewing:
-        return const Color(0xFFE0E7FF); // Soft indigo
+        return const Color(0xFFD6EFF5); // Soft blue
       case DeckStatus.notStarted:
         return const Color(0xFFF1F5F9); // Slate grey
     }
@@ -29,7 +29,7 @@ enum DeckStatus {
       case DeckStatus.inProgress:
         return const Color(0xFFD97706); // Dark amber
       case DeckStatus.reviewing:
-        return const Color(0xFF4338CA); // Dark indigo
+        return const Color(0xFF293344); // Navy
       case DeckStatus.notStarted:
         return const Color(0xFF64748B); // Slate text
     }

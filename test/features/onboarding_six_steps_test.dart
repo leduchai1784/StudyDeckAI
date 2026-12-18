@@ -55,12 +55,10 @@ void main() {
         expect(
             (segment.decoration! as BoxDecoration).color,
             step <= bar.currentStep
-                ? AppColors.of(
-                        tester.element(find.byType(OnboardingProgressBar)))
-                    .primary
+                ? AppColors.green
                 : AppColors.of(
                         tester.element(find.byType(OnboardingProgressBar)))
-                    .primaryContainer);
+                    .surfaceContainerHighest);
       }
       return bar.completedSteps;
     }

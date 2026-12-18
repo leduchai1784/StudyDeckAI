@@ -39,8 +39,8 @@ enum SpeakingTopicCategory {
     labelVi: 'Tâm lý & Tư duy trừu tượng',
     shortLabel: 'Tư duy & Kỹ năng',
     icon: '🧠',
-    primaryColor: Color(0xFF7C3AED),
-    badgeBg: Color(0xFFFAF5FF),
+    primaryColor: Color(0xFF136276),
+    badgeBg: Color(0xFFD6EFF5),
   );
 
   final String key;
@@ -118,7 +118,8 @@ class SpeakingTopic {
   final String quarter; // 'Q3-2026', 'Q2-2026'
   final String title;
   final String titleVi;
-  final String categoryTag; // 'daily_life', 'hobbies_lifestyle', 'society_tech', 'abstract_skills'
+  final String
+      categoryTag; // 'daily_life', 'hobbies_lifestyle', 'society_tech', 'abstract_skills'
   final String bandTarget;
   final String tagLabel; // 'BẮT BUỘC THI', 'HOT TREND', 'PART 2 & 3'
   final int partNumber; // 1 (Part 1) hoặc 2 (Part 2 & 3)
@@ -141,7 +142,8 @@ class SpeakingTopic {
   });
 
   int get questionCount => questions.length;
-  SpeakingTopicCategory get category => SpeakingTopicCategory.fromKey(categoryTag);
+  SpeakingTopicCategory get category =>
+      SpeakingTopicCategory.fromKey(categoryTag);
 }
 
 class SpeakingRouletteCard {

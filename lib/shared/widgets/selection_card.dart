@@ -39,11 +39,11 @@ class SelectionCard extends StatelessWidget {
             ? Duration.zero
             : const Duration(milliseconds: 180),
         color: selected ? tint : colors.surface,
-        shape: RoundedRectangleBorder(
+        shape: HubBorder(
             borderRadius: BorderRadius.circular(AppRadius.card),
             side: BorderSide(
-                color: selected ? accent : colors.outlineVariant,
-                width: selected ? 1.5 : 1)),
+                color: selected ? accent : colors.onSurface,
+                width: selected ? 2.5 : 1.6)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,

@@ -20,18 +20,20 @@ abstract final class AppTypography {
           text(36, FontWeight.w700).copyWith(height: 1.2, letterSpacing: -1),
       displayMedium:
           text(32, FontWeight.w700).copyWith(height: 1.25, letterSpacing: -.8),
-      displaySmall: text(28, FontWeight.w700).copyWith(height: 1.25),
+      displaySmall:
+          text(30, FontWeight.w700).copyWith(height: 1.2, letterSpacing: -.8),
       headlineLarge: text(28, FontWeight.w700),
-      headlineMedium: text(24, FontWeight.w700),
+      headlineMedium:
+          text(28, FontWeight.w700).copyWith(height: 1.2, letterSpacing: -.8),
       headlineSmall: text(22, FontWeight.w700),
-      titleLarge: text(20, FontWeight.w600),
-      titleMedium: text(16, FontWeight.w600),
-      titleSmall: text(14, FontWeight.w600),
+      titleLarge: text(20, FontWeight.w700),
+      titleMedium: text(16, FontWeight.w700),
+      titleSmall: text(15, FontWeight.w700).copyWith(height: 1.25),
       bodyLarge: text(16, FontWeight.w400),
       bodyMedium: text(14, FontWeight.w400, muted: true),
       bodySmall: text(12, FontWeight.w400, muted: true),
-      labelLarge: text(14, FontWeight.w600),
-      labelMedium: text(12, FontWeight.w600),
+      labelLarge: text(14, FontWeight.w700),
+      labelMedium: text(12, FontWeight.w700),
       labelSmall: text(12, FontWeight.w500, muted: true),
     );
   }

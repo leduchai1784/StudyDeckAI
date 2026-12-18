@@ -76,12 +76,8 @@ void main() {
           final grammar = tester.getRect(find.text('Ngữ pháp'));
           expect(ielts.bottom, lessThan(vocabulary.top));
           expect(ielts.bottom, lessThan(grammar.top));
-          if (width == 390 && scale == 1) {
-            expect(vocabulary.top, grammar.top);
-          }
-          if (width == 320 && scale == 2) {
-            expect(grammar.top, greaterThan(vocabulary.bottom));
-          }
+          expect(grammar.top, greaterThan(vocabulary.bottom));
+          expect(grammar.left, vocabulary.left);
         });
       }
     }

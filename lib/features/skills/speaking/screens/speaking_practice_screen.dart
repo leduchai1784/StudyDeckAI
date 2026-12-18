@@ -428,7 +428,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Column(
@@ -445,7 +445,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
-                  .copyWith(color: const Color(0xFF64748B)),
+                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
             ),
           ],
         ),
@@ -490,8 +490,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                               .labelMedium!
                               .copyWith(fontWeight: FontWeight.w600)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF475569),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        foregroundColor: AppColors.of(context).onSurfaceVariant,
+                        side: BorderSide(
+                            color: AppColors.of(context).outlineVariant),
                         padding: const EdgeInsets.symmetric(
                             vertical: 13, horizontal: 10),
                         shape: RoundedRectangleBorder(
@@ -548,8 +549,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                           .copyWith(fontWeight: FontWeight.w600),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF475569),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      foregroundColor: AppColors.of(context).onSurfaceVariant,
+                      side: BorderSide(
+                          color: AppColors.of(context).outlineVariant),
                       padding: const EdgeInsets.symmetric(
                           vertical: 13, horizontal: 10),
                       shape: RoundedRectangleBorder(
@@ -577,8 +579,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                             .titleSmall!
                             .copyWith(fontWeight: FontWeight.w600)),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF475569),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      foregroundColor: AppColors.of(context).onSurfaceVariant,
+                      side: BorderSide(
+                          color: AppColors.of(context).outlineVariant),
                       padding: const EdgeInsets.symmetric(
                           vertical: 13, horizontal: 12),
                       shape: RoundedRectangleBorder(
@@ -627,7 +630,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       decoration: BoxDecoration(
         color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.of(context).outlineVariant),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
       ),
       child: Row(
         children: [
@@ -702,15 +705,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -723,7 +722,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEEF2FF),
+                  color: AppColors.of(context).primaryContainer,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Wrap(
@@ -750,13 +749,13 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: _isSpeaking
-                        ? const Color(0xFFEEF2FF)
-                        : const Color(0xFFF1F5F9),
+                        ? AppColors.of(context).primaryContainer
+                        : AppColors.of(context).surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: _isSpeaking
-                          ? const Color(0xFFC7D2FE)
-                          : const Color(0xFFE2E8F0),
+                          ? AppColors.of(context).outline
+                          : AppColors.of(context).outlineVariant,
                     ),
                   ),
                   child: Wrap(
@@ -768,7 +767,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                             : Icons.volume_up_outlined,
                         color: _isSpeaking
                             ? AppColors.of(context).primary
-                            : const Color(0xFF475569),
+                            : AppColors.of(context).onSurfaceVariant,
                         size: AppDimensions.iconExtraSmall,
                       ),
                       const SizedBox(width: AppSpace.s4),
@@ -779,7 +778,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                                   fontWeight: FontWeight.w600,
                                   color: _isSpeaking
                                       ? AppColors.of(context).primary
-                                      : const Color(0xFF475569),
+                                      : AppColors.of(context).onSurfaceVariant,
                                 ),
                       ),
                     ],
@@ -793,7 +792,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             q.questionText,
             style: Theme.of(context).textTheme.titleLarge!.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.of(context).onSurface,
                   height: 1.4,
                 ),
           ),
@@ -862,9 +861,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        decoration: BoxDecoration(
+          color: AppColors.of(context).surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -877,7 +876,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: AppColors.of(context).outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -892,7 +891,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                     'Gợi ý dàn ý A.R.E.A',
                     style: Theme.of(context).textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1E293B)),
+                        color: AppColors.of(context).onSurface),
                   ),
                 ],
               ),
@@ -915,7 +914,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                                   .textTheme
                                   .bodyMedium!
                                   .copyWith(
-                                      color: const Color(0xFF334155),
+                                      color: AppColors.of(context).onSurface,
                                       height: 1.35)),
                         ),
                       ],
@@ -927,7 +926,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   'Từ vựng gợi ý:',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF1E293B)),
+                      color: AppColors.of(context).onSurface),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -938,7 +937,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 3.5),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEEF2FF),
+                              color: AppColors.of(context).primaryContainer,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -969,15 +968,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -1033,8 +1028,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                       ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFFC7D2FE), width: 1.2),
-                  backgroundColor: const Color(0xFFF5F3FF),
+                  side: BorderSide(
+                      color: AppColors.of(context).outline, width: 1.2),
+                  backgroundColor: AppColors.of(context).primaryContainer,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                   shape: RoundedRectangleBorder(
@@ -1054,7 +1050,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   fontWeight: FontWeight.w600,
                   color: _isRecording
                       ? const Color(0xFFDC2626)
-                      : const Color(0xFF475569),
+                      : AppColors.of(context).onSurfaceVariant,
                 ),
           ),
 
@@ -1069,7 +1065,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               margin: const EdgeInsets.only(bottom: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFEEF2FF),
+                color: AppColors.of(context).primaryContainer,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Wrap(
@@ -1125,23 +1121,24 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: AppColors.of(context).surfaceContainerLow,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: AppColors.of(context).outline, width: 1.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.mic_none_rounded,
-                    color: Color(0xFF94A3B8), size: AppDimensions.iconSmall),
+                Icon(Icons.mic_none_rounded,
+                    color: AppColors.of(context).onSurfaceVariant,
+                    size: AppDimensions.iconSmall),
                 const SizedBox(width: AppSpace.s8),
                 Expanded(
                   child: Text(
                     'Ghi âm giọng nói, hoặc chạm nút mẫu demo bên dưới để chấm điểm thử với AI:',
                     style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                          color: const Color(0xFF64748B),
+                          color: AppColors.of(context).onSurfaceVariant,
                           height: 1.35,
                         ),
                   ),
@@ -1173,21 +1170,19 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
                           color: AppColors.of(context).primary)),
-                  backgroundColor: const Color(0xFFEEF2FF),
-                  side: const BorderSide(color: Color(0xFFC7D2FE)),
+                  backgroundColor: AppColors.of(context).primaryContainer,
+                  side: BorderSide(color: AppColors.of(context).outline),
                   onPressed: _pasteDemoAnswerBand85,
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.edit_note_rounded,
+                  avatar: Icon(Icons.edit_note_rounded,
                       size: AppDimensions.iconExtraSmall,
-                      color: Color(0xFF475569)),
+                      color: AppColors.of(context).onSurfaceVariant),
                   label: Text('Tự gõ câu trả lời',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall!
-                          .copyWith(color: const Color(0xFF475569))),
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          color: AppColors.of(context).onSurfaceVariant)),
+                  backgroundColor: AppColors.of(context).surface,
+                  side: BorderSide(color: AppColors.of(context).outlineVariant),
                   onPressed: () {
                     setState(() {
                       _isEditingTranscript = true;
@@ -1207,12 +1202,12 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.of(context).surfaceContainerLow,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: _isEditingTranscript
               ? AppColors.of(context).primary
-              : const Color(0xFFE2E8F0),
+              : AppColors.of(context).outlineVariant,
           width: _isEditingTranscript ? 1.5 : 1.0,
         ),
       ),
@@ -1231,7 +1226,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   'Văn bản nhận diện từ giọng nói:',
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF334155),
+                        color: AppColors.of(context).onSurface,
                       ),
                 ),
               ),
@@ -1248,12 +1243,12 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   decoration: BoxDecoration(
                     color: _isEditingTranscript
                         ? const Color(0xFFECFDF5)
-                        : const Color(0xFFEEF2FF),
+                        : AppColors.of(context).primaryContainer,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: _isEditingTranscript
                           ? const Color(0xFFA7F3D0)
-                          : const Color(0xFFC7D2FE),
+                          : AppColors.of(context).outline,
                     ),
                   ),
                   child: Wrap(
@@ -1291,17 +1286,15 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               controller: _inputController,
               maxLines: 4,
               autofocus: true,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium!
-                  .copyWith(height: 1.4, color: const Color(0xFF1E293B)),
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  height: 1.4, color: AppColors.of(context).onSurface),
               decoration: InputDecoration(
                 hintText:
                     'Sửa lại các từ bị nhận diện nhầm do phát âm hoặc tạp âm...',
                 hintStyle: Theme.of(context)
                     .textTheme
                     .bodySmall!
-                    .copyWith(color: const Color(0xFF94A3B8)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
                 contentPadding: const EdgeInsets.all(8),
                 border: InputBorder.none,
               ),
@@ -1317,25 +1310,23 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                     height: 1.45,
                     fontStyle: FontStyle.italic,
                     color: hasText
-                        ? const Color(0xFF1E293B)
-                        : const Color(0xFF94A3B8),
+                        ? AppColors.of(context).onSurface
+                        : AppColors.of(context).onSurfaceVariant,
                   ),
             ),
           if (!_isEditingTranscript && hasText) ...[
             const SizedBox(height: AppSpace.s8),
             Row(
               children: [
-                const Icon(Icons.info_outline_rounded,
+                Icon(Icons.info_outline_rounded,
                     size: AppDimensions.iconExtraSmall,
-                    color: Color(0xFF94A3B8)),
+                    color: AppColors.of(context).onSurfaceVariant),
                 const SizedBox(width: AppSpace.s4),
                 Expanded(
                   child: Text(
                     'Đoạn văn tự động trích xuất từ giọng nói. Bấm "Sửa từ mic nghe nhầm" nếu cần chỉnh lại từ.',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall!
-                        .copyWith(color: const Color(0xFF94A3B8)),
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                        color: AppColors.of(context).onSurfaceVariant),
                   ),
                 ),
               ],
@@ -1420,7 +1411,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                         const RoundSliderThumbShape(enabledThumbRadius: 5),
                     trackHeight: 3,
                     activeTrackColor: const Color(0xFF16A34A),
-                    inactiveTrackColor: const Color(0xFFCBD5E1),
+                    inactiveTrackColor: AppColors.of(context).outlineVariant,
                     thumbColor: const Color(0xFF16A34A),
                     overlayShape:
                         const RoundSliderOverlayShape(overlayRadius: 10),
@@ -1447,7 +1438,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 '$posMin:$posSec / $durMin:$durSec',
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF475569)),
+                    color: AppColors.of(context).onSurfaceVariant),
               ),
             ],
           ),
@@ -1461,15 +1452,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF86EFAC)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -1505,7 +1492,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               Text(
                 'Ước tính AI • Tham khảo',
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    color: const Color(0xFF64748B),
+                    color: AppColors.of(context).onSurfaceVariant,
                     fontWeight: FontWeight.w500),
               ),
             ],
@@ -1520,9 +1507,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppColors.of(context).surfaceContainerLow,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(
+                      color: AppColors.of(context).outline, width: 1.5),
                 ),
                 child: Row(
                   children: [
@@ -1554,7 +1542,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                             .labelMedium!
                             .copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: const Color(0xFF1E293B)),
+                                color: AppColors.of(context).onSurface),
                       ),
                     ),
                   ],
@@ -1569,9 +1557,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: AppColors.of(context).surfaceContainerLow,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border:
+                  Border.all(color: AppColors.of(context).outline, width: 1.5),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1594,10 +1583,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 const SizedBox(height: 6),
                 Text(
                   result.generalFeedback,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyMedium!
-                      .copyWith(color: const Color(0xFF334155), height: 1.45),
+                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      color: AppColors.of(context).onSurface, height: 1.45),
                 ),
               ],
             ),

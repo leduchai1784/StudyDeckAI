@@ -72,7 +72,7 @@ class _WritingTranslationTopicsScreenState
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Column(
@@ -88,7 +88,7 @@ class _WritingTranslationTopicsScreenState
             Text(
               meta.subtitle,
               style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    color: const Color(0xFF64748B),
+                    color: AppColors.of(context).onSurfaceVariant,
                     fontWeight: FontWeight.w500,
                   ),
             ),
@@ -127,7 +127,8 @@ class _WritingTranslationTopicsScreenState
                                         .labelMedium!
                                         .copyWith(
                                           fontWeight: FontWeight.bold,
-                                          color: const Color(0xFF64748B),
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant,
                                           letterSpacing: 0.6,
                                         ),
                                   ),
@@ -137,7 +138,8 @@ class _WritingTranslationTopicsScreenState
                                         .textTheme
                                         .bodySmall!
                                         .copyWith(
-                                          color: const Color(0xFF94A3B8),
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant,
                                         ),
                                   ),
                                 ],
@@ -159,8 +161,10 @@ class _WritingTranslationTopicsScreenState
                                   ),
                                   child: Column(
                                     children: [
-                                      const Icon(Icons.inbox_rounded,
-                                          size: 36, color: Color(0xFF94A3B8)),
+                                      Icon(Icons.inbox_rounded,
+                                          size: 36,
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant),
                                       const SizedBox(height: AppSpace.s8),
                                       Text(
                                         'Đang cập nhật bài học cho phần này...',
@@ -168,7 +172,8 @@ class _WritingTranslationTopicsScreenState
                                             .textTheme
                                             .bodyMedium!
                                             .copyWith(
-                                                color: const Color(0xFF64748B)),
+                                                color: AppColors.of(context)
+                                                    .onSurfaceVariant),
                                       ),
                                     ],
                                   ),
@@ -213,19 +218,15 @@ class _WritingTranslationTopicsScreenState
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isFullyDone
               ? const Color(0xFF86EFAC)
               : AppColors.of(context).outlineVariant,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Material(
@@ -256,7 +257,7 @@ class _WritingTranslationTopicsScreenState
                   decoration: BoxDecoration(
                     color: isFullyDone
                         ? const Color(0xFFDCFCE7)
-                        : const Color(0xFFEEF2FF),
+                        : AppColors.of(context).primaryContainer,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -293,7 +294,8 @@ class _WritingTranslationTopicsScreenState
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color:
+                                    AppColors.of(context).surfaceContainerHigh,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -305,7 +307,8 @@ class _WritingTranslationTopicsScreenState
                                     .labelMedium!
                                     .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: const Color(0xFF475569),
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant,
                                     ),
                               ),
                             ),
@@ -324,7 +327,7 @@ class _WritingTranslationTopicsScreenState
                             size: AppDimensions.iconExtraSmall,
                             color: isFullyDone
                                 ? const Color(0xFF16A34A)
-                                : const Color(0xFF64748B),
+                                : AppColors.of(context).onSurfaceVariant,
                           ),
                           const SizedBox(width: AppSpace.s4),
                           Expanded(
@@ -338,7 +341,8 @@ class _WritingTranslationTopicsScreenState
                                   .copyWith(
                                     color: isFullyDone
                                         ? const Color(0xFF16A34A)
-                                        : const Color(0xFF64748B),
+                                        : AppColors.of(context)
+                                            .onSurfaceVariant,
                                     fontWeight: isFullyDone
                                         ? FontWeight.bold
                                         : FontWeight.normal,
@@ -357,7 +361,7 @@ class _WritingTranslationTopicsScreenState
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEEF2FF),
+                    color: AppColors.of(context).primaryContainer,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Wrap(

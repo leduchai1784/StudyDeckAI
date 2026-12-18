@@ -221,10 +221,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         ),
         content: Text(
           'StudyDeck AI cần quyền Microphone để thu và phân tích phát âm câu nói của bạn. Vui lòng cấp quyền trong phần Cài đặt thiết bị để tiếp tục bài học.',
-          style: Theme.of(context)
-              .textTheme
-              .bodyMedium!
-              .copyWith(color: const Color(0xFF475569), height: 1.4),
+          style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+              color: AppColors.of(context).onSurfaceVariant, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -233,7 +231,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium!
-                    .copyWith(color: const Color(0xFF64748B))),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -362,7 +360,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                 ),
               ],
             ),
-            backgroundColor: const Color(0xFF64748B),
+            backgroundColor: AppColors.of(context).onSurfaceVariant,
             duration: const Duration(seconds: 2),
           ),
         );
@@ -470,7 +468,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium!
-                  .copyWith(color: const Color(0xFF475569)),
+                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
             ),
             const SizedBox(height: AppSpace.s12),
             Container(
@@ -538,7 +536,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Text(
@@ -579,7 +577,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: (_currentIndex + 1) / totalSentences,
-                backgroundColor: const Color(0xFFE2E8F0),
+                backgroundColor: AppColors.of(context).outlineVariant,
                 valueColor: AlwaysStoppedAnimation<Color>(
                     AppColors.of(context).primary),
                 minHeight: 5,
@@ -591,15 +589,12 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.of(context).surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
+                border: Border.all(
+                    color: AppColors.of(context).outline, width: 1.5),
+                boxShadow: const [
+                  AppColors.cardShadow,
                 ],
               ),
               child: Column(
@@ -627,7 +622,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEEF2FF),
+                            color: AppColors.of(context).primaryContainer,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Wrap(
@@ -670,7 +665,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                               horizontal: 7, vertical: 3),
                           margin: const EdgeInsets.only(right: 6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: AppColors.of(context).surfaceContainerHigh,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Icon(
@@ -678,7 +673,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                 ? Icons.translate_rounded
                                 : Icons.g_translate_rounded,
                             size: AppDimensions.iconExtraSmall,
-                            color: const Color(0xFF475569),
+                            color: AppColors.of(context).onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -695,7 +690,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: AppColors.of(context).surfaceContainerHigh,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -707,7 +702,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF475569),
+                                  color: AppColors.of(context).onSurfaceVariant,
                                 ),
                           ),
                         ),
@@ -733,7 +728,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                     style: AppTheme.ipaStyle(
                       context: context,
                       fontSize: 13,
-                      color: const Color(0xFF64748B),
+                      color: AppColors.of(context).onSurfaceVariant,
                       fontWeight: FontWeight.normal,
                     ),
                   ),
@@ -745,14 +740,14 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppColors.of(context).surfaceContainerLow,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.translate_rounded,
+                          Icon(Icons.translate_rounded,
                               size: AppDimensions.iconExtraSmall,
-                              color: Color(0xFF64748B)),
+                              color: AppColors.of(context).onSurfaceVariant),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -761,7 +756,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                   .textTheme
                                   .bodyMedium!
                                   .copyWith(
-                                    color: const Color(0xFF334155),
+                                    color: AppColors.of(context).onSurface,
                                     fontStyle: FontStyle.italic,
                                   ),
                             ),
@@ -791,8 +786,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                           ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFFC7D2FE)),
-                      backgroundColor: const Color(0xFFF5F3FF),
+                      side: BorderSide(color: AppColors.of(context).outline),
+                      backgroundColor: AppColors.of(context).primaryContainer,
                       shape: RoundedRectangleBorder(
                           borderRadius:
                               BorderRadius.circular(AppRadius.button)),
@@ -809,20 +804,16 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.of(context).surface,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: _isRecording
                       ? const Color(0xFFFCA5A5)
-                      : const Color(0xFFE2E8F0),
+                      : AppColors.of(context).outlineVariant,
                   width: _isRecording ? 1.5 : 1.0,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
+                boxShadow: const [
+                  AppColors.cardShadow,
                 ],
               ),
               child: Column(
@@ -837,7 +828,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                           fontWeight: FontWeight.w600,
                           color: _isRecording
                               ? const Color(0xFFDC2626)
-                              : const Color(0xFF475569),
+                              : AppColors.of(context).onSurfaceVariant,
                         ),
                   ),
                   const SizedBox(height: AppSpace.s16),
@@ -893,7 +884,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                           ? 'Bấm Micro nếu muốn ghi âm lại câu này'
                           : 'Nói to, rõ ràng và bắt chước ngữ điệu ngắt nghỉ',
                       style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                            color: const Color(0xFF94A3B8),
+                            color: AppColors.of(context).onSurfaceVariant,
                           ),
                     ),
                 ],
@@ -913,12 +904,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                     color: const Color(0xFFFFFBEB),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: const Color(0xFFFDE68A)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
+                    boxShadow: const [
+                      AppColors.cardShadow,
                     ],
                   ),
                   child: Column(
@@ -972,12 +959,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                     color: const Color(0xFFFEF2F2),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: const Color(0xFFFECACA)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
+                    boxShadow: const [
+                      AppColors.cardShadow,
                     ],
                   ),
                   child: Column(
@@ -1057,20 +1040,16 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.of(context).surface,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: _evaluationResult!.accuracyScore >= 80
                           ? const Color(0xFF86EFAC)
-                          : const Color(0xFFCBD5E1),
+                          : AppColors.of(context).outlineVariant,
                       width: 1.2,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
+                    boxShadow: const [
+                      AppColors.cardShadow,
                     ],
                   ),
                   child: Column(
@@ -1182,7 +1161,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF64748B),
+                                  color: AppColors.of(context).onSurfaceVariant,
                                   letterSpacing: 0.5,
                                 ),
                           ),
@@ -1274,9 +1253,11 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: AppColors.of(context).surfaceContainerLow,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(
+                                color: AppColors.of(context).outline,
+                                width: 1.5),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1304,7 +1285,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                       style: AppTheme.ipaStyle(
                                         context: context,
                                         fontSize: 12.5,
-                                        color: const Color(0xFF64748B),
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
                                       ),
                                     ),
                                   Container(
@@ -1360,7 +1342,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                             .textTheme
                                             .labelMedium!
                                             .copyWith(
-                                              color: const Color(0xFF334155),
+                                              color: AppColors.of(context)
+                                                  .onSurface,
                                               fontWeight: FontWeight.w500,
                                             ),
                                       ),
@@ -1378,7 +1361,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: AppColors.of(context).surfaceContainerLow,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
@@ -1395,7 +1378,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                     .textTheme
                                     .bodySmall!
                                     .copyWith(
-                                      color: const Color(0xFF334155),
+                                      color: AppColors.of(context).onSurface,
                                       height: 1.35,
                                     ),
                               ),
@@ -1404,7 +1387,9 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      Divider(
+                          height: 1,
+                          color: AppColors.of(context).surfaceContainerHigh),
                       const SizedBox(height: AppSpace.s12),
 
                       // Thanh Đối Chiếu Âm Thanh Kép (Dual Audio Playback)
@@ -1421,7 +1406,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                     ? Icons.stop_rounded
                                     : Icons.volume_up_rounded,
                                 size: AppDimensions.iconExtraSmall,
-                                color: const Color(0xFF475569),
+                                color: AppColors.of(context).onSurfaceVariant,
                               ),
                               label: Text(
                                 _isPlayingNative ? 'Dừng phát' : 'Giọng Bản Xứ',
@@ -1430,14 +1415,16 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                                     .labelMedium!
                                     .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: const Color(0xFF475569),
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant,
                                     ),
                               ),
                               style: OutlinedButton.styleFrom(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 9),
-                                side:
-                                    const BorderSide(color: Color(0xFFCBD5E1)),
+                                side: BorderSide(
+                                    color:
+                                        AppColors.of(context).outlineVariant),
                                 shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(
                                         AppRadius.button)),
@@ -1497,7 +1484,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                       onPressed: _retryCurrentSentence,
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: BorderSide(
+                            color: AppColors.of(context).outlineVariant),
                         shape: RoundedRectangleBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.button)),
@@ -1506,7 +1494,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                         'Luyện lại câu này',
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: const Color(0xFF475569),
+                              color: AppColors.of(context).onSurfaceVariant,
                             ),
                       ),
                     ),

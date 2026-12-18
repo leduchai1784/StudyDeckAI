@@ -366,8 +366,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         title: Wrap(
           runSpacing: AppSpace.s8,
           children: [
-            const Icon(Icons.assignment_turned_in_rounded,
-                color: Color(0xFF4F46E5), size: AppDimensions.iconMedium),
+            Icon(Icons.assignment_turned_in_rounded,
+                color: AppColors.of(context).primary,
+                size: AppDimensions.iconMedium),
             const SizedBox(width: AppSpace.s8),
             Text('Nộp bài thi',
                 style: Theme.of(context).textTheme.titleLarge!.copyWith(
@@ -388,7 +389,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium!
-                    .copyWith(color: const Color(0xFF6B7280))),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -407,7 +408,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF4F46E5),
+              backgroundColor: const Color(0xFF293344),
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
@@ -577,9 +578,10 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.of(context).surfaceContainerLow,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(
+                        color: AppColors.of(context).outline, width: 1.5),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -599,7 +601,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                                   .titleSmall!
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF1E293B),
+                                    color: AppColors.of(context).onSurface,
                                   ),
                             ),
                             const SizedBox(height: AppSpace.s4),
@@ -609,7 +611,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                                   .textTheme
                                   .bodySmall!
                                   .copyWith(
-                                    color: const Color(0xFF475569),
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant,
                                     fontStyle: FontStyle.italic,
                                   ),
                             ),
@@ -638,14 +641,11 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(bottom: BorderSide(color: Color(0xFFE5E7EB))),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        color: AppColors.of(context).surface,
+        border: Border(
+            bottom: BorderSide(color: AppColors.of(context).outlineVariant)),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -655,8 +655,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
             children: [
               // Replay -5s
               IconButton(
-                icon: const Icon(Icons.replay_5_rounded,
-                    size: AppDimensions.iconMedium, color: Color(0xFF4B5563)),
+                icon: Icon(Icons.replay_5_rounded,
+                    size: AppDimensions.iconMedium,
+                    color: AppColors.of(context).onSurfaceVariant),
                 tooltip: 'Lùi 5s',
                 onPressed: () => _seekBy(-5),
               ),
@@ -668,11 +669,13 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF4F46E5),
+                    color: const Color(0xFF293344),
                     borderRadius: BorderRadius.circular(8),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF4F46E5).withValues(alpha: 0.3),
+                        color: AppColors.of(context)
+                            .primary
+                            .withValues(alpha: 0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
@@ -688,8 +691,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
 
               // Forward +5s
               IconButton(
-                icon: const Icon(Icons.forward_5_rounded,
-                    size: AppDimensions.iconMedium, color: Color(0xFF4B5563)),
+                icon: Icon(Icons.forward_5_rounded,
+                    size: AppDimensions.iconMedium,
+                    color: AppColors.of(context).onSurfaceVariant),
                 tooltip: 'Tiến 5s',
                 onPressed: () => _seekBy(5),
               ),
@@ -700,19 +704,19 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                 _formatTime(_currentSeconds),
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1E293B)),
+                    color: AppColors.of(context).onSurface),
               ),
               Text(' / ',
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall!
-                      .copyWith(color: const Color(0xFF94A3B8))),
+                      .copyWith(color: AppColors.of(context).onSurfaceVariant)),
               Text(
                 _formatTime(_totalDurationSeconds),
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall!
-                    .copyWith(color: const Color(0xFF64748B)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
               ),
 
               // Speed Selector
@@ -725,9 +729,10 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppColors.of(context).surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(
+                        color: AppColors.of(context).outline, width: 1.5),
                   ),
                   child: Wrap(
                     runSpacing: AppSpace.s8,
@@ -737,12 +742,12 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF1E293B),
+                                  color: AppColors.of(context).onSurface,
                                 ),
                       ),
-                      const Icon(Icons.arrow_drop_down_rounded,
+                      Icon(Icons.arrow_drop_down_rounded,
                           size: AppDimensions.iconExtraSmall,
-                          color: Color(0xFF64748B)),
+                          color: AppColors.of(context).onSurfaceVariant),
                     ],
                   ),
                 ),
@@ -764,9 +769,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               trackHeight: 3,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-              activeTrackColor: const Color(0xFF4F46E5),
-              inactiveTrackColor: const Color(0xFFE2E8F0),
-              thumbColor: const Color(0xFF4F46E5),
+              activeTrackColor: AppColors.of(context).primary,
+              inactiveTrackColor: AppColors.of(context).outlineVariant,
+              thumbColor: AppColors.of(context).primary,
             ),
             child: Slider(
               value: _currentSeconds.toDouble().clamp(
@@ -813,13 +818,14 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
-                color:
-                    isSelected ? const Color(0xFFEEF2FF) : Colors.transparent,
+                color: isSelected
+                    ? AppColors.of(context).primaryContainer
+                    : Colors.transparent,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(
                   color: isSelected
-                      ? const Color(0xFF4F46E5)
-                      : const Color(0xFFE2E8F0),
+                      ? AppColors.of(context).primary
+                      : AppColors.of(context).outlineVariant,
                 ),
               ),
               child: Text(
@@ -828,8 +834,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                       fontWeight:
                           isSelected ? FontWeight.bold : FontWeight.w500,
                       color: isSelected
-                          ? const Color(0xFF4F46E5)
-                          : const Color(0xFF64748B),
+                          ? AppColors.of(context).primary
+                          : AppColors.of(context).onSurfaceVariant,
                     ),
               ),
             ),
@@ -848,18 +854,16 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: isAnswered ? const Color(0xFFC7D2FE) : const Color(0xFFE2E8F0),
+          color: isAnswered
+              ? AppColors.of(context).outline
+              : AppColors.of(context).outlineVariant,
           width: isAnswered ? 1.5 : 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -875,16 +879,17 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: isAnswered
-                      ? const Color(0xFF4F46E5)
-                      : const Color(0xFFF1F5F9),
+                      ? AppColors.of(context).primary
+                      : AppColors.of(context).surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '${q.questionNumber}',
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color:
-                            isAnswered ? Colors.white : const Color(0xFF475569),
+                        color: isAnswered
+                            ? Colors.white
+                            : AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
               ),
@@ -894,7 +899,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                   q.questionText,
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF1E293B),
+                        color: AppColors.of(context).onSurface,
                         height: 1.35,
                       ),
                 ),
@@ -922,13 +927,13 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFFEEF2FF)
-                          : const Color(0xFFF8FAFC),
+                          ? AppColors.of(context).primaryContainer
+                          : AppColors.of(context).surfaceContainerLow,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
                         color: isSelected
-                            ? const Color(0xFF4F46E5)
-                            : const Color(0xFFE2E8F0),
+                            ? AppColors.of(context).primary
+                            : AppColors.of(context).outlineVariant,
                         width: isSelected ? 1.5 : 1.0,
                       ),
                     ),
@@ -940,8 +945,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                               : Icons.radio_button_off_rounded,
                           size: AppDimensions.iconSmall,
                           color: isSelected
-                              ? const Color(0xFF4F46E5)
-                              : const Color(0xFF94A3B8),
+                              ? AppColors.of(context).primary
+                              : AppColors.of(context).onSurfaceVariant,
                         ),
                         const SizedBox(width: AppSpace.s8),
                         Expanded(
@@ -952,8 +957,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                                 .bodyMedium!
                                 .copyWith(
                                   color: isSelected
-                                      ? const Color(0xFF4F46E5)
-                                      : const Color(0xFF334155),
+                                      ? AppColors.of(context).primary
+                                      : AppColors.of(context).onSurface,
                                   fontWeight: isSelected
                                       ? FontWeight.w600
                                       : FontWeight.normal,
@@ -973,19 +978,20 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                 hintStyle: Theme.of(context)
                     .textTheme
                     .bodyMedium!
-                    .copyWith(color: const Color(0xFF94A3B8)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
+                fillColor: AppColors.of(context).surfaceContainerLow,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.input),
-                  borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                  borderSide:
+                      BorderSide(color: AppColors.of(context).outlineVariant),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.input),
-                  borderSide:
-                      const BorderSide(color: Color(0xFF4F46E5), width: 1.5),
+                  borderSide: BorderSide(
+                      color: AppColors.of(context).primary, width: 1.5),
                 ),
               ),
               style: Theme.of(context)
@@ -1011,8 +1017,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+        color: AppColors.of(context).surface,
+        border: Border(
+            top: BorderSide(color: AppColors.of(context).outlineVariant)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -1027,17 +1034,18 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
             // Open Grid Sheet Button
             OutlinedButton.icon(
               onPressed: _showQuestionNavigatorSheet,
-              icon: const Icon(Icons.grid_view_rounded,
-                  size: AppDimensions.iconSmall, color: Color(0xFF4F46E5)),
+              icon: Icon(Icons.grid_view_rounded,
+                  size: AppDimensions.iconSmall,
+                  color: AppColors.of(context).primary),
               label: Text(
                 'Đã làm: $answered/$total',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF4F46E5),
+                      color: AppColors.of(context).primary,
                     ),
               ),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFFC7D2FE)),
+                side: BorderSide(color: AppColors.of(context).outline),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.button)),
                 padding:
@@ -1051,7 +1059,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               child: ElevatedButton(
                 onPressed: _assessmentAvailable ? _confirmSubmit : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF4F46E5),
+                  backgroundColor: const Color(0xFF293344),
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -1094,7 +1102,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                     'Bảng điều hướng câu hỏi',
                     style: Theme.of(context).textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1E293B)),
+                        color: AppColors.of(context).onSurface),
                   ),
                   IconButton(
                     icon:
@@ -1122,13 +1130,13 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: hasAns
-                            ? const Color(0xFF4F46E5)
-                            : const Color(0xFFF1F5F9),
+                            ? AppColors.of(context).primary
+                            : AppColors.of(context).surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: hasAns
-                              ? const Color(0xFF4F46E5)
-                              : const Color(0xFFCBD5E1),
+                              ? AppColors.of(context).primary
+                              : AppColors.of(context).outlineVariant,
                         ),
                       ),
                       child: Text(
@@ -1137,7 +1145,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                               fontWeight: FontWeight.bold,
                               color: hasAns
                                   ? Colors.white
-                                  : const Color(0xFF475569),
+                                  : AppColors.of(context).onSurfaceVariant,
                             ),
                       ),
                     ),

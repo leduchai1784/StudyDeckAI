@@ -51,7 +51,7 @@ void main() {
       () {
     final theme = AppTheme.lightTheme;
     expect(theme.useMaterial3, isTrue);
-    expect(theme.colorScheme.primary, const Color(0xFF5145E5));
+    expect(theme.colorScheme.primary, const Color(0xFF293344));
     expect(theme.textTheme.bodyLarge!.fontFamily, 'BeVietnamPro');
     expect(theme.filledButtonTheme.style!.minimumSize!.resolve({})!.height,
         greaterThanOrEqualTo(48));

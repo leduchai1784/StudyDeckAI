@@ -176,7 +176,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             EdgeInsets.only(top: first ? 0 : AppSpace.s20, bottom: AppSpace.s8),
         child: Semantics(
           header: true,
-          child: Text(title, style: Theme.of(context).textTheme.titleSmall),
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
         ),
       );
 

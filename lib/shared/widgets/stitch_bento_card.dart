@@ -1,3 +1,4 @@
+import 'learn_hub.dart';
 import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 
@@ -85,12 +86,7 @@ class StitchBentoCard extends StatelessWidget {
         child: Container(
           margin: margin,
           decoration: showSurface
-              ? BoxDecoration(
-                  color: AppColors.of(context).surface,
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                  border:
-                      Border.all(color: AppColors.of(context).outlineVariant),
-                )
+              ? LearnHub.surface(context, radius: AppRadius.card)
               : null,
           child: onTap != null
               ? Material(

@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import '../../app/theme.dart';
+
+abstract final class LearnHub {
+  static const ink = AppColors.ink;
+  static const green = AppColors.green;
+  static const mint = AppColors.mint;
+  static const sky = AppColors.sky;
+  static const peach = AppColors.peach;
+  static const gold = AppColors.gold;
+  static BoxDecoration surface(BuildContext context,
+      {Color? color, double radius = 16, double depth = 3}) {
+    final colors = AppColors.of(context);
+    final dark = colors.brightness == Brightness.dark;
+    return BoxDecoration(
+        color: color ?? colors.surface,
+        border: Border.all(
+            color: dark && color == null ? colors.outline : ink, width: 2),
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          if (depth > 0)
+            BoxShadow(
+                color: dark ? Colors.black : ink, offset: Offset(depth, depth))
+        ]);
+  }
+}
+
+class HubAction extends StatelessWidget {
+  const HubAction(
+    this.label, {
+    super.key,
+    required this.onPressed,
+    this.secondary = false,
+  });
+  final String label;
+  final VoidCallback onPressed;
+  final bool secondary;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: LearnHub.surface(
+          context,
+          radius: 13,
+          color: secondary ? LearnHub.sky : LearnHub.green,
+        ),
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            side: BorderSide.none,
+            foregroundColor: LearnHub.ink,
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+            textStyle: Theme.of(context).textTheme.titleSmall,
+          ),
+          onPressed: onPressed,
+          icon: Icon(
+            secondary ? Icons.grid_view_rounded : Icons.arrow_forward_rounded,
+          ),
+          label: Text(label, textAlign: TextAlign.center),
+        ),
+      );
+}
+
+class HubTile extends StatelessWidget {
+  const HubTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.tint,
+    this.onTap,
+  });
+  final IconData icon;
+  final String title, description;
+  final Color tint;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return DecoratedBox(
+      decoration: LearnHub.surface(context),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: LearnHub.surface(
+                    context,
+                    color: tint,
+                    radius: 11,
+                    depth: 0,
+                  ),
+                  child: Icon(icon, color: LearnHub.ink, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: text.titleSmall),
+                      const SizedBox(height: 4),
+                      Text(description, style: text.bodySmall),
+                    ],
+                  ),
+                ),
+                if (onTap != null)
+                  Icon(Icons.chevron_right_rounded,
+                      color: AppColors.of(context).onSurface),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

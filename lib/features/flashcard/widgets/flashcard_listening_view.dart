@@ -234,13 +234,9 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
       decoration: BoxDecoration(
         color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppColors.of(context).outlineVariant),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       padding: const EdgeInsets.all(18),
@@ -260,15 +256,15 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                 child: Wrap(
                   runSpacing: AppSpace.s8,
                   children: [
-                    const Icon(Icons.headphones_rounded,
+                    Icon(Icons.headphones_rounded,
                         size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFF2563EB)),
+                        color: AppColors.of(context).primary),
                     const SizedBox(width: AppSpace.s4),
                     Text(
                       'Luyện nghe chính tả',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF2563EB),
+                            color: AppColors.of(context).primary,
                           ),
                     ),
                   ],
@@ -308,10 +304,10 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                           color: const Color(0xFF2563EB).withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.graphic_eq_rounded,
                           size: 38,
-                          color: Color(0xFF2563EB),
+                          color: AppColors.of(context).primary,
                         ),
                       ),
                     ),
@@ -347,8 +343,9 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                               size: AppDimensions.iconSmall),
                           label: const Text('Chậm 0.75x'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF2563EB),
-                            side: const BorderSide(color: Color(0xFF2563EB)),
+                            foregroundColor: AppColors.of(context).primary,
+                            side: BorderSide(
+                                color: AppColors.of(context).primary),
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 10),
                             shape: RoundedRectangleBorder(
@@ -445,11 +442,11 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                                   textColor = const Color(0xFFD32F2F);
                                 }
                               } else if (isCurrent) {
-                                underlineColor = const Color(0xFF2563EB);
+                                underlineColor = AppColors.of(context).primary;
                                 underlineWidth = 3.0;
-                                textColor = const Color(0xFF2563EB);
+                                textColor = AppColors.of(context).primary;
                               } else if (isFilled) {
-                                underlineColor = const Color(0xFF2563EB);
+                                underlineColor = AppColors.of(context).primary;
                                 textColor = AppColors.of(context).onSurface;
                               } else {
                                 underlineColor =
@@ -493,7 +490,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                                         child: Container(
                                           width: 2,
                                           height: fontSize * 0.85,
-                                          color: const Color(0xFF2563EB),
+                                          color: AppColors.of(context).primary,
                                         ),
                                       ),
                                   ],
@@ -527,13 +524,9 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
       decoration: BoxDecoration(
         color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppColors.of(context).outlineVariant),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       padding: const EdgeInsets.all(18),

@@ -55,16 +55,12 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(12),
         border:
             Border.all(color: statusBorder.withValues(alpha: 0.6), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -114,7 +110,7 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                         _isExpanded
                             ? Icons.keyboard_arrow_up_rounded
                             : Icons.keyboard_arrow_down_rounded,
-                        color: const Color(0xFF94A3B8),
+                        color: AppColors.of(context).onSurfaceVariant,
                         size: AppDimensions.iconMedium,
                       ),
                     ],
@@ -137,9 +133,11 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: AppColors.of(context).surfaceContainerLow,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(
+                                color: AppColors.of(context).outline,
+                                width: 1.5),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,7 +147,8 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                                       .textTheme
                                       .bodySmall!
                                       .copyWith(
-                                          color: const Color(0xFF64748B))),
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant)),
                               Text(
                                 isAnswered ? widget.userAnswer : '(Trống)',
                                 style: Theme.of(context)
@@ -161,7 +160,8 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                                           ? const Color(0xFF16A34A)
                                           : (isAnswered
                                               ? const Color(0xFFDC2626)
-                                              : const Color(0xFF94A3B8)),
+                                              : AppColors.of(context)
+                                                  .onSurfaceVariant),
                                     ),
                               ),
                             ],
@@ -210,13 +210,14 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
 
           // Collapsible 3-Step Cambridge Explanation
           if (_isExpanded) ...[
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            Divider(
+                height: 1, color: AppColors.of(context).surfaceContainerHigh),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: const BoxDecoration(
-                color: Color(0xFFFAFAFC),
+              decoration: BoxDecoration(
+                color: AppColors.of(context).surfaceContainerLow,
                 borderRadius:
-                    BorderRadius.vertical(bottom: Radius.circular(12)),
+                    const BorderRadius.vertical(bottom: Radius.circular(12)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,7 +257,7 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
                   _buildExplanationStep(
                     stepNumber: '3',
                     badge: 'Phân Tích & Paraphrase',
-                    badgeBg: const Color(0xFFEEEDFE),
+                    badgeBg: AppColors.of(context).primaryContainer,
                     badgeColor: AppColors.of(context).primary,
                     content: widget.question.explanation.paraphraseExplanation,
                   ),
@@ -306,12 +307,14 @@ class _ReadingExplanationCardState extends State<ReadingExplanationCard> {
           decoration: BoxDecoration(
             color: isQuote ? Colors.white : Colors.transparent,
             borderRadius: BorderRadius.circular(6),
-            border: isQuote ? Border.all(color: const Color(0xFFE2E8F0)) : null,
+            border: isQuote
+                ? Border.all(color: AppColors.of(context).outline, width: 1.5)
+                : null,
           ),
           child: Text(
             content,
             style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                  color: const Color(0xFF334155),
+                  color: AppColors.of(context).onSurface,
                   fontStyle: isQuote ? FontStyle.italic : FontStyle.normal,
                   height: 1.45,
                 ),

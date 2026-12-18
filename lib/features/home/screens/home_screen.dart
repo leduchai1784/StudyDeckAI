@@ -1,8 +1,11 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../app/theme.dart';
+import '../../../shared/widgets/learn_hub.dart';
 import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../services/flashcard_progress_service.dart';
@@ -16,7 +19,6 @@ import '../../../services/learner_setup.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../shared/widgets/learning_ui.dart';
-import '../../../shared/widgets/stitch_bento_card.dart';
 import '../../../shared/widgets/entry_check_shortcut.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -39,8 +41,9 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
-    _subscription =
-        SupabaseService.instance.auth.onAuthStateChange.listen((state) {
+    _subscription = SupabaseService.instance.auth.onAuthStateChange.listen((
+      state,
+    ) {
       if (state.event == AuthChangeEvent.userUpdated && _lease.isCurrent) {
         _load();
       }
@@ -74,31 +77,41 @@ class _HomeScreenState extends State<HomeScreen> {
         avatar = cached['user_avatar'];
       }
       final streak = await _progress.getStreakDays();
-      final roadmap =
-          await _roadmap.getDailyGoalSummary(includeNextLesson: false);
+      final roadmap = await _roadmap.getDailyGoalSummary(
+        includeNextLesson: false,
+      );
       // Counts do not require preloading the entire vocabulary asset catalog.
       final due = await _progress.getGlobalDueFlashcardsSummary();
       final decks = await _progress.getAllDeckProgress();
-      final active = decks.values
-          .where((d) => d.status == DeckStatus.inProgress)
-          .toList()
-        ..sort((a, b) => (b.lastStudiedAt ?? DateTime(1970))
-            .compareTo(a.lastStudiedAt ?? DateTime(1970)));
-      final entryCheck =
-          await EntryCheckService().load().catchError((_) => null);
+      final active =
+          decks.values.where((d) => d.status == DeckStatus.inProgress).toList()
+            ..sort(
+              (a, b) => (b.lastStudiedAt ?? DateTime(1970)).compareTo(
+                a.lastStudiedAt ?? DateTime(1970),
+              ),
+            );
+      final entryCheck = await EntryCheckService().load().catchError(
+            (_) => null,
+          );
       final entrySuggestion = active.isEmpty &&
               due.totalDueCount == 0 &&
               entryCheck?.isComplete == true
-          ? await EntryCheckRecommender().suggest(entryCheck,
+          ? await EntryCheckRecommender().suggest(
+              entryCheck,
               priority: SurveyService().practicePriority,
               goal: LearnerSetup.instance.savedGoal,
-              studyMinutes: SurveyService().studyMinutes)
+              studyMinutes: SurveyService().studyMinutes,
+            )
           : null;
       final firstLesson = entrySuggestion?.lesson ??
-          await FirstLessonService().suggest(SurveyService().practicePriority,
-              hasContinuing: active.isNotEmpty, dueCount: due.totalDueCount);
+          await FirstLessonService().suggest(
+            SurveyService().practicePriority,
+            hasContinuing: active.isNotEmpty,
+            dueCount: due.totalDueCount,
+          );
       if (!mounted || !_lease.isCurrent || version != _version) return;
-      setState(() => _data = HomeSnapshot(
+      setState(
+        () => _data = HomeSnapshot(
           name: name,
           avatar: avatar,
           goal: LearnerSetup.instance.savedGoal,
@@ -113,7 +126,9 @@ class _HomeScreenState extends State<HomeScreen> {
           entryCheckAvailable: entryCheck != null && !entryCheck.isComplete,
           dueCount: due.totalDueCount,
           continuingDeck: active.isEmpty ? null : active.first.deckId,
-          continuingIndex: active.isEmpty ? 0 : active.first.lastStudiedIndex));
+          continuingIndex: active.isEmpty ? 0 : active.first.lastStudiedIndex,
+        ),
+      );
     } catch (_) {
       if (mounted && _lease.isCurrent && version == _version) {
         setState(() => _error = true);
@@ -127,40 +142,43 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => LearningPage(
-      title: 'Trang chủ',
-      showAppBar: false,
-      onRefresh: _load,
-      children: _loading
-          ? [
-              LearningStatePanel(
+        title: 'Trang chủ',
+        showAppBar: false,
+        onRefresh: _load,
+        children: _loading
+            ? [
+                LearningStatePanel(
                   kind: _data == null
                       ? LearningStateKind.loading
-                      : LearningStateKind.refreshing)
-            ]
-          : _error
-              ? [
-                  LearningStatePanel(
-                      kind: LearningStateKind.error, onRetry: _load)
-                ]
-              : _data == null
-                  ? [const LearningStatePanel(kind: LearningStateKind.empty)]
-                  : [HomeFoundation(data: _data!, onActivityReturned: _load)]);
+                      : LearningStateKind.refreshing,
+                ),
+              ]
+            : _error
+                ? [
+                    LearningStatePanel(
+                        kind: LearningStateKind.error, onRetry: _load)
+                  ]
+                : _data == null
+                    ? [const LearningStatePanel(kind: LearningStateKind.empty)]
+                    : [HomeFoundation(data: _data!, onActivityReturned: _load)],
+      );
 }
 
 class HomeSnapshot {
-  const HomeSnapshot(
-      {this.name,
-      this.avatar,
-      this.goal,
-      this.warmup = false,
-      required this.streak,
-      required this.roadmap,
-      required this.dueCount,
-      this.continuingDeck,
-      this.firstLesson,
-      this.entryCheckReason,
-      this.entryCheckAvailable = false,
-      this.continuingIndex = 0});
+  const HomeSnapshot({
+    this.name,
+    this.avatar,
+    this.goal,
+    this.warmup = false,
+    required this.streak,
+    required this.roadmap,
+    required this.dueCount,
+    this.continuingDeck,
+    this.firstLesson,
+    this.entryCheckReason,
+    this.entryCheckAvailable = false,
+    this.continuingIndex = 0,
+  });
   final String? name;
   final String? avatar, goal;
   final bool warmup;
@@ -175,8 +193,11 @@ class HomeSnapshot {
 }
 
 class HomeFoundation extends StatelessWidget {
-  const HomeFoundation(
-      {super.key, required this.data, this.onActivityReturned});
+  const HomeFoundation({
+    super.key,
+    required this.data,
+    this.onActivityReturned,
+  });
   final HomeSnapshot data;
   final Future<void> Function()? onActivityReturned;
   @override
@@ -195,12 +216,15 @@ class HomeFoundation extends StatelessWidget {
     final hasReview = data.dueCount > 0;
     final firstLesson = !hasContinuing && !hasReview ? data.firstLesson : null;
     Future<void> openCards({required bool due}) async {
-      await context.push('/flashcard-review', extra: {
-        'level': due ? 'SM2_REVIEW' : data.continuingDeck!,
-        'levelTitle': due ? 'Ôn đến hạn' : 'Bộ ${data.continuingDeck}',
-        'mode': due ? 'smart_review' : 'study',
-        'startIndex': due ? 0 : data.continuingIndex,
-      });
+      await context.push(
+        '/flashcard-review',
+        extra: {
+          'level': due ? 'SM2_REVIEW' : data.continuingDeck!,
+          'levelTitle': due ? 'Ôn đến hạn' : 'Bộ ${data.continuingDeck}',
+          'mode': due ? 'smart_review' : 'study',
+          'startIndex': due ? 0 : data.continuingIndex,
+        },
+      );
       if (context.mounted) await onActivityReturned?.call();
     }
 
@@ -219,204 +243,208 @@ class HomeFoundation extends StatelessWidget {
     }
 
     final colors = AppColors.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      LearningPageHeader(
-        eyebrow: greeting,
-        title: 'Xin chào, ${name?.isNotEmpty == true ? name : 'bạn'}!',
-        action: IconButton(
-          tooltip: 'Cài đặt',
-          onPressed: () => context.push('/settings'),
-          icon: CircleAvatar(
-            radius: AppDimensions.avatarMedium / 2,
-            backgroundColor: colors.surfaceContainerHighest,
-            backgroundImage: image,
-            child: image == null
-                ? Text(
-                    name?.isNotEmpty == true
-                        ? name!.characters.first.toUpperCase()
-                        : 'S',
-                    style: type.titleMedium!.copyWith(color: colors.onSurface))
-                : null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LearningPageHeader(
+          eyebrow: greeting,
+          title: 'Xin chào, ${name?.isNotEmpty == true ? name : 'bạn'}!',
+          action: IconButton(
+            tooltip: 'Cài đặt',
+            onPressed: () => context.push('/settings'),
+            icon: CircleAvatar(
+              radius: AppDimensions.avatarMedium / 2,
+              backgroundColor: colors.surfaceContainerHighest,
+              backgroundImage: image,
+              child: image == null
+                  ? Text(
+                      name?.isNotEmpty == true
+                          ? name!.characters.first.toUpperCase()
+                          : 'S',
+                      style: type.titleMedium!.copyWith(
+                        color: colors.onSurface,
+                      ),
+                    )
+                  : null,
+            ),
           ),
         ),
-      ),
-      const SizedBox(height: AppSpace.s20),
-      Card(
-        margin: EdgeInsets.zero,
-        color: colors.surface,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.s20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                spacing: AppSpace.s8,
-                runSpacing: AppSpace.s8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppSpace.s8),
-                    decoration: BoxDecoration(
-                      color: AppTheme.tintAmberBg,
-                      borderRadius: BorderRadius.circular(AppRadius.small),
-                    ),
-                    child: const Icon(Icons.wb_sunny_outlined,
-                        color: AppTheme.tintAmberText, size: 20),
-                  ),
-                  Text('Hôm nay học gì?',
-                      style: type.labelLarge!
-                          .copyWith(color: colors.onSurfaceVariant)),
-                ],
-              ),
-              const SizedBox(height: AppSpace.s16),
-              Text(
-                hasContinuing
-                    ? 'Tiếp tục bộ thẻ đang học'
-                    : hasReview
-                        ? 'Ôn lại từ vựng đến hạn'
-                        : firstLesson != null && data.warmup
-                            ? 'Thử một bài khởi động'
-                            : firstLesson?.title ?? 'Tự chọn bài trong Học tập',
-                style: type.headlineSmall!.copyWith(color: colors.onSurface),
-              ),
-              const SizedBox(height: AppSpace.s8),
-              Text(
-                hasContinuing
-                    ? 'Bộ ${data.continuingDeck} · Tiếp nối từ vị trí đã lưu.'
-                    : hasReview
-                        ? '${data.dueCount} thẻ đến hạn đang chờ bạn ôn lại.'
-                        : data.entryCheckReason ??
-                            (firstLesson != null
-                                ? 'Bắt đầu với một bài học trong thư viện.'
-                                : 'Khám phá học liệu và chọn nội dung bạn muốn học.'),
-                style:
-                    type.bodyMedium!.copyWith(color: colors.onSurfaceVariant),
-              ),
-              if (data.goal?.trim().isNotEmpty == true ||
-                  r.targetLessons > 0) ...[
-                const SizedBox(height: AppSpace.s16),
+        const SizedBox(height: AppSpace.s20),
+        DecoratedBox(
+          decoration: LearnHub.surface(context, depth: 5, radius: 20),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Wrap(
                   spacing: AppSpace.s8,
                   runSpacing: AppSpace.s8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (data.goal?.trim().isNotEmpty == true)
-                      _HomeLabel(
-                          icon: Icons.track_changes_outlined, text: data.goal!),
-                    if (r.targetLessons > 0)
-                      _HomeLabel(
-                          icon: Icons.schedule_outlined,
-                          text: '${r.timeGoalLabel}/ngày'),
+                    Container(
+                      padding: const EdgeInsets.all(AppSpace.s8),
+                      decoration: BoxDecoration(
+                        color: LearnHub.gold,
+                        borderRadius: BorderRadius.circular(AppRadius.small),
+                      ),
+                      child: const Icon(
+                        Icons.wb_sunny_outlined,
+                        color: LearnHub.ink,
+                        size: 20,
+                      ),
+                    ),
+                    Text(
+                      'Hôm nay học gì?',
+                      style: type.labelLarge!.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
-              ],
-              const SizedBox(height: AppSpace.s20),
-              FilledButton.icon(
-                onPressed: startLearning,
-                style: FilledButton.styleFrom(
-                  backgroundColor: colors.primary,
-                  foregroundColor: colors.onPrimary,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.s16, vertical: AppSpace.s12),
+                const SizedBox(height: AppSpace.s16),
+                Text(
+                  hasContinuing
+                      ? 'Tiếp tục bộ thẻ đang học'
+                      : hasReview
+                          ? 'Ôn lại từ vựng đến hạn'
+                          : firstLesson != null && data.warmup
+                              ? 'Thử một bài khởi động'
+                              : firstLesson?.title ??
+                                  'Tự chọn bài trong Học tập',
+                  style: type.headlineSmall!.copyWith(color: colors.onSurface),
                 ),
-                icon: const Icon(Icons.arrow_forward_rounded),
-                label: const Text('Bắt đầu học', textAlign: TextAlign.center),
-              ),
-              if (!hasContinuing && !hasReview && firstLesson != null)
-                TextButton(
+                const SizedBox(height: AppSpace.s8),
+                Text(
+                  hasContinuing
+                      ? 'Bộ ${data.continuingDeck} · Tiếp nối từ vị trí đã lưu.'
+                      : hasReview
+                          ? '${data.dueCount} thẻ đến hạn đang chờ bạn ôn lại.'
+                          : data.entryCheckReason ??
+                              (firstLesson != null
+                                  ? 'Bắt đầu với một bài học trong thư viện.'
+                                  : 'Khám phá học liệu và chọn nội dung bạn muốn học.'),
+                  style: type.bodyMedium!.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                if (data.goal?.trim().isNotEmpty == true ||
+                    r.targetLessons > 0) ...[
+                  const SizedBox(height: AppSpace.s16),
+                  Wrap(
+                    spacing: AppSpace.s8,
+                    runSpacing: AppSpace.s8,
+                    children: [
+                      if (data.goal?.trim().isNotEmpty == true)
+                        _HomeLabel(
+                          icon: Icons.track_changes_outlined,
+                          text: data.goal!,
+                        ),
+                      if (r.targetLessons > 0)
+                        _HomeLabel(
+                          icon: Icons.schedule_outlined,
+                          text: '${r.timeGoalLabel}/ngày',
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: AppSpace.s20),
+                HubAction('Bắt đầu học', onPressed: startLearning),
+                if (!hasContinuing && !hasReview && firstLesson != null) ...[
+                  const SizedBox(height: 12),
+                  HubAction(
+                    'Tự chọn bài',
+                    secondary: true,
                     onPressed: () => context.go('/learning'),
-                    child: Text('Tự chọn bài',
-                        style: TextStyle(color: colors.onSurfaceVariant))),
-            ],
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
-      ),
-      const LearningSection('Hôm nay của bạn'),
-      Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.s16),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            LearningGrid(compact: true, children: [
-              _HomeMetric(
-                icon: Icons.task_alt_rounded,
-                color: AppTheme.tintGreenText,
-                backgroundColor: AppTheme.tintGreenBg,
-                value: r.targetLessons > 0
-                    ? '${r.completedLessons}/${r.targetLessons} bài'
-                    : '${r.completedLessons} bài',
-                label: 'Hoàn thành hôm nay',
-              ),
-              _HomeMetric(
-                icon: Icons.local_fire_department_outlined,
-                color: AppTheme.tintAmberText,
-                backgroundColor: AppTheme.tintAmberBg,
-                value: '${data.streak} ngày',
-                label: 'Chuỗi ngày học',
-              ),
-            ]),
-            const SizedBox(height: AppSpace.s16),
-            if (r.targetLessons > 0)
-              Semantics(
-                label: 'Tiến độ mục tiêu bài học hôm nay',
-                value: '${r.completedLessons} trên ${r.targetLessons}',
-                child: LinearProgressIndicator(
-                  value: r.progressPercent.clamp(0, 1),
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(AppRadius.small),
-                  color: colors.onSurfaceVariant,
-                  backgroundColor: colors.surfaceContainerHighest,
+        const LearningSection('Hôm nay của bạn'),
+        DecoratedBox(
+          decoration: LearnHub.surface(context),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LearningGrid(
+                  compact: true,
+                  children: [
+                    _HomeMetric(
+                      icon: Icons.task_alt_rounded,
+                      color: LearnHub.ink,
+                      backgroundColor: LearnHub.mint,
+                      value: r.targetLessons > 0
+                          ? '${r.completedLessons}/${r.targetLessons} bài'
+                          : '${r.completedLessons} bài',
+                      label: 'Hoàn thành hôm nay',
+                    ),
+                    _HomeMetric(
+                      icon: Icons.local_fire_department_outlined,
+                      color: LearnHub.ink,
+                      backgroundColor: LearnHub.gold,
+                      value: '${data.streak} ngày',
+                      label: 'Chuỗi ngày học',
+                    ),
+                  ],
                 ),
-              ),
-          ]),
+                const SizedBox(height: AppSpace.s16),
+                if (r.targetLessons > 0)
+                  Semantics(
+                    label: 'Tiến độ mục tiêu bài học hôm nay',
+                    value: '${r.completedLessons} trên ${r.targetLessons}',
+                    child: LinearProgressIndicator(
+                      value: r.progressPercent.clamp(0, 1),
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(AppRadius.small),
+                      color: LearnHub.green,
+                      backgroundColor: colors.surfaceContainerHighest,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
-      ),
-      const LearningSection('Tiếp nối việc học'),
-      LearningGrid(children: [
-        StitchBentoCard(
-          margin: EdgeInsets.zero,
-          icon: Icons.style_outlined,
-          title: hasReview
-              ? '${data.dueCount} thẻ đến hạn'
-              : 'Chưa có thẻ đến hạn',
-          description: hasReview
-              ? 'Củng cố những từ đã học bằng một lượt ôn.'
-              : 'Không có flashcard đến hạn hôm nay.',
-          iconBackgroundColor:
-              hasReview ? AppTheme.tintGreenBg : colors.surfaceContainerHighest,
-          iconColor:
-              hasReview ? AppTheme.tintGreenText : colors.onSurfaceVariant,
-          onTap: hasReview ? () => openCards(due: true) : null,
-          showArrow: hasReview,
+        const LearningSection('Tiếp nối việc học'),
+        LearningGrid(
+          children: [
+            HubTile(
+              icon: Icons.style_outlined,
+              title: hasReview
+                  ? '${data.dueCount} thẻ đến hạn'
+                  : 'Chưa có thẻ đến hạn',
+              description: hasReview
+                  ? 'Củng cố những từ đã học bằng một lượt ôn.'
+                  : 'Không có flashcard đến hạn hôm nay.',
+              tint: LearnHub.mint,
+              onTap: hasReview ? () => openCards(due: true) : null,
+            ),
+            HubTile(
+              icon: Icons.auto_stories_outlined,
+              title: 'Khám phá học liệu',
+              description: 'Tìm bài học theo kỹ năng và mục tiêu của bạn.',
+              tint: LearnHub.sky,
+              onTap: () => context.go('/learning'),
+            ),
+          ],
         ),
-        StitchBentoCard(
-          margin: EdgeInsets.zero,
-          icon: Icons.auto_stories_outlined,
-          title: 'Khám phá học liệu',
-          description: 'Tìm bài học theo kỹ năng và mục tiêu của bạn.',
-          iconBackgroundColor: colors.surfaceContainerHighest,
-          iconColor: colors.onSurfaceVariant,
-          onTap: () => context.go('/learning'),
-          showArrow: true,
+        ...[
+          const SizedBox(height: AppSpace.s16),
+          EntryCheckShortcut(onReturned: onActivityReturned),
+        ],
+        const SizedBox(height: AppSpace.s24),
+        HubTile(
+          icon: Icons.auto_awesome_outlined,
+          title: 'Không gian AI',
+          description: 'Đề xuất cá nhân hóa chưa khả dụng.',
+          tint: LearnHub.peach,
+          onTap: () => context.go('/ai'),
         ),
-      ]),
-      ...[
-        const SizedBox(height: AppSpace.s16),
-        EntryCheckShortcut(onReturned: onActivityReturned),
       ],
-      const SizedBox(height: AppSpace.s24),
-      StitchBentoCard(
-        margin: EdgeInsets.zero,
-        showSurface: false,
-        icon: Icons.auto_awesome_outlined,
-        title: 'Không gian AI',
-        description: 'Đề xuất cá nhân hóa chưa khả dụng.',
-        iconBackgroundColor: colors.surfaceContainerHighest,
-        iconColor: colors.onSurfaceVariant,
-        onTap: () => context.go('/ai'),
-        showArrow: true,
-      ),
-    ]);
+    );
   }
 }
 
@@ -430,33 +458,40 @@ class _HomeLabel extends StatelessWidget {
     final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.s12, vertical: AppSpace.s8),
+        horizontal: AppSpace.s12,
+        vertical: AppSpace.s8,
+      ),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppRadius.small),
       ),
       child: Text.rich(
-          TextSpan(children: [
+        TextSpan(
+          children: [
             WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Icon(icon, size: 16, color: colors.onSurfaceVariant)),
+              alignment: PlaceholderAlignment.middle,
+              child: Icon(icon, size: 16, color: colors.onSurfaceVariant),
+            ),
             TextSpan(text: '  $text'),
-          ]),
-          style: Theme.of(context)
-              .textTheme
-              .labelMedium!
-              .copyWith(color: colors.onSurfaceVariant)),
+          ],
+        ),
+        style: Theme.of(context)
+            .textTheme
+            .labelMedium!
+            .copyWith(color: colors.onSurfaceVariant),
+      ),
     );
   }
 }
 
 class _HomeMetric extends StatelessWidget {
-  const _HomeMetric(
-      {required this.icon,
-      required this.value,
-      required this.label,
-      required this.color,
-      required this.backgroundColor});
+  const _HomeMetric({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.color,
+    required this.backgroundColor,
+  });
   final IconData icon;
   final String value;
   final String label;
@@ -466,19 +501,22 @@ class _HomeMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(
-        padding: const EdgeInsets.all(AppSpace.s8),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(AppRadius.small),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(AppSpace.s8),
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(AppRadius.small),
+          ),
+          child: Icon(icon, color: color, size: 20),
         ),
-        child: Icon(icon, color: color, size: 20),
-      ),
-      const SizedBox(height: AppSpace.s8),
-      Text(value, style: type.titleLarge),
-      const SizedBox(height: AppSpace.s4),
-      Text(label, style: type.bodySmall),
-    ]);
+        const SizedBox(height: AppSpace.s8),
+        Text(value, style: type.titleLarge),
+        const SizedBox(height: AppSpace.s4),
+        Text(label, style: type.bodySmall),
+      ],
+    );
   }
 }

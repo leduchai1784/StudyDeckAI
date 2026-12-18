@@ -1,3 +1,5 @@
+import 'design_system/hub_border.dart';
+export 'design_system/hub_border.dart';
 import 'package:flutter/material.dart';
 import 'design_system/app_colors.dart';
 import 'design_system/app_typography.dart';
@@ -13,16 +15,15 @@ class AppTheme {
   // ============================================================
   // StudyDeck Design System Core Tokens (design-system.md)
   // ============================================================
-  static const Color primary =
-      AppColors.primary; // Indigo — CTA chính, active state
+  static const Color primary = AppColors.primary; // CTA chính, active state
   static const Color primaryDark = AppColors.primaryDark;
   static const Color primaryContainer = AppColors.primaryContainer;
   static const Color onPrimary = Color(0xFFFFFFFF);
   static const Color onPrimaryContainer = primary;
 
-  static const Color secondary = Color(0xFF525D83);
-  static const Color secondaryContainer = Color(0xFFC8D3FF);
-  static const Color onSecondaryContainer = Color(0xFF4F5A80);
+  static const Color secondary = Color(0xFF156071);
+  static const Color secondaryContainer = Color(0xFFC9E9F0);
+  static const Color onSecondaryContainer = Color(0xFF203B45);
 
   static const Color tertiary = Color(0xFF684000);
   static const Color tertiaryFixedDim = Color(0xFFFFB95F);
@@ -31,15 +32,15 @@ class AppTheme {
   static const Color background = AppColors.background; // Nền màn hình mặc định
   static const Color surface = Color(0xFFFFFFFF); // Nền card, surface (#FFFFFF)
   static const Color surfaceContainerLowest = Color(0xFFFFFFFF);
-  static const Color surfaceContainerLow = Color(0xFFF6F2FF);
-  static const Color surfaceContainer = Color(0xFFEFEBFF);
-  static const Color surfaceContainerHigh = Color(0xFFE9E5FF);
-  static const Color surfaceContainerHighest = Color(0xFFE3DFFF);
+  static const Color surfaceContainerLow = Color(0xFFF7F6F0);
+  static const Color surfaceContainer = Color(0xFFF2F5F5);
+  static const Color surfaceContainerHigh = Color(0xFFEBF1F4);
+  static const Color surfaceContainerHighest = Color(0xFFE2E9EF);
 
   static const Color onSurface = AppColors.text;
-  static const Color onSurfaceVariant = Color(0xFF6B7280);
+  static const Color onSurfaceVariant = Color(0xFF505D6E);
   static const Color outline = Color(0xFF9AA0AE);
-  static const Color outlineVariant = Color(0xFFE2E2EA);
+  static const Color outlineVariant = Color(0xFF9DAAB4);
   static const Color error = Color(0xFFB91C1C);
 
   // ============================================================
@@ -48,7 +49,7 @@ class AppTheme {
   static const Color brandPrimary =
       primary; // Nút chính và thanh điều hướng; giữ nguyên logo asset
   static const Color brandPrimaryLight =
-      Color(0xFFC7D2FE); // Nền avatar, hover state
+      Color(0xFFADD8E3); // Nền avatar, hover state
   static const Color brandAccent =
       Color(0xFFF59E0B); // Amber — streak, nhắc nhở, huy hiệu AI
   static const Color brandAccentLight =
@@ -59,22 +60,22 @@ class AppTheme {
   static const Color brandTextPrimary =
       onSurface; // Tiêu đề, văn bản quan trọng
   static const Color brandTextSecondary =
-      Color(0xFF6B7280); // Mô tả phụ, placeholder
+      Color(0xFF505D6E); // Mô tả phụ, placeholder
   static const Color brandTextMuted =
-      Color(0xFF6B7280); // Caption, timestamp, icon inactive
+      Color(0xFF505D6E); // Caption, timestamp, icon inactive
   static const Color brandBackground = background; // Nền màn hình mặc định
   static const Color brandSurface = Color(0xFFFFFFFF); // Nền card mặc định
-  static const Color brandBorder = Color(0xFFE2E2EA); // Viền card 1px mặc định
+  static const Color brandBorder = Color(0xFF9DAAB4); // Viền card 1px mặc định
 
   // 4 Pastel Tints (design-system.md section 1.2)
-  static const Color tintIndigoBg = Color(0xFFEAF2FE);
-  static const Color tintIndigoText = Color(0xFF2563EB);
-  static const Color tintGreenBg = Color(0xFFE9F7EF);
+  static const Color tintIndigoBg = Color(0xFFD6EFF5);
+  static const Color tintIndigoText = Color(0xFF164961);
+  static const Color tintGreenBg = Color(0xFFD8F6DD);
   static const Color tintGreenText = Color(0xFF166534);
-  static const Color tintAmberBg = Color(0xFFFDF1DD);
+  static const Color tintAmberBg = Color(0xFFFFF0BF);
   static const Color tintAmberText = Color(0xFF92400E);
-  static const Color tintPurpleBg = Color(0xFFF3EAFB);
-  static const Color tintPurpleText = Color(0xFF7C3AED);
+  static const Color tintPurpleBg = Color(0xFFFFE7DE);
+  static const Color tintPurpleText = Color(0xFF793317);
   static const Color chipIndigoBg = primaryContainer;
   static const Color chipIndigoText = primary;
 
@@ -120,15 +121,17 @@ class AppTheme {
 
   static ThemeData _build(ColorScheme scheme) {
     final primary = scheme.primary;
-    final onPrimary = scheme.onPrimary;
+
     final primaryContainer = scheme.primaryContainer;
     final surface = scheme.surface;
     final onSurface = scheme.onSurface;
     final onSurfaceVariant = scheme.onSurfaceVariant;
-    final outlineVariant = scheme.outlineVariant;
-    final brandBorder = scheme.outlineVariant;
+
+    final dark = scheme.brightness == Brightness.dark;
+    final brandBorder = dark ? scheme.outline : AppColors.ink;
+    final edge = BorderSide(color: brandBorder, width: 1.8);
     final background = scheme.brightness == Brightness.dark
-        ? const Color(0xFF101223)
+        ? const Color(0xFF14212F)
         : AppColors.background;
     final base = ThemeData(
         useMaterial3: true,
@@ -137,7 +140,8 @@ class AppTheme {
         fontFamily: 'BeVietnamPro',
         scaffoldBackgroundColor: background);
     final type = AppTypography.forScheme(scheme);
-    final buttonShape = RoundedRectangleBorder(
+    final buttonShape = HubBorder(
+        side: BorderSide.none,
         borderRadius: BorderRadius.circular(AppRadius.button));
     final buttonStyle = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(
@@ -148,21 +152,29 @@ class AppTheme {
       textStyle: WidgetStatePropertyAll(type.labelLarge),
       tapTargetSize: MaterialTapTargetSize.padded,
     );
+    ButtonStyle action(Color fill) => buttonStyle.copyWith(
+          elevation: const WidgetStatePropertyAll(0),
+          side: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.disabled)
+                  ? BorderSide(color: scheme.outlineVariant)
+                  : edge),
+          backgroundColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.disabled)
+                  ? scheme.surfaceContainerHighest
+                  : fill),
+          foregroundColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.disabled)
+                  ? onSurfaceVariant
+                  : AppColors.ink),
+        );
     return base.copyWith(
       textTheme: type,
       visualDensity: VisualDensity.standard,
-      filledButtonTheme: FilledButtonThemeData(style: buttonStyle),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-          style: buttonStyle.copyWith(
-        elevation: const WidgetStatePropertyAll(0),
-        backgroundColor: WidgetStateProperty.resolveWith((states) =>
-            states.contains(WidgetState.disabled) ? outlineVariant : primary),
-        foregroundColor: WidgetStateProperty.resolveWith((states) =>
-            states.contains(WidgetState.disabled)
-                ? onSurfaceVariant
-                : onPrimary),
-      )),
-      outlinedButtonTheme: OutlinedButtonThemeData(style: buttonStyle),
+      filledButtonTheme: FilledButtonThemeData(style: action(AppColors.green)),
+      elevatedButtonTheme:
+          ElevatedButtonThemeData(style: action(AppColors.green)),
+      outlinedButtonTheme:
+          OutlinedButtonThemeData(style: action(AppColors.sky)),
       textButtonTheme: TextButtonThemeData(
           style: buttonStyle.copyWith(
               minimumSize: const WidgetStatePropertyAll(
@@ -178,9 +190,8 @@ class AppTheme {
           color: surface,
           elevation: 0,
           margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              side: BorderSide(color: brandBorder))),
+          shape: HubBorder(
+              borderRadius: BorderRadius.circular(AppRadius.card), side: edge)),
       inputDecorationTheme: InputDecorationTheme(
           constraints:
               const BoxConstraints(minHeight: AppDimensions.inputMinHeight),
@@ -191,26 +202,32 @@ class AppTheme {
               borderRadius: BorderRadius.circular(AppRadius.input)),
           enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.input),
-              borderSide: BorderSide(color: brandBorder)),
+              borderSide: edge),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.input),
-              borderSide: BorderSide(color: primary, width: 2))),
+              borderSide: BorderSide(
+                  color: dark ? AppColors.mint : const Color(0xff137142),
+                  width: 2.5))),
       dialogTheme: DialogThemeData(
           backgroundColor: surface,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.hero))),
+          shape: HubBorder(
+              side: edge, borderRadius: BorderRadius.circular(AppRadius.hero))),
       bottomSheetTheme: BottomSheetThemeData(
           backgroundColor: surface,
-          shape: const RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.vertical(top: Radius.circular(AppRadius.hero))),
+          shape: HubBorder(
+              side: edge,
+              borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.hero))),
           clipBehavior: Clip.antiAlias),
       chipTheme: base.chipTheme.copyWith(
           labelStyle: type.labelMedium,
+          side: edge,
+          selectedColor: primaryContainer,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.small))),
       appBarTheme: AppBarTheme(
           backgroundColor: background,
+          shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
           foregroundColor: onSurface,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
@@ -233,10 +250,16 @@ class AppTheme {
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow),
       listTileTheme:
           ListTileThemeData(minVerticalPadding: 12, iconColor: primary),
-      dividerTheme: DividerThemeData(color: brandBorder, thickness: 1),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
+      dividerTheme:
+          DividerThemeData(color: scheme.outlineVariant, thickness: 1),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+          color: dark ? AppColors.mint : const Color(0xff148047),
+          linearTrackColor: scheme.surfaceContainerHighest),
       snackBarTheme: SnackBarThemeData(
           behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.ink,
+          contentTextStyle: type.bodyMedium!.copyWith(color: Colors.white),
+          actionTextColor: AppColors.mint,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.input))),
       actionIconTheme: ActionIconThemeData(
@@ -286,7 +309,7 @@ enum LearningArea {
               vocabulary => const Color(0xFF6EE7B7),
               grammar => const Color(0xFFFCD34D),
               listening => const Color(0xFF93C5FD),
-              reading => const Color(0xFFC4B5FD),
+              reading => const Color(0xFFFFD5BA),
               writing => const Color(0xFFFDBA74),
               speaking => const Color(0xFFF9A8D4),
               ai => AppColors.of(context).primary,
@@ -299,7 +322,7 @@ enum LearningArea {
               vocabulary => const Color(0xFF12382D),
               grammar => const Color(0xFF3B301B),
               listening => const Color(0xFF1A304A),
-              reading => const Color(0xFF302443),
+              reading => const Color(0xFF523328),
               writing => const Color(0xFF402A1C),
               speaking => const Color(0xFF402139),
               ai => AppColors.of(context).primaryContainer,

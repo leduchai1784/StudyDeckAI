@@ -322,7 +322,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
               decoration: BoxDecoration(
                 color: AppColors.of(context).surface,
                 borderRadius: BorderRadius.circular(AppRadius.card),
-                border: Border.all(color: AppColors.of(context).outlineVariant),
+                border: Border.all(
+                    color: AppColors.of(context).outline, width: 1.5),
               ),
               child: Column(
                 children: [
@@ -582,8 +583,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.of(context).surface,
                   borderRadius: BorderRadius.circular(AppRadius.card),
-                  border:
-                      Border.all(color: AppColors.of(context).outlineVariant),
+                  border: Border.all(
+                      color: AppColors.of(context).outline, width: 1.5),
                 ),
                 child: Wrap(
                   runSpacing: AppSpace.s8,

@@ -89,7 +89,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius:
             BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
@@ -109,7 +109,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: AppColors.of(context).outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -141,14 +141,16 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                                   .titleMedium!
                                   .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: const Color(0xFF1E293B)),
+                                      color: AppColors.of(context).onSurface),
                             ),
                             Text(
                               'Chiến lược phát triển luận điểm chuẩn IELTS',
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall!
-                                  .copyWith(color: const Color(0xFF64748B)),
+                                  .copyWith(
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant),
                             ),
                           ],
                         ),
@@ -210,9 +212,11 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: AppColors.of(context).surfaceContainerLow,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(
+                                color: AppColors.of(context).outline,
+                                width: 1.5),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,8 +253,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                                               .textTheme
                                               .bodyMedium!
                                               .copyWith(
-                                                  color:
-                                                      const Color(0xFF334155),
+                                                  color: AppColors.of(context)
+                                                      .onSurface,
                                                   height: 1.35),
                                         ),
                                       ),
@@ -491,7 +495,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                     : Icons.article_rounded,
                 color: _attachedFileType == 'pdf'
                     ? const Color(0xFFEF4444)
-                    : const Color(0xFF2563EB),
+                    : AppColors.of(context).primary,
                 size: AppDimensions.iconMedium,
               ),
               const SizedBox(width: AppSpace.s8),
@@ -508,7 +512,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium!
-                .copyWith(color: const Color(0xFF334155), height: 1.4),
+                .copyWith(color: AppColors.of(context).onSurface, height: 1.4),
           ),
           actions: [
             TextButton(
@@ -610,7 +614,7 @@ In conclusion, I think online learning will become more popular in the future be
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Column(
@@ -627,7 +631,7 @@ In conclusion, I think online learning will become more popular in the future be
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
-                  .copyWith(color: const Color(0xFF64748B)),
+                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
             ),
           ],
         ),
@@ -640,7 +644,7 @@ In conclusion, I think online learning will become more popular in the future be
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: _isTimerRunning
-                    ? const Color(0xFFF1F5F9)
+                    ? AppColors.of(context).surfaceContainerHigh
                     : const Color(0xFFFEE2E2),
                 borderRadius: BorderRadius.circular(6),
               ),
@@ -653,7 +657,7 @@ In conclusion, I think online learning will become more popular in the future be
                         : Icons.pause_circle_outline_rounded,
                     size: AppDimensions.iconExtraSmall,
                     color: _isTimerRunning
-                        ? const Color(0xFF475569)
+                        ? AppColors.of(context).onSurfaceVariant
                         : const Color(0xFFDC2626),
                   ),
                   const SizedBox(width: AppSpace.s4),
@@ -662,7 +666,7 @@ In conclusion, I think online learning will become more popular in the future be
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
                           color: _isTimerRunning
-                              ? const Color(0xFF1E293B)
+                              ? AppColors.of(context).onSurface
                               : const Color(0xFFDC2626),
                         ),
                   ),
@@ -752,15 +756,11 @@ In conclusion, I think online learning will become more popular in the future be
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -773,7 +773,7 @@ In conclusion, I think online learning will become more popular in the future be
                 padding:
                     const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEEF2FF),
+                  color: AppColors.of(context).primaryContainer,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -812,7 +812,7 @@ In conclusion, I think online learning will become more popular in the future be
             widget.prompt.promptText,
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1E293B),
+                  color: AppColors.of(context).onSurface,
                   height: 1.4,
                 ),
           ),
@@ -831,9 +831,9 @@ In conclusion, I think online learning will become more popular in the future be
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -843,7 +843,7 @@ In conclusion, I think online learning will become more popular in the future be
               Container(
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEEF2FF),
+                  color: AppColors.of(context).primaryContainer,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Icon(Icons.cloud_upload_outlined,
@@ -859,13 +859,13 @@ In conclusion, I think online learning will become more popular in the future be
                       'Tải bài viết từ bên ngoài',
                       style: Theme.of(context).textTheme.titleSmall!.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: const Color(0xFF1E293B),
+                            color: AppColors.of(context).onSurface,
                           ),
                     ),
                     Text(
                       'Hỗ trợ ảnh chụp bài làm (AI OCR), tệp Word (.docx) và PDF (.pdf)',
                       style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                            color: const Color(0xFF64748B),
+                            color: AppColors.of(context).onSurfaceVariant,
                           ),
                     ),
                   ],
@@ -888,8 +888,9 @@ In conclusion, I think online learning will become more popular in the future be
                           .labelMedium!
                           .copyWith(fontWeight: FontWeight.w600)),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF334155),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    foregroundColor: AppColors.of(context).onSurface,
+                    side:
+                        BorderSide(color: AppColors.of(context).outlineVariant),
                     padding:
                         const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                     shape: RoundedRectangleBorder(
@@ -910,8 +911,9 @@ In conclusion, I think online learning will become more popular in the future be
                           .labelMedium!
                           .copyWith(fontWeight: FontWeight.w600)),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF334155),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    foregroundColor: AppColors.of(context).onSurface,
+                    side:
+                        BorderSide(color: AppColors.of(context).outlineVariant),
                     padding:
                         const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                     shape: RoundedRectangleBorder(
@@ -953,7 +955,7 @@ In conclusion, I think online learning will become more popular in the future be
     if (_attachedFile == null) return const SizedBox.shrink();
 
     IconData typeIcon = Icons.article_rounded;
-    Color typeColor = const Color(0xFF2563EB);
+    Color typeColor = AppColors.of(context).primary;
     String typeLabel = 'Word';
 
     if (_attachedFileType == 'image') {
@@ -966,7 +968,7 @@ In conclusion, I think online learning will become more popular in the future be
       typeLabel = 'PDF';
     } else if (_attachedFileType == 'txt') {
       typeIcon = Icons.description_rounded;
-      typeColor = const Color(0xFF64748B);
+      typeColor = AppColors.of(context).onSurfaceVariant;
       typeLabel = 'TXT';
     }
 
@@ -976,9 +978,9 @@ In conclusion, I think online learning will become more popular in the future be
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.of(context).surfaceContainerLow,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -997,7 +999,7 @@ In conclusion, I think online learning will become more popular in the future be
                     errorBuilder: (_, __, ___) => Container(
                       width: 42,
                       height: 42,
-                      color: const Color(0xFFE2E8F0),
+                      color: AppColors.of(context).outlineVariant,
                       child: Icon(typeIcon,
                           color: typeColor, size: AppDimensions.iconMedium),
                     ),
@@ -1024,7 +1026,7 @@ In conclusion, I think online learning will become more popular in the future be
                       _attachedFileName ?? 'Tệp đính kèm',
                       style: Theme.of(context).textTheme.titleSmall!.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: const Color(0xFF1E293B),
+                            color: AppColors.of(context).onSurface,
                           ),
                     ),
                     const SizedBox(height: 2),
@@ -1056,7 +1058,9 @@ In conclusion, I think online learning will become more popular in the future be
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall!
-                                .copyWith(color: const Color(0xFF64748B)),
+                                .copyWith(
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant),
                           ),
                         ],
                       ],
@@ -1066,8 +1070,9 @@ In conclusion, I think online learning will become more popular in the future be
               ),
               // Remove button
               IconButton(
-                icon: const Icon(Icons.close_rounded,
-                    size: AppDimensions.iconSmall, color: Color(0xFF64748B)),
+                icon: Icon(Icons.close_rounded,
+                    size: AppDimensions.iconSmall,
+                    color: AppColors.of(context).onSurfaceVariant),
                 onPressed: _removeAttachment,
                 tooltip: 'Xóa tệp đính kèm',
               ),
@@ -1121,9 +1126,9 @@ In conclusion, I think online learning will become more popular in the future be
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
       ),
       child: Wrap(
         runSpacing: AppSpace.s8,
@@ -1164,14 +1169,14 @@ In conclusion, I think online learning will become more popular in the future be
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: AppColors.of(context).surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
                 _fontFamily,
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF475569)),
+                    color: AppColors.of(context).onSurfaceVariant),
               ),
             ),
           ),
@@ -1190,7 +1195,7 @@ In conclusion, I think online learning will become more popular in the future be
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
-                  .copyWith(color: const Color(0xFF64748B))),
+                  .copyWith(color: AppColors.of(context).onSurfaceVariant)),
           IconButton(
             icon: const Icon(Icons.add_rounded,
                 size: AppDimensions.iconExtraSmall),
@@ -1211,9 +1216,10 @@ In conclusion, I think online learning will become more popular in the future be
       children: [
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.of(context).surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFCBD5E1)),
+            border:
+                Border.all(color: AppColors.of(context).outline, width: 1.5),
           ),
           child: TextField(
             controller: _textController,
@@ -1227,7 +1233,7 @@ In conclusion, I think online learning will become more popular in the future be
                           ? 'serif'
                           : null,
                   height: 1.5,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.of(context).onSurface,
                 ),
             decoration: InputDecoration(
               hintText:
@@ -1235,7 +1241,7 @@ In conclusion, I think online learning will become more popular in the future be
               hintStyle: Theme.of(context)
                   .textTheme
                   .bodyMedium!
-                  .copyWith(color: const Color(0xFF94A3B8)),
+                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
               contentPadding: const EdgeInsets.all(16),
               border: InputBorder.none,
             ),
@@ -1312,15 +1318,11 @@ In conclusion, I think online learning will become more popular in the future be
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF86EFAC), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -1357,7 +1359,7 @@ In conclusion, I think online learning will become more popular in the future be
               Text(
                 'Ước tính AI • Tham khảo',
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    color: const Color(0xFF64748B),
+                    color: AppColors.of(context).onSurfaceVariant,
                     fontWeight: FontWeight.w500),
               ),
             ],
@@ -1368,7 +1370,8 @@ In conclusion, I think online learning will become more popular in the future be
           Text(
             'Chi tiết 4 tiêu chí chấm thi IELTS Writing:',
             style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                fontWeight: FontWeight.bold,
+                color: AppColors.of(context).onSurface),
           ),
           const SizedBox(height: AppSpace.s8),
           ...result.criteria.map((c) {
@@ -1376,9 +1379,10 @@ In conclusion, I think online learning will become more popular in the future be
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.of(context).surfaceContainerLow,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(
+                    color: AppColors.of(context).outline, width: 1.5),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1408,7 +1412,7 @@ In conclusion, I think online learning will become more popular in the future be
                               .labelMedium!
                               .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF1E293B)),
+                                  color: AppColors.of(context).onSurface),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -1416,7 +1420,9 @@ In conclusion, I think online learning will become more popular in the future be
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall!
-                              .copyWith(color: const Color(0xFF475569)),
+                              .copyWith(
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -1432,7 +1438,8 @@ In conclusion, I think online learning will become more popular in the future be
             Text(
               'Sửa lỗi ngữ pháp & câu từ (Line-by-line):',
               style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                  fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.of(context).onSurface),
             ),
             const SizedBox(height: AppSpace.s8),
             ...result.lineCorrections.map((corr) {
@@ -1464,10 +1471,8 @@ In conclusion, I think online learning will become more popular in the future be
                     const SizedBox(height: AppSpace.s4),
                     Text(
                       '💡 ${corr.explanation}',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall!
-                          .copyWith(color: const Color(0xFF475569)),
+                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          color: AppColors.of(context).onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -1480,7 +1485,8 @@ In conclusion, I think online learning will become more popular in the future be
           Text(
             'Bài viết tham khảo:',
             style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                fontWeight: FontWeight.bold,
+                color: AppColors.of(context).onSurface),
           ),
           const SizedBox(height: 6),
           Container(

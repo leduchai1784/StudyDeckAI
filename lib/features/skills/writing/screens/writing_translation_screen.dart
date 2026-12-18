@@ -42,7 +42,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Text(
@@ -63,7 +63,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: const Color(0xFFE2E8F0),
+                color: AppColors.of(context).outlineVariant,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
@@ -113,11 +113,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
           borderRadius: BorderRadius.circular(8),
           boxShadow: isSelected
               ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1),
-                  ),
+                  AppColors.cardShadow,
                 ]
               : null,
         ),
@@ -128,7 +124,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 color: isSelected
                     ? AppColors.of(context).primary
-                    : const Color(0xFF64748B),
+                    : AppColors.of(context).onSurfaceVariant,
               ),
         ),
       ),
@@ -141,15 +137,11 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       padding: const EdgeInsets.all(16),
@@ -164,14 +156,14 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.of(context).surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
                   'Câu $index • ${item.category}',
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF475569)),
+                      color: AppColors.of(context).onSurfaceVariant),
                 ),
               ),
             ],
@@ -183,7 +175,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
             item.vietnameseSentence,
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.of(context).onSurface,
                   height: 1.35,
                 ),
           ),
@@ -192,9 +184,10 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
           // User translation input field
           Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: AppColors.of(context).surfaceContainerLow,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
+              border:
+                  Border.all(color: AppColors.of(context).outline, width: 1.5),
             ),
             child: TextField(
               controller: controller,
@@ -208,7 +201,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
                 hintStyle: Theme.of(context)
                     .textTheme
                     .bodySmall!
-                    .copyWith(color: const Color(0xFF94A3B8)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
                 contentPadding: const EdgeInsets.all(10),
                 border: InputBorder.none,
               ),
@@ -292,7 +285,7 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.of(context).surface,
                             borderRadius: BorderRadius.circular(4),
                             border: Border.all(color: const Color(0xFF86EFAC)),
                           ),
@@ -310,10 +303,9 @@ class _WritingTranslationScreenState extends State<WritingTranslationScreen> {
                   const SizedBox(height: AppSpace.s8),
                   Text(
                     '💡 ${item.explanation}',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall!
-                        .copyWith(color: const Color(0xFF475569), height: 1.35),
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                        color: AppColors.of(context).onSurfaceVariant,
+                        height: 1.35),
                   ),
                 ],
               ),

@@ -252,9 +252,17 @@ class AppStatePanel extends StatelessWidget {
             child: Padding(
                 padding: const EdgeInsets.all(AppSpace.s24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: AppDimensions.iconExtraLarge),
+                  Container(
+                      decoration: BoxDecoration(
+                          color: kind == LearningStateKind.error ||
+                                  kind == LearningStateKind.offline
+                              ? AppColors.peach
+                              : AppColors.sky,
+                          borderRadius: BorderRadius.circular(AppRadius.input),
+                          border: Border.all(color: AppColors.ink, width: 1.5)),
+                      padding: const EdgeInsets.all(AppSpace.s8),
+                      child: Icon(icon,
+                          color: AppColors.ink, size: AppDimensions.iconLarge)),
                   const SizedBox(height: AppSpace.s16),
                   Text(title ?? label,
                       style: Theme.of(context).textTheme.titleMedium,

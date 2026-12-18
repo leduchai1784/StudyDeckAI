@@ -22,12 +22,12 @@ class ReadingQuestionItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isAnswered
               ? AppColors.of(context).primary.withValues(alpha: 0.4)
-              : const Color(0xFFE2E8F0),
+              : AppColors.of(context).outlineVariant,
           width: isAnswered ? 1.4 : 1.0,
         ),
       ),
@@ -43,15 +43,16 @@ class ReadingQuestionItem extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isAnswered
                       ? AppColors.of(context).primary
-                      : const Color(0xFFF1F5F9),
+                      : AppColors.of(context).surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   'Câu ${question.number}',
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color:
-                            isAnswered ? Colors.white : const Color(0xFF64748B),
+                        color: isAnswered
+                            ? Colors.white
+                            : AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
               ),
@@ -114,12 +115,12 @@ class ReadingQuestionItem extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppColors.of(context).primary
-                      : const Color(0xFFF8FAFC),
+                      : AppColors.of(context).surfaceContainerLow,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isSelected
                         ? AppColors.of(context).primary
-                        : const Color(0xFFCBD5E1),
+                        : AppColors.of(context).outlineVariant,
                     width: isSelected ? 1.5 : 1.0,
                   ),
                 ),
@@ -127,8 +128,9 @@ class ReadingQuestionItem extends StatelessWidget {
                   opt,
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color:
-                            isSelected ? Colors.white : const Color(0xFF475569),
+                        color: isSelected
+                            ? Colors.white
+                            : AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
               ),
@@ -160,12 +162,12 @@ class ReadingQuestionItem extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isSelected
                     ? AppColors.of(context).primaryContainer
-                    : const Color(0xFFF8FAFC),
+                    : AppColors.of(context).surfaceContainerLow,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: isSelected
                       ? AppColors.of(context).primary
-                      : const Color(0xFFE2E8F0),
+                      : AppColors.of(context).outlineVariant,
                   width: isSelected ? 1.5 : 1.0,
                 ),
               ),
@@ -183,7 +185,7 @@ class ReadingQuestionItem extends StatelessWidget {
                       border: Border.all(
                         color: isSelected
                             ? AppColors.of(context).primary
-                            : const Color(0xFF94A3B8),
+                            : AppColors.of(context).onSurfaceVariant,
                       ),
                     ),
                     child: Text(
@@ -192,7 +194,7 @@ class ReadingQuestionItem extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                             color: isSelected
                                 ? Colors.white
-                                : const Color(0xFF475569),
+                                : AppColors.of(context).onSurfaceVariant,
                           ),
                     ),
                   ),
@@ -203,7 +205,7 @@ class ReadingQuestionItem extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                             color: isSelected
                                 ? AppColors.of(context).primary
-                                : const Color(0xFF334155),
+                                : AppColors.of(context).onSurface,
                             fontWeight: isSelected
                                 ? FontWeight.w600
                                 : FontWeight.normal,
@@ -229,18 +231,18 @@ class ReadingQuestionItem extends StatelessWidget {
         hintStyle: Theme.of(context)
             .textTheme
             .bodyMedium!
-            .copyWith(color: const Color(0xFF94A3B8)),
+            .copyWith(color: AppColors.of(context).onSurfaceVariant),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         filled: true,
-        fillColor: const Color(0xFFF8FAFC),
+        fillColor: AppColors.of(context).surfaceContainerLow,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.input),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: BorderSide(color: AppColors.of(context).outlineVariant),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.input),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: BorderSide(color: AppColors.of(context).outlineVariant),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.input),

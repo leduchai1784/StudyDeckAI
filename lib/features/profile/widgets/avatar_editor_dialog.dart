@@ -273,12 +273,8 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
+              boxShadow: const [
+                AppColors.cardShadow,
               ],
             ),
             child: Icon(

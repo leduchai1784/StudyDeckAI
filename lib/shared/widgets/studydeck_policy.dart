@@ -62,16 +62,7 @@ enum StudyDeckPolicy {
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.of(context).primary,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.button)),
-                  ),
-                  child: Text('Đã hiểu',
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                          color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: const Text('Đã hiểu'),
                 ),
               ),
             ],

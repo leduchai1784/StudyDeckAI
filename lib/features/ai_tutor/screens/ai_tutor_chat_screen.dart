@@ -480,7 +480,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           decoration: BoxDecoration(
             color: AppColors.of(context).surface,
             borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: AppColors.of(context).outlineVariant),
+            border:
+                Border.all(color: AppColors.of(context).outline, width: 1.5),
+            boxShadow: const [AppColors.cardShadow],
           ),
           child: SelectionArea(
               child: _buildFormattedText(message.text, isUser: false)),

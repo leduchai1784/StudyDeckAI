@@ -23,6 +23,7 @@ class AppIconBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
           color: background ?? colors.primaryContainer,
+          border: Border.all(color: colors.onSurface, width: 1.6),
           borderRadius: BorderRadius.circular(AppRadius.input)),
       child: label == null
           ? Icon(icon, color: accent, size: AppDimensions.iconMedium)

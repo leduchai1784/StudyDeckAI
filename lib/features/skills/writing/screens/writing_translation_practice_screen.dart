@@ -183,7 +183,7 @@ class _WritingTranslationPracticeScreenState
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -228,8 +228,8 @@ class _WritingTranslationPracticeScreenState
                       final isCompleted =
                           _completedSentenceIndices.contains(idx);
 
-                      Color bg = const Color(0xFFF1F5F9);
-                      Color textCol = const Color(0xFF475569);
+                      Color bg = AppColors.of(context).surfaceContainerHigh;
+                      Color textCol = AppColors.of(context).onSurfaceVariant;
                       Border? border;
 
                       if (isCompleted) {
@@ -296,9 +296,9 @@ class _WritingTranslationPracticeScreenState
     final revealAll = _revealedAll[_currentIndex] ?? false;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.of(context).surfaceContainerLow,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Column(
@@ -314,7 +314,7 @@ class _WritingTranslationPracticeScreenState
             Text(
               widget.exercise.bandTarget,
               style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    color: const Color(0xFF64748B),
+                    color: AppColors.of(context).onSurfaceVariant,
                     fontWeight: FontWeight.w500,
                   ),
             ),
@@ -340,7 +340,7 @@ class _WritingTranslationPracticeScreenState
           preferredSize: const Size.fromHeight(3),
           child: LinearProgressIndicator(
             value: progress,
-            backgroundColor: const Color(0xFFE2E8F0),
+            backgroundColor: AppColors.of(context).outlineVariant,
             valueColor:
                 AlwaysStoppedAnimation<Color>(AppColors.of(context).primary),
             minHeight: 3,
@@ -361,15 +361,12 @@ class _WritingTranslationPracticeScreenState
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.of(context).surface,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
+                      border: Border.all(
+                          color: AppColors.of(context).outline, width: 1.5),
+                      boxShadow: const [
+                        AppColors.cardShadow,
                       ],
                     ),
                     child: Column(
@@ -382,7 +379,7 @@ class _WritingTranslationPracticeScreenState
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEEF2FF),
+                                color: AppColors.of(context).primaryContainer,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -427,7 +424,7 @@ class _WritingTranslationPracticeScreenState
                           style:
                               Theme.of(context).textTheme.titleMedium!.copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF0F172A),
+                                    color: AppColors.of(context).onSurface,
                                     height: 1.4,
                                   ),
                         ),
@@ -441,9 +438,10 @@ class _WritingTranslationPracticeScreenState
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppColors.of(context).surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(
+                          color: AppColors.of(context).outline, width: 1.5),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,9 +453,10 @@ class _WritingTranslationPracticeScreenState
                             Wrap(
                               runSpacing: AppSpace.s8,
                               children: [
-                                const Icon(Icons.touch_app_outlined,
+                                Icon(Icons.touch_app_outlined,
                                     size: AppDimensions.iconExtraSmall,
-                                    color: Color(0xFF475569)),
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Chạm vào từ để xem gợi ý:',
@@ -466,7 +465,8 @@ class _WritingTranslationPracticeScreenState
                                       .labelMedium!
                                       .copyWith(
                                         fontWeight: FontWeight.w600,
-                                        color: const Color(0xFF475569),
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
                                       ),
                                 ),
                               ],
@@ -515,7 +515,7 @@ class _WritingTranslationPracticeScreenState
                                   border: Border.all(
                                     color: isRevealed
                                         ? const Color(0xFFF59E0B)
-                                        : const Color(0xFFCBD5E1),
+                                        : AppColors.of(context).outlineVariant,
                                   ),
                                 ),
                                 child: Text(
@@ -529,7 +529,7 @@ class _WritingTranslationPracticeScreenState
                                             : FontWeight.w500,
                                         color: isRevealed
                                             ? const Color(0xFF92400E)
-                                            : const Color(0xFF334155),
+                                            : AppColors.of(context).onSurface,
                                         fontFamily:
                                             isRevealed ? null : 'monospace',
                                       ),
@@ -546,9 +546,10 @@ class _WritingTranslationPracticeScreenState
                   // 3. User Input Area
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.of(context).surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(
+                          color: AppColors.of(context).outline, width: 1.5),
                     ),
                     child: Column(
                       children: [
@@ -570,12 +571,16 @@ class _WritingTranslationPracticeScreenState
                             hintStyle: Theme.of(context)
                                 .textTheme
                                 .bodyMedium!
-                                .copyWith(color: const Color(0xFF94A3B8)),
+                                .copyWith(
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant),
                             contentPadding: const EdgeInsets.all(12),
                             border: InputBorder.none,
                           ),
                         ),
-                        const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                        Divider(
+                            height: 1,
+                            color: AppColors.of(context).outlineVariant),
                         Padding(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 6),
@@ -590,16 +595,18 @@ class _WritingTranslationPracticeScreenState
                                     _isSubmitted = false;
                                   });
                                 },
-                                icon: const Icon(Icons.clear_all_rounded,
+                                icon: Icon(Icons.clear_all_rounded,
                                     size: AppDimensions.iconExtraSmall,
-                                    color: Color(0xFF94A3B8)),
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant),
                                 label: Text(
                                   'XOÁ HẾT',
                                   style: Theme.of(context)
                                       .textTheme
                                       .labelMedium!
                                       .copyWith(
-                                          color: const Color(0xFF64748B),
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant,
                                           fontWeight: FontWeight.bold),
                                 ),
                               ),
@@ -688,7 +695,7 @@ class _WritingTranslationPracticeScreenState
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF475569),
+                                  color: AppColors.of(context).onSurfaceVariant,
                                 ),
                           ),
                           const SizedBox(height: AppSpace.s4),
@@ -699,7 +706,7 @@ class _WritingTranslationPracticeScreenState
                                 .titleSmall!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF0F172A),
+                                  color: AppColors.of(context).onSurface,
                                   height: 1.4,
                                 ),
                           ),
@@ -712,7 +719,8 @@ class _WritingTranslationPracticeScreenState
                                   .labelMedium!
                                   .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: const Color(0xFF64748B)),
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -735,9 +743,10 @@ class _WritingTranslationPracticeScreenState
           // Bottom Navigation Controls
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+            decoration: BoxDecoration(
+              color: AppColors.of(context).surface,
+              border: Border(
+                  top: BorderSide(color: AppColors.of(context).outlineVariant)),
             ),
             child: Row(
               children: [

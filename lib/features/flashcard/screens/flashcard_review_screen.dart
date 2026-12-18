@@ -480,9 +480,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       case 'A2':
         return const Color(0xFF0EA5E9);
       case 'B1':
-        return const Color(0xFF6366F1);
+        return AppColors.of(context).primary;
       case 'B2':
-        return const Color(0xFF8B5CF6);
+        return AppColors.of(context).primary;
       case 'C1':
         return const Color(0xFFF59E0B);
       case 'C2':
@@ -571,7 +571,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     if (_currentStudyMode == FlashcardStudyMode.cardBlast) {
       final currentWord = _words.isNotEmpty ? _words[_currentIndex] : null;
       return Scaffold(
-        backgroundColor: const Color(0xFF070C1D),
+        backgroundColor: const Color(0xFF14212F),
         body: ResponsiveContent(
             child: SafeArea(
           child: FlashcardCardBlastView(
@@ -691,12 +691,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 color: AppColors.of(context)
                     .outlineVariant
                     .withValues(alpha: 0.3)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
+            boxShadow: const [
+              AppColors.cardShadow,
             ],
           ),
           child: Column(

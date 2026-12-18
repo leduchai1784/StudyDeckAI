@@ -52,13 +52,13 @@ class _CambridgeReadingTestsScreenState
   Color _getVolumeColor(int vol) {
     switch (vol % 6) {
       case 0:
-        return const Color(0xFF4F46E5); // Indigo
+        return AppColors.of(context).primary; // Navy
       case 1:
         return const Color(0xFF0D9488); // Teal
       case 2:
-        return const Color(0xFF2563EB); // Blue
+        return AppColors.of(context).primary; // Blue
       case 3:
-        return const Color(0xFF7C3AED); // Purple
+        return AppColors.of(context).primary; // Teal
       case 4:
         return const Color(0xFFD97706); // Amber
       case 5:
@@ -70,13 +70,13 @@ class _CambridgeReadingTestsScreenState
   Color _getVolumeBgColor(int vol) {
     switch (vol % 6) {
       case 0:
-        return const Color(0xFFEEF2FF);
+        return AppColors.of(context).primaryContainer;
       case 1:
         return const Color(0xFFF0FDFA);
       case 2:
-        return const Color(0xFFEFF6FF);
+        return AppColors.of(context).primaryContainer;
       case 3:
-        return const Color(0xFFF5F3FF);
+        return AppColors.of(context).primaryContainer;
       case 4:
         return const Color(0xFFFFFBEB);
       case 5:
@@ -93,7 +93,7 @@ class _CambridgeReadingTestsScreenState
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Text(
@@ -163,7 +163,8 @@ class _CambridgeReadingTestsScreenState
                                     .titleSmall!
                                     .copyWith(
                                       fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF475569),
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant,
                                       letterSpacing: 0.6,
                                     ),
                               ),
@@ -176,7 +177,7 @@ class _CambridgeReadingTestsScreenState
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.w500,
-                                  color: const Color(0xFF64748B),
+                                  color: AppColors.of(context).onSurfaceVariant,
                                 ),
                           ),
                         ],
@@ -200,19 +201,16 @@ class _CambridgeReadingTestsScreenState
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color:
-              isCompleted ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0),
+          color: isCompleted
+              ? const Color(0xFF86EFAC)
+              : AppColors.of(context).outlineVariant,
           width: isCompleted ? 1.4 : 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -255,14 +253,14 @@ class _CambridgeReadingTestsScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.of(context).surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
                   test.bandTarget,
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF475569),
+                        color: AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
               ),
@@ -321,14 +319,14 @@ class _CambridgeReadingTestsScreenState
                       'Part ${p.partNumber}: ',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF64748B),
+                            color: AppColors.of(context).onSurfaceVariant,
                           ),
                     ),
                     Expanded(
                       child: Text(
                         p.title,
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                              color: const Color(0xFF475569),
+                              color: AppColors.of(context).onSurfaceVariant,
                             ),
                       ),
                     ),
@@ -338,33 +336,35 @@ class _CambridgeReadingTestsScreenState
             }),
           ),
           const SizedBox(height: AppSpace.s12),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          Divider(height: 1, color: AppColors.of(context).surfaceContainerHigh),
           const SizedBox(height: AppSpace.s12),
 
           // Bottom Stats & Action Button
           Wrap(
             runSpacing: AppSpace.s8,
             children: [
-              const Icon(Icons.help_outline_rounded,
-                  size: AppDimensions.iconExtraSmall, color: Color(0xFF94A3B8)),
+              Icon(Icons.help_outline_rounded,
+                  size: AppDimensions.iconExtraSmall,
+                  color: AppColors.of(context).onSurfaceVariant),
               const SizedBox(width: AppSpace.s4),
               Text(
                 '${test.totalQuestions} câu',
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall!
-                    .copyWith(color: const Color(0xFF64748B)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
               ),
               const SizedBox(width: AppSpace.s12),
-              const Icon(Icons.timer_outlined,
-                  size: AppDimensions.iconExtraSmall, color: Color(0xFF94A3B8)),
+              Icon(Icons.timer_outlined,
+                  size: AppDimensions.iconExtraSmall,
+                  color: AppColors.of(context).onSurfaceVariant),
               const SizedBox(width: AppSpace.s4),
               Text(
                 '${test.durationMinutes} phút',
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall!
-                    .copyWith(color: const Color(0xFF64748B)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
               ),
               ElevatedButton.icon(
                 onPressed: () async {

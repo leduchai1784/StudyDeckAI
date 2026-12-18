@@ -147,7 +147,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -163,7 +163,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: AppColors.of(context).outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -198,7 +198,9 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall!
-                              .copyWith(color: const Color(0xFF64748B)),
+                              .copyWith(
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -209,9 +211,10 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppColors.of(context).surfaceContainerLow,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(
+                      color: AppColors.of(context).outline, width: 1.5),
                 ),
                 child: Column(
                   children: [
@@ -221,14 +224,18 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                       topicName: compTopic?.title ?? 'Where you live now',
                       count: '3 câu',
                     ),
-                    const Divider(height: 12, color: Color(0xFFE2E8F0)),
+                    Divider(
+                        height: 12,
+                        color: AppColors.of(context).outlineVariant),
                     _buildMockItemRow(
                       icon: '🎲',
                       part: 'Part 1 Chủ đề',
                       topicName: p1Topic?.title ?? 'Technology & Gadgets',
                       count: '3 câu',
                     ),
-                    const Divider(height: 12, color: Color(0xFFE2E8F0)),
+                    Divider(
+                        height: 12,
+                        color: AppColors.of(context).outlineVariant),
                     _buildMockItemRow(
                       icon: '🎯',
                       part: 'Part 2 & 3',
@@ -320,12 +327,12 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
               Text(part,
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF64748B))),
+                      color: AppColors.of(context).onSurfaceVariant)),
               Text(
                 topicName,
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1E293B)),
+                    color: AppColors.of(context).onSurface),
               ),
             ],
           ),
@@ -333,13 +340,14 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
-            color: const Color(0xFFE2E8F0),
+            color: AppColors.of(context).outlineVariant,
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
             count,
             style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                fontWeight: FontWeight.bold, color: const Color(0xFF475569)),
+                fontWeight: FontWeight.bold,
+                color: AppColors.of(context).onSurfaceVariant),
           ),
         ),
       ],
@@ -381,9 +389,9 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
     final countPart23 = quarterAllTopics.where((t) => t.partNumber == 2).length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.of(context).surfaceContainerLow,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Column(
@@ -401,7 +409,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
-                  .copyWith(color: const Color(0xFF64748B)),
+                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
             ),
           ],
         ),
@@ -454,9 +462,10 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                                 _buildPartFilterButton(
                                   key: 'part2_3',
                                   label: 'PART 2 + 3 ($countPart23)',
-                                  activeBgColor: const Color(0xFF7C3AED),
+                                  activeBgColor: AppColors.of(context).primary,
                                   activeTextColor: Colors.white,
-                                  activeBorderColor: const Color(0xFF6D28D9),
+                                  activeBorderColor:
+                                      AppColors.of(context).primary,
                                 ),
                                 const SizedBox(width: AppSpace.s8),
 
@@ -525,15 +534,18 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                               hintStyle: Theme.of(context)
                                   .textTheme
                                   .bodyMedium!
-                                  .copyWith(color: const Color(0xFF94A3B8)),
-                              prefixIcon: const Icon(Icons.search_rounded,
-                                  color: Color(0xFF94A3B8),
+                                  .copyWith(
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant),
+                              prefixIcon: Icon(Icons.search_rounded,
+                                  color: AppColors.of(context).onSurfaceVariant,
                                   size: AppDimensions.iconSmall),
                               suffixIcon: _searchQuery.isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(Icons.close_rounded,
+                                      icon: Icon(Icons.close_rounded,
                                           size: AppDimensions.iconSmall,
-                                          color: Color(0xFF94A3B8)),
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant),
                                       onPressed: () {
                                         _searchController.clear();
                                         setState(() => _searchQuery = '');
@@ -543,19 +555,21 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                               contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 11),
                               filled: true,
-                              fillColor: Colors.white,
+                              fillColor: AppColors.of(context).surface,
                               isDense: true,
                               border: OutlineInputBorder(
                                 borderRadius:
                                     BorderRadius.circular(AppRadius.input),
-                                borderSide:
-                                    const BorderSide(color: Color(0xFFE2E8F0)),
+                                borderSide: BorderSide(
+                                    color:
+                                        AppColors.of(context).outlineVariant),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius:
                                     BorderRadius.circular(AppRadius.input),
-                                borderSide:
-                                    const BorderSide(color: Color(0xFFE2E8F0)),
+                                borderSide: BorderSide(
+                                    color:
+                                        AppColors.of(context).outlineVariant),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius:
@@ -615,13 +629,16 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(14),
-                                border:
-                                    Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(
+                                    color: AppColors.of(context).outline,
+                                    width: 1.5),
                               ),
                               child: Column(
                                 children: [
-                                  const Icon(Icons.search_off_rounded,
-                                      size: 44, color: Color(0xFF94A3B8)),
+                                  Icon(Icons.search_off_rounded,
+                                      size: 44,
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant),
                                   const SizedBox(height: 10),
                                   Text(
                                     _searchQuery.isNotEmpty
@@ -631,7 +648,8 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                                         .textTheme
                                         .bodyMedium!
                                         .copyWith(
-                                            color: const Color(0xFF64748B)),
+                                            color: AppColors.of(context)
+                                                .onSurfaceVariant),
                                     textAlign: TextAlign.center,
                                   ),
                                   const SizedBox(height: AppSpace.s12),
@@ -694,7 +712,9 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
           color: isSelected ? activeBgColor : Colors.white,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? activeBorderColor : const Color(0xFFCBD5E1),
+            color: isSelected
+                ? activeBorderColor
+                : AppColors.of(context).outlineVariant,
             width: isSelected ? 1.5 : 1,
           ),
           boxShadow: isSelected
@@ -711,7 +731,9 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
           label,
           style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? activeTextColor : const Color(0xFF334155),
+                color: isSelected
+                    ? activeTextColor
+                    : AppColors.of(context).onSurface,
                 letterSpacing: 0.2,
               ),
         ),
@@ -727,18 +749,14 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: const Color(0xFFE2E8F0),
+          color: AppColors.of(context).outlineVariant,
           width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -760,9 +778,10 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEEF2FF),
+                          color: AppColors.of(context).primaryContainer,
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: const Color(0xFFC7D2FE)),
+                          border:
+                              Border.all(color: AppColors.of(context).outline),
                         ),
                         child: Text(
                           '📌 BẮT BUỘC THI',
@@ -779,16 +798,17 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEDE9FE),
+                          color: AppColors.of(context).primaryContainer,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFDDD6FE)),
+                          border:
+                              Border.all(color: AppColors.of(context).outline),
                         ),
                         child: Text(
                           '🎯 PART 2 & 3',
                           style:
                               Theme.of(context).textTheme.labelMedium!.copyWith(
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF6D28D9),
+                                    color: AppColors.of(context).primary,
                                   ),
                         ),
                       ),
@@ -798,16 +818,18 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: AppColors.of(context).surfaceContainerHigh,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           'PART 1 CHỦ ĐỀ',
-                          style:
-                              Theme.of(context).textTheme.labelMedium!.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF475569),
-                                  ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium!
+                              .copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.of(context).onSurfaceVariant,
+                              ),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -846,9 +868,10 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2.5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppColors.of(context).surfaceContainerLow,
                         borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(
+                            color: AppColors.of(context).outline, width: 1.5),
                       ),
                       child: Text(
                         isPart23
@@ -857,7 +880,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF475569),
+                                  color: AppColors.of(context).onSurfaceVariant,
                                 ),
                       ),
                     ),
@@ -878,18 +901,20 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                           style:
                               Theme.of(context).textTheme.titleMedium!.copyWith(
                                     fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF0F172A),
+                                    color: AppColors.of(context).onSurface,
                                     height: 1.3,
                                   ),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           topic.titleVi,
-                          style:
-                              Theme.of(context).textTheme.titleSmall!.copyWith(
-                                    fontWeight: FontWeight.w500,
-                                    color: const Color(0xFF64748B),
-                                  ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall!
+                              .copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.of(context).onSurfaceVariant,
+                              ),
                         ),
                       ],
                     ),
@@ -945,9 +970,9 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
 
                         // Nút Copy
                         IconButton(
-                          icon: const Icon(Icons.copy_rounded,
+                          icon: Icon(Icons.copy_rounded,
                               size: AppDimensions.iconExtraSmall,
-                              color: Color(0xFF64748B)),
+                              color: AppColors.of(context).onSurfaceVariant),
                           tooltip: 'Sao chép câu hỏi',
                           constraints: const BoxConstraints(),
                           padding: const EdgeInsets.all(6),
@@ -961,7 +986,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                                 ? Icons.keyboard_arrow_up_rounded
                                 : Icons.keyboard_arrow_down_rounded,
                             size: AppDimensions.iconSmall,
-                            color: const Color(0xFF475569),
+                            color: AppColors.of(context).onSurfaceVariant,
                           ),
                           tooltip: isExpanded ? 'Thu gọn' : 'Xem câu hỏi',
                           constraints: const BoxConstraints(),
@@ -986,10 +1011,11 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
 
           // 2. Nội dung mở rộng Accordion (Danh sách câu hỏi với chữ Q. màu cam)
           if (isExpanded) ...[
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            Divider(
+                height: 1, color: AppColors.of(context).surfaceContainerHigh),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              color: const Color(0xFFFAFAFA),
+              color: AppColors.of(context).surfaceContainerLow,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1001,17 +1027,19 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                     Wrap(
                       runSpacing: AppSpace.s8,
                       children: [
-                        const Icon(Icons.forum_outlined,
+                        Icon(Icons.forum_outlined,
                             size: AppDimensions.iconExtraSmall,
-                            color: Color(0xFF6D28D9)),
+                            color: AppColors.of(context).primary),
                         const SizedBox(width: 5),
                         Text(
                           'Part 3 Follow-up Questions (${topic.questions.length - 1}):',
-                          style:
-                              Theme.of(context).textTheme.titleSmall!.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF475569),
-                                  ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall!
+                              .copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.of(context).onSurfaceVariant,
+                              ),
                         ),
                       ],
                     ),
@@ -1175,9 +1203,10 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.of(context).surface,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border:
+                  Border.all(color: AppColors.of(context).outline, width: 1.5),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1194,16 +1223,16 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                     q.questionText,
                     style: Theme.of(context).textTheme.titleSmall!.copyWith(
                           fontWeight: FontWeight.w500,
-                          color: const Color(0xFF1E293B),
+                          color: AppColors.of(context).onSurface,
                           height: 1.35,
                         ),
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(
+                Icon(
                   Icons.mic_none_rounded,
                   size: AppDimensions.iconExtraSmall,
-                  color: Color(0xFF94A3B8),
+                  color: AppColors.of(context).onSurfaceVariant,
                 ),
               ],
             ),

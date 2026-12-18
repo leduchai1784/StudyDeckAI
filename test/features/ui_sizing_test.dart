@@ -10,6 +10,7 @@ import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
 import 'package:studydeck_ai/shared/widgets/survey_step_layout.dart';
 import 'package:studydeck_ai/shared/widgets/confirm_sign_out.dart';
 import 'package:studydeck_ai/shared/widgets/studydeck_policy.dart';
+import 'package:studydeck_ai/shared/widgets/studydeck_logo_header.dart';
 import 'package:studydeck_ai/shared/responsive/responsive_builder.dart';
 
 void main() {
@@ -48,21 +49,21 @@ void main() {
               home: const OnboardingScreen()));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          for (final label in ['Đăng nhập', 'Bắt đầu ngay']) {
-            final button = find
-                .ancestor(
-                    of: find.text(label),
-                    matching: find.byWidgetPredicate(
-                        (widget) => widget is ButtonStyleButton))
-                .first;
-            await tester.ensureVisible(button);
-            await tester.pumpAndSettle();
-            final rect = tester.getRect(button);
-            expect(rect.height, greaterThanOrEqualTo(48));
-            expect(rect.bottom, lessThanOrEqualTo(size.height));
-            expect(rect.left, greaterThanOrEqualTo(0));
-            expect(rect.right, lessThanOrEqualTo(size.width));
-          }
+          expect(find.byType(StudyDeckLogoHeader), findsOneWidget);
+          expect(find.text('Đăng nhập'), findsNothing);
+          final button = find
+              .ancestor(
+                  of: find.text('Bắt đầu ngay'),
+                  matching: find.byWidgetPredicate(
+                      (widget) => widget is ButtonStyleButton))
+              .first;
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+          final rect = tester.getRect(button);
+          expect(rect.height, greaterThanOrEqualTo(48));
+          expect(rect.bottom, lessThanOrEqualTo(size.height));
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(size.width));
           expect(find.text('Học tiếng Anh\ntheo cách của bạn'), findsOneWidget);
           expect(find.text('Ghi nhớ từ vựng hiệu quả'), findsOneWidget);
           expect(find.text('Học theo mục tiêu'), findsOneWidget);

@@ -113,14 +113,12 @@ class GoogleSignInButton extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppSpacing.s16)),
             padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s12, vertical: AppSpacing.s12),
-            backgroundColor: emphasized
-                ? AppColors.of(context).primary
-                : AppColors.of(context).surface,
-            foregroundColor: emphasized
-                ? AppColors.of(context).onPrimary
-                : AppColors.of(context).onSurface,
+            backgroundColor:
+                emphasized ? AppColors.green : AppColors.of(context).surface,
+            foregroundColor:
+                emphasized ? AppColors.ink : AppColors.of(context).onSurface,
             side: emphasized
-                ? BorderSide(color: AppColors.of(context).primary)
+                ? const BorderSide(color: AppColors.ink, width: 2)
                 : null,
           ),
           icon: loading

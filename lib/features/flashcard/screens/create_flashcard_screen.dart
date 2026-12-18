@@ -217,7 +217,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
           SnackBar(
             content: Row(
               children: [
-                Icon(Icons.check_circle, color: AppColors.of(context).surface),
+                const Icon(Icons.check_circle, color: AppColors.mint),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -225,7 +225,6 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                 ),
               ],
             ),
-            backgroundColor: const Color(0xFF10B981),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -357,7 +356,8 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                         color: AppColors.of(context)
                                             .onSurfaceVariant),
                                     items: _decks.map((deck) {
-                                      final deckColor = Color(deck.colorValue);
+                                      final deckColor =
+                                          AppColors.deckAccent(deck.colorValue);
                                       return DropdownMenuItem<String>(
                                         value: deck.id,
                                         child: Wrap(

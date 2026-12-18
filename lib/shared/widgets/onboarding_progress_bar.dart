@@ -30,13 +30,13 @@ class OnboardingProgressBar extends StatelessWidget {
                         duration: MediaQuery.disableAnimationsOf(context)
                             ? Duration.zero
                             : const Duration(milliseconds: 180),
-                        height: 6,
+                        height: 8,
                         margin: EdgeInsets.only(
                             right: index < totalSteps - 1 ? 6 : 0),
                         decoration: BoxDecoration(
                             color: index < currentStep
-                                ? AppColors.of(context).primary
-                                : AppColors.of(context).primaryContainer,
+                                ? AppColors.green
+                                : AppColors.of(context).surfaceContainerHighest,
                             border: index + 1 == currentStep
                                 ? Border.all(
                                     color: AppColors.of(context).primary)

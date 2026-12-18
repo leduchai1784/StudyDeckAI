@@ -79,10 +79,10 @@ class _WritingTranslationHubScreenState
       case 1:
         return {
           'icon': Icons.format_shapes_rounded,
-          'color': const Color(0xFF4F46E5),
-          'bg': const Color(0xFFEEF2FF),
-          'badgeBg': const Color(0xFFEEF2FF),
-          'badgeColor': const Color(0xFF4F46E5),
+          'color': AppColors.of(context).primary,
+          'bg': AppColors.of(context).primaryContainer,
+          'badgeBg': AppColors.of(context).primaryContainer,
+          'badgeColor': AppColors.of(context).primary,
         };
       case 2:
         return {
@@ -103,10 +103,10 @@ class _WritingTranslationHubScreenState
       case 4:
         return {
           'icon': Icons.trending_up_rounded,
-          'color': const Color(0xFF7C3AED),
-          'bg': const Color(0xFFF3E8FF),
-          'badgeBg': const Color(0xFFF3E8FF),
-          'badgeColor': const Color(0xFF6D28D9),
+          'color': AppColors.of(context).primary,
+          'bg': AppColors.of(context).primaryContainer,
+          'badgeBg': AppColors.of(context).primaryContainer,
+          'badgeColor': AppColors.of(context).primary,
         };
       case 5:
       default:
@@ -125,7 +125,7 @@ class _WritingTranslationHubScreenState
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Text(
@@ -163,7 +163,7 @@ class _WritingTranslationHubScreenState
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF64748B),
+                                  color: AppColors.of(context).onSurfaceVariant,
                                   letterSpacing: 0.6,
                                 ),
                           ),
@@ -227,19 +227,15 @@ class _WritingTranslationHubScreenState
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isCompleted
               ? const Color(0xFF86EFAC)
               : AppColors.of(context).outlineVariant,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Material(
@@ -314,7 +310,8 @@ class _WritingTranslationHubScreenState
                                     .labelMedium!
                                     .copyWith(
                                       fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF64748B),
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant,
                                     ),
                               ),
                             ],
@@ -343,7 +340,7 @@ class _WritingTranslationHubScreenState
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                        color: const Color(0xFF64748B),
+                        color: AppColors.of(context).onSurfaceVariant,
                         height: 1.35,
                       ),
                 ),
@@ -367,7 +364,7 @@ class _WritingTranslationHubScreenState
                                 size: AppDimensions.iconExtraSmall,
                                 color: isCompleted
                                     ? const Color(0xFF16A34A)
-                                    : const Color(0xFF64748B),
+                                    : AppColors.of(context).onSurfaceVariant,
                               ),
                               const SizedBox(width: AppSpace.s4),
                               Text(
@@ -383,7 +380,8 @@ class _WritingTranslationHubScreenState
                                           : FontWeight.normal,
                                       color: isCompleted
                                           ? const Color(0xFF16A34A)
-                                          : const Color(0xFF64748B),
+                                          : AppColors.of(context)
+                                              .onSurfaceVariant,
                                     ),
                               ),
                             ],
@@ -395,7 +393,8 @@ class _WritingTranslationHubScreenState
                               child: LinearProgressIndicator(
                                 value: progress,
                                 minHeight: 4,
-                                backgroundColor: const Color(0xFFF1F5F9),
+                                backgroundColor:
+                                    AppColors.of(context).surfaceContainerHigh,
                                 valueColor: AlwaysStoppedAnimation<Color>(
                                   isCompleted ? const Color(0xFF16A34A) : color,
                                 ),

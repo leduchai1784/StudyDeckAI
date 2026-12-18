@@ -110,7 +110,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   void _showSortBottomSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius:
             BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
@@ -137,7 +137,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                     'Sắp xếp danh sách',
                     style: Theme.of(context).textTheme.titleLarge!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF0F172A),
+                          color: AppColors.of(context).onSurface,
                         ),
                   ),
                 ),
@@ -154,7 +154,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                                 : FontWeight.normal,
                             color: isSelected
                                 ? AppColors.of(context).primary
-                                : const Color(0xFF1E293B),
+                                : AppColors.of(context).onSurface,
                           ),
                     ),
                     trailing: isSelected
@@ -182,7 +182,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   void _showFilterBottomSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius:
             BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
@@ -211,7 +211,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                       'Bộ lọc nâng cao',
                       style: Theme.of(context).textTheme.titleLarge!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF0F172A),
+                            color: AppColors.of(context).onSurface,
                           ),
                     ),
                     TextButton(
@@ -228,7 +228,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                   'Chọn Band điểm mục tiêu',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF64748B)),
+                      color: AppColors.of(context).onSurfaceVariant),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -252,7 +252,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                           .copyWith(
                             color: isSelected
                                 ? Colors.white
-                                : const Color(0xFF334155),
+                                : AppColors.of(context).onSurface,
                             fontWeight:
                                 isSelected ? FontWeight.bold : FontWeight.w500,
                           ),
@@ -277,9 +277,9 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: AppColors.of(context).surfaceContainerLow,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.of(context).surface,
           elevation: 0.5,
           leading: const AppBackButton(),
           centerTitle: true,
@@ -287,7 +287,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
             'Chép Chính Tả',
             style: Theme.of(context).textTheme.titleLarge!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
         ),
@@ -300,9 +300,9 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
 
     if (_errorMessage != null) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: AppColors.of(context).surfaceContainerLow,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.of(context).surface,
           elevation: 0.5,
           leading: const AppBackButton(),
           centerTitle: true,
@@ -310,7 +310,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
             'Chép Chính Tả',
             style: Theme.of(context).textTheme.titleLarge!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.of(context).onSurface,
                 ),
           ),
         ),
@@ -370,9 +370,9 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.of(context).surfaceContainerLow,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         centerTitle: true,
@@ -380,7 +380,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
           'Chép Chính Tả',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFF0F172A),
+                color: AppColors.of(context).onSurface,
               ),
         ),
         actions: [
@@ -390,16 +390,17 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.of(context).surface,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(
+                    color: AppColors.of(context).outline, width: 1.5),
               ),
               child: IconButton(
                 padding: EdgeInsets.zero,
-                icon: const Icon(
+                icon: Icon(
                   Icons.filter_alt_outlined,
                   size: AppDimensions.iconSmall,
-                  color: Color(0xFF475569),
+                  color: AppColors.of(context).onSurfaceVariant,
                 ),
                 onPressed: _showFilterBottomSheet,
               ),
@@ -418,16 +419,17 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
               constraints:
                   const BoxConstraints(minHeight: AppDimensions.inputMinHeight),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.of(context).surface,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(
+                    color: AppColors.of(context).outline, width: 1.5),
               ),
               child: TextField(
                 onChanged: (val) => setState(() => _searchQuery = val.trim()),
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium!
-                    .copyWith(color: const Color(0xFF0F172A)),
+                    .copyWith(color: AppColors.of(context).onSurface),
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
@@ -437,15 +439,15 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                   hintStyle: Theme.of(context)
                       .textTheme
                       .bodyMedium!
-                      .copyWith(color: const Color(0xFF94A3B8)),
-                  prefixIcon: const Icon(
+                      .copyWith(color: AppColors.of(context).onSurfaceVariant),
+                  prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: Color(0xFF6366F1),
+                    color: AppColors.of(context).primary,
                     size: AppDimensions.iconMedium,
                   ),
-                  suffixIcon: const Icon(
+                  suffixIcon: Icon(
                     Icons.mic_none_rounded,
-                    color: Color(0xFF94A3B8),
+                    color: AppColors.of(context).onSurfaceVariant,
                     size: AppDimensions.iconSmall,
                   ),
                 ),
@@ -476,20 +478,22 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                           border: Border.all(
                             color: isSelected
                                 ? AppColors.of(context).primary
-                                : const Color(0xFFE2E8F0),
+                                : AppColors.of(context).outlineVariant,
                           ),
                         ),
                         child: Text(
                           item['label']!,
-                          style:
-                              Theme.of(context).textTheme.bodyMedium!.copyWith(
-                                    fontWeight: isSelected
-                                        ? FontWeight.bold
-                                        : FontWeight.w600,
-                                    color: isSelected
-                                        ? Colors.white
-                                        : const Color(0xFF475569),
-                                  ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium!
+                              .copyWith(
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.w600,
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppColors.of(context).onSurfaceVariant,
+                              ),
                         ),
                       ),
                     ),
@@ -511,7 +515,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                       'Danh sách bài học',
                       style: Theme.of(context).textTheme.titleMedium!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF0F172A),
+                            color: AppColors.of(context).onSurface,
                           ),
                     ),
                     const SizedBox(width: AppSpace.s8),
@@ -519,7 +523,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEEF2FF),
+                        color: AppColors.of(context).primaryContainer,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -542,14 +546,14 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                         _selectedSortLabel,
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
                               fontWeight: FontWeight.w500,
-                              color: const Color(0xFF64748B),
+                              color: AppColors.of(context).onSurfaceVariant,
                             ),
                       ),
                       const SizedBox(width: 2),
-                      const Icon(
+                      Icon(
                         Icons.keyboard_arrow_down_rounded,
                         size: AppDimensions.iconSmall,
-                        color: Color(0xFF64748B),
+                        color: AppColors.of(context).onSurfaceVariant,
                       ),
                     ],
                   ),
@@ -565,15 +569,14 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                 alignment: Alignment.center,
                 child: Column(
                   children: [
-                    const Icon(Icons.search_off_rounded,
-                        size: 40, color: Color(0xFF94A3B8)),
+                    Icon(Icons.search_off_rounded,
+                        size: 40,
+                        color: AppColors.of(context).onSurfaceVariant),
                     const SizedBox(height: AppSpace.s8),
                     Text(
                       'Không tìm thấy bài nghe phù hợp',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium!
-                          .copyWith(color: const Color(0xFF64748B)),
+                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                          color: AppColors.of(context).onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -598,8 +601,8 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   }
 
   Widget _buildExerciseCard(DictationExercise exercise) {
-    Color badgeColor = const Color(0xFFEEF2FF);
-    Color badgeTextColor = const Color(0xFF4F46E5);
+    Color badgeColor = AppColors.of(context).primaryContainer;
+    Color badgeTextColor = AppColors.of(context).primary;
     String categoryName = 'IELTS';
 
     if (exercise.category == 'conversations') {
@@ -619,16 +622,16 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
       badgeTextColor = const Color(0xFF16A34A);
       categoryName = 'GIAO TIẾP';
     } else if (exercise.category == 'kurzgesagt') {
-      badgeColor = const Color(0xFFF3E8FF);
-      badgeTextColor = const Color(0xFF7E22CE);
+      badgeColor = AppColors.of(context).primaryContainer;
+      badgeTextColor = AppColors.of(context).primary;
       categoryName = 'KHOA HỌC';
     } else if (exercise.category == 'pref_listening') {
       badgeColor = const Color(0xFFE0F2FE);
       badgeTextColor = const Color(0xFF0369A1);
       categoryName = 'PRE-F';
     } else {
-      badgeColor = const Color(0xFFEEF2FF);
-      badgeTextColor = const Color(0xFF4F46E5);
+      badgeColor = AppColors.of(context).primaryContainer;
+      badgeTextColor = AppColors.of(context).primary;
       categoryName = 'TỔNG HỢP';
     }
 
@@ -637,15 +640,11 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Material(
@@ -725,7 +724,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.of(context).surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -733,7 +732,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF475569),
+                                  color: AppColors.of(context).onSurfaceVariant,
                                 ),
                       ),
                     ),
@@ -741,17 +740,18 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppColors.of(context).surfaceContainerLow,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
-                            color: const Color(0xFFCBD5E1), width: 0.6),
+                            color: AppColors.of(context).outlineVariant,
+                            width: 0.6),
                       ),
                       child: Wrap(
                         runSpacing: AppSpace.s8,
                         children: [
-                          const Icon(Icons.timer_outlined,
+                          Icon(Icons.timer_outlined,
                               size: AppDimensions.iconExtraSmall,
-                              color: Color(0xFF475569)),
+                              color: AppColors.of(context).onSurfaceVariant),
                           const SizedBox(width: AppSpace.s4),
                           Text(
                             '~${exercise.durationMinutes}p · ${exercise.totalSentences} câu',
@@ -760,7 +760,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF334155),
+                                  color: AppColors.of(context).onSurface,
                                 ),
                           ),
                         ],
@@ -775,7 +775,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                   displayTitle,
                   style: Theme.of(context).textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF0F172A),
+                        color: AppColors.of(context).onSurface,
                         letterSpacing: -0.2,
                       ),
                 ),
@@ -790,7 +790,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppColors.of(context).surfaceContainerLow,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Wrap(
@@ -802,7 +802,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                                 .textTheme
                                 .labelMedium!
                                 .copyWith(
-                                  color: const Color(0xFF6366F1),
+                                  color: AppColors.of(context).primary,
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
@@ -812,7 +812,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                                 .textTheme
                                 .labelMedium!
                                 .copyWith(
-                                  color: const Color(0xFF475569),
+                                  color: AppColors.of(context).onSurfaceVariant,
                                   fontWeight: FontWeight.w500,
                                 ),
                           ),

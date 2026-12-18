@@ -403,6 +403,8 @@ class ProfileFoundation extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpace.s8),
             decoration: BoxDecoration(
+                border: Border.all(
+                    color: AppColors.of(context).outline, width: 1.5),
                 color: backgroundColor ??
                     AppColors.of(context).surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(AppRadius.small)),

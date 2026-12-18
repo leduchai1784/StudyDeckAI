@@ -109,7 +109,7 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
       case FlashcardStudyMode.listening:
         return const Color(0xFF2563EB); // Blue
       case FlashcardStudyMode.cloze:
-        return const Color(0xFF8B5CF6); // Purple Neon
+        return const Color(0xFF136276); // Teal
       case FlashcardStudyMode.pronunciation:
         return const Color(0xFFE11D48); // Rose/Red
       case FlashcardStudyMode.cardBlast:
@@ -252,7 +252,8 @@ class FlashcardModeBottomBar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.backgroundOf(context),
                 borderRadius: BorderRadius.circular(AppTheme.radiusSm), // 8px
-                border: Border.all(color: AppColors.of(context).outlineVariant),
+                border: Border.all(
+                    color: AppColors.of(context).outline, width: 1.5),
               ),
               child: Wrap(
                 runSpacing: AppSpace.s8,

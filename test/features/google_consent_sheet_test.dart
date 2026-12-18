@@ -47,7 +47,7 @@ void main() {
                       .copyWith(textScaler: TextScaler.linear(scale)),
                   child: child!)));
           await tester.pumpAndSettle();
-          expect(find.text('Bắt đầu hành trình học tập'), findsOneWidget);
+          expect(find.text('Tiếp tục với Google'), findsNWidgets(2));
           expect(find.byIcon(Icons.verified_user_outlined), findsOneWidget);
           expect(find.byType(Checkbox), findsNWidgets(2));
           final button =

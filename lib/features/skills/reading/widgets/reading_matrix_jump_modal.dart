@@ -28,10 +28,10 @@ class ReadingMatrixJumpModal extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.of(context).surface,
         borderRadius:
-            BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
+            const BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -43,7 +43,7 @@ class ReadingMatrixJumpModal extends StatelessWidget {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: AppColors.of(context).outlineVariant,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -67,7 +67,7 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: answeredCount == totalQuestions
                       ? const Color(0xFFDCFCE7)
-                      : const Color(0xFFF1F5F9),
+                      : AppColors.of(context).surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -76,7 +76,7 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                         color: answeredCount == totalQuestions
                             ? const Color(0xFF15803D)
-                            : const Color(0xFF475569),
+                            : AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
               ),
@@ -93,7 +93,8 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                   color: const Color(0xFF10B981), label: 'Đã làm'),
               const SizedBox(width: 14),
               _buildLegend(context,
-                  color: const Color(0xFFE2E8F0), label: 'Chưa làm'),
+                  color: AppColors.of(context).outlineVariant,
+                  label: 'Chưa làm'),
               const SizedBox(width: 14),
               _buildLegend(context,
                   color: AppColors.of(context).primary, label: 'Đang xem'),
@@ -113,8 +114,8 @@ class ReadingMatrixJumpModal extends StatelessWidget {
                   final isAnswered = (answers[qNum] ?? '').trim().isNotEmpty;
                   final isCurrent = qNum == currentQuestionNumber;
 
-                  Color bg = const Color(0xFFF1F5F9);
-                  Color text = const Color(0xFF475569);
+                  Color bg = AppColors.of(context).surfaceContainerHigh;
+                  Color text = AppColors.of(context).onSurfaceVariant;
                   Border? border;
 
                   if (isCurrent) {
@@ -203,7 +204,7 @@ class ReadingMatrixJumpModal extends StatelessWidget {
           style: Theme.of(context)
               .textTheme
               .bodySmall!
-              .copyWith(color: const Color(0xFF64748B)),
+              .copyWith(color: AppColors.of(context).onSurfaceVariant),
         ),
       ],
     );

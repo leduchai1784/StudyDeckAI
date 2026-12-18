@@ -152,7 +152,8 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.backgroundOf(context),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-                border: Border.all(color: AppColors.of(context).outlineVariant),
+                border: Border.all(
+                    color: AppColors.of(context).outline, width: 1.5),
               ),
               child: Column(
                 children: [
@@ -395,7 +396,8 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.backgroundOf(context),
                 borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                border: Border.all(color: AppColors.of(context).outlineVariant),
+                border: Border.all(
+                    color: AppColors.of(context).outline, width: 1.5),
               ),
               child: Column(
                 children: [

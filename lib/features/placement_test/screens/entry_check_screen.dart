@@ -370,7 +370,8 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
       LinearProgressIndicator(
           value: (value.currentIndex + 1) / value.form!.questions.length),
       const SizedBox(height: 16),
-      Text(_sectionLabel(question.section)),
+      Text(_sectionLabel(question.section),
+          style: Theme.of(context).textTheme.labelLarge),
       if (question.readingText != null) ...[
         const SizedBox(height: 12),
         Card(
@@ -394,9 +395,10 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
             color: selected == choice.id
                 ? colors.primaryContainer
                 : colors.surface,
-            shape: RoundedRectangleBorder(
+            shape: HubBorder(
                 borderRadius: BorderRadius.circular(AppRadius.card),
                 side: BorderSide(
+                    width: selected == choice.id ? 2 : 1.5,
                     color: selected == choice.id
                         ? colors.primary
                         : colors.outlineVariant)),

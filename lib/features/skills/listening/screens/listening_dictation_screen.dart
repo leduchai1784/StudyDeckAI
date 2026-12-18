@@ -390,9 +390,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       builder: (ctx) {
         return Container(
           height: MediaQuery.of(ctx).size.height * 0.82,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          decoration: BoxDecoration(
+            color: AppColors.of(context).surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
           child: Column(
             children: [
@@ -400,19 +400,21 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                decoration: BoxDecoration(
+                  border: Border(
+                      bottom: BorderSide(
+                          color: AppColors.of(context).outlineVariant)),
                 ),
                 child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEEF2FF),
+                        color: AppColors.of(context).primaryContainer,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.auto_awesome_rounded,
-                          color: Color(0xFF4F46E5),
+                      child: Icon(Icons.auto_awesome_rounded,
+                          color: AppColors.of(context).primary,
                           size: AppDimensions.iconSmall),
                     ),
                     const SizedBox(width: 10),
@@ -427,21 +429,23 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                                 .titleMedium!
                                 .copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF1E293B)),
+                                    color: AppColors.of(context).onSurface),
                           ),
                           Text(
                             'Phân tích hiện tượng thính giác & nối âm Cambridge',
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall!
-                                .copyWith(color: const Color(0xFF64748B)),
+                                .copyWith(
+                                    color:
+                                        AppColors.of(context).onSurfaceVariant),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded,
-                          color: Color(0xFF64748B)),
+                      icon: Icon(Icons.close_rounded,
+                          color: AppColors.of(context).onSurfaceVariant),
                       onPressed: () => Navigator.of(ctx).pop(),
                     ),
                   ],
@@ -457,9 +461,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppColors.of(context).surfaceContainerLow,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(
+                            color: AppColors.of(context).outline, width: 1.5),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -467,9 +472,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           Wrap(
                             runSpacing: AppSpace.s8,
                             children: [
-                              const Icon(Icons.hearing_rounded,
+                              Icon(Icons.hearing_rounded,
                                   size: AppDimensions.iconSmall,
-                                  color: Color(0xFF4F46E5)),
+                                  color: AppColors.of(context).primary),
                               const SizedBox(width: 6),
                               Text(
                                 'Tại sao tai bạn nghe nhầm hoặc bị lướt qua?',
@@ -478,7 +483,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                                     .titleSmall!
                                     .copyWith(
                                         fontWeight: FontWeight.bold,
-                                        color: const Color(0xFF1E293B)),
+                                        color: AppColors.of(context).onSurface),
                               ),
                             ],
                           ),
@@ -490,7 +495,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                                 .bodyMedium!
                                 .copyWith(
                                     height: 1.45,
-                                    color: const Color(0xFF334155)),
+                                    color: AppColors.of(context).onSurface),
                           ),
                         ],
                       ),
@@ -503,7 +508,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         'Từ vựng & Hiện tượng ngữ âm cản trở tai nghe:',
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF1E293B)),
+                            color: AppColors.of(context).onSurface),
                       ),
                       const SizedBox(height: AppSpace.s8),
                       ...diagnostic.phoneticBreakdown.map((item) {
@@ -511,9 +516,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: AppColors.of(context).surfaceContainerHigh,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFCBD5E1)),
+                            border: Border.all(
+                                color: AppColors.of(context).outline,
+                                width: 1.5),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,7 +535,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                                         .titleSmall!
                                         .copyWith(
                                             fontWeight: FontWeight.bold,
-                                            color: const Color(0xFF0F172A)),
+                                            color: AppColors.of(context)
+                                                .onSurface),
                                   ),
                                   if (item.ipa.isNotEmpty) ...[
                                     const SizedBox(width: AppSpace.s8),
@@ -539,7 +547,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                                           .bodyMedium!
                                           .copyWith(
                                               fontStyle: FontStyle.italic,
-                                              color: const Color(0xFF64748B)),
+                                              color: AppColors.of(context)
+                                                  .onSurfaceVariant),
                                     ),
                                   ],
                                   if (item.auditoryPhenomenon.isNotEmpty)
@@ -547,7 +556,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFE0E7FF),
+                                        color: AppColors.of(context)
+                                            .primaryContainer,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
@@ -557,7 +567,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                                             .labelMedium!
                                             .copyWith(
                                                 fontWeight: FontWeight.bold,
-                                                color: const Color(0xFF4338CA)),
+                                                color: AppColors.of(context)
+                                                    .primary),
                                       ),
                                     ),
                                 ],
@@ -568,7 +579,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodyMedium!
-                                    .copyWith(color: const Color(0xFF475569)),
+                                    .copyWith(
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant),
                               ),
                             ],
                           ),
@@ -583,7 +596,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         'Bí quyết luyện tai cho lần nghe tới:',
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF1E293B)),
+                            color: AppColors.of(context).onSurface),
                       ),
                       const SizedBox(height: AppSpace.s8),
                       Container(
@@ -723,7 +736,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           style: Theme.of(context)
               .textTheme
               .bodyMedium!
-              .copyWith(color: const Color(0xFF475569)),
+              .copyWith(color: AppColors.of(context).onSurfaceVariant),
         ),
         actions: [
           TextButton(
@@ -732,7 +745,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium!
-                    .copyWith(color: const Color(0xFF64748B))),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -774,13 +787,14 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       return Scaffold(
         backgroundColor: AppColors.backgroundOf(context),
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.of(context).surface,
           elevation: 0.5,
           leading: const AppBackButton(),
           title: Text(
             _exercise.title,
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                fontWeight: FontWeight.bold,
+                color: AppColors.of(context).onSurface),
           ),
         ),
         body: ResponsiveContent(
@@ -815,7 +829,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Column(
@@ -824,14 +838,15 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
             Text(
               _exercise.title,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                  fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.of(context).onSurface),
             ),
             Text(
               'Câu ${_currentIndex + 1}/$totalSentences • ${_exercise.bandLevel}',
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
-                  .copyWith(color: const Color(0xFF64748B)),
+                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
             ),
           ],
         ),
@@ -840,16 +855,17 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
             padding: const EdgeInsets.only(right: 14),
             child: TextButton.icon(
               onPressed: _showFinishConfirmation,
-              icon: const Icon(Icons.check_circle_outline_rounded,
-                  size: AppDimensions.iconExtraSmall, color: Color(0xFF4F46E5)),
+              icon: Icon(Icons.check_circle_outline_rounded,
+                  size: AppDimensions.iconExtraSmall,
+                  color: AppColors.of(context).primary),
               label: Text(
                 'Kết thúc',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF4F46E5)),
+                    color: AppColors.of(context).primary),
               ),
               style: TextButton.styleFrom(
-                backgroundColor: const Color(0xFFEEF2FF),
+                backgroundColor: AppColors.of(context).primaryContainer,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.button)),
                 padding:
@@ -889,8 +905,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                     final isCurrent = idx == _currentIndex;
                     final isDone = _completedMap[idx] == true;
 
-                    Color bg = const Color(0xFFF1F5F9);
-                    Color text = const Color(0xFF64748B);
+                    Color bg = AppColors.of(context).surfaceContainerHigh;
+                    Color text = AppColors.of(context).onSurfaceVariant;
                     Border? border;
 
                     if (isCurrent) {
@@ -956,7 +972,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       child: LinearProgressIndicator(
                         value: (_currentIndex + 1) / totalSentences,
                         minHeight: 4,
-                        backgroundColor: const Color(0xFFE2E8F0),
+                        backgroundColor: AppColors.of(context).outlineVariant,
                         valueColor: AlwaysStoppedAnimation(
                             AppColors.of(context).primary),
                       ),
@@ -966,7 +982,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   Text(
                     'Đã làm: $completedCount/$totalSentences',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        color: const Color(0xFF64748B),
+                        color: AppColors.of(context).onSurfaceVariant,
                         fontWeight: FontWeight.w500),
                   ),
                 ],
@@ -978,15 +994,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 padding:
                     const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.of(context).surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
+                  border: Border.all(
+                      color: AppColors.of(context).outline, width: 1.5),
+                  boxShadow: const [
+                    AppColors.cardShadow,
                   ],
                 ),
                 child: Column(
@@ -998,15 +1011,19 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         width: 58,
                         height: 58,
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF4F46E5), Color(0xFF3B82F6)],
+                          gradient: LinearGradient(
+                            colors: [
+                              AppColors.of(context).primary,
+                              const Color(0xFF3B82F6)
+                            ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(29),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF4F46E5)
+                              color: AppColors.of(context)
+                                  .primary
                                   .withValues(alpha: 0.35),
                               blurRadius: 8,
                               offset: const Offset(0, 3),
@@ -1025,10 +1042,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                     const SizedBox(height: AppSpace.s8),
                     Text(
                       'Chạm nút để nghe câu phát âm',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall!
-                          .copyWith(color: const Color(0xFF64748B)),
+                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          color: AppColors.of(context).onSurfaceVariant),
                     ),
                     const SizedBox(height: AppSpace.s12),
 
@@ -1046,7 +1061,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                                 style: Theme.of(context).textTheme.bodySmall!),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.of(context).primary,
-                              side: const BorderSide(color: Color(0xFFC7D2FE)),
+                              side: BorderSide(
+                                  color: AppColors.of(context).outline),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 4, vertical: 6),
                               shape: RoundedRectangleBorder(
@@ -1059,14 +1075,15 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: () => _playCurrentSentence(isSlow: true),
-                            icon: const Icon(Icons.slow_motion_video_rounded,
+                            icon: Icon(Icons.slow_motion_video_rounded,
                                 size: AppDimensions.iconExtraSmall,
-                                color: Color(0xFF6366F1)),
+                                color: AppColors.of(context).primary),
                             label: Text('Chậm 0.75x',
                                 style: Theme.of(context).textTheme.bodySmall!),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF4F46E5),
-                              side: const BorderSide(color: Color(0xFFC7D2FE)),
+                              foregroundColor: AppColors.of(context).primary,
+                              side: BorderSide(
+                                  color: AppColors.of(context).outline),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 4, vertical: 6),
                               shape: RoundedRectangleBorder(
@@ -1140,8 +1157,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           size: AppDimensions.navigationIcon),
                       label: const Text('Trước'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF475569),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        foregroundColor: AppColors.of(context).onSurfaceVariant,
+                        side: BorderSide(
+                            color: AppColors.of(context).outlineVariant),
                         padding: const EdgeInsets.symmetric(
                             vertical: 8, horizontal: 4),
                         shape: RoundedRectangleBorder(
@@ -1187,7 +1205,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           : 'Hoàn tất'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.of(context).primary,
-                        side: const BorderSide(color: Color(0xFFC7D2FE)),
+                        side: BorderSide(color: AppColors.of(context).outline),
                         padding: const EdgeInsets.symmetric(
                             vertical: 8, horizontal: 4),
                         shape: RoundedRectangleBorder(
@@ -1207,15 +1225,15 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppColors.of(context).surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Wrap(
                       runSpacing: AppSpace.s8,
                       children: [
-                        const Icon(Icons.spellcheck_rounded,
+                        Icon(Icons.spellcheck_rounded,
                             size: AppDimensions.iconExtraSmall,
-                            color: Color(0xFF64748B)),
+                            color: AppColors.of(context).onSurfaceVariant),
                         const SizedBox(width: AppSpace.s4),
                         Text(
                           'Câu gồm ${currentSentence.targetText.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length} từ',
@@ -1224,7 +1242,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                               .labelMedium!
                               .copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF475569)),
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -1237,7 +1256,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         currentSentence.translationVi,
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(
                             fontStyle: FontStyle.italic,
-                            color: const Color(0xFF64748B)),
+                            color: AppColors.of(context).onSurfaceVariant),
                       ),
                     ),
                   ],
@@ -1246,14 +1265,14 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
               const SizedBox(height: 6),
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.of(context).surface,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: _isChecked
                         ? (_lastAccuracy >= 0.70
                             ? const Color(0xFF10B981)
                             : const Color(0xFFF59E0B))
-                        : const Color(0xFFCBD5E1),
+                        : AppColors.of(context).outlineVariant,
                     width: 1.5,
                   ),
                 ),
@@ -1281,17 +1300,15 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       .copyWith(height: 1.4),
                   decoration: InputDecoration(
                     hintText: 'Gõ lại chính xác câu bạn nghe được...',
-                    hintStyle: Theme.of(context)
-                        .textTheme
-                        .bodyMedium!
-                        .copyWith(color: const Color(0xFF94A3B8)),
+                    hintStyle: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                        color: AppColors.of(context).onSurfaceVariant),
                     contentPadding: const EdgeInsets.all(12),
                     border: InputBorder.none,
                     suffixIcon: _inputController.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear_rounded,
+                            icon: Icon(Icons.clear_rounded,
                                 size: AppDimensions.iconSmall,
-                                color: Color(0xFF94A3B8)),
+                                color: AppColors.of(context).onSurfaceVariant),
                             onPressed: () {
                               _inputController.clear();
                               setState(() {
@@ -1342,8 +1359,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         label: Text('Làm lại',
                             style: Theme.of(context).textTheme.bodyMedium!),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF475569),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          foregroundColor:
+                              AppColors.of(context).onSurfaceVariant,
+                          side: BorderSide(
+                              color: AppColors.of(context).outlineVariant),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(
                               borderRadius:
@@ -1410,29 +1429,30 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         currentSentence.targetText,
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF1E293B)),
+                            color: AppColors.of(context).onSurface),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         currentSentence.translationVi,
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(
                             fontStyle: FontStyle.italic,
-                            color: const Color(0xFF64748B)),
+                            color: AppColors.of(context).onSurfaceVariant),
                       ),
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
                         onPressed:
                             _isDiagnosing ? null : _diagnoseListeningErrors,
                         icon: _isDiagnosing
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 14,
                                 height: 14,
                                 child: CustomLoading(
-                                    strokeWidth: 2, color: Color(0xFF4F46E5)),
+                                    strokeWidth: 2,
+                                    color: AppColors.of(context).primary),
                               )
-                            : const Icon(Icons.auto_awesome_rounded,
+                            : Icon(Icons.auto_awesome_rounded,
                                 size: AppDimensions.iconExtraSmall,
-                                color: Color(0xFF4F46E5)),
+                                color: AppColors.of(context).primary),
                         label: Text(
                           _isDiagnosing
                               ? ''
@@ -1442,12 +1462,13 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                               .labelMedium!
                               .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF4F46E5)),
+                                  color: AppColors.of(context).primary),
                         ),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(double.infinity, 38),
-                          side: const BorderSide(color: Color(0xFFC7D2FE)),
-                          backgroundColor: Colors.white,
+                          side:
+                              BorderSide(color: AppColors.of(context).outline),
+                          backgroundColor: AppColors.of(context).surface,
                           shape: RoundedRectangleBorder(
                               borderRadius:
                                   BorderRadius.circular(AppRadius.button)),
@@ -1507,16 +1528,17 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                             child: Wrap(
                               runSpacing: AppSpace.s8,
                               children: [
-                                const Icon(Icons.volume_up_rounded,
+                                Icon(Icons.volume_up_rounded,
                                     size: AppDimensions.iconExtraSmall,
-                                    color: Color(0xFF4F46E5)),
+                                    color: AppColors.of(context).primary),
                                 const SizedBox(width: 3),
                                 Text('Nghe lại',
                                     style: Theme.of(context)
                                         .textTheme
                                         .labelMedium!
                                         .copyWith(
-                                            color: const Color(0xFF4F46E5),
+                                            color:
+                                                AppColors.of(context).primary,
                                             fontWeight: FontWeight.bold)),
                               ],
                             ),
@@ -1531,7 +1553,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                             .labelMedium!
                             .copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: const Color(0xFF6B7280)),
+                                color: AppColors.of(context).onSurfaceVariant),
                       ),
                       const SizedBox(height: 6),
                       _buildWordDiffComparison(
@@ -1541,7 +1563,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         currentSentence.translationVi,
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(
                             fontStyle: FontStyle.italic,
-                            color: const Color(0xFF475569)),
+                            color: AppColors.of(context).onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -1550,15 +1572,16 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 OutlinedButton.icon(
                   onPressed: _isDiagnosing ? null : _diagnoseListeningErrors,
                   icon: _isDiagnosing
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 14,
                           height: 14,
                           child: CustomLoading(
-                              strokeWidth: 2, color: Color(0xFF4F46E5)),
+                              strokeWidth: 2,
+                              color: AppColors.of(context).primary),
                         )
-                      : const Icon(Icons.auto_awesome_rounded,
+                      : Icon(Icons.auto_awesome_rounded,
                           size: AppDimensions.iconExtraSmall,
-                          color: Color(0xFF4F46E5)),
+                          color: AppColors.of(context).primary),
                   label: Text(
                     _isDiagnosing
                         ? ''
@@ -1567,12 +1590,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                             : 'AI Chẩn đoán lỗi nghe 🤖'),
                     style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF4F46E5)),
+                        color: AppColors.of(context).primary),
                   ),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 42),
-                    side: const BorderSide(color: Color(0xFFC7D2FE)),
-                    backgroundColor: const Color(0xFFEEF2FF),
+                    side: BorderSide(color: AppColors.of(context).outline),
+                    backgroundColor: AppColors.of(context).primaryContainer,
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.button)),
@@ -1698,19 +1721,19 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       feedbackColor = const Color(0xFF059669);
     } else if (avgAccuracy >= 65) {
       feedbackBadge = 'Khá tốt! Cần chú ý âm nối 👏';
-      feedbackColor = const Color(0xFF2563EB);
+      feedbackColor = AppColors.of(context).primary;
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.of(context).surfaceContainerLow,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Text(
           'Tổng Kết Bài Học',
           style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                color: const Color(0xFF1E293B),
+                color: AppColors.of(context).onSurface,
                 fontWeight: FontWeight.bold,
               ),
         ),
@@ -1726,15 +1749,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.of(context).surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
+              border:
+                  Border.all(color: AppColors.of(context).outline, width: 1.5),
+              boxShadow: const [
+                AppColors.cardShadow,
               ],
             ),
             child: Column(
@@ -1755,7 +1775,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   'Hoàn Thành Bài Tập!',
                   style: Theme.of(context).textTheme.titleLarge!.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1E293B)),
+                      color: AppColors.of(context).onSurface),
                 ),
                 const SizedBox(height: AppSpace.s4),
                 Text(
@@ -1780,7 +1800,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpace.s16),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                Divider(
+                    height: 1,
+                    color: AppColors.of(context).surfaceContainerHigh),
                 const SizedBox(height: AppSpace.s16),
 
                 // 3 Stats Boxes
@@ -1800,7 +1822,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       child: _buildResultStatBox(
                         title: 'Đã hoàn thành',
                         value: '$done/$total',
-                        color: const Color(0xFF2563EB),
+                        color: AppColors.of(context).primary,
                       ),
                     ),
                     const SizedBox(width: AppSpace.s8),
@@ -1881,8 +1903,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       size: AppDimensions.iconExtraSmall),
                   label: const Text('Làm lại từ đầu'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF475569),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    foregroundColor: AppColors.of(context).onSurfaceVariant,
+                    side:
+                        BorderSide(color: AppColors.of(context).outlineVariant),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.button)),
                     padding: const EdgeInsets.symmetric(vertical: 11),
@@ -1900,8 +1923,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       size: AppDimensions.iconExtraSmall),
                   label: const Text('Về danh sách'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF475569),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    foregroundColor: AppColors.of(context).onSurfaceVariant,
+                    side:
+                        BorderSide(color: AppColors.of(context).outlineVariant),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.button)),
                     padding: const EdgeInsets.symmetric(vertical: 11),
@@ -1921,7 +1945,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 'CHI TIẾT TỪNG CÂU VỪA LUYỆN',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF64748B),
+                      color: AppColors.of(context).onSurfaceVariant,
                       letterSpacing: 0.5,
                     ),
               ),
@@ -1955,12 +1979,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.of(context).surface,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: isAccurate
                       ? const Color(0xFFA7F3D0)
-                      : const Color(0xFFE2E8F0),
+                      : AppColors.of(context).outlineVariant,
                 ),
               ),
               child: Column(
@@ -1990,9 +2014,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        icon: const Icon(Icons.volume_up_rounded,
+                        icon: Icon(Icons.volume_up_rounded,
                             size: AppDimensions.iconSmall,
-                            color: Color(0xFF4F46E5)),
+                            color: AppColors.of(context).primary),
                         tooltip: 'Nghe lại',
                         onPressed: () => _playSpecificSentence(s),
                       ),
@@ -2003,7 +2027,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                     s.targetText,
                     style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1E293B)),
+                        color: AppColors.of(context).onSurface),
                   ),
                   if (ans.isNotEmpty && !isAccurate) ...[
                     const SizedBox(height: AppSpace.s4),
@@ -2021,7 +2045,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       s.translationVi,
                       style: Theme.of(context).textTheme.bodySmall!.copyWith(
                           fontStyle: FontStyle.italic,
-                          color: const Color(0xFF64748B)),
+                          color: AppColors.of(context).onSurfaceVariant),
                     ),
                   ],
                 ],
@@ -2041,9 +2065,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.of(context).surfaceContainerLow,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
       ),
       child: Column(
         children: [
@@ -2058,7 +2082,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           Text(
             title,
             style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                color: const Color(0xFF64748B), fontWeight: FontWeight.w500),
+                color: AppColors.of(context).onSurfaceVariant,
+                fontWeight: FontWeight.w500),
           ),
         ],
       ),

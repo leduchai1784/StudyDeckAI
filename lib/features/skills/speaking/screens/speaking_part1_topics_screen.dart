@@ -110,9 +110,9 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.of(context).surfaceContainerLow,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Column(
@@ -130,7 +130,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
-                  .copyWith(color: const Color(0xFF64748B)),
+                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
             ),
           ],
         ),
@@ -162,15 +162,18 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                               hintStyle: Theme.of(context)
                                   .textTheme
                                   .bodyMedium!
-                                  .copyWith(color: const Color(0xFF94A3B8)),
-                              prefixIcon: const Icon(Icons.search_rounded,
-                                  color: Color(0xFF94A3B8),
+                                  .copyWith(
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant),
+                              prefixIcon: Icon(Icons.search_rounded,
+                                  color: AppColors.of(context).onSurfaceVariant,
                                   size: AppDimensions.iconSmall),
                               suffixIcon: _searchQuery.isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(Icons.close_rounded,
+                                      icon: Icon(Icons.close_rounded,
                                           size: AppDimensions.iconSmall,
-                                          color: Color(0xFF94A3B8)),
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant),
                                       onPressed: () {
                                         _searchController.clear();
                                         setState(() => _searchQuery = '');
@@ -180,19 +183,21 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                               contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 11),
                               filled: true,
-                              fillColor: Colors.white,
+                              fillColor: AppColors.of(context).surface,
                               isDense: true,
                               border: OutlineInputBorder(
                                 borderRadius:
                                     BorderRadius.circular(AppRadius.input),
-                                borderSide:
-                                    const BorderSide(color: Color(0xFFE2E8F0)),
+                                borderSide: BorderSide(
+                                    color:
+                                        AppColors.of(context).outlineVariant),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius:
                                     BorderRadius.circular(AppRadius.input),
-                                borderSide:
-                                    const BorderSide(color: Color(0xFFE2E8F0)),
+                                borderSide: BorderSide(
+                                    color:
+                                        AppColors.of(context).outlineVariant),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius:
@@ -252,13 +257,16 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(14),
-                                border:
-                                    Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(
+                                    color: AppColors.of(context).outline,
+                                    width: 1.5),
                               ),
                               child: Column(
                                 children: [
-                                  const Icon(Icons.search_off_rounded,
-                                      size: 44, color: Color(0xFF94A3B8)),
+                                  Icon(Icons.search_off_rounded,
+                                      size: 44,
+                                      color: AppColors.of(context)
+                                          .onSurfaceVariant),
                                   const SizedBox(height: 10),
                                   Text(
                                     'Không tìm thấy chủ đề nào cho "$_searchQuery"',
@@ -266,7 +274,8 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                         .textTheme
                                         .bodyMedium!
                                         .copyWith(
-                                            color: const Color(0xFF64748B)),
+                                            color: AppColors.of(context)
+                                                .onSurfaceVariant),
                                     textAlign: TextAlign.center,
                                   ),
                                 ],
@@ -296,15 +305,11 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
   Widget _buildTopicCard(SpeakingTopic topic, bool isExpanded) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -338,7 +343,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
+                            color: AppColors.of(context).primaryContainer,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -348,7 +353,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF2563EB),
+                                  color: AppColors.of(context).primary,
                                 ),
                           ),
                         ),
@@ -356,9 +361,11 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 2.5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: AppColors.of(context).surfaceContainerLow,
                             borderRadius: BorderRadius.circular(5),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(
+                                color: AppColors.of(context).outline,
+                                width: 1.5),
                           ),
                           child: Text(
                             '${topic.questions.length} câu hỏi',
@@ -367,7 +374,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF475569),
+                                  color: AppColors.of(context).onSurfaceVariant,
                                 ),
                           ),
                         ),
@@ -385,7 +392,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                         style:
                             Theme.of(context).textTheme.titleMedium!.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF0F172A),
+                                  color: AppColors.of(context).onSurface,
                                   height: 1.3,
                                 ),
                       ),
@@ -395,7 +402,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                       topic.titleVi,
                       style: Theme.of(context).textTheme.titleSmall!.copyWith(
                             fontWeight: FontWeight.w500,
-                            color: const Color(0xFF64748B),
+                            color: AppColors.of(context).onSurfaceVariant,
                           ),
                     ),
                     const SizedBox(height: AppSpace.s12),
@@ -447,9 +454,9 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                         const SizedBox(width: AppSpace.s8),
                         OutlinedButton.icon(
                           onPressed: () => _copyTopicQuestions(topic),
-                          icon: const Icon(Icons.copy_rounded,
+                          icon: Icon(Icons.copy_rounded,
                               size: AppDimensions.iconExtraSmall,
-                              color: Color(0xFF64748B)),
+                              color: AppColors.of(context).onSurfaceVariant),
                           label: Text(
                             'Sao chép',
                             style: Theme.of(context)
@@ -457,7 +464,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF475569),
+                                  color: AppColors.of(context).onSurfaceVariant,
                                 ),
                           ),
                           style: OutlinedButton.styleFrom(
@@ -466,7 +473,8 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                             minimumSize: const Size(AppDimensions.touchTarget,
                                 AppDimensions.buttonMinHeight),
                             tapTargetSize: MaterialTapTargetSize.padded,
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            side: BorderSide(
+                                color: AppColors.of(context).outlineVariant),
                             shape: RoundedRectangleBorder(
                               borderRadius:
                                   BorderRadius.circular(AppRadius.button),
@@ -485,7 +493,8 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                     fontWeight: FontWeight.w600,
                                     color: isExpanded
                                         ? AppColors.of(context).primary
-                                        : const Color(0xFF64748B),
+                                        : AppColors.of(context)
+                                            .onSurfaceVariant,
                                   ),
                             ),
                             const SizedBox(width: 2),
@@ -496,7 +505,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                               size: AppDimensions.iconSmall,
                               color: isExpanded
                                   ? AppColors.of(context).primary
-                                  : const Color(0xFF64748B),
+                                  : AppColors.of(context).onSurfaceVariant,
                             ),
                           ],
                         ),
@@ -510,10 +519,11 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
 
           // Questions List Accordion
           if (isExpanded) ...[
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            Divider(
+                height: 1, color: AppColors.of(context).surfaceContainerHigh),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              color: const Color(0xFFFAFAFA),
+              color: AppColors.of(context).surfaceContainerLow,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: topic.questions.map((q) {
@@ -537,9 +547,10 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppColors.of(context).surface,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(
+                              color: AppColors.of(context).outline, width: 1.5),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,16 +573,16 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                                     .titleSmall!
                                     .copyWith(
                                       fontWeight: FontWeight.w500,
-                                      color: const Color(0xFF1E293B),
+                                      color: AppColors.of(context).onSurface,
                                       height: 1.35,
                                     ),
                               ),
                             ),
                             const SizedBox(width: 6),
-                            const Icon(
+                            Icon(
                               Icons.mic_none_rounded,
                               size: AppDimensions.iconExtraSmall,
-                              color: Color(0xFF94A3B8),
+                              color: AppColors.of(context).onSurfaceVariant,
                             ),
                           ],
                         ),

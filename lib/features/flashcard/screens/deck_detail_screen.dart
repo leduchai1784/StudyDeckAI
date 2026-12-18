@@ -258,7 +258,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
       decoration: BoxDecoration(
         color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.of(context).outlineVariant),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
       ),
       child: Column(
         children: [
@@ -406,8 +406,8 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.backgroundOf(context),
                   borderRadius: BorderRadius.circular(AppRadius.small),
-                  border:
-                      Border.all(color: AppColors.of(context).outlineVariant),
+                  border: Border.all(
+                      color: AppColors.of(context).outline, width: 1.5),
                 ),
                 child: Icon(
                   Icons.arrow_forward_ios_rounded,

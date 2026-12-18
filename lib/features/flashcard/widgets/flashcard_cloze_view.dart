@@ -247,13 +247,9 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
       decoration: BoxDecoration(
         color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppColors.of(context).outlineVariant),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       padding: const EdgeInsets.all(18),
@@ -268,21 +264,21 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.1),
+                  color: const Color(0xFF136276).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(AppTheme.radiusXs),
                 ),
                 child: Wrap(
                   runSpacing: AppSpace.s8,
                   children: [
-                    const Icon(Icons.edit_note_rounded,
+                    Icon(Icons.edit_note_rounded,
                         size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFF8B5CF6)),
+                        color: AppColors.of(context).primary),
                     const SizedBox(width: AppSpace.s4),
                     Text(
                       'Điền vào chỗ trống',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF8B5CF6),
+                            color: AppColors.of(context).primary,
                           ),
                     ),
                   ],
@@ -433,11 +429,11 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                                   textColor = const Color(0xFFD32F2F);
                                 }
                               } else if (isCurrent) {
-                                underlineColor = const Color(0xFF8B5CF6);
+                                underlineColor = AppColors.of(context).primary;
                                 underlineWidth = 3.0;
-                                textColor = const Color(0xFF8B5CF6);
+                                textColor = AppColors.of(context).primary;
                               } else if (isFilled) {
-                                underlineColor = const Color(0xFF8B5CF6);
+                                underlineColor = AppColors.of(context).primary;
                                 textColor = AppColors.of(context).onSurface;
                               } else {
                                 underlineColor =
@@ -481,7 +477,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                                         child: Container(
                                           width: 2,
                                           height: fontSize * 0.85,
-                                          color: const Color(0xFF8B5CF6),
+                                          color: AppColors.of(context).primary,
                                         ),
                                       ),
                                   ],
@@ -515,13 +511,9 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
       decoration: BoxDecoration(
         color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppColors.of(context).outlineVariant),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       padding: const EdgeInsets.all(18),
@@ -803,7 +795,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
               onPressed:
                   _textController.text.trim().isEmpty ? null : _checkAnswer,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF8B5CF6),
+                backgroundColor: const Color(0xFF136276),
                 foregroundColor: AppColors.of(context).surface,
                 disabledBackgroundColor: AppColors.of(context).outlineVariant,
                 shape: RoundedRectangleBorder(

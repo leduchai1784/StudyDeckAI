@@ -86,13 +86,13 @@ class _ReadingHubScreenState extends State<ReadingHubScreen> {
   Color _getVolumeColor(int vol) {
     switch (vol % 6) {
       case 0:
-        return AppColors.of(context).primary; // Indigo
+        return AppColors.of(context).primary; // Navy
       case 1:
         return AppTheme.tintGreenText; // Teal
       case 2:
-        return const Color(0xFF2563EB); // Blue
+        return AppColors.of(context).primary; // Blue
       case 3:
-        return AppTheme.tintPurpleText; // Purple
+        return AppTheme.tintPurpleText; // Teal
       case 4:
         return AppTheme.tintAmberText; // Amber
       case 5:

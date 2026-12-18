@@ -140,7 +140,7 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen>
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium!
-                .copyWith(color: const Color(0xFF475569)),
+                .copyWith(color: AppColors.of(context).onSurfaceVariant),
           ),
           actions: [
             TextButton(

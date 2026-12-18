@@ -70,7 +70,7 @@ class SpeakingHubScreen extends StatelessWidget {
             _buildActionTile(
               icon: Icons.record_voice_over_rounded,
               iconBgColor: AppTheme.tintIndigoBg,
-              iconColor: const Color(0xFF2563EB),
+              iconColor: AppColors.of(context).primary,
               title: 'Part 2: Dự Đoán',
               subtitle: 'Chủ đề thi thật mới nhất (196 câu)',
               tagText: '44 đề',
@@ -87,7 +87,7 @@ class SpeakingHubScreen extends StatelessWidget {
             // 3. Part 3 Tile
             _buildActionTile(
               icon: Icons.timer_outlined,
-              iconBgColor: const Color(0xFFEDE9FE),
+              iconBgColor: AppColors.of(context).primaryContainer,
               iconColor: AppTheme.tintPurpleText,
               title: 'Part 3: Thảo Luận',
               subtitle: 'Cue Card 2 phút & câu hỏi thảo luận',

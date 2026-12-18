@@ -522,7 +522,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
         children: [
           Container(
             width: double.infinity,
-            color: const Color(0xFF070C1D),
+            color: const Color(0xFF14212F),
             child: Column(
               children: [
                 // 1. Thanh HUD trên cùng (ĐIỂM, CẤP, CHUỖI, TỐC ĐỘ, Pause, Hearts, Back)
@@ -552,8 +552,8 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                                 colors: [
-                                  Color(0xFF070C1D), // Midnight Blue
-                                  Color(0xFF0D142E), // Cosmic Navy
+                                  Color(0xFF14212F), // Midnight Blue
+                                  Color(0xFF14212F), // Cosmic Navy
                                   Color(0xFF261021), // Reddish Cosmic Nebula
                                 ],
                               ),
@@ -674,8 +674,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                                           .titleLarge!
                                           .copyWith(
                                             fontWeight: FontWeight.bold,
-                                            color:
-                                                AppColors.of(context).surface,
+                                            color: AppColors.light.surface,
                                             letterSpacing: 1.2,
                                           ),
                                     ),
@@ -723,7 +722,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
 
     return Container(
       width: double.infinity,
-      color: const Color(0xFF070C1D),
+      color: const Color(0xFF14212F),
       padding: const EdgeInsets.only(left: 5, right: 5, top: 6, bottom: 10),
       child: SafeArea(
         top: false,
@@ -785,14 +784,14 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
             onTap: () => _onKeyTapped(letter),
             borderRadius: BorderRadius.circular(7),
             splashColor: const Color(0xFFF59E0B).withValues(alpha: 0.35),
-            highlightColor: AppColors.of(context).onSurface,
+            highlightColor: AppColors.light.onSurface,
             child: Ink(
               height: 45,
               decoration: BoxDecoration(
-                color: const Color(0xFF131D38),
+                color: const Color(0xFF223244),
                 borderRadius: BorderRadius.circular(7),
                 border: Border.all(
-                  color: AppColors.of(context).onSurface,
+                  color: AppColors.light.onSurface,
                   width: 1.0,
                 ),
                 boxShadow: const [
@@ -808,7 +807,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                   letter,
                   style: Theme.of(context).textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).surface,
+                        color: AppColors.light.surface,
                       ),
                 ),
               ),
@@ -835,14 +834,14 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
             onTap: onTap,
             borderRadius: BorderRadius.circular(7),
             splashColor: const Color(0xFFEF4444).withValues(alpha: 0.3),
-            highlightColor: AppColors.of(context).onSurface,
+            highlightColor: AppColors.light.onSurface,
             child: Ink(
               height: 45,
               decoration: BoxDecoration(
-                color: const Color(0xFF0C142B),
+                color: const Color(0xFF14212F),
                 borderRadius: BorderRadius.circular(7),
                 border: Border.all(
-                  color: AppColors.of(context).onSurface,
+                  color: AppColors.light.onSurface,
                   width: 1.0,
                 ),
                 boxShadow: const [
@@ -857,7 +856,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                 child: Icon(
                   icon,
                   size: AppDimensions.iconSmall,
-                  color: AppColors.of(context).onSurfaceVariant,
+                  color: AppColors.dark.onSurfaceVariant,
                 ),
               ),
             ),
@@ -872,7 +871,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
   Widget _buildTopCosmicHud() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      color: const Color(0xFF070C1D),
+      color: const Color(0xFF14212F),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isNarrow = constraints.maxWidth < 420;
@@ -894,7 +893,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                   _buildHudStat(
                     'CHUỖI',
                     '$_combo',
-                    AppColors.of(context).surface,
+                    AppColors.light.surface,
                     subtitle: isNarrow ? null : 'liên tục',
                   ),
                 ],
@@ -910,10 +909,9 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF131D38),
+                      color: const Color(0xFF223244),
                       borderRadius: BorderRadius.circular(20),
-                      border:
-                          Border.all(color: AppColors.of(context).onSurface),
+                      border: Border.all(color: AppColors.light.onSurface),
                     ),
                     child: Text(
                       isNarrow
@@ -942,7 +940,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                       width: 30,
                       height: 30,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF131D38),
+                        color: const Color(0xFF223244),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       alignment: Alignment.center,
@@ -951,7 +949,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                             ? Icons.play_arrow_rounded
                             : Icons.pause,
                         size: AppDimensions.iconExtraSmall,
-                        color: AppColors.of(context).onSurfaceVariant,
+                        color: AppColors.dark.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -969,7 +967,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                           Icons.favorite_rounded,
                           color: isAlive
                               ? const Color(0xFFEF4444)
-                              : AppColors.of(context).onSurface,
+                              : AppColors.light.onSurface,
                           size: AppDimensions.iconExtraSmall,
                         ),
                       );
@@ -1009,7 +1007,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
           label,
           style: Theme.of(context).textTheme.labelMedium!.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.of(context).onSurfaceVariant,
+                color: AppColors.dark.onSurfaceVariant,
                 letterSpacing: 0.5,
               ),
         ),
@@ -1030,7 +1028,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
               Text(
                 subtitle,
                 style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                      color: AppColors.of(context).onSurfaceVariant,
+                      color: AppColors.dark.onSurfaceVariant,
                     ),
               ),
             ],
@@ -1118,7 +1116,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).surface,
+                        color: AppColors.light.surface,
                       ),
                 ),
               ),
@@ -1177,7 +1175,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).surface,
+                                  color: AppColors.light.surface,
                                 ),
                           ),
                         ),
@@ -1198,14 +1196,13 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                             decoration: BoxDecoration(
                               color: isFilled
                                   ? const Color(0xFFF59E0B)
-                                  : AppColors.of(context)
-                                      .onSurface
+                                  : AppColors.light.onSurface
                                       .withValues(alpha: 0.85),
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(
                                 color: isFilled
                                     ? const Color(0xFFFDE047)
-                                    : AppColors.of(context).onSurface,
+                                    : AppColors.light.onSurface,
                                 width: 1.0,
                               ),
                               boxShadow: isFilled
@@ -1228,15 +1225,14 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                                         .labelMedium!
                                         .copyWith(
                                           fontWeight: FontWeight.bold,
-                                          color: AppColors.of(context).surface,
+                                          color: AppColors.light.surface,
                                         ),
                                   )
                                 : Container(
                                     width: 3.5,
                                     height: 3.5,
                                     decoration: BoxDecoration(
-                                      color: AppColors.of(context)
-                                          .onSurfaceVariant,
+                                      color: AppColors.dark.onSurfaceVariant,
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -1267,7 +1263,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
               constraints: const BoxConstraints(maxWidth: 380),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
               decoration: BoxDecoration(
-                color: AppColors.of(context).onSurface,
+                color: AppColors.light.onSurface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: const Color(0xFFEF4444).withValues(alpha: 0.5),
@@ -1291,15 +1287,14 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                     'HẾT MẠNG! (GAME OVER)',
                     style: Theme.of(context).textTheme.titleLarge!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).surface),
+                        color: AppColors.light.surface),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Điểm: $_score PTS  •  Nổ: $_blastedCount  •  Lỡ: $_missedCount\nChuỗi kỷ lục: x$_maxCombo',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                        color: AppColors.of(context).outlineVariant,
-                        height: 1.4),
+                        color: AppColors.dark.onSurfaceVariant, height: 1.4),
                   ),
                   const SizedBox(height: 14),
                   if (_failedWords.isNotEmpty) ...[
@@ -1307,9 +1302,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: AppColors.of(context)
-                            .surface
-                            .withValues(alpha: 0.05),
+                        color: AppColors.light.surface.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                             color: const Color(0xFFEF4444)
@@ -1351,8 +1344,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!
-                                      .copyWith(
-                                          color: AppColors.of(context).surface),
+                                      .copyWith(color: AppColors.light.surface),
                                 ),
                               );
                             }).toList(),
@@ -1371,13 +1363,13 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                         onPressed: _resetGame,
                         icon: Icon(Icons.refresh_rounded,
                             size: AppDimensions.iconExtraSmall,
-                            color: AppColors.of(context).surface),
+                            color: AppColors.light.surface),
                         label: Text('Chơi lại',
                             style: Theme.of(context)
                                 .textTheme
                                 .bodyMedium!
                                 .copyWith(
-                                  color: AppColors.of(context).surface,
+                                  color: AppColors.light.surface,
                                 )),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Colors.white54),
@@ -1394,7 +1386,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                               style: Theme.of(context).textTheme.bodyMedium!),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF3F86E0),
-                            foregroundColor: AppColors.of(context).surface,
+                            foregroundColor: AppColors.light.surface,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 8),
                           ),
@@ -1423,7 +1415,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
               constraints: const BoxConstraints(maxWidth: 380),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
               decoration: BoxDecoration(
-                color: AppColors.of(context).onSurface,
+                color: AppColors.light.onSurface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
@@ -1447,7 +1439,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                     'CHIẾN THẮNG XUẤT SẮC! 🏆',
                     style: Theme.of(context).textTheme.titleLarge!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).surface),
+                        color: AppColors.light.surface),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -1455,15 +1447,14 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                     style: Theme.of(context)
                         .textTheme
                         .bodyMedium!
-                        .copyWith(color: AppColors.of(context).outlineVariant),
+                        .copyWith(color: AppColors.dark.onSurfaceVariant),
                   ),
                   const SizedBox(height: AppSpace.s12),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     decoration: BoxDecoration(
-                      color:
-                          AppColors.of(context).surface.withValues(alpha: 0.08),
+                      color: AppColors.light.surface.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -1483,13 +1474,13 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                         onPressed: _resetGame,
                         icon: Icon(Icons.refresh_rounded,
                             size: AppDimensions.iconExtraSmall,
-                            color: AppColors.of(context).surface),
+                            color: AppColors.light.surface),
                         label: Text('Chơi lại',
                             style: Theme.of(context)
                                 .textTheme
                                 .bodyMedium!
                                 .copyWith(
-                                  color: AppColors.of(context).surface,
+                                  color: AppColors.light.surface,
                                 )),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Colors.white54),
@@ -1506,7 +1497,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                               style: Theme.of(context).textTheme.bodyMedium!),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF10B981),
-                            foregroundColor: AppColors.of(context).surface,
+                            foregroundColor: AppColors.light.surface,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 8),
                           ),
@@ -1535,21 +1526,21 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
               constraints: const BoxConstraints(maxWidth: 340),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
               decoration: BoxDecoration(
-                color: AppColors.of(context).onSurface,
+                color: AppColors.light.onSurface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.of(context).onSurface),
+                border: Border.all(color: AppColors.light.onSurface),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.pause_circle_outline_rounded,
-                      color: AppColors.of(context).surface, size: 46),
+                      color: AppColors.light.surface, size: 46),
                   const SizedBox(height: AppSpace.s8),
                   Text(
                     'ĐANG TẠM DỪNG',
                     style: Theme.of(context).textTheme.titleLarge!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).surface),
+                        color: AppColors.light.surface),
                   ),
                   const SizedBox(height: AppSpace.s16),
                   Wrap(
@@ -1570,7 +1561,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                             style: Theme.of(context).textTheme.bodyMedium!),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF3F86E0),
-                          foregroundColor: AppColors.of(context).surface,
+                          foregroundColor: AppColors.light.surface,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 8),
                         ),
@@ -1587,7 +1578,7 @@ class _FlashcardCardBlastViewState extends State<FlashcardCardBlastView>
                                 .textTheme
                                 .bodyMedium!
                                 .copyWith(
-                                  color: AppColors.of(context).surface,
+                                  color: AppColors.light.surface,
                                 )),
                       ),
                     ],

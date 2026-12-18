@@ -27,6 +27,7 @@ class DocumentListScreen extends StatelessWidget {
               onPressed: () => context.go('/learning'),
               icon: const Icon(Icons.auto_stories_outlined),
               label: const Text('Mở học liệu hiện có')),
+          const SizedBox(height: AppSpace.s12),
           OutlinedButton(
               onPressed: () => context.push('/ai-tutor/chat'),
               child: const Text('Hỏi kiến thức với AI Tutor')),

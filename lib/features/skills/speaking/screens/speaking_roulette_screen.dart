@@ -65,7 +65,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: const Color(0xFFEEF2FF),
+                color: AppColors.of(context).primaryContainer,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(Icons.menu_book_rounded,
@@ -81,14 +81,12 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                     vocab.word,
                     style: Theme.of(context).textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1E293B)),
+                        color: AppColors.of(context).onSurface),
                   ),
                   Text(
                     '${vocab.ipa} • ${vocab.type}',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall!
-                        .copyWith(color: const Color(0xFF64748B)),
+                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                        color: AppColors.of(context).onSurfaceVariant),
                   ),
                 ],
               ),
@@ -107,31 +105,33 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
             Text('Nghĩa tiếng Việt:',
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF64748B))),
+                    color: AppColors.of(context).onSurfaceVariant)),
             const SizedBox(height: 3),
             Text(
               vocab.meaning,
               style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                  fontWeight: FontWeight.w600, color: const Color(0xFF0F172A)),
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.of(context).onSurface),
             ),
             const SizedBox(height: AppSpace.s12),
             Text('Ví dụ ngữ cảnh IELTS:',
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF64748B))),
+                    color: AppColors.of(context).onSurfaceVariant)),
             const SizedBox(height: 3),
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.of(context).surfaceContainerLow,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(
+                    color: AppColors.of(context).outline, width: 1.5),
               ),
               child: Text(
                 vocab.example,
                 style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                     fontStyle: FontStyle.italic,
-                    color: const Color(0xFF334155),
+                    color: AppColors.of(context).onSurface,
                     height: 1.35),
               ),
             ),
@@ -158,7 +158,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Column(
@@ -176,7 +176,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
-                  .copyWith(color: const Color(0xFF64748B)),
+                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
             ),
           ],
         ),
@@ -199,7 +199,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: const Color(0xFFE2E8F0),
+                color: AppColors.of(context).outlineVariant,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
@@ -262,11 +262,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
             borderRadius: BorderRadius.circular(7),
             boxShadow: isSelected
                 ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
+                    AppColors.cardShadow,
                   ]
                 : null,
           ),
@@ -277,7 +273,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   color: isSelected
                       ? AppColors.of(context).primary
-                      : const Color(0xFF64748B),
+                      : AppColors.of(context).onSurfaceVariant,
                 ),
           ),
         ),
@@ -286,7 +282,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
   }
 
   Widget _buildRouletteCardWidget() {
-    Color badgeColor = const Color(0xFFEEF2FF);
+    Color badgeColor = AppColors.of(context).primaryContainer;
     Color badgeTextColor = AppTheme.brandPrimary;
     String partLabel = 'PART 1 INTERVIEW';
 
@@ -308,15 +304,11 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
       child: Container(
         key: ValueKey(_currentCard.id),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.of(context).surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
+          border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+          boxShadow: const [
+            AppColors.cardShadow,
           ],
         ),
         padding: const EdgeInsets.all(20),
@@ -347,7 +339,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                     _currentCard.topicName,
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF64748B)),
+                        color: AppColors.of(context).onSurfaceVariant),
                   ),
                 ),
                 InkWell(
@@ -356,7 +348,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppColors.of(context).surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Icon(Icons.volume_up_rounded,
@@ -375,7 +367,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                 _currentCard.question,
                 style: Theme.of(context).textTheme.titleLarge!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF1E293B),
+                      color: AppColors.of(context).onSurface,
                       height: 1.4,
                     ),
               ),
@@ -406,8 +398,8 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                     label: Text(
                         'Từ vựng (${_currentCard.contextualVocab.length})',
                         style: Theme.of(context).textTheme.bodySmall!),
-                    backgroundColor: const Color(0xFFEEF2FF),
-                    side: const BorderSide(color: Color(0xFFC7D2FE)),
+                    backgroundColor: AppColors.of(context).primaryContainer,
+                    side: BorderSide(color: AppColors.of(context).outline),
                     onPressed: _showVocabListModal,
                   ),
                 if (_currentCard.sampleAnswer.isNotEmpty)
@@ -488,9 +480,9 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        decoration: BoxDecoration(
+          color: AppColors.of(context).surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -502,7 +494,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: AppColors.of(context).outlineVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -517,7 +509,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                   'Gợi ý triển khai ý tưởng',
                   style: Theme.of(context).textTheme.titleMedium!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF1E293B)),
+                      color: AppColors.of(context).onSurface),
                 ),
               ],
             ),
@@ -540,7 +532,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                                 .textTheme
                                 .bodyMedium!
                                 .copyWith(
-                                    color: const Color(0xFF334155),
+                                    color: AppColors.of(context).onSurface,
                                     height: 1.35)),
                       ),
                     ],
@@ -559,9 +551,9 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        decoration: BoxDecoration(
+          color: AppColors.of(context).surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -573,7 +565,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: AppColors.of(context).outlineVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -589,7 +581,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                   'Từ vựng ngữ cảnh (Chạm để xem chi tiết)',
                   style: Theme.of(context).textTheme.titleMedium!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF1E293B)),
+                      color: AppColors.of(context).onSurface),
                 ),
               ],
             ),
@@ -604,8 +596,8 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                       color: AppColors.of(context).primary),
                   label: Text('${vocab.word}: ${vocab.meaning}',
                       style: Theme.of(context).textTheme.bodySmall!),
-                  backgroundColor: const Color(0xFFEEF2FF),
-                  side: const BorderSide(color: Color(0xFFC7D2FE)),
+                  backgroundColor: AppColors.of(context).primaryContainer,
+                  side: BorderSide(color: AppColors.of(context).outline),
                   onPressed: () {
                     Navigator.pop(ctx);
                     _showVocabDetail(vocab);
@@ -626,9 +618,9 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        decoration: BoxDecoration(
+          color: AppColors.of(context).surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -640,7 +632,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: AppColors.of(context).outlineVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -655,7 +647,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                   'Câu trả lời mẫu Band 8.0+',
                   style: Theme.of(context).textTheme.titleMedium!.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF1E293B)),
+                      color: AppColors.of(context).onSurface),
                 ),
               ],
             ),

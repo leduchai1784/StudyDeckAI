@@ -19,16 +19,16 @@ class ReadingPassageView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.white,
+      color: AppColors.of(context).surface,
       child: Column(
         children: [
           // Control Bar: Font Scaling & Passage Title
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
+            decoration: BoxDecoration(
+              color: AppColors.of(context).surfaceContainerLow,
               border: Border(
-                bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                bottom: BorderSide(color: AppColors.of(context).outlineVariant),
               ),
             ),
             child: Wrap(
@@ -63,9 +63,10 @@ class ReadingPassageView extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.of(context).surface,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(
+                          color: AppColors.of(context).outline, width: 1.5),
                     ),
                     child: Text('A-',
                         style: Theme.of(context)
@@ -82,9 +83,10 @@ class ReadingPassageView extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.of(context).surface,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(
+                          color: AppColors.of(context).outline, width: 1.5),
                     ),
                     child: Text('A+',
                         style: Theme.of(context)
@@ -126,13 +128,13 @@ class ReadingPassageView extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 14),
-                  const Divider(color: Color(0xFFE2E8F0)),
+                  Divider(color: AppColors.of(context).outlineVariant),
                   const SizedBox(height: 10),
                   SelectableText(
                     passage.content,
                     style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                           fontSize: fontSize,
-                          color: const Color(0xFF1E293B),
+                          color: AppColors.of(context).onSurface,
                           height: 1.65,
                           letterSpacing: 0.2,
                         ),

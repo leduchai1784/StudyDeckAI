@@ -16,7 +16,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('both palettes have readable semantic foregrounds and bundled type', () {
-    expect(AppTheme.lightTheme.colorScheme.primary, const Color(0xFF5145E5));
+    expect(AppTheme.lightTheme.colorScheme.primary, const Color(0xFF293344));
     for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
       final c = theme.colorScheme;
       for (final pair in [

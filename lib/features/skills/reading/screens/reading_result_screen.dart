@@ -68,7 +68,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Text(
@@ -109,7 +109,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                         widget.test.title,
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                              color: const Color(0xFFE0E7FF),
+                              color: AppColors.of(context).primaryContainer,
                               fontWeight: FontWeight.w500,
                             ),
                       ),
@@ -263,7 +263,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
+        color: AppColors.of(context).surface.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Column(
@@ -272,7 +272,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
-                  .copyWith(color: const Color(0xFFDAD7FF))),
+                  .copyWith(color: AppColors.of(context).outline)),
           Text(
             value,
             style: Theme.of(context)
@@ -298,14 +298,16 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
           border: Border.all(
             color: isSelected
                 ? AppColors.of(context).primary
-                : const Color(0xFFCBD5E1),
+                : AppColors.of(context).outlineVariant,
           ),
         ),
         child: Text(
           label,
           style: Theme.of(context).textTheme.bodySmall!.copyWith(
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF475569),
+                color: isSelected
+                    ? Colors.white
+                    : AppColors.of(context).onSurfaceVariant,
               ),
         ),
       ),
@@ -365,12 +367,8 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
           color: const Color(0xFFF0FDF4),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFF86EFAC)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
+          boxShadow: const [
+            AppColors.cardShadow,
           ],
         ),
         child: Column(
@@ -449,7 +447,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF86EFAC), width: 1.5),
         boxShadow: [
@@ -497,16 +495,15 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: AppColors.of(context).surfaceContainerLow,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border:
+                  Border.all(color: AppColors.of(context).outline, width: 1.5),
             ),
             child: Text(
               diag.overallAssessment,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium!
-                  .copyWith(height: 1.45, color: const Color(0xFF334155)),
+              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  height: 1.45, color: AppColors.of(context).onSurface),
             ),
           ),
           const SizedBox(height: 14),
@@ -516,7 +513,8 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
             Text(
               'Hiệu suất theo dạng bài:',
               style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                  fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.of(context).onSurface),
             ),
             const SizedBox(height: AppSpace.s8),
             Wrap(
@@ -548,7 +546,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                             .labelMedium!
                             .copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: const Color(0xFF1E293B)),
+                                color: AppColors.of(context).onSurface),
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -633,9 +631,9 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
             Wrap(
               runSpacing: AppSpace.s8,
               children: [
-                const Icon(Icons.compare_arrows_rounded,
+                Icon(Icons.compare_arrows_rounded,
                     size: AppDimensions.iconExtraSmall,
-                    color: Color(0xFF2563EB)),
+                    color: AppColors.of(context).primary),
                 const SizedBox(width: 6),
                 Text(
                   'Cặp Paraphrase cốt lõi trong đề:',
@@ -651,9 +649,10 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                 margin: const EdgeInsets.only(bottom: 6),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.of(context).surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(
+                      color: AppColors.of(context).outline, width: 1.5),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -668,7 +667,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                                 .labelMedium!
                                 .copyWith(
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF0F172A)),
+                                    color: AppColors.of(context).onSurface),
                           ),
                         ),
                       ],
@@ -695,7 +694,7 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
                         '💡 Ý nghĩa: ${pair.meaning}',
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(
                             fontStyle: FontStyle.italic,
-                            color: const Color(0xFF64748B)),
+                            color: AppColors.of(context).onSurfaceVariant),
                       ),
                     ],
                   ],
@@ -710,7 +709,8 @@ class _ReadingResultScreenState extends State<ReadingResultScreen> {
             Text(
               'Chiến thuật cải thiện cho bài thi tiếp theo:',
               style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                  fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.of(context).onSurface),
             ),
             const SizedBox(height: AppSpace.s8),
             Container(

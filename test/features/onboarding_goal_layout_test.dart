@@ -169,7 +169,7 @@ void main() {
         final colors =
             AppColors.of(tester.element(find.byType(OnboardingProgressBar)));
         expect((segment.decoration! as BoxDecoration).color,
-            step <= current ? colors.primary : colors.primaryContainer);
+            step <= current ? AppColors.green : colors.surfaceContainerHighest);
       }
       expect(
           tester

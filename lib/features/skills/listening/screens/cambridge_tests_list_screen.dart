@@ -18,13 +18,13 @@ class CambridgeTestsListScreen extends StatelessWidget {
   Color _getVolumeColor(int vol) {
     switch (vol % 6) {
       case 0:
-        return const Color(0xFF4F46E5); // Indigo
+        return const Color(0xFF293344); // Navy
       case 1:
         return const Color(0xFF0D9488); // Teal
       case 2:
         return const Color(0xFF2563EB); // Blue
       case 3:
-        return const Color(0xFF7C3AED); // Purple
+        return const Color(0xFF136276); // Teal
       case 4:
         return const Color(0xFFD97706); // Amber
       case 5:
@@ -36,13 +36,13 @@ class CambridgeTestsListScreen extends StatelessWidget {
   Color _getVolumeBgColor(int vol) {
     switch (vol % 6) {
       case 0:
-        return const Color(0xFFEEF2FF);
+        return const Color(0xFFD6EFF5);
       case 1:
         return const Color(0xFFF0FDFA);
       case 2:
         return const Color(0xFFEFF6FF);
       case 3:
-        return const Color(0xFFF5F3FF);
+        return const Color(0xFFD6EFF5);
       case 4:
         return const Color(0xFFFFFBEB);
       case 5:
@@ -91,7 +91,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Text(
@@ -152,7 +152,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
                       'CÁC BÀI TEST TRONG BỘ',
                       style: Theme.of(context).textTheme.titleSmall!.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF475569),
+                            color: AppColors.of(context).onSurfaceVariant,
                             letterSpacing: 0.6,
                           ),
                     ),
@@ -162,7 +162,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
                   '${tests.length} đề khả dụng',
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.w500,
-                        color: const Color(0xFF64748B),
+                        color: AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
               ],
@@ -186,15 +186,12 @@ class CambridgeTestsListScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        border:
+            Border.all(color: AppColors.of(context).outlineVariant, width: 1.0),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -222,25 +219,26 @@ class CambridgeTestsListScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEEF2FF),
+                  color: AppColors.of(context).primaryContainer,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
                   test.bandTarget,
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF4F46E5),
+                        color: AppColors.of(context).primary,
                       ),
                 ),
               ),
-              const Icon(Icons.quiz_outlined,
-                  size: AppDimensions.iconExtraSmall, color: Color(0xFF64748B)),
+              Icon(Icons.quiz_outlined,
+                  size: AppDimensions.iconExtraSmall,
+                  color: AppColors.of(context).onSurfaceVariant),
               const SizedBox(width: AppSpace.s4),
               Text(
                 questionSummary,
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       fontWeight: FontWeight.w500,
-                      color: const Color(0xFF64748B),
+                      color: AppColors.of(context).onSurfaceVariant,
                     ),
               ),
             ],
@@ -261,7 +259,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
           Text(
             formattedSubtitle,
             style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                  color: const Color(0xFF64748B),
+                  color: AppColors.of(context).onSurfaceVariant,
                   height: 1.3,
                 ),
           ),
@@ -298,9 +296,9 @@ class CambridgeTestsListScreen extends StatelessWidget {
                   ),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 11),
-                    backgroundColor: const Color(0xFFF8FAFC),
-                    side:
-                        const BorderSide(color: Color(0xFFC7D2FE), width: 1.0),
+                    backgroundColor: AppColors.of(context).surfaceContainerLow,
+                    side: BorderSide(
+                        color: AppColors.of(context).outline, width: 1.0),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.button),
                     ),

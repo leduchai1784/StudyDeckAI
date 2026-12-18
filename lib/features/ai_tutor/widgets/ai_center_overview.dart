@@ -140,6 +140,8 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
         height: AppDimensions.iconContainerMedium,
         decoration: BoxDecoration(
             color: area.backgroundFor(context),
+            border:
+                Border.all(color: AppColors.of(context).outline, width: 1.5),
             borderRadius: BorderRadius.circular(AppRadius.small)),
         child: Icon(icon,
             color: area.foregroundFor(context), size: AppDimensions.iconMedium),

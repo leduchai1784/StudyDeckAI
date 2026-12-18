@@ -37,7 +37,7 @@ class _SpeakingShadowingLibraryScreenState
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Text(
@@ -97,7 +97,7 @@ class _SpeakingShadowingLibraryScreenState
                       onSelected: (_) =>
                           setState(() => _selectedFilterIndex = idx),
                       selectedColor: AppColors.of(context).primary,
-                      backgroundColor: Colors.white,
+                      backgroundColor: AppColors.of(context).surface,
                       labelStyle:
                           Theme.of(context).textTheme.bodySmall!.copyWith(
                                 fontWeight: isSelected
@@ -105,14 +105,14 @@ class _SpeakingShadowingLibraryScreenState
                                     : FontWeight.normal,
                                 color: isSelected
                                     ? Colors.white
-                                    : const Color(0xFF475569),
+                                    : AppColors.of(context).onSurfaceVariant,
                               ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                         side: BorderSide(
                           color: isSelected
                               ? AppColors.of(context).primary
-                              : const Color(0xFFE2E8F0),
+                              : AppColors.of(context).outlineVariant,
                         ),
                       ),
                       showCheckmark: false,
@@ -137,7 +137,7 @@ class _SpeakingShadowingLibraryScreenState
                       'BÀI TẬP SHADOWING',
                       style: Theme.of(context).textTheme.titleSmall!.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF475569),
+                            color: AppColors.of(context).onSurfaceVariant,
                             letterSpacing: 0.6,
                           ),
                     ),
@@ -148,7 +148,7 @@ class _SpeakingShadowingLibraryScreenState
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall!
-                      .copyWith(color: const Color(0xFF64748B)),
+                      .copyWith(color: AppColors.of(context).onSurfaceVariant),
                 ),
               ],
             ),
@@ -170,15 +170,11 @@ class _SpeakingShadowingLibraryScreenState
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.of(context).surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
+        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+        boxShadow: const [
+          AppColors.cardShadow,
         ],
       ),
       child: Column(
@@ -192,7 +188,7 @@ class _SpeakingShadowingLibraryScreenState
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
                   color: isIelts
-                      ? const Color(0xFFEEF2FF)
+                      ? AppColors.of(context).primaryContainer
                       : const Color(0xFFDCFCE7),
                   borderRadius: BorderRadius.circular(4),
                 ),
@@ -210,14 +206,14 @@ class _SpeakingShadowingLibraryScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.of(context).surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
                   exercise.bandTarget,
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF475569),
+                        color: AppColors.of(context).onSurfaceVariant,
                       ),
                 ),
               ),
@@ -226,7 +222,7 @@ class _SpeakingShadowingLibraryScreenState
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall!
-                    .copyWith(color: const Color(0xFF64748B)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
               ),
             ],
           ),
@@ -246,27 +242,28 @@ class _SpeakingShadowingLibraryScreenState
           Text(
             exercise.description,
             style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                  color: const Color(0xFF64748B),
+                  color: AppColors.of(context).onSurfaceVariant,
                   height: 1.35,
                 ),
           ),
           const SizedBox(height: AppSpace.s12),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          Divider(height: 1, color: AppColors.of(context).surfaceContainerHigh),
           const SizedBox(height: AppSpace.s12),
 
           // Bottom Action
           Wrap(
             runSpacing: AppSpace.s8,
             children: [
-              const Icon(Icons.mic_none_rounded,
-                  size: AppDimensions.iconExtraSmall, color: Color(0xFF94A3B8)),
+              Icon(Icons.mic_none_rounded,
+                  size: AppDimensions.iconExtraSmall,
+                  color: AppColors.of(context).onSurfaceVariant),
               const SizedBox(width: AppSpace.s4),
               Text(
                 'Ghi âm giọng nói thực tế',
                 style: Theme.of(context)
                     .textTheme
                     .bodySmall!
-                    .copyWith(color: const Color(0xFF64748B)),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
               ),
               ElevatedButton.icon(
                 onPressed: () {

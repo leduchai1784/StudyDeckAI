@@ -16,6 +16,7 @@ class StudyDeckHeaderBadge extends StatelessWidget {
       children: [
         Image.asset(
           'assets/icons/app_logo.png',
+          filterQuality: FilterQuality.high,
           height: iconSize,
           width: iconSize,
           errorBuilder: (context, error, stackTrace) => Container(
@@ -43,7 +44,8 @@ class StudyDeckHeaderBadge extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
           decoration: BoxDecoration(
-            color: AppTheme.brandAccent,
+            color: AppColors.gold,
+            border: Border.all(color: AppColors.ink),
             borderRadius: BorderRadius.circular(4),
           ),
           child: Text(
@@ -75,6 +77,7 @@ class StudyDeckLogoHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Image.asset(
       'assets/images/app_logo_full.png',
+      filterQuality: FilterQuality.high,
       height: height,
       width: width,
       fit: BoxFit.contain,
