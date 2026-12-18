@@ -24,14 +24,17 @@ class GrammarAnswerOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final pendingSelection = selected && !answered;
     final highlighted = answered && (correct || selected);
+    final skySelected = pendingSelection && reviewPractice;
     final foreground = highlighted
         ? (correct ? AppTheme.success : AppTheme.tintAmberText)
+        : skySelected
+        ? AppColors.ink
         : Theme.of(context).colorScheme.onSurface;
     final background = highlighted
         ? (correct ? AppTheme.successContainer : AppTheme.tintAmberBg)
-        : pendingSelection && reviewPractice
-            ? AppColors.sky
-            : Theme.of(context).colorScheme.surface;
+        : skySelected
+        ? AppColors.sky
+        : Theme.of(context).colorScheme.surface;
     final answerText = Text(
       answer,
       style: Theme.of(context).textTheme.bodyLarge!.copyWith(color: foreground),
@@ -57,10 +60,12 @@ class GrammarAnswerOption extends StatelessWidget {
               width: pendingSelection ? 2.5 : 1,
               strokeAlign: BorderSide.strokeAlignInside,
               color: pendingSelection
-                  ? AppColors.of(context).primary
+                  ? (skySelected
+                        ? AppColors.ink
+                        : AppColors.of(context).primary)
                   : highlighted
-                      ? foreground
-                      : AppColors.of(context).outlineVariant,
+                  ? foreground
+                  : AppColors.of(context).outlineVariant,
             ),
           ),
           clipBehavior: Clip.antiAlias,
@@ -74,9 +79,7 @@ class GrammarAnswerOption extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium!
+                      style: Theme.of(context).textTheme.titleMedium!
                           .copyWith(color: foreground),
                     ),
                     const SizedBox(width: AppSpace.s16),

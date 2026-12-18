@@ -10,6 +10,7 @@ import '../data/grammar_lessons_repository.dart';
 import '../models/grammar_lesson_model.dart';
 import '../widgets/grammar_answer_option.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/learn_hub.dart';
 import '../../../shared/widgets/app_back_button.dart';
 
 class GrammarLessonDetailScreen extends StatefulWidget {
@@ -1391,33 +1392,32 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     );
   }
 
-  void _showResults(GrammarSubTopic sub) {
+  Future<void> _showResults(GrammarSubTopic sub) async {
+    if (_currentSubtopic?.id != sub.id || !_reviewed(sub.id)) return;
+    final answers = Map<int, int>.of(_currentAnswers);
+    if (answers.isEmpty || answers.length != sub.questions.length) return;
     final wrong = <GrammarQuestion>[];
     for (final (i, question) in sub.questions.indexed) {
       final reviewed = _reviewQuestion(question);
-      if (!reviewed.hasAnswerKey) return;
-      if (_currentAnswers[i] != reviewed.correctIndex) wrong.add(reviewed);
+      if (!reviewed.hasAnswerKey || !answers.containsKey(i)) return;
+      if (answers[i] != reviewed.correctIndex) wrong.add(reviewed);
     }
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => _GrammarResults(
-        total: sub.questions.length,
-        wrong: wrong,
-        onReturn: () {
-          Navigator.pop(context);
-          _tabController.animateTo(0);
-        },
-        onNext: _activeSubtopicIndex + 1 < _effectiveSubtopics.length
-            ? () {
-                Navigator.pop(context);
-                _onSelectSubtopic(_activeSubtopicIndex + 1);
-                _tabController.animateTo(0);
-              }
-            : null,
+    final action =
+        await Navigator.of(context, rootNavigator: true).push<_GrammarResultAction>(
+      MaterialPageRoute(
+        builder: (_) => _GrammarResults(
+          title: sub.title,
+          total: sub.questions.length,
+          wrong: List.unmodifiable(wrong),
+          hasNext: _activeSubtopicIndex + 1 < _effectiveSubtopics.length,
+        ),
       ),
     );
+    if (!mounted || action == null) return;
+    if (action == _GrammarResultAction.next) {
+      _onSelectSubtopic(_activeSubtopicIndex + 1);
+    }
+    _tabController.animateTo(0);
   }
 
   Widget _buildBottomBar(GrammarSubTopic? sub) {
@@ -1542,52 +1542,140 @@ class _FeedbackFrame extends StatelessWidget {
       );
 }
 
+enum _GrammarResultAction { lesson, next }
+
 class _GrammarResults extends StatelessWidget {
   const _GrammarResults({
+    required this.title,
     required this.total,
     required this.wrong,
-    required this.onReturn,
-    required this.onNext,
+    required this.hasNext,
   });
+  final String title;
   final int total;
   final List<GrammarQuestion> wrong;
-  final VoidCallback onReturn;
-  final VoidCallback? onNext;
+  final bool hasNext;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Tổng kết', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              Text(
-                'Đúng ${total - wrong.length}/$total câu',
-                style: Theme.of(context).textTheme.headlineSmall,
+  Widget build(BuildContext context) {
+    final correct = total - wrong.length;
+    final colors = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final pagePadding = AppSpace.pagePadding(MediaQuery.sizeOf(context).width);
+    return Scaffold(
+      key: const ValueKey('grammar-summary-screen'),
+      backgroundColor: AppColors.backgroundOf(context),
+      appBar: AppBar(
+        title: const Text('Tổng kết'),
+        leading: const AppBackButton(),
+      ),
+      body: ResponsiveContent(
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(pagePadding, 24, pagePadding, 24),
+          children: [
+            Text('Kết quả của mục', style: text.headlineSmall),
+            const SizedBox(height: 4),
+            Text(title, style: text.bodyLarge),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: LearnHub.surface(
+                context,
+                color: wrong.isEmpty ? LearnHub.mint : LearnHub.sky,
               ),
-              const SizedBox(height: 20),
-              if (wrong.isNotEmpty)
-                FilledButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => _WrongAnswerReview(wrong),
-                    ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    wrong.isEmpty ? Icons.verified_rounded : Icons.fact_check_outlined,
+                    color: LearnHub.ink,
+                    size: 28,
                   ),
-                  child: const Text('Ôn câu sai'),
+                  const SizedBox(height: 12),
+                  Text('Đúng $correct/$total câu',
+                      style: text.headlineMedium?.copyWith(
+                        color: LearnHub.ink, fontWeight: FontWeight.bold,
+                      )),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    value: correct / total,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(8),
+                    color: LearnHub.ink,
+                    backgroundColor: Colors.white70,
+                    semanticsLabel: 'Câu trả lời đúng',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: LearnHub.surface(context, depth: 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(wrong.isEmpty ? 'Bạn đã làm đúng tất cả' : '${wrong.length} câu chưa đúng',
+                      style: text.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    wrong.isEmpty
+                        ? 'Không có câu nào cần làm lại.'
+                        : 'Bạn có thể làm lại các câu sai. Kết quả lần nộp này sẽ không thay đổi.',
+                    style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSpace.pageWidth),
+            child: SizedBox(
+              width: double.infinity,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(pagePadding, 8, pagePadding, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (wrong.isNotEmpty)
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => _WrongAnswerReview(wrong),
+                          ),
+                        ),
+                        child: const Text('Làm lại câu sai'),
+                      ),
+                    if (hasNext)
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(context, _GrammarResultAction.next),
+                        child: const Text('Mục tiếp theo'),
+                      ),
+                    if (wrong.isEmpty && !hasNext)
+                      FilledButton(
+                        onPressed: () => Navigator.pop(context, _GrammarResultAction.lesson),
+                        child: const Text('Về bài học'),
+                      )
+                    else
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, _GrammarResultAction.lesson),
+                        child: const Text('Về bài học'),
+                      ),
+                  ],
                 ),
-              if (onNext != null)
-                OutlinedButton(
-                  onPressed: onNext,
-                  child: const Text('Mục tiếp theo'),
-                ),
-              TextButton(onPressed: onReturn, child: const Text('Về bài học')),
-            ],
+              ),
+            ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 // Released questions only. Choices live on this route and never enter scoring.
@@ -1622,7 +1710,12 @@ class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
     final q = widget.questions[index];
     final last = index == widget.questions.length - 1;
     return Scaffold(
-      appBar: AppBar(title: const Text('Ôn câu sai')),
+      key: const ValueKey('grammar-wrong-review-screen'),
+      backgroundColor: AppColors.backgroundOf(context),
+      appBar: AppBar(
+        title: const Text('Ôn câu sai'),
+        leading: const AppBackButton(),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           key: ValueKey(index),

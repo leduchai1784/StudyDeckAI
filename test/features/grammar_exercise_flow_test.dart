@@ -1,4 +1,5 @@
 import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
+
 import 'dart:convert';
 
 import 'catalog_fixture.dart' show publicCatalogContent;
@@ -28,7 +29,7 @@ import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  var offline = false, failReview = false;
+  var offline = false, failReview = false, allCorrect = false;
   var testCase = 0;
   var owner = 'navigation-owner';
   final calls = <String>[];
@@ -95,8 +96,7 @@ void main() {
               },
               {
                 'id': 'q3',
-                'questionText':
-                    'The path in East Park is longer ___ the path in Hill Park.',
+                'questionText': 'The path in East Park is longer ___ the path in Hill Park.',
                 'options': ['then', 'as', 'than', 'that'],
                 'correctIndex': 2,
               },
@@ -114,9 +114,9 @@ void main() {
     await SurveyService().loadSurveyData();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('flutter_tts'),
-      (_) async => 1,
-    );
+          const MethodChannel('flutter_tts'),
+          (_) async => 1,
+        );
     await Supabase.initialize(
       url: 'https://catalog.invalid',
       publishableKey: 'test-public',
@@ -157,10 +157,14 @@ void main() {
           '/rpc/submit_assessment_answers',
         )) {
           final requestJson = jsonDecode(request.body) as Map;
-          expect(requestJson['p_answers'], {'q1': '2', 'q2': '1', 'q3': '2'});
+          expect(requestJson['p_answers'], {
+            'q1': allCorrect ? '0' : '2',
+            'q2': '1',
+            'q3': '2',
+          });
           result = {
             'result_id': 'fixture-result',
-            'score': 2,
+            'score': allCorrect ? 3 : 2,
             'total_questions': 3,
             'band_score': null,
             'score_origin': 'server_exact_v1',
@@ -177,7 +181,11 @@ void main() {
           result = {
             'attempt_id': 'attempt-fixture',
             'transcripts': {},
-            'submitted_answers': {'q1': '2', 'q2': '1', 'q3': '2'},
+            'submitted_answers': {
+              'q1': allCorrect ? '0' : '2',
+              'q2': '1',
+              'q3': '2',
+            },
             'questions': {
               'q1': {'answer': '0', 'explanation': 'Dùng quieter than.'},
               'q2': {'answer': '1', 'explanation': 'Dùng more modern than.'},
@@ -191,8 +199,9 @@ void main() {
               'id': ns,
               'description': jsonEncode({
                 'format': 'studydeck.catalog.release.v1',
-                'state':
-                    ns.startsWith('expanded_') ? 'pending_review' : 'ready',
+                'state': ns.startsWith('expanded_')
+                    ? 'pending_review'
+                    : 'ready',
                 'lesson_count': topics[ns]!.length,
               }),
             },
@@ -226,8 +235,9 @@ void main() {
                 'order_index': i,
                 'content': jsonEncode({
                   'format': 'studydeck.catalog.lesson.v1',
-                  'kind':
-                      ns == 'grammar' ? 'grammar_lesson' : 'vocabulary_topic',
+                  'kind': ns == 'grammar'
+                      ? 'grammar_lesson'
+                      : 'vocabulary_topic',
                   'external_id': rows[i]['id'],
                   'payload': publicCatalogContent(rows[i]),
                 }),
@@ -247,6 +257,7 @@ void main() {
   setUp(() async {
     offline = false;
     failReview = false;
+    allCorrect = false;
     calls.clear();
     SharedPreferences.setMockInitialValues({});
     owner = 'navigation-owner-${++testCase}';
@@ -352,8 +363,8 @@ void main() {
       );
       final image = await boundary.toImage(pixelRatio: 2);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      final directory =
-          await Directory('/tmp/one-grammar-flow').create(recursive: true);
+      final directory = await Directory('/tmp/one-grammar-flow')
+          .create(recursive: true);
       await File('${directory.path}/$revision-$name.png')
           .writeAsBytes(bytes!.buffer.asUint8List());
       image.dispose();
@@ -364,8 +375,9 @@ void main() {
     await tap(tester, find.textContaining('Luyện tập (').first);
   }
 
-  testWidgets('Tap real Learning, Grammar catalog, and exact sample subtopic',
-      (tester) async {
+  testWidgets('Tap real Learning, Grammar catalog, and exact sample subtopic', (
+    tester,
+  ) async {
     if (!CloudLearningCatalog.enabled) return;
     await open(tester, '/learning', const Size(390, 844), 1);
     final grammar = find.text('Ngữ pháp').first;
@@ -378,19 +390,22 @@ void main() {
     await capture(tester, '02-catalog');
     final subtopic = find
         .ancestor(
-            of: find.text('So sánh hai địa điểm'),
-            matching: find.byType(InkWell))
+          of: find.text('So sánh hai địa điểm'),
+          matching: find.byType(InkWell),
+        )
         .first;
     await tester.ensureVisible(subtopic);
     await tester.pumpAndSettle();
     await tester.tap(subtopic);
     await settle(tester);
     expect(
-        tester
-            .widget<GrammarLessonDetailScreen>(
-                find.byType(GrammarLessonDetailScreen))
-            .lessonId,
-        'grm_test');
+      tester
+          .widget<GrammarLessonDetailScreen>(
+            find.byType(GrammarLessonDetailScreen),
+          )
+          .lessonId,
+      'grm_test',
+    );
     await capture(tester, '03-theory');
     await toPractice(tester);
     expect(find.text('CÂU 1 / 3'), findsOneWidget);
@@ -438,7 +453,8 @@ void main() {
       );
       Color? optionColor(Finder item) => tester
           .widget<Material>(
-              find.descendant(of: item, matching: find.byType(Material)))
+            find.descendant(of: item, matching: find.byType(Material)),
+          )
           .color;
       expect(optionColor(option.at(2)), isNot(AppColors.sky));
       expect(submit, findsNothing);
@@ -469,8 +485,10 @@ void main() {
       expect(optionColor(option.at(2)), AppTheme.tintAmberBg);
       expect(optionColor(option.first), AppTheme.successContainer);
       expect(find.text('Dùng quieter than.'), findsOneWidget);
-      expect(await RoadmapProgressService().getAllCompletedLessonIds(),
-          contains('grm_test'));
+      expect(
+        await RoadmapProgressService().getAllCompletedLessonIds(),
+        contains('grm_test'),
+      );
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Dùng quieter than.'));
@@ -483,16 +501,26 @@ void main() {
       await capture(tester, '${width.toInt()}dp-${scale}x-07-correct');
       await tap(tester, find.text('Câu tiếp theo'));
       await tap(tester, find.text('Xem kết quả'));
+      final summary = find.byKey(const ValueKey('grammar-summary-screen'));
+      final retryPage = find.byKey(
+        const ValueKey('grammar-wrong-review-screen'),
+      );
+      expect(tester.getSize(summary), Size(width, height));
+      expect(find.byType(BottomSheet), findsNothing);
       expect(find.text('Đúng 2/3 câu'), findsOneWidget);
       await capture(tester, '${width.toInt()}dp-${scale}x-08-result');
       expect(find.text('Tổng kết'), findsOneWidget);
       final beforePractice = List.of(calls);
-      await tap(tester, find.text('Ôn câu sai'));
+      await tap(tester, find.text('Làm lại câu sai'));
       expect(find.byType(BottomSheet), findsNothing);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      expect(tester.getSize(retryPage), Size(width, height));
+      expect(summary, findsNothing);
+      await tap(
+        tester,
+        find.descendant(of: retryPage, matching: find.byTooltip('Quay lại')),
+      );
       expect(find.text('Đúng 2/3 câu'), findsOneWidget);
-      await tap(tester, find.text('Ôn câu sai'));
+      await tap(tester, find.text('Làm lại câu sai'));
       final retry = option;
       expect(retry, findsNWidgets(4));
       await tap(tester, retry.at(1));
@@ -507,6 +535,8 @@ void main() {
       await tester.pumpAndSettle();
       await capture(tester, '${width.toInt()}dp-${scale}x-10-rechecked');
       await tap(tester, find.text('Về kết quả'));
+      expect(summary, findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
       expect(find.text('Đúng 2/3 câu'), findsOneWidget);
       expect(calls, beforePractice);
       expect(
@@ -524,6 +554,73 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets('All-correct summary returns to the lesson with no retry', (
+    tester,
+  ) async {
+    if (!CloudLearningCatalog.enabled) return;
+    allCorrect = true;
+    final router = await open(tester, '/learning', const Size(390, 844), 1);
+    await tap(tester, find.text('Ngữ pháp').first);
+    router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+    await settle(tester);
+    await toPractice(tester);
+    final options = find.byType(GrammarAnswerOption);
+    for (final (i, choice) in [0, 1, 2].indexed) {
+      await tap(tester, options.at(choice));
+      if (i < 2) await tap(tester, find.text('Câu tiếp theo'));
+    }
+    await tap(tester, find.text('Nộp bài để kiểm tra'));
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.text('Xem kết quả'));
+    expect(
+      find.byKey(const ValueKey('grammar-summary-screen')),
+      findsOneWidget,
+    );
+    expect(find.text('Đúng 3/3 câu'), findsOneWidget);
+    expect(find.text('Làm lại câu sai'), findsNothing);
+    await tap(tester, find.text('Về bài học'));
+    expect(find.byType(GrammarLessonDetailScreen), findsOneWidget);
+    expect(find.text('Luyện tập (3 câu)'), findsOneWidget);
+    expect(
+      calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')),
+      hasLength(1),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Selected retry text on sky stays ink in dark theme', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: Scaffold(
+          body: GrammarAnswerOption(
+            label: 'A',
+            answer: 'quieter',
+            answered: false,
+            selected: true,
+            correct: false,
+            reviewPractice: true,
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+    final choice = find.byType(GrammarAnswerOption);
+    final material = tester.widget<Material>(
+      find.descendant(of: choice, matching: find.byType(Material)),
+    );
+    expect(material.color, AppColors.sky);
+    expect(
+      tester.widget<Text>(find.text('quieter')).style?.color,
+      AppColors.ink,
+    );
+  });
+
   testWidgets('Final CTA cannot complete an unsubmitted Cloud subtopic', (
     tester,
   ) async {
@@ -542,8 +639,10 @@ void main() {
     await tap(tester, find.text('Câu chưa làm (1)'));
     expect(find.text('CÂU 1 / 3'), findsOneWidget);
     expect(calls.where((p) => p.contains('assessment')), isEmpty);
-    expect(await RoadmapProgressService().getAllCompletedLessonIds(),
-        isNot(contains('grm_test')));
+    expect(
+      await RoadmapProgressService().getAllCompletedLessonIds(),
+      isNot(contains('grm_test')),
+    );
   });
   testWidgets('Load, Retry same lesson, missing and theory-only states', (
     tester,
@@ -596,14 +695,19 @@ void main() {
       // Inject a synthetic keyed lesson only into this offline test.
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMessageHandler('flutter/assets', (message) async {
-        final asset = utf8.decode(message!.buffer
-            .asUint8List(message.offsetInBytes, message.lengthInBytes));
+        final asset = utf8.decode(
+          message!.buffer.asUint8List(
+            message.offsetInBytes,
+            message.lengthInBytes,
+          ),
+        );
         if (asset != 'assets/data/grammar_sample_cluster.json') return null;
         final bytes = utf8.encode(jsonEncode([topics['grammar']!.last]));
         return ByteData.sublistView(bytes);
       });
       addTearDown(
-          () => messenger.setMockMessageHandler('flutter/assets', null));
+        () => messenger.setMockMessageHandler('flutter/assets', null),
+      );
       router.push(
         '/grammar/lesson',
         extra: {'lessonId': 'sample_a2_comparatives'},
@@ -628,19 +732,21 @@ void main() {
       await tap(tester, options.first);
       await tap(tester, find.text('Xem kết quả'));
       expect(find.text('Đúng 1/3 câu'), findsOneWidget);
-      await tap(tester, find.text('Ôn câu sai'));
+      await tap(tester, find.text('Làm lại câu sai'));
       expect(find.text('CÂU 1 / 2'), findsOneWidget);
       await tap(tester, options.first);
       await tap(tester, find.text('Kiểm tra'));
       await tap(tester, find.text('Câu tiếp theo'));
       expect(find.text('CÂU 2 / 2'), findsOneWidget);
       expect(
-          tester.widget<GrammarAnswerOption>(options.first).selected, isFalse);
+        tester.widget<GrammarAnswerOption>(options.first).selected,
+        isFalse,
+      );
       await tap(tester, options.first);
       await tap(tester, find.text('Kiểm tra'));
       expect(find.text('Chưa đúng!'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      await tap(tester, find.byTooltip('Quay lại'));
+      expect(find.byKey(const ValueKey('grammar-summary-screen')), findsOneWidget);
       expect(find.text('Đúng 1/3 câu'), findsOneWidget);
     },
   );
