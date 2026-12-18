@@ -253,12 +253,6 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                           : mode.subtitle,
                       style: typography.bodySmall?.copyWith(
                           color: selected ? LearnHub.ink : null, height: 1.15)),
-                  if (mode == widget.currentMode)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text('Đang dùng',
-                          style: typography.labelMedium?.copyWith(color: labelColor)),
-                    ),
                 ],
               ),
             ),

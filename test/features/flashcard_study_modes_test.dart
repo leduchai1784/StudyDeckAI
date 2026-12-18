@@ -120,6 +120,15 @@ void main() {
             ),
           ),
         );
+        expect(find.text('Đang dùng'), findsNothing);
+        expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+        final selectedTile = find.ancestor(
+          of: find.text('Luyện từ'),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is Semantics && widget.properties.selected == true,
+          ),
+        );
+        expect(selectedTile, findsOneWidget);
         final label = find.text('Bắt đầu với Luyện từ');
         await tester.ensureVisible(label);
         await tester.pumpAndSettle();
@@ -405,6 +414,39 @@ void main() {
   });
 
   group('Flashcard Listening View Tests', () {
+    for (final cefr in [true, false]) {
+      testWidgets('Hint display casing is CEFR-only: $cefr', (tester) async {
+        final word = EduWord(
+          id: 44,
+          title: 'tube',
+          viword: 'ống',
+          description: 'A hollow cylinder',
+          videscription: '',
+          transcription: '/tjuːb/',
+          example: '',
+          level: 'A2',
+        );
+        await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: FlashcardListeningView(
+              word: word,
+              cefrLayout: cefr,
+              onAnswer: (_) {},
+              onPlayAudio: (_) {},
+            ),
+          ),
+        ));
+        final hint = cefr ? find.byTooltip('Gợi ý') : find.text('Gợi ý');
+        await tester.tap(hint);
+        await tester.pump();
+        expect(find.text(cefr ? 'Ống' : 'ống'), findsOneWidget);
+        expect(find.text(cefr ? 'ống' : 'Ống'), findsNothing);
+        expect(word.viword, 'ống');
+        expect(word.title, 'tube');
+        expect(word.transcription, '/tjuːb/');
+      });
+    }
+
     testWidgets('Plays audio and validates listening input with 3D flip and continue button', (tester) async {
       bool? isCorrect;
       double? playedRate;
