@@ -74,11 +74,13 @@ void main() {
             service: FixtureReadingService(),
             initialTestId: FixtureReadingService.item.id)));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Câu hỏi'));
+    await tester.pumpAndSettle();
     expect(find.byType(ChoiceChip), findsNWidgets(3));
     expect(find.text('Chỉ xem'), findsNWidgets(3));
     await tester.tap(find.text('YES'));
     await tester.pumpAndSettle();
-    expect(find.text('Xem lại lựa chọn (1)'), findsOneWidget);
+    expect(find.text('Xem tổng kết'), findsOneWidget);
   });
 
   testWidgets('Home suggestion opens the selected real catalog item',
@@ -110,6 +112,8 @@ void main() {
     expect(service.detailCalls, 1);
     expect(find.text('Fixture body 1'), findsOneWidget);
     expect(find.textContaining('must-not-display'), findsNothing);
+    await tester.tap(find.text('Câu hỏi'));
+    await tester.pumpAndSettle();
     expect(find.text('First instructions'), findsOneWidget);
     expect(find.text('Second instructions'), findsOneWidget);
     expect(

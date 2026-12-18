@@ -108,32 +108,73 @@ void main() {
       const title = 'Cambridge 10 · Test 1';
       await tap(find.text(title));
       expect(find.textContaining('In May'), findsOneWidget);
+      expect(find.text('The garden is near a river.'), findsNothing);
+      await tap(find.text('Part 3'));
+      expect(tester.getTopLeft(find.text('Passage 3: Part 3')).dy,
+          lessThan(260));
+      expect(
+          tester.widget<ChoiceChip>(
+              find.widgetWithText(ChoiceChip, 'Part 3')).selected,
+          isTrue);
+      await tap(find.text('Câu hỏi'));
+      expect(find.text('Part 3'), findsNothing);
+      expect(find.textContaining('In May'), findsNothing);
       expect(find.text('TRUE'), findsNWidgets(2));
       await tap(find.byType(ChoiceChip).at(1));
       expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(1)).selected,
           isTrue);
       await tap(find.byType(ChoiceChip).first);
-      expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
-          isTrue);
       expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(1)).selected,
           isFalse);
-      await tap(find.text('Xem lại lựa chọn (1)'));
-      expect(find.textContaining('Không chấm điểm. Lựa chọn'), findsOneWidget);
+      await tap(find.text('Bài đọc'));
+      await tap(find.text('Câu hỏi'));
+      expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
+          isTrue);
+      final questionScroll = find.byWidgetPredicate(
+        (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ).last;
+      for (final number in [3, 4]) {
+        final title = 'Câu $number';
+        await tester.scrollUntilVisible(
+          find.text(title), 100, scrollable: questionScroll,
+        );
+        final question = find.ancestor(
+          of: find.text(title),
+          matching: find.byWidgetPredicate((widget) =>
+              widget is Column &&
+              widget.children.any((child) => child is Text && child.data == title)),
+        );
+        expect(find.descendant(of: question, matching: find.text('Chỉ xem')),
+            findsOneWidget);
+        expect(find.descendant(of: question, matching: find.byType(ChoiceChip)),
+            findsNothing);
+        expect(find.text('Option A'), findsNothing);
+      }
+      await tester.scrollUntilVisible(
+        find.text('Câu 1'), -100, scrollable: questionScroll,
+      );
+      await tap(find.text('Xem tổng kết'));
+      expect(find.text('Tổng kết bài đọc'), findsOneWidget);
+      expect(find.text('1/2'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('Câu chỉ xem'), findsOneWidget);
+      expect(find.text('Chưa trả lời'), findsOneWidget);
       expect(find.text('Nộp bài'), findsNothing);
-      await tap(find.text('Đọc lại từ đầu'));
-      expect(find.textContaining('In May'), findsOneWidget);
-      await tap(find.byType(ChoiceChip).first);
-      expect(find.textContaining('Xem lại lựa chọn'), findsNothing);
-      await tap(find.byType(ChoiceChip).at(4));
+      await tap(find.text('Xem lại câu hỏi'));
+      expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
+          isTrue);
+      await tap(find.text('Xem tổng kết'));
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
+          isTrue);
+      await tap(find.text('Xem tổng kết'));
+      await tap(find.text('Về danh sách đề'));
       expect(find.byType(TextField), findsOneWidget);
       await tap(find.text(title));
-      expect(find.textContaining('Xem lại lựa chọn'), findsNothing);
-      await tester.drag(find.byType(ListView), const Offset(0, -1000));
-      await tester.pumpAndSettle();
-      expect(find.text('Chỉ xem'), findsWidgets);
-      expect(find.text('Option A'), findsNothing);
+      await tap(find.text('Câu hỏi'));
+      expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
+          isFalse);
       expect(tester.takeException(), isNull);
     });
   }

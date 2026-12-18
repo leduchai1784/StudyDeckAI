@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../../app/theme.dart';
 import '../../../../services/reading_catalog_service.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learning_ui.dart';
+import '../../../../shared/widgets/foundation_buttons.dart';
 import '../models/cloud_reading_models.dart';
 
 /// Real Cloud catalog viewing; trusted assessment remains a separate flow.
@@ -23,7 +25,13 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   bool _loading = true, _more = false;
   String? _error;
   final _choices = <int, String>{};
-  final _reader = ScrollController();
+  final _anchors = <String, GlobalKey>{};
+  bool _questionsTab = false, _summaryOpen = false;
+  String? _currentPart;
+
+  List<ReadingCatalogPassage> get _sections => _passages ?? const [];
+  String get _testTitle =>
+      'Cambridge ${_selected!.book} · Test ${_selected!.number}';
 
   @override
   void initState() {
@@ -33,7 +41,6 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
 
   @override
   void dispose() {
-    _reader.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -74,7 +81,15 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
     try {
       final passages =
           await _service.loadTest(item).timeout(const Duration(seconds: 30));
-      if (mounted) setState(() => _passages = passages);
+      if (mounted) {
+        setState(() {
+          _passages = passages;
+          _anchors
+            ..clear()
+            ..addEntries(passages.map((p) => MapEntry(p.id, GlobalKey())));
+          _currentPart = passages.isEmpty ? null : passages.first.id;
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Không thể tải đủ bài đọc và câu hỏi.');
@@ -86,6 +101,10 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
 
   void _back() => setState(() {
         _choices.clear();
+        _anchors.clear();
+        _questionsTab = false;
+        _summaryOpen = false;
+        _currentPart = null;
         _selected = null;
         _passages = null;
         _error = null;
@@ -138,35 +157,190 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
     return labels.join('|') == expected ? labels : [];
   }
 
-  void _review() {
-    final numbers = _choices.keys.toList()..sort();
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-          child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        children: [
-          Text('Lựa chọn của bạn',
-              style: Theme.of(context).textTheme.titleLarge),
-          const Text('Không chấm điểm. Lựa chọn sẽ mất khi bạn rời đề.'),
-          for (final number in numbers)
-            ListTile(
-                title: Text('Câu $number'), trailing: Text(_choices[number]!)),
-          FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Tiếp tục làm bài')),
-          TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                _reader.jumpTo(0);
-              },
-              child: const Text('Đọc lại từ đầu')),
-        ],
-      )),
-    );
+  void _returnToQuestions() => setState(() {
+        _summaryOpen = false;
+        _questionsTab = true;
+      });
+
+  void _backFromDetail() => _summaryOpen ? _returnToQuestions() : _back();
+
+  void _jump(ReadingCatalogPassage passage) {
+    final target = _anchors[passage.id]?.currentContext;
+    if (target == null) return;
+    setState(() => _currentPart = passage.id);
+    Scrollable.ensureVisible(target,
+        duration: const Duration(milliseconds: 240), curve: Curves.easeOut);
+  }
+
+  Widget _footer(List<Widget> actions) => SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: actions,
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _summary() {
+    final selectable = <int>[];
+    var viewOnly = 0;
+    for (final passage in _sections) {
+      for (var index = 0; index < passage.questions.length; index++) {
+        if (_options(passage, index).isEmpty) {
+          viewOnly++;
+        } else {
+          selectable.add(passage.questions[index]['question_number'] as int);
+        }
+      }
+    }
+    selectable.sort();
+    Widget stat(String count, String label) => Expanded(
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+              child: Column(children: [
+                Text(count, style: Theme.of(context).textTheme.headlineSmall),
+                Text(label, textAlign: TextAlign.center),
+              ]),
+            ),
+          ),
+        );
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('Bản xem trước'),
+      Text(_testTitle, style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 12),
+      Row(children: [
+        stat('${_choices.length}/${selectable.length}', 'Đã trả lời'),
+        stat('$viewOnly', 'Câu chỉ xem'),
+      ]),
+      const SizedBox(height: 12),
+      const Text('Chưa chấm điểm hoặc lưu tiến độ.'),
+      const Divider(height: 28),
+      Text('Lựa chọn của bạn', style: Theme.of(context).textTheme.titleLarge),
+      if (selectable.isEmpty) const Text('Đề này chỉ có câu hỏi để xem.'),
+      for (final number in selectable) ...[
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Câu $number'),
+          trailing: Text(_choices[number] ?? 'Chưa trả lời'),
+        ),
+        const Divider(height: 1),
+      ],
+    ]);
+  }
+
+  Widget _exercise() {
+    final selectedColor = Theme.of(context).brightness == Brightness.light
+        ? AppTheme.secondaryContainer
+        : Theme.of(context).colorScheme.secondaryContainer;
+    const notice = Text(
+        'Nội dung chờ duyệt · Không chấm điểm hoặc lưu tiến độ. '
+        'Bạn có thể đổi lựa chọn trước khi rời đề.');
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+        child: SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('Bài đọc')),
+              ButtonSegment(value: true, label: Text('Câu hỏi')),
+            ],
+            style: ButtonStyle(
+              backgroundColor: WidgetStateProperty.resolveWith((states) =>
+                  states.contains(WidgetState.selected) ? selectedColor : null),
+              shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.input),
+              )),
+            ),
+            selected: {_questionsTab},
+            onSelectionChanged: (selected) =>
+                setState(() => _questionsTab = selected.single),
+          ),
+        ),
+      ),
+      if (!_questionsTab && _sections.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(children: [
+            for (final passage in _sections)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: ChoiceChip(
+                    labelPadding: EdgeInsets.zero,
+                    label: Center(child: Text('Part ${passage.part}')),
+                    showCheckmark: false,
+                    selectedColor: selectedColor,
+                    selected: _currentPart == passage.id,
+                    onSelected: (_) => _jump(passage),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      Expanded(
+        child: IndexedStack(index: _questionsTab ? 1 : 0, children: [
+          LayoutBuilder(
+            builder: (context, bounds) => SingleChildScrollView(
+              primary: false,
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  notice,
+                  if (_sections.isEmpty) const Text('Đề này chưa có bài đọc.'),
+                  for (final passage in _sections)
+                    Padding(
+                      key: _anchors[passage.id],
+                      padding: const EdgeInsets.only(top: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text('Passage ${passage.part}: ${passage.title}',
+                              style: Theme.of(context).textTheme.titleLarge),
+                          const SizedBox(height: 12),
+                          SelectableText(_plain(passage.html)),
+                          const Divider(height: 32),
+                        ],
+                      ),
+                    ),
+                  if (_sections.length > 1) SizedBox(height: bounds.maxHeight),
+                ],
+              ),
+            ),
+          ),
+          ListView(
+            primary: false,
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            children: [
+              notice,
+              if (!_sections.any((p) => p.questions.isNotEmpty))
+                const Text('Đề này chưa có câu hỏi.'),
+              for (final passage in _sections)
+                for (var i = 0; i < passage.questions.length; i++)
+                  _question(
+                    passage.questions[i],
+                    i == 0 ||
+                        passage.questions[i]['group_html'] !=
+                            passage.questions[i - 1]['group_html'],
+                    _options(passage, i),
+                  ),
+            ],
+          ),
+        ]),
+      ),
+    ]);
   }
 
   Widget _question(
@@ -221,24 +395,33 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
     return PopScope(
         canPop: _selected == null,
         onPopInvokedWithResult: (didPop, result) {
-          if (!didPop && _selected != null && !_loading) _back();
+          if (!didPop && _selected != null && !_loading) _backFromDetail();
         },
         child: Scaffold(
-          bottomNavigationBar: _choices.isEmpty
-              ? null
-              : SafeArea(
-                  child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: FilledButton.tonal(
-                          onPressed: _review,
-                          child:
-                              Text('Xem lại lựa chọn (${_choices.length})')))),
+          bottomNavigationBar: _summaryOpen
+              ? _footer([
+                  PrimaryButton(
+                      label: 'Xem lại câu hỏi', onPressed: _returnToQuestions),
+                  const SizedBox(height: 10),
+                  SecondaryButton(label: 'Về danh sách đề', onPressed: _back),
+                ])
+              : !_loading && _error == null && _questionsTab &&
+                      _sections.any((p) => p.questions.isNotEmpty)
+                  ? _footer([
+                      PrimaryButton(
+                        label: 'Xem tổng kết',
+                        onPressed: () => setState(() => _summaryOpen = true),
+                      ),
+                    ])
+                  : null,
           appBar: AppBar(
-              title: Text(_selected == null
-                  ? 'Reading'
-                  : 'Cambridge ${_selected!.book} · Test ${_selected!.number}'),
+              title: Text(_summaryOpen
+                  ? 'Tổng kết bài đọc'
+                  : _selected == null
+                      ? 'Reading'
+                      : _testTitle),
               leading: AppBackButton(
-                  onPressed: _selected == null ? null : _back,
+                  onPressed: _selected == null ? null : _backFromDetail,
                   enabled: !_loading)),
           body: ResponsiveContent(
               reading: true,
@@ -287,36 +470,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                                         onPressed: () => _load(more: true),
                                         child: const Text('Tải thêm')),
                                 ])
-                          : ListView(
-                              controller: _reader,
-                              padding: const EdgeInsets.all(20),
-                              children: [
-                                  const Text(
-                                      'Nội dung chờ duyệt · Không chấm điểm hoặc lưu tiến độ. Bạn có thể đổi lựa chọn trước khi rời đề.'),
-                                  for (final passage in _passages ??
-                                      <ReadingCatalogPassage>[]) ...[
-                                    const SizedBox(height: 24),
-                                    Text(
-                                        'Passage ${passage.part}: ${passage.title}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleLarge),
-                                    const SizedBox(height: 12),
-                                    SelectableText(_plain(passage.html)),
-                                    const Divider(height: 32),
-                                    for (var i = 0;
-                                        i < passage.questions.length;
-                                        i++)
-                                      _question(
-                                          passage.questions[i],
-                                          i == 0 ||
-                                              passage.questions[i]
-                                                      ['group_html'] !=
-                                                  passage.questions[i - 1]
-                                                      ['group_html'],
-                                          _options(passage, i)),
-                                  ],
-                                ])),
+                          : _summaryOpen ? _summary() : _exercise()),
         ));
   }
 }

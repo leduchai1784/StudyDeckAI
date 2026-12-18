@@ -40,7 +40,7 @@ class HubAction extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
         decoration: LearnHub.surface(
           context,
-          radius: 13,
+          radius: AppRadius.button,
           color: secondary ? LearnHub.sky : LearnHub.green,
         ),
         child: FilledButton.icon(
@@ -51,7 +51,7 @@ class HubAction extends StatelessWidget {
             minimumSize: const Size(0, 48),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.button)),
             textStyle: Theme.of(context).textTheme.titleSmall,
           ),
           onPressed: onPressed,
@@ -72,8 +72,12 @@ class HubTile extends StatelessWidget {
     required this.tint,
     this.onTap,
     this.stacked = false,
+    this.badgeLabel,
+    this.prominent = false,
   });
   final bool stacked;
+  final String? badgeLabel;
+  final bool prominent;
   final IconData icon;
   final String title, description;
   final Color tint;
@@ -82,28 +86,48 @@ class HubTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final badgeSize = prominent ? 54.0 : 40.0;
     final badge = Container(
-      width: 40,
-      height: 40,
+      width: badgeSize,
+      height: badgeSize,
       decoration: LearnHub.surface(
         context,
         color: tint,
         radius: 11,
         depth: 0,
       ),
-      child: Icon(icon, color: LearnHub.ink, size: 22),
+      child: badgeLabel == null
+          ? Icon(icon, color: LearnHub.ink, size: 22)
+          : Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Text(badgeLabel!,
+                      style: text.titleSmall?.copyWith(
+                          color: LearnHub.ink,
+                          fontSize: prominent ? 20 : null)),
+                ),
+              ),
+            ),
     );
     final labels = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: text.titleSmall),
+        Text(title,
+            style: prominent
+                ? text.titleSmall?.copyWith(fontSize: 18)
+                : text.titleSmall),
         const SizedBox(height: 4),
-        Text(description, style: text.bodySmall),
+        Text(description,
+            style: prominent
+                ? text.bodySmall?.copyWith(fontSize: 14)
+                : text.bodySmall),
       ],
     );
     final arrow = Icon(Icons.chevron_right_rounded,
-        color: AppColors.of(context).onSurface);
+        color: AppColors.of(context).onSurface, size: prominent ? 26.0 : null);
     return DecoratedBox(
       decoration: LearnHub.surface(context),
       child: Material(

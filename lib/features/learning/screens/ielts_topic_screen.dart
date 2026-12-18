@@ -7,8 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/learn_hub.dart';
-import '../../../models/edu_word.dart';
-import '../../../services/flashcard_progress_service.dart';
+import '../topic_flashcard_entry.dart';
 
 class IeltsTopicScreen extends StatefulWidget {
   const IeltsTopicScreen({
@@ -28,53 +27,15 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
   Map<String, dynamic> get topic => widget.topic;
   bool get _showReviewStatus =>
       widget.showReviewStatus ?? topic['catalog_show_review_status'] == true;
-  bool get _isPreview =>
-      topic['catalog_preview'] == true ||
-      (topic['words'] as List).any(
-        (word) => const [
-          'pending',
-          'pending_review',
-          'rejected',
-        ].contains(word['review_status']),
-      );
+  bool get _isPreview => isVocabularyTopicPreview(topic);
 
   Future<void> _study() async {
     if (_opening || _isPreview) return;
     setState(() => _opening = true);
     try {
-      final id = topic['id'] as String;
-      final progress = await FlashcardProgressService().getDeckProgress(id);
-      final words = (topic['words'] as List).cast<Map<String, dynamic>>();
-      var start = progress?.lastStudiedIndex ?? 0;
-      if (progress?.lastViewedWordId case final wordId?) {
-        final matched = words.indexWhere((word) => word['id'] == wordId);
-        start = matched < 0 ? 0 : matched;
-      }
-      start = start.clamp(0, words.length - 1);
-      await FlashcardProgressService().saveDeckCheckpoint(
-        id,
-        wordIds: words.map((word) => word['id'] as int).toList(),
-        index: start,
-        title: topic['title'] as String?,
-        catalogLessonId: topic['catalog_lesson_id'] as String?,
-        catalogCollection: topic['catalog_collection'] as String? ??
-            (const ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].contains(id)
-                ? 'cefr'
-                : null),
-      );
+      final arguments = await prepareTopicFlashcardEntry(topic);
       if (!mounted) return;
-      await context.push(
-        '/flashcard-review',
-        extra: {
-          'level': id,
-          'levelTitle': topic['title'],
-          'mode': 'study',
-          'customWords': (topic['words'] as List<dynamic>)
-              .map((raw) => EduWord.fromJson(raw as Map<String, dynamic>))
-              .toList(),
-          'startIndex': start,
-        },
-      );
+      await context.push('/flashcard-review', extra: arguments);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -116,9 +77,7 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
                         Text(
                           topic['subtitle'] as String? ??
                               topic['title'] as String,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge!
+                          style: Theme.of(context).textTheme.titleLarge!
                               .copyWith(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: AppSpace.s8),

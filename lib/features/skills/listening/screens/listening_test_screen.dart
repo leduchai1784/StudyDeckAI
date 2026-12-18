@@ -6,6 +6,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 import '../../../../services/listening_service.dart';
 import '../models/listening_test_model.dart';
 import 'listening_result_screen.dart';
@@ -531,15 +532,16 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                 ],
               ),
             ),
-          Padding(
+          if (_assessmentAvailable)
+            Padding(
             padding: const EdgeInsets.only(right: 14.0),
             child: TextButton.icon(
-              onPressed: _assessmentAvailable ? _confirmSubmit : null,
+              onPressed: _confirmSubmit,
               icon: Icon(Icons.check_circle_outline_rounded,
                   size: AppDimensions.iconExtraSmall,
                   color: AppColors.of(context).onPrimaryContainer),
               label: Text(
-                _assessmentAvailable ? 'Nộp bài' : 'Chưa mở chấm bài',
+                'Nộp bài',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       color: AppColors.of(context).onPrimaryContainer,
                       fontWeight: FontWeight.bold,
@@ -643,96 +645,99 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       decoration: BoxDecoration(
         color: AppColors.of(context).surface,
         border: Border(
-            bottom: BorderSide(color: AppColors.of(context).outlineVariant)),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
+          bottom: BorderSide(color: AppColors.of(context).outlineVariant),
+        ),
+        boxShadow: const [AppColors.cardShadow],
       ),
       child: Column(
         children: [
-          Wrap(
-            runSpacing: AppSpace.s8,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Replay -5s
-              IconButton(
-                icon: Icon(Icons.replay_5_rounded,
-                    size: AppDimensions.iconMedium,
-                    color: AppColors.of(context).onSurfaceVariant),
-                tooltip: 'Lùi 5s',
-                onPressed: () => _seekBy(-5),
-              ),
-
-              // Play / Pause
-              GestureDetector(
-                onTap: _togglePlayPause,
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF293344),
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.of(context)
-                            .primary
-                            .withValues(alpha: 0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
+              Expanded(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    // Replay -5s
+                    IconButton(
+                      icon: Icon(
+                        Icons.replay_5_rounded,
+                        size: AppDimensions.iconMedium,
+                        color: AppColors.of(context).onSurfaceVariant,
                       ),
-                    ],
-                  ),
-                  child: Icon(
-                    _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    color: Colors.white,
-                    size: AppDimensions.iconLarge,
-                  ),
+                      tooltip: 'Lùi 5s',
+                      onPressed: () => _seekBy(-5),
+                    ),
+
+                    // Play / Pause
+                    GestureDetector(
+                      onTap: _togglePlayPause,
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: LearnHub.ink,
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.of(context)
+                                  .primary
+                                  .withValues(alpha: 0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          _isPlaying
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: AppDimensions.iconLarge,
+                        ),
+                      ),
+                    ),
+
+                    // Forward +5s
+                    IconButton(
+                      icon: Icon(
+                        Icons.forward_5_rounded,
+                        size: AppDimensions.iconMedium,
+                        color: AppColors.of(context).onSurfaceVariant,
+                      ),
+                      tooltip: 'Tiến 5s',
+                      onPressed: () => _seekBy(5),
+                    ),
+
+                    Text(
+                      '${_formatTime(_currentSeconds)} / '
+                      '${_formatTime(_totalDurationSeconds)}',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                  ],
                 ),
-              ),
-
-              // Forward +5s
-              IconButton(
-                icon: Icon(Icons.forward_5_rounded,
-                    size: AppDimensions.iconMedium,
-                    color: AppColors.of(context).onSurfaceVariant),
-                tooltip: 'Tiến 5s',
-                onPressed: () => _seekBy(5),
-              ),
-
-              // Time labels
-              const SizedBox(width: AppSpace.s4),
-              Text(
-                _formatTime(_currentSeconds),
-                style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).onSurface),
-              ),
-              Text(' / ',
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall!
-                      .copyWith(color: AppColors.of(context).onSurfaceVariant)),
-              Text(
-                _formatTime(_totalDurationSeconds),
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall!
-                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
               ),
 
               // Speed Selector
               PopupMenuButton<double>(
+                tooltip: 'Tốc độ phát',
                 initialValue: _playbackSpeed,
                 onSelected: _setSpeed,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8)),
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.of(context).surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                        color: AppColors.of(context).outline, width: 1.5),
+                      color: AppColors.of(context).outline,
+                      width: 1.5,
+                    ),
                   ),
                   child: Wrap(
                     runSpacing: AppSpace.s8,
@@ -747,7 +752,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                       ),
                       Icon(Icons.arrow_drop_down_rounded,
                           size: AppDimensions.iconExtraSmall,
-                          color: AppColors.of(context).onSurfaceVariant),
+                        color: AppColors.of(context).onSurfaceVariant,
+                      ),
                     ],
                   ),
                 ),
@@ -755,9 +761,13 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                   const PopupMenuItem(value: 0.75, child: Text('0.75x (Chậm)')),
                   const PopupMenuItem(value: 1.0, child: Text('1.0x (Chuẩn)')),
                   const PopupMenuItem(
-                      value: 1.25, child: Text('1.25x (Nhanh)')),
+                    value: 1.25,
+                    child: Text('1.25x (Nhanh)'),
+                  ),
                   const PopupMenuItem(
-                      value: 1.5, child: Text('1.5x (Rất nhanh)')),
+                    value: 1.5,
+                    child: Text('1.5x (Rất nhanh)'),
+                  ),
                 ],
               ),
             ],
@@ -777,7 +787,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               value: _currentSeconds.toDouble().clamp(
                   0,
                   (_totalDurationSeconds > 0 ? _totalDurationSeconds : 180)
-                      .toDouble()),
+                        .toDouble(),
+                  ),
               max: (_totalDurationSeconds > 0 ? _totalDurationSeconds : 180)
                   .toDouble(),
               onChanged: (val) {
@@ -1019,7 +1030,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       decoration: BoxDecoration(
         color: AppColors.of(context).surface,
         border: Border(
-            top: BorderSide(color: AppColors.of(context).outlineVariant)),
+          top: BorderSide(color: AppColors.of(context).outlineVariant),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -1029,14 +1041,19 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         ],
       ),
       child: SafeArea(
-        child: Row(
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpace.s12,
+          runSpacing: AppSpace.s8,
           children: [
             // Open Grid Sheet Button
             OutlinedButton.icon(
               onPressed: _showQuestionNavigatorSheet,
               icon: Icon(Icons.grid_view_rounded,
                   size: AppDimensions.iconSmall,
-                  color: AppColors.of(context).primary),
+                color: AppColors.of(context).primary,
+              ),
               label: Text(
                 'Đã làm: $answered/$total',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
@@ -1047,33 +1064,47 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: AppColors.of(context).outline),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button)),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              ),
-            ),
-            const SizedBox(width: AppSpace.s12),
-
-            // Submit Button
-            Expanded(
-              child: ElevatedButton(
-                onPressed: _assessmentAvailable ? _confirmSubmit : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF293344),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button)),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  borderRadius: BorderRadius.circular(AppRadius.button),
                 ),
-                child: Text(
-                  _assessmentAvailable ? 'Nộp bài thi' : 'Chưa mở chấm bài',
-                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
                 ),
               ),
             ),
+            if (_assessmentAvailable)
+              ElevatedButton(
+                onPressed: _confirmSubmit,
+                child: const Text('Nộp bài thi'),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.of(context).surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  border: Border.all(
+                    color: AppColors.of(context).outlineVariant,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      size: AppDimensions.iconExtraSmall,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Chỉ xem',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
