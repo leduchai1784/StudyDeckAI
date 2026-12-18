@@ -219,16 +219,17 @@ class ProfileFoundation extends StatelessWidget {
     final image = AvatarHelper.imageProvider(data.user.avatar);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Card(
+        margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.s16),
           child: Row(children: [
             CircleAvatar(
                 radius: AppDimensions.iconContainerExtraLarge / 2,
-                backgroundColor: AppColors.of(context).primaryContainer,
+                backgroundColor: AppColors.of(context).surfaceContainerHighest,
                 backgroundImage: image,
                 child: image == null
                     ? Icon(Icons.person_outline,
-                        color: AppColors.of(context).primary)
+                        color: AppColors.of(context).onSurfaceVariant)
                     : null),
             const SizedBox(width: AppSpace.s12),
             Expanded(
@@ -246,7 +247,7 @@ class ProfileFoundation extends StatelessWidget {
             IconButton(
                 tooltip: 'Sửa hồ sơ',
                 onPressed: onEdit,
-                color: AppColors.of(context).primary,
+                color: AppColors.of(context).onSurfaceVariant,
                 icon: const Icon(Icons.edit_outlined,
                     size: AppDimensions.iconSmall)),
           ]),
@@ -254,7 +255,8 @@ class ProfileFoundation extends StatelessWidget {
       ),
       _section(context, 'Mục tiêu học tập'),
       Card(
-        color: AppColors.of(context).primaryContainer,
+        margin: EdgeInsets.zero,
+        color: AppColors.of(context).surface,
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.s16),
           child:
@@ -265,8 +267,8 @@ class ProfileFoundation extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Mục tiêu IELTS tự chọn',
-                          style: type.bodySmall!
-                              .copyWith(color: AppColors.of(context).primary)),
+                          style: type.bodySmall!.copyWith(
+                              color: AppColors.of(context).onSurfaceVariant)),
                       const SizedBox(height: AppSpace.s4),
                       Text('Band ${data.targetBand.toStringAsFixed(1)}',
                           style: type.titleLarge),
@@ -294,13 +296,17 @@ class ProfileFoundation extends StatelessWidget {
       _section(context, 'Thống kê học tập'),
       LearningGrid(compact: true, children: [
         _stat(context, 'Chuỗi ngày học', data.streak,
-            Icons.local_fire_department_outlined),
+            Icons.local_fire_department_outlined,
+            color: AppTheme.tintAmberText,
+            backgroundColor: AppTheme.tintAmberBg),
         _stat(context, 'Ngày hoạt động', data.activityDays,
             Icons.calendar_today_outlined),
         _stat(context, 'Từ yêu thích', data.favoriteCount,
             Icons.favorite_border_rounded),
         _stat(context, 'Bộ thẻ hoàn tất', data.completedDecks,
-            Icons.task_alt_rounded),
+            Icons.task_alt_rounded,
+            color: AppTheme.tintGreenText,
+            backgroundColor: AppTheme.tintGreenBg),
       ]),
       if (data.studyDates.isNotEmpty)
         Align(
@@ -315,6 +321,7 @@ class ProfileFoundation extends StatelessWidget {
       EntryCheckShortcut(onReturned: onActivityReturned),
       const SizedBox(height: AppSpace.s16),
       Card(
+        margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
           _libraryItem(context, Icons.style_outlined, 'Bộ thẻ cá nhân',
@@ -352,6 +359,7 @@ class ProfileFoundation extends StatelessWidget {
         ])
       else
         Card(
+          margin: EdgeInsets.zero,
           child: Column(children: [
             for (var i = 0; i < data.history.length.clamp(0, 3); i++) ...[
               if (i > 0) _libraryDivider(),
@@ -359,7 +367,7 @@ class ProfileFoundation extends StatelessWidget {
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: AppSpace.s16),
                 leading: Icon(Icons.fact_check_outlined,
-                    color: AppColors.of(context).primary,
+                    color: AppColors.of(context).onSurfaceVariant,
                     size: AppDimensions.iconSmall),
                 title: Text('Quiz ${data.history[i].deckId}',
                     style: type.titleSmall),
@@ -382,26 +390,24 @@ class ProfileFoundation extends StatelessWidget {
     ]);
   }
 
-  Widget _section(BuildContext context, String title) => Padding(
-        padding: const EdgeInsets.only(top: AppSpace.s20, bottom: AppSpace.s8),
-        child: Semantics(
-            header: true,
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-      );
+  Widget _section(BuildContext context, String title) => LearningSection(title);
 
-  Widget _stat(BuildContext context, String label, int value, IconData icon) {
+  Widget _stat(BuildContext context, String label, int value, IconData icon,
+      {Color? color, Color? backgroundColor}) {
     final type = Theme.of(context).textTheme;
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.s12),
         child: Row(children: [
           Container(
             padding: const EdgeInsets.all(AppSpace.s8),
             decoration: BoxDecoration(
-                color: AppColors.of(context).primaryContainer,
+                color: backgroundColor ??
+                    AppColors.of(context).surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(AppRadius.small)),
             child: Icon(icon,
-                color: AppColors.of(context).primary,
+                color: color ?? AppColors.of(context).onSurfaceVariant,
                 size: AppDimensions.iconSmall),
           ),
           const SizedBox(width: AppSpace.s8),
@@ -430,7 +436,7 @@ class ProfileFoundation extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
         leading: Icon(icon,
             size: AppDimensions.iconSmall,
-            color: AppColors.of(context).primary),
+            color: AppColors.of(context).onSurfaceVariant),
         title: Text(title,
             style: Theme.of(context)
                 .textTheme

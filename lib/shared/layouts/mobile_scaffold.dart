@@ -46,6 +46,11 @@ class MobileScaffold extends StatelessWidget {
           child: Scaffold(
             body: navigationShell,
             bottomNavigationBar: NavigationBar(
+              backgroundColor: AppColors.of(context).surface,
+              indicatorColor: Color.alphaBlend(
+                  AppColors.of(context).onSurface.withValues(alpha: .07),
+                  AppColors.of(context).surface),
+              surfaceTintColor: Colors.transparent,
               height: AppDimensions.navigationMinHeight +
                   24 * (scale - 1).clamp(0, 2),
               selectedIndex: navigationShell.currentIndex,

@@ -1,5 +1,9 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+Four main tabs now share the neutral Home direction: Learning/AI/Profile surfaces,
+section headings, card alignment and bottom-tab selection refined. Existing data,
+routes and AI availability retained. [Checks/limits](MAIN_TABS_UI_REFINEMENT.md).
+
 Home visual refinement reduces purple to the main CTA/small accents, using neutral
 surfaces and green/amber metric icons. Existing data and start-action priorities
 retained. [Visual direction and evidence](HOME_UI_REFINEMENT.md).

@@ -154,6 +154,7 @@ class _LearningOverviewState extends State<LearningOverview> {
           onChanged: (value) =>
               setState(() => _query = value.trim().toLowerCase()),
           decoration: InputDecoration(
+              labelText: 'Tìm học liệu',
               hintText: 'Tìm từ vựng, kỹ năng, công cụ…',
               contentPadding: const EdgeInsets.all(AppSpace.s12),
               prefixIcon: const Icon(Icons.search),
@@ -203,21 +204,14 @@ class _LearningOverviewState extends State<LearningOverview> {
     ]);
   }
 
-  Widget _heading(String title) => Padding(
-        padding: const EdgeInsets.only(top: AppSpace.s20, bottom: AppSpace.s8),
-        child: Semantics(
-            header: true,
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-      );
+  Widget _heading(String title) => LearningSection(title);
 
   Widget _tile(_LearningEntry item,
       {bool pathway = false, bool stacked = false, bool tool = false}) {
     final type = Theme.of(context).textTheme;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.card),
-      side: pathway
-          ? BorderSide.none
-          : BorderSide(color: AppColors.of(context).outlineVariant),
+      side: BorderSide(color: AppColors.of(context).outlineVariant),
     );
     final icon = Container(
       width: AppDimensions.iconContainerMedium,
@@ -244,9 +238,7 @@ class _LearningOverviewState extends State<LearningOverview> {
     return Semantics(
         button: true,
         child: Material(
-          color: pathway
-              ? item.area.backgroundFor(context)
-              : AppColors.of(context).surface,
+          color: AppColors.of(context).surface,
           shape: shape,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -273,20 +265,18 @@ class _LearningOverviewState extends State<LearningOverview> {
                                   child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(item.title,
-                                      style: type.titleLarge!.copyWith(
-                                          color: item.area
-                                              .foregroundFor(context))),
+                                  Text(item.title, style: type.titleLarge),
                                   const SizedBox(height: AppSpace.s4),
                                   Text(item.detail,
                                       style: type.bodyMedium!.copyWith(
-                                          color: item.area
-                                              .foregroundFor(context))),
+                                          color: AppColors.of(context)
+                                              .onSurfaceVariant)),
                                 ],
                               )),
                               Icon(Icons.chevron_right_rounded,
                                   size: AppDimensions.iconSmall,
-                                  color: item.area.foregroundFor(context)),
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
                             ]),
                           ])
                     : stacked

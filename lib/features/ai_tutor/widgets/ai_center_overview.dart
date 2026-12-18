@@ -45,18 +45,20 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
     final available = _ai.isAvailable;
     return LearningPage(title: 'StudyDeck AI', showAppBar: false, children: [
       LearningPageHeader(
-        eyebrow: 'Học cùng trợ lý',
         title: 'StudyDeck AI',
-        description: 'Hỏi đáp và luyện tập tiếng Anh cùng AI.',
+        description: available
+            ? 'Hỏi đáp và luyện tập tiếng Anh cùng AI.'
+            : 'Lịch sử hội thoại và công cụ hỗ trợ học.',
         action: IconButton(
             tooltip: 'Lịch sử hội thoại',
             onPressed: () => context.push('/ai/history'),
             icon: Icon(Icons.history_rounded,
-                color: AppColors.of(context).primary)),
+                color: AppColors.of(context).onSurfaceVariant)),
       ),
       const SizedBox(height: AppSpace.s24),
       Card(
-          color: AppColors.of(context).primaryContainer,
+          margin: EdgeInsets.zero,
+          color: AppColors.of(context).surface,
           child: Padding(
             padding: const EdgeInsets.all(AppSpace.s20),
             child: Column(
@@ -74,18 +76,19 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                   const SizedBox(height: AppSpace.s4),
                   Text('Giải đáp kiến thức và hỗ trợ học tiếng Anh.',
                       style: type.bodySmall),
+                  if (!available) ...[
+                    const SizedBox(height: AppSpace.s8),
+                    Text(
+                        'AI Tutor hiện chưa khả dụng. Bạn vẫn có thể xem lịch sử.',
+                        style: type.bodySmall),
+                  ],
                   const SizedBox(height: AppSpace.s12),
                   FilledButton.icon(
                     onPressed: () => context.push('/ai-tutor/chat'),
                     icon: const Icon(Icons.chat_bubble_outline_rounded),
                     label: const Text('Mở AI Tutor'),
                   ),
-                  const SizedBox(height: AppSpace.s12),
                   if (!available) ...[
-                    const SizedBox(height: AppSpace.s8),
-                    Text(
-                        'AI Tutor hiện chưa khả dụng. Bạn vẫn có thể xem lịch sử.',
-                        style: type.bodySmall),
                     const SizedBox(height: AppSpace.s8),
                     OutlinedButton.icon(
                       onPressed: _checkingConnection ? null : _checkConnection,
@@ -130,12 +133,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
     ]);
   }
 
-  Widget _heading(String title) => Padding(
-        padding: const EdgeInsets.only(top: AppSpace.s20, bottom: AppSpace.s8),
-        child: Semantics(
-            header: true,
-            child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
-      );
+  Widget _heading(String title) => LearningSection(title);
 
   Widget _icon(IconData icon, LearningArea area) => Container(
         width: AppDimensions.iconContainerMedium,
@@ -152,6 +150,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
       Semantics(
           button: true,
           child: Card(
+              margin: EdgeInsets.zero,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                   onTap: () => context.push('/ai/tools/${tool.name}'),
@@ -180,6 +179,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
   Widget _practice(String title, String description, IconData icon,
           LearningArea area, AiTool tool) =>
       Card(
+          margin: EdgeInsets.zero,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => context.push('/ai/tools/${tool.name}'),

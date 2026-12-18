@@ -1,5 +1,12 @@
 # Changelog
 
+## Four main tabs — 2026-12-18
+
+Aligned Learning, AI and Profile with Home's lighter neutral palette, shared
+section headings/card margins and neutral bottom-tab selection. Added a Learning
+search label; retained routes, real counters and AI availability messaging.
+[Verification and scope](MAIN_TABS_UI_REFINEMENT.md).
+
 ## Home palette and hierarchy — 2026-12-18
 
 Replaced Home's large purple activity card with a neutral surface and purple

@@ -1,5 +1,9 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+UI-01 four main tab priority: extend neutral Home presentation to Learning, AI,
+Profile and bottom navigation; keep data/actions and unavailable labels intact.
+[Bounded verification](MAIN_TABS_UI_REFINEMENT.md). No phase advance.
+
 UI-01 Home refinement: neutral activity card and clearer sections; less purple,
 primary learning CTA retained, real metrics and existing route priorities kept.
 [Bounded verification](HOME_UI_REFINEMENT.md). No phase advance.
