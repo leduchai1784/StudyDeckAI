@@ -1,11 +1,9 @@
-import '../../../../shared/widgets/learning_ui.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
-import '../../../ai_tutor/services/ai_error.dart';
-import '../../../ai_tutor/services/ai_evaluation_parser.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:record/record.dart';
@@ -13,7 +11,6 @@ import '../../../../core/storage/scoped_temporary_files.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../../app/theme.dart';
 import '../models/speaking_model.dart';
-import '../../../ai_tutor/services/gemini_ai_tutor_service.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 
 class SpeakingPracticeScreen extends StatefulWidget {
@@ -31,7 +28,6 @@ class SpeakingPracticeScreen extends StatefulWidget {
 }
 
 class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
-  final GeminiAiTutorService _aiService = GeminiAiTutorService();
   late int _currentIndex;
   bool _showInlineHint = false;
   final FlutterTts _flutterTts = FlutterTts();
@@ -46,29 +42,65 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   bool _recordingTransition = false;
   String? _recordingError;
   bool get _audioBusy =>
-      _isRecording ||
-      _recordingTransition ||
-      _isTranscribingAudio ||
-      _isPickingAudio;
+      _isRecording || _recordingTransition || _isPickingAudio;
 
   int _recordSeconds = 0;
   Timer? _recordTimer;
+  Timer? _prepTimer;
+  int _prepRemaining = 60;
+  final _confirmed = <int, bool>{}; // true for audio, false for text only
+
+  String _clock(int seconds) =>
+      '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+  void _prepare() {
+    _prepTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() {
+        _prepRemaining = (60 - timer.tick).clamp(0, 60);
+        if (_prepRemaining == 0) timer.cancel();
+      });
+    });
+    setState(() {});
+  }
+
+  Widget _timing(SpeakingQuestion question) {
+    final preparing = _prepTimer?.isActive ?? false;
+    return Wrap(
+      spacing: 12,
+      alignment: WrapAlignment.spaceEvenly,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (question.part == SpeakingPart.part2)
+          TextButton.icon(
+            onPressed: _submitted ||
+                    _audioBusy ||
+                    preparing ||
+                    _userAudioPath != null ||
+                    _prepRemaining == 0
+                ? null
+                : _prepare,
+            icon: const Icon(Icons.timer_outlined, size: 18),
+            label: Text(_prepRemaining == 0
+                ? 'Đã chuẩn bị'
+                : 'Chuẩn bị · ${_clock(_prepRemaining)}'),
+          ),
+        Text(
+            'Nói · ${_clock(_recordSeconds)} / ${_clock(question.audioDurationSeconds)}',
+            style: Theme.of(context).textTheme.labelLarge),
+      ],
+    );
+  }
 
   String? _userAudioPath;
   String? _userAudioFileName;
   bool _isPlayingUserAudio = false;
   Duration _audioDuration = Duration.zero;
   Duration _audioPosition = Duration.zero;
-  bool _isTranscribingAudio = false;
   bool _isPickingAudio = false;
   bool _submitted = false;
   bool get _hasAnswer =>
       _userAudioPath != null || _inputController.text.trim().isNotEmpty;
   bool get _canSubmit => !_submitted && !_audioBusy && _hasAnswer;
-
-  bool _isEvaluating = false;
-  SpeakingEvaluationResult? _evaluationResult;
-  bool _showUpgradedAnswer = false;
 
   @override
   void initState() {
@@ -103,24 +135,30 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
 
   Future<void> _initTts() async {
     try {
-      await _flutterTts.setLanguage("en-GB");
-      await _flutterTts.setSpeechRate(0.46);
-      await _flutterTts.setPitch(1.0);
-
       _flutterTts.setCompletionHandler(() {
         if (mounted) setState(() => _isSpeaking = false);
       });
       _flutterTts.setErrorHandler((_) {
         if (mounted) setState(() => _isSpeaking = false);
       });
+      await _flutterTts.setLanguage("en-GB");
+      await _flutterTts.setSpeechRate(0.46);
+      await _flutterTts.setPitch(1.0);
     } catch (_) {}
+  }
+
+  Future<void> _stopExaminer() async {
+    try {
+      await _flutterTts.stop();
+    } catch (_) {
+      // Speech synthesis may not be installed on this device.
+    }
   }
 
   @override
   void dispose() {
-    try {
-      _flutterTts.stop();
-    } catch (_) {}
+    unawaited(_stopExaminer());
+    _prepTimer?.cancel();
     _recordTimer?.cancel();
     _audioPlayer.dispose();
     _audioRecorder.dispose();
@@ -132,8 +170,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   void _playExaminerQuestion() async {
     if (_audioBusy) return;
     try {
+      if (_isPlayingUserAudio) await _audioPlayer.stop();
       await _flutterTts.stop();
-      if (!mounted) return;
+      if (!mounted || _audioBusy) return;
       setState(() => _isSpeaking = true);
       final q = widget.topic.questions[_currentIndex];
       await _flutterTts.speak(q.questionText);
@@ -143,11 +182,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   }
 
   Future<void> _toggleRecording() async {
-    if (_submitted ||
-        _recordingTransition ||
-        _isEvaluating ||
-        _isTranscribingAudio ||
-        _isPickingAudio) {
+    if (_submitted || _recordingTransition || _isPickingAudio) {
       return;
     }
     final stopping = _isRecording;
@@ -175,7 +210,12 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         if (!hasAudio) return;
         try {
           await _audioPlayer.setSource(DeviceFileSource(path!));
-        } catch (_) {}
+        } catch (_) {
+          if (mounted) {
+            setState(() => _recordingError =
+                'Đã có bản ghi âm nhưng chưa phát được. Hãy thử nghe lại.');
+          }
+        }
       } else {
         final hasPermission = await _audioRecorder.hasPermission();
         if (!mounted || !_privateMedia.lease.isCurrent) return;
@@ -205,6 +245,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           return;
         }
         setState(() {
+          _prepTimer?.cancel();
+          _prepRemaining = 0;
           _isRecording = true;
           _recordSeconds = 0;
           _userAudioPath = null;
@@ -214,8 +256,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           _inputController.clear();
         });
         _recordTimer?.cancel();
-        _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-          if (mounted) setState(() => _recordSeconds++);
+        _recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+          if (mounted) setState(() => _recordSeconds = timer.tick);
         });
       }
     } catch (_) {
@@ -229,23 +271,6 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       });
     } finally {
       if (mounted) setState(() => _recordingTransition = false);
-    }
-  }
-
-  Future<void> _transcribeAndFillInput(File audioFile) async {
-    setState(() => _isTranscribingAudio = true);
-    try {
-      final transcribed = await _aiService.transcribeAudio(audioFile);
-      if (mounted && _privateMedia.lease.isCurrent && transcribed != null) {
-        _inputController.text = transcribed;
-      }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AiException.messageFor(error))));
-      }
-    } finally {
-      if (mounted) setState(() => _isTranscribingAudio = false);
     }
   }
 
@@ -263,10 +288,18 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         if (!mounted) return;
         final imported = await _privateMedia.importFile(File(picked.path!));
         if (!mounted) return;
+        if (imported.lengthSync() == 0) {
+          setState(() => _recordingError = 'Tệp trống. Hãy chọn tệp khác.');
+          return;
+        }
         final pickedPath = imported.path;
         final fileName = picked.name;
+        await _audioPlayer.setSource(DeviceFileSource(pickedPath));
+        if (!mounted || !_privateMedia.lease.isCurrent) return;
 
         setState(() {
+          _recordingError = null;
+          _prepTimer?.cancel();
           _userAudioPath = pickedPath;
           _userAudioFileName = fileName;
           _recordSeconds = 0;
@@ -274,8 +307,6 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           _audioDuration = Duration.zero;
           _inputController.clear();
         });
-
-        await _audioPlayer.setSource(DeviceFileSource(pickedPath));
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -285,7 +316,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   const Icon(Icons.check_circle_rounded,
                       color: Colors.white, size: AppDimensions.iconSmall),
                   const SizedBox(width: AppSpace.s8),
-                  Expanded(child: Text('Đã tải lên tệp âm thanh: $fileName')),
+                  Expanded(child: Text('Đã chọn tệp âm thanh: $fileName')),
                 ],
               ),
               backgroundColor: const Color(0xFF10B981),
@@ -309,18 +340,34 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   }
 
   Future<void> _togglePlayUserAudio() async {
-    if (_userAudioPath == null) return;
-    if (_isPlayingUserAudio) {
-      await _audioPlayer.pause();
-    } else {
-      await _flutterTts.stop();
-      await _audioPlayer.play(DeviceFileSource(_userAudioPath!));
+    final path = _userAudioPath;
+    if (path == null || _audioBusy) return;
+    try {
+      if (_isPlayingUserAudio) {
+        await _audioPlayer.pause();
+      } else {
+        await _flutterTts.stop();
+        if (!mounted || _userAudioPath != path || _audioBusy) return;
+        setState(() {
+          _isSpeaking = false;
+          _recordingError = null;
+        });
+        await _audioPlayer.play(DeviceFileSource(path));
+      }
+    } catch (_) {
+      if (mounted && _userAudioPath == path) {
+        setState(
+            () => _recordingError = 'Không phát được âm thanh. Hãy thử lại.');
+      }
     }
   }
 
   void _removeUserAudio() {
     _audioPlayer.stop();
     setState(() {
+      _recordSeconds = 0;
+      _prepRemaining = 60;
+      _recordingError = null;
       _userAudioPath = null;
       _userAudioFileName = null;
       _isPlayingUserAudio = false;
@@ -333,59 +380,26 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   void _submitCurrentAnswer() {
     if (!_canSubmit) return;
     FocusScope.of(context).unfocus();
-    setState(() => _submitted = true);
-  }
-
-  Future<void> _evaluateAnswerWithAI() async {
-    if (!_submitted || !_hasAnswer || _audioBusy || _isEvaluating) return;
-    setState(() => _isEvaluating = true);
-    try {
-      if (_inputController.text.trim().isEmpty && _userAudioPath != null) {
-        await _transcribeAndFillInput(File(_userAudioPath!));
-      }
-      if (!mounted || !_privateMedia.lease.isCurrent) return;
-      final text = _inputController.text.trim();
-      if (text.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'Chưa nhận diện được lời nói. Hãy thử lại hoặc nhập câu trả lời.'),
-        ));
-        return;
-      }
-
-      final currentQ = widget.topic.questions[_currentIndex];
-      final output = await _aiService.evaluateSpeaking(
-          question: currentQ.questionText,
-          text: text,
-          audioFilePath: _userAudioPath);
-      final result = AiEvaluationParser.speaking(output,
-          text: text, vocabulary: currentQ.usefulVocab);
-      if (mounted) setState(() => _evaluationResult = result);
-    } catch (error) {
-      if (mounted) {
-        setState(() => _evaluationResult = null);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AiException.messageFor(error))));
-      }
-    } finally {
-      if (mounted) setState(() => _isEvaluating = false);
-    }
+    _prepTimer?.cancel();
+    setState(() {
+      _submitted = true;
+      _confirmed[_currentIndex] = _userAudioPath != null;
+    });
   }
 
   void _goToQuestion(int newIndex) {
     if (newIndex < 0 || newIndex >= widget.topic.questions.length) return;
-    if (!_submitted ||
-        newIndex != _currentIndex + 1 ||
-        _audioBusy ||
-        _isEvaluating) {
+    if (!_submitted || newIndex != _currentIndex + 1 || _audioBusy) {
       return;
     }
 
+    _prepTimer?.cancel();
     _recordTimer?.cancel();
     _audioPlayer.stop();
-    _flutterTts.stop();
 
     setState(() {
+      _isSpeaking = false;
+      _prepRemaining = 60;
       _currentIndex = newIndex;
       _showInlineHint = false;
       _submitted = false;
@@ -398,8 +412,6 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       _audioPosition = Duration.zero;
       _audioDuration = Duration.zero;
       _inputController.clear();
-      _evaluationResult = null;
-      _showUpgradedAnswer = false;
     });
 
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
@@ -407,22 +419,55 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   }
 
   void _nextQuestion() {
-    if (!_submitted || _audioBusy || _isEvaluating) return;
+    if (!_submitted || _audioBusy) return;
     if (_currentIndex < widget.topic.questions.length - 1) {
       _goToQuestion(_currentIndex + 1);
     } else {
-      Navigator.pop(context);
+      unawaited(_audioPlayer.stop());
+      unawaited(_stopExaminer());
+      setState(() => _isSpeaking = false);
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (summaryContext) => Scaffold(
+          appBar: AppBar(title: const Text('Tổng kết phiên nói')),
+          body: SafeArea(
+              child: ListView(padding: const EdgeInsets.all(16), children: [
+            Text(
+                'Đã xác nhận ${_confirmed.length}/${widget.topic.questions.length - widget.initialQuestionIndex} câu',
+                style: Theme.of(summaryContext).textTheme.titleLarge),
+            const Text('Chỉ trong phiên này. Câu trả lời không được đồng bộ.'),
+            for (final entry in _confirmed.entries)
+              ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                      entry.value ? Icons.mic_rounded : Icons.edit_outlined),
+                  title: Text(widget.topic.questions[entry.key].questionText),
+                  subtitle: Text(
+                      'Câu ${entry.key + 1} · ${entry.value ? "Có âm thanh" : "Văn bản"}')),
+            FilledButton(
+                onPressed: () {
+                  final nav = Navigator.of(summaryContext);
+                  nav.pop();
+                  nav.pop();
+                },
+                child: const Text('Về danh sách chủ đề')),
+            TextButton(
+                onPressed: () => Navigator.pop(summaryContext),
+                child: const Text('Xem lại câu cuối')),
+          ])),
+        ),
+      ));
     }
   }
 
   void _retryCurrentQuestion() {
-    if (_audioBusy || _isEvaluating) return;
+    if (_audioBusy) return;
     if (_isPlayingUserAudio) unawaited(_audioPlayer.stop());
-    unawaited(_flutterTts.stop());
+    unawaited(_stopExaminer());
     setState(() {
+      _isSpeaking = false;
+      _confirmed.remove(_currentIndex);
+      _prepRemaining = 60;
       _submitted = false;
-      _evaluationResult = null;
-      _showUpgradedAnswer = false;
     });
   }
 
@@ -431,7 +476,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     final currentQ = widget.topic.questions[_currentIndex];
     final totalQ = widget.topic.questions.length;
     final nextButton = FilledButton(
-      onPressed: _audioBusy || _isEvaluating ? null : _nextQuestion,
+      onPressed: _audioBusy ? null : _nextQuestion,
       child: Text(_currentIndex < totalQ - 1
           ? 'Câu tiếp theo'
           : 'Hoàn thành bài luyện nói'),
@@ -448,6 +493,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           children: [
             Text(
               widget.topic.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppColors.of(context).onSurface),
@@ -477,18 +524,20 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             const SizedBox(height: 14),
 
             // 2. Recording & Answering Controls
+            _timing(currentQ),
+            const SizedBox(height: 8),
             _buildRecordingSection(),
             const SizedBox(height: 14),
 
             if (!_submitted)
               FilledButton(
                 onPressed: _canSubmit ? _submitCurrentAnswer : null,
-                child: const Text('Nộp câu trả lời'),
+                child: const Text('Xác nhận trong phiên'),
               )
             else ...[
               Semantics(
                 liveRegion: true,
-                child: Text('Đã nộp câu trả lời',
+                child: Text('Đã xác nhận trong phiên · Không đồng bộ',
                     style: Theme.of(context).textTheme.titleSmall),
               ),
               if (currentQ.sampleAnswerBand8.trim().isNotEmpty) ...[
@@ -496,32 +545,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 Text('Câu trả lời tham khảo',
                     style: Theme.of(context).textTheme.titleSmall),
                 Text(currentQ.sampleAnswerBand8.trim()),
-              ] else if (currentQ.part != SpeakingPart.part1)
-                const Text('Câu này chưa có câu trả lời tham khảo.'),
-              const SizedBox(height: AppSpace.s12),
-              if (currentQ.part == SpeakingPart.part1) ...[
-                nextButton,
-                const SizedBox(height: AppSpace.s8),
               ],
-              if (_evaluationResult == null)
-                OutlinedButton.icon(
-                  onPressed: _audioBusy || _isEvaluating
-                      ? null
-                      : _evaluateAnswerWithAI,
-                  icon: const Icon(Icons.psychology_rounded),
-                  label: Text(_isTranscribingAudio
-                      ? 'Đang nhận diện lời nói…'
-                      : _isEvaluating
-                          ? 'Đang phân tích…'
-                          : 'Nhận phản hồi AI'),
-                )
-              else
-                _buildEvaluationReport(_evaluationResult!),
-              const SizedBox(height: AppSpace.s8),
-              if (currentQ.part != SpeakingPart.part1) nextButton,
+              const SizedBox(height: AppSpace.s12),
+              nextButton,
               TextButton(
-                onPressed:
-                    _audioBusy || _isEvaluating ? null : _retryCurrentQuestion,
+                onPressed: _audioBusy ? null : _retryCurrentQuestion,
                 child: const Text('Sửa câu trả lời'),
               ),
             ],
@@ -544,7 +572,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           minHeight: 6,
           value: submittedCount / sessionTotal,
           semanticsLabel:
-              'Tiến độ luyện nói: $submittedCount/$sessionTotal câu đã nộp',
+              'Tiến độ luyện nói: $submittedCount/$sessionTotal câu đã xác nhận',
           backgroundColor: AppColors.of(context).surfaceContainerHighest,
           color: AppColors.of(context).primary,
         ),
@@ -571,29 +599,22 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             children: [
               Expanded(
                 child: Text(
-                    q.part == SpeakingPart.part1
-                        ? 'Giọng đọc: Anh-Anh'
-                        : 'IELTS Examiner (UK)',
+                    q.part == SpeakingPart.part2
+                        ? 'Đề bài · Cue Card'
+                        : 'Giọng đọc: Anh-Anh',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppColors.of(context).primary)),
               ),
-              if (q.part == SpeakingPart.part1)
-                IconButton.outlined(
-                  onPressed: q.ideaHints.isEmpty && q.usefulVocab.isEmpty
-                      ? null
-                      : () => setState(() => _showInlineHint = !_showInlineHint),
-                  tooltip: _showInlineHint ? 'Ẩn gợi ý' : 'Gợi ý',
-                  isSelected: _showInlineHint,
-                  icon: const Icon(Icons.lightbulb_outline_rounded, size: 20),
-                  selectedIcon: const Icon(Icons.lightbulb_rounded, size: 20),
-                )
-              else
-                TextButton.icon(
-                  onPressed: () => _showHintsModal(q),
-                  icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
-                  label: const Text('Gợi ý'),
-                ),
+              IconButton.outlined(
+                onPressed: q.ideaHints.isEmpty && q.usefulVocab.isEmpty
+                    ? null
+                    : () => setState(() => _showInlineHint = !_showInlineHint),
+                tooltip: _showInlineHint ? 'Ẩn gợi ý' : 'Gợi ý',
+                isSelected: _showInlineHint,
+                icon: const Icon(Icons.lightbulb_outline_rounded, size: 20),
+                selectedIcon: const Icon(Icons.lightbulb_rounded, size: 20),
+              ),
             ],
           ),
           Text(
@@ -638,8 +659,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 size: 18),
             label: Text(_isSpeaking ? 'Đang đọc…' : 'Nghe câu hỏi'),
           ),
-          if (q.part == SpeakingPart.part1 && _showInlineHint)
-            _buildInlineHint(q),
+          if (_showInlineHint) _buildInlineHint(q),
         ],
       ),
     );
@@ -671,11 +691,14 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Gợi ý dàn ý A.R.E.A',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(
+                        q.part == SpeakingPart.part1
+                            ? 'Gợi ý dàn ý A.R.E.A'
+                            : 'Gợi ý trả lời',
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
                     ...q.ideaHints.map((hint) => Text(hint)),
-                    ...q.usefulVocab.map((item) =>
-                        Text('${item.word}: ${item.meaning}')),
+                    ...q.usefulVocab
+                        .map((item) => Text('${item.word}: ${item.meaning}')),
                   ],
                 ),
               ),
@@ -686,118 +709,21 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     );
   }
 
-  // Hints Bottom Sheet Modal
-  void _showHintsModal(SpeakingQuestion q) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
-        decoration: BoxDecoration(
-          color: AppColors.of(context).surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.of(context).outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Wrap(
-                runSpacing: AppSpace.s8,
-                children: [
-                  const Icon(Icons.lightbulb_rounded,
-                      size: AppDimensions.iconSmall, color: Color(0xFFD97706)),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Gợi ý dàn ý A.R.E.A',
-                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).onSurface),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              ...q.ideaHints.map((h) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('• ',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall!
-                                .copyWith(
-                                    color: const Color(0xFFD97706),
-                                    fontWeight: FontWeight.bold)),
-                        Expanded(
-                          child: Text(h,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium!
-                                  .copyWith(
-                                      color: AppColors.of(context).onSurface,
-                                      height: 1.35)),
-                        ),
-                      ],
-                    ),
-                  )),
-              if (q.usefulVocab.isNotEmpty) ...[
-                const SizedBox(height: AppSpace.s12),
-                Text(
-                  'Từ vựng gợi ý:',
-                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.of(context).onSurface),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: q.usefulVocab
-                      .map((v) => Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3.5),
-                            decoration: BoxDecoration(
-                              color: AppColors.of(context).primaryContainer,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '${v.word}: ${v.meaning}',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium!
-                                  .copyWith(
-                                      color: AppColors.of(context).primary,
-                                      fontWeight: FontWeight.w500),
-                            ),
-                          ))
-                      .toList(),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
+  String get _audioStatus {
+    if (kIsWeb) {
+      return 'Trên web, hãy nhập câu trả lời. Ghi âm và chọn tệp chỉ có trong ứng dụng.';
+    }
+    if (_isPickingAudio) return 'Đang chọn tệp…';
+    if (_recordingTransition) {
+      return _isRecording ? 'Đang lưu bản ghi…' : 'Đang mở micro…';
+    }
+    if (_recordingError != null) return _recordingError!;
+    if (_isRecording) return 'Đang ghi âm · ${_clock(_recordSeconds)}';
+    if (_userAudioPath != null) return 'Đã có bản ghi âm · Có thể nghe lại';
+    return 'Ghi âm câu trả lời hoặc tải tệp có sẵn.';
   }
 
-  // Recording & Input Section
   Widget _buildRecordingSection() {
-    final minutes = (_recordSeconds ~/ 60).toString().padLeft(2, '0');
-    final seconds = (_recordSeconds % 60).toString().padLeft(2, '0');
-
     final colors = AppColors.of(context);
     final audioActionStyle = OutlinedButton.styleFrom(
       minimumSize: const Size(0, 44),
@@ -827,10 +753,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             alignment: WrapAlignment.center,
             children: [
               OutlinedButton.icon(
-                onPressed: _submitted ||
+                onPressed: kIsWeb ||
+                        _submitted ||
                         _recordingTransition ||
-                        _isEvaluating ||
-                        _isTranscribingAudio ||
                         _isPickingAudio
                     ? null
                     : _toggleRecording,
@@ -853,7 +778,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 label: Text(_isRecording ? 'Dừng ghi âm' : 'Ghi âm'),
               ),
               OutlinedButton.icon(
-                onPressed: _submitted || _audioBusy ? null : _pickAudioFile,
+                onPressed:
+                    kIsWeb || _submitted || _audioBusy ? null : _pickAudioFile,
                 icon: const Icon(Icons.file_upload_outlined,
                     size: AppDimensions.iconSmall),
                 label: const Text('Tải tệp âm thanh'),
@@ -865,14 +791,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           Semantics(
             liveRegion: true,
             child: Text(
-              _recordingTransition
-                  ? (_isRecording ? 'Đang lưu bản ghi…' : 'Đang mở micro…')
-                  : _recordingError ??
-                      (_isRecording
-                          ? 'Đang ghi âm · $minutes:$seconds'
-                          : (_userAudioPath != null
-                              ? 'Đã có bản ghi âm · Có thể nghe lại'
-                              : 'Ghi âm câu trả lời hoặc tải tệp có sẵn.')),
+              _audioStatus,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.w600,
@@ -958,7 +877,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           Row(
             children: [
               InkWell(
-                onTap: _isEvaluating ? null : _togglePlayUserAudio,
+                onTap: _audioBusy ? null : _togglePlayUserAudio,
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   width: 32,
@@ -1014,211 +933,6 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  // AI Evaluation Report
-  Widget _buildEvaluationReport(SpeakingEvaluationResult result) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF86EFAC)),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header: Overall Band
-          Wrap(
-            runSpacing: AppSpace.s8,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    const Icon(Icons.verified_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFF059669)),
-                    const SizedBox(width: AppSpace.s4),
-                    Text(
-                      'Band ${result.overallBand.toStringAsFixed(1)}',
-                      style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF065F46)),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                'Ước tính AI • Tham khảo',
-                style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    color: AppColors.of(context).onSurfaceVariant,
-                    fontWeight: FontWeight.w500),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpace.s12),
-
-          // 4 Criteria Breakdown (2x2 Grid)
-          LearningGrid(
-            compact: true,
-            children: result.criteria.map((c) {
-              return Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                      color: AppColors.of(context).outline, width: 1.5),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).primary,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        c.score.toStringAsFixed(1),
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelMedium!
-                            .copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.s8),
-                    Expanded(
-                      child: Text(
-                        c.criterionVi,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelMedium!
-                            .copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.of(context).onSurface),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: AppSpace.s12),
-
-          // AI Feedback summary
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.of(context).surfaceContainerLow,
-              borderRadius: BorderRadius.circular(8),
-              border:
-                  Border.all(color: AppColors.of(context).outline, width: 1.5),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    Icon(Icons.rate_review_outlined,
-                        size: AppDimensions.iconExtraSmall,
-                        color: AppColors.of(context).primary),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Nhận xét chi tiết từ Giám khảo AI:',
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.of(context).primary),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  result.generalFeedback,
-                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      color: AppColors.of(context).onSurface, height: 1.45),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // Upgraded version expandable accordion
-          if (result.upgradedAnswer.isNotEmpty) ...[
-            InkWell(
-              onTap: () =>
-                  setState(() => _showUpgradedAnswer = !_showUpgradedAnswer),
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
-                ),
-                child: Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    const Icon(Icons.auto_awesome_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFF16A34A)),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Câu trả lời mẫu nâng cấp Band 8.0+',
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF166534)),
-                    ),
-                    Icon(
-                      _showUpgradedAnswer
-                          ? Icons.keyboard_arrow_up_rounded
-                          : Icons.keyboard_arrow_down_rounded,
-                      size: AppDimensions.iconSmall,
-                      color: const Color(0xFF166534),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (_showUpgradedAnswer) ...[
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  result.upgradedAnswer,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyMedium!
-                      .copyWith(color: const Color(0xFF15803D), height: 1.4),
-                ),
-              ),
-            ],
-          ],
         ],
       ),
     );
