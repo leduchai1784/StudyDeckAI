@@ -1,3 +1,4 @@
+import 'package:studydeck_ai/core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/features/skills/reading/models/cloud_reading_models.dart';
@@ -34,6 +35,7 @@ class FixtureReadingService extends ReadingCatalogService {
                   {
                     'question_number': 1,
                     'group_id': '',
+                    'question_type': 'ynng',
                     'group_html': '<p>First instructions</p>',
                     'question_text': '',
                     'question_html': ''
@@ -49,7 +51,10 @@ class FixtureReadingService extends ReadingCatalogService {
               : [
                   {
                     'question_number': i + 1,
-                    'group_html': '',
+                    'question_type': 'ynng',
+                    'group_html': i == 2
+                        ? '<p>YES if supported<br/>NO if contradicted<br/>NOT GIVEN if unclear</p>'
+                        : '<p>YES if supported<br/>NO if contradicted</p>',
                     'question_text': 'Fixture prompt $i'
                   }
                 ],
@@ -59,6 +64,23 @@ class FixtureReadingService extends ReadingCatalogService {
 }
 
 void main() {
+  testWidgets('Only complete public YES / NO instructions enable selection',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 1800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+        home: CloudReadingScreen(
+            service: FixtureReadingService(),
+            initialTestId: FixtureReadingService.item.id)));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChoiceChip), findsNWidgets(3));
+    expect(find.text('Chỉ xem'), findsNWidgets(3));
+    await tester.tap(find.text('YES'));
+    await tester.pumpAndSettle();
+    expect(find.text('Xem lại lựa chọn (1)'), findsOneWidget);
+  });
+
   testWidgets('Home suggestion opens the selected real catalog item',
       (tester) async {
     final service = FixtureReadingService();
@@ -75,6 +97,7 @@ void main() {
     final service = FixtureReadingService();
     await tester
         .pumpWidget(MaterialApp(home: CloudReadingScreen(service: service)));
+    expect(find.byType(CustomLoading), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('Cambridge 10 · Test 1'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'not-a-test');
@@ -104,6 +127,7 @@ void main() {
     final service = FixtureReadingService()..fail = true;
     await tester
         .pumpWidget(MaterialApp(home: CloudReadingScreen(service: service)));
+    expect(find.byType(CustomLoading), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('Không thể tải danh sách Reading.'), findsOneWidget);
     service
