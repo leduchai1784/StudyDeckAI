@@ -60,6 +60,47 @@ class FlashcardStudyCard extends StatelessWidget {
     );
   }
 
+  Widget _buildBadge(
+    BuildContext context, {
+    required String label,
+    required Color color,
+    required Color background,
+    required Widget leading,
+    required double spacing,
+  }) {
+    return Flexible(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(AppTheme.radiusXs),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            leading,
+            SizedBox(width: spacing),
+            Flexible(
+              child: Tooltip(
+                message: label,
+                excludeFromSemantics: true,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // --- MẶT TRƯỚC (Front) ---
   Widget _buildCardFront(BuildContext context) {
     final badgeText = isFrontVietnamese
@@ -95,33 +136,19 @@ class FlashcardStudyCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).primaryContainer,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusXs), // 4px
-                ),
-                child: Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).primary,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      badgeText,
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.of(context).primary,
-                          ),
-                    ),
-                  ],
+              _buildBadge(
+                context,
+                label: badgeText,
+                color: AppColors.of(context).primary,
+                background: AppColors.of(context).primaryContainer,
+                spacing: 6,
+                leading: Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: AppColors.of(context).primary,
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ),
               Row(
@@ -258,6 +285,9 @@ class FlashcardStudyCard extends StatelessWidget {
 
   // --- MẶT SAU (Back) ---
   Widget _buildCardBack(BuildContext context) {
+    final backBadgeColor = isFrontVietnamese
+        ? AppColors.of(context).primary
+        : AppTheme.tintGreenText;
     final backBadgeText =
         isFrontVietnamese ? 'Từ vựng tiếng Anh' : 'Giải nghĩa chi tiết';
 
@@ -283,36 +313,18 @@ class FlashcardStudyCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isFrontVietnamese
-                      ? AppColors.of(context).primaryContainer
-                      : AppTheme.tintGreenBg,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusXs),
-                ),
-                child: Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    Icon(
-                      Icons.check_circle_outline_rounded,
-                      size: AppDimensions.iconExtraSmall,
-                      color: isFrontVietnamese
-                          ? AppColors.of(context).primary
-                          : AppTheme.tintGreenText,
-                    ),
-                    const SizedBox(width: AppSpace.s4),
-                    Text(
-                      backBadgeText,
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: isFrontVietnamese
-                                ? AppColors.of(context).primary
-                                : AppTheme.tintGreenText,
-                          ),
-                    ),
-                  ],
+              _buildBadge(
+                context,
+                label: backBadgeText,
+                color: backBadgeColor,
+                background: isFrontVietnamese
+                    ? AppColors.of(context).primaryContainer
+                    : AppTheme.tintGreenBg,
+                spacing: AppSpace.s4,
+                leading: Icon(
+                  Icons.check_circle_outline_rounded,
+                  size: AppDimensions.iconExtraSmall,
+                  color: backBadgeColor,
                 ),
               ),
               Row(
