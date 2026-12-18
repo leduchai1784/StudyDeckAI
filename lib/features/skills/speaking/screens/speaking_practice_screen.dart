@@ -33,6 +33,7 @@ class SpeakingPracticeScreen extends StatefulWidget {
 class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   final GeminiAiTutorService _aiService = GeminiAiTutorService();
   late int _currentIndex;
+  bool _showInlineHint = false;
   final FlutterTts _flutterTts = FlutterTts();
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _inputController = TextEditingController();
@@ -386,6 +387,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
 
     setState(() {
       _currentIndex = newIndex;
+      _showInlineHint = false;
       _submitted = false;
       _recordingError = null;
       _isRecording = false;
@@ -428,6 +430,12 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   Widget build(BuildContext context) {
     final currentQ = widget.topic.questions[_currentIndex];
     final totalQ = widget.topic.questions.length;
+    final nextButton = FilledButton(
+      onPressed: _audioBusy || _isEvaluating ? null : _nextQuestion,
+      child: Text(_currentIndex < totalQ - 1
+          ? 'Câu tiếp theo'
+          : 'Hoàn thành bài luyện nói'),
+    );
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
@@ -488,9 +496,13 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 Text('Câu trả lời tham khảo',
                     style: Theme.of(context).textTheme.titleSmall),
                 Text(currentQ.sampleAnswerBand8.trim()),
-              ] else
+              ] else if (currentQ.part != SpeakingPart.part1)
                 const Text('Câu này chưa có câu trả lời tham khảo.'),
               const SizedBox(height: AppSpace.s12),
+              if (currentQ.part == SpeakingPart.part1) ...[
+                nextButton,
+                const SizedBox(height: AppSpace.s8),
+              ],
               if (_evaluationResult == null)
                 OutlinedButton.icon(
                   onPressed: _audioBusy || _isEvaluating
@@ -506,12 +518,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               else
                 _buildEvaluationReport(_evaluationResult!),
               const SizedBox(height: AppSpace.s8),
-              FilledButton(
-                onPressed: _audioBusy || _isEvaluating ? null : _nextQuestion,
-                child: Text(_currentIndex < totalQ - 1
-                    ? 'Câu tiếp theo'
-                    : 'Hoàn thành bài luyện nói'),
-              ),
+              if (currentQ.part != SpeakingPart.part1) nextButton,
               TextButton(
                 onPressed:
                     _audioBusy || _isEvaluating ? null : _retryCurrentQuestion,
@@ -563,16 +570,30 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           Row(
             children: [
               Expanded(
-                child: Text('IELTS Examiner (UK)',
+                child: Text(
+                    q.part == SpeakingPart.part1
+                        ? 'Giọng đọc: Anh-Anh'
+                        : 'IELTS Examiner (UK)',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppColors.of(context).primary)),
               ),
-              TextButton.icon(
-                onPressed: () => _showHintsModal(q),
-                icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
-                label: const Text('Gợi ý'),
-              ),
+              if (q.part == SpeakingPart.part1)
+                IconButton.outlined(
+                  onPressed: q.ideaHints.isEmpty && q.usefulVocab.isEmpty
+                      ? null
+                      : () => setState(() => _showInlineHint = !_showInlineHint),
+                  tooltip: _showInlineHint ? 'Ẩn gợi ý' : 'Gợi ý',
+                  isSelected: _showInlineHint,
+                  icon: const Icon(Icons.lightbulb_outline_rounded, size: 20),
+                  selectedIcon: const Icon(Icons.lightbulb_rounded, size: 20),
+                )
+              else
+                TextButton.icon(
+                  onPressed: () => _showHintsModal(q),
+                  icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
+                  label: const Text('Gợi ý'),
+                ),
             ],
           ),
           Text(
@@ -617,7 +638,50 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 size: 18),
             label: Text(_isSpeaking ? 'Đang đọc…' : 'Nghe câu hỏi'),
           ),
+          if (q.part == SpeakingPart.part1 && _showInlineHint)
+            _buildInlineHint(q),
         ],
+      ),
+    );
+  }
+
+  Widget _buildInlineHint(SpeakingQuestion q) {
+    final theme = Theme.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const ValueKey('speaking-part1-inline-hint'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF7D6),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.lightbulb_outline_rounded,
+                size: 18, color: Color(0xFF713F12)),
+            const SizedBox(width: AppSpace.s8),
+            Expanded(
+              child: DefaultTextStyle.merge(
+                style: theme.textTheme.bodySmall!.copyWith(
+                  color: const Color(0xFF422006),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Gợi ý dàn ý A.R.E.A',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
+                    ...q.ideaHints.map((hint) => Text(hint)),
+                    ...q.usefulVocab.map((item) =>
+                        Text('${item.word}: ${item.meaning}')),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

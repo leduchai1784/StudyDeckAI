@@ -108,7 +108,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SpeakingPart1TopicsScreen), findsOneWidget);
       expect(find.text('Part 1 · Luyện theo chủ đề'), findsOneWidget);
+      expect(find.text('Sao chép'), findsNothing);
+      expect(find.text('Câu hỏi trong chủ đề'), findsNothing);
       await frame('02-catalog');
+      final expand = find.text('Xem câu hỏi').first;
+      await tester.ensureVisible(expand);
+      await tester.tap(expand);
+      await tester.pumpAndSettle();
+      expect(find.text('Thu gọn'), findsOneWidget);
+      expect(find.text('Câu hỏi trong chủ đề'), findsOneWidget);
+      await frame('02b-expanded');
+      final topic = SpeakingForecastRepository.getAllTopics()
+          .firstWhere((topic) => topic.title == 'Computers / Tablets');
+      final secondQuestion = find.text(topic.questions[1].questionText);
+      await tester.ensureVisible(secondQuestion);
+      await tester.tap(secondQuestion);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Câu 2/'), findsOneWidget);
+      expect(secondQuestion, findsOneWidget);
+      await frame('03b-direct-question');
+      Navigator.of(tester.element(find.byType(SpeakingPracticeScreen))).pop();
+      await tester.pumpAndSettle();
       final practice = find.text('Luyện tập').first;
       await tester.ensureVisible(practice);
       await tester.tap(practice);
@@ -186,7 +206,26 @@ void main() {
           findsOneWidget);
       expect(find.textContaining('Đã có bản ghi âm'), findsNothing);
       await frame('06-retry');
-      expect(find.text('Gợi ý'), findsOneWidget);
+      final hint = find.byKey(const ValueKey('speaking-part1-inline-hint'));
+      expect(find.text('Gợi ý'), findsNothing);
+      expect(hint, findsNothing);
+      await tester.ensureVisible(find.byTooltip('Gợi ý'));
+      await tester.tap(find.byTooltip('Gợi ý'));
+      await tester.pumpAndSettle();
+      expect(hint, findsOneWidget);
+      expect(find.text('Gợi ý dàn ý A.R.E.A'), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.getBottomLeft(find.text('Nghe câu hỏi')).dy,
+          lessThan(tester.getTopLeft(hint).dy));
+      expect(tester.getBottomLeft(hint).dy,
+          lessThan(tester.getTopLeft(find.text('Ghi âm')).dy));
+      await frame('06b-inline-hint');
+      await tester.tap(find.byTooltip('Ẩn gợi ý'));
+      await tester.pumpAndSettle();
+      expect(hint, findsNothing);
+      await tester.tap(find.byTooltip('Gợi ý'));
+      await tester.pumpAndSettle();
+      expect(hint, findsOneWidget);
       expect(find.text('Dùng mẫu ngắn'), findsNothing);
       expect(find.text('Dùng mẫu mở rộng'), findsNothing);
       expect(find.text('Câu tiếp theo'), findsNothing);
@@ -205,8 +244,7 @@ void main() {
       await frame('07-answer');
       await press('Nộp câu trả lời');
       expect(find.text('Đã nộp câu trả lời'), findsOneWidget);
-      expect(
-          find.text('Câu này chưa có câu trả lời tham khảo.'), findsOneWidget);
+      expect(find.text('Câu trả lời tham khảo'), findsNothing);
       expect(find.text('Nhận phản hồi AI'), findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
       expect(tester.widget<LinearProgressIndicator>(progress).value,
@@ -215,6 +253,8 @@ void main() {
       await frame('08-submitted');
       await press('Câu tiếp theo');
       expect(find.textContaining('Câu 2/'), findsOneWidget);
+      expect(hint, findsNothing);
+      expect(find.byTooltip('Gợi ý'), findsOneWidget);
       expect(find.text('Nhận phản hồi AI'), findsNothing);
       expect(find.text('Câu tiếp theo'), findsNothing);
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);

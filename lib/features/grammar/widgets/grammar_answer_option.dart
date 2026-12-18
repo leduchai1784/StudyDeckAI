@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../app/theme.dart';
 
 /// Presentation only: the lesson owns answer locking, scoring and progress.
@@ -11,27 +12,33 @@ class GrammarAnswerOption extends StatelessWidget {
     required this.selected,
     required this.correct,
     required this.onTap,
+    this.reviewPractice = false,
   });
 
+  final bool reviewPractice;
   final String label, answer;
   final bool answered, selected, correct;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final pendingSelection = selected && !answered;
     final highlighted = answered && (correct || selected);
+    final skySelected = pendingSelection && reviewPractice;
     final foreground = highlighted
-        ? (correct ? AppTheme.success : AppColors.of(context).error)
+        ? (correct ? AppTheme.success : AppTheme.tintAmberText)
+        : skySelected
+        ? AppColors.ink
         : Theme.of(context).colorScheme.onSurface;
     final background = highlighted
-        ? (correct
-            ? AppTheme.successContainer
-            : AppColors.of(context).errorContainer)
+        ? (correct ? AppTheme.successContainer : AppTheme.tintAmberBg)
+        : skySelected
+        ? AppColors.sky
         : Theme.of(context).colorScheme.surface;
-    final answerText = Text(answer,
-        style:
-            Theme.of(context).textTheme.bodyLarge!.copyWith(color: foreground));
+    final answerText = Text(
+      answer,
+      style: Theme.of(context).textTheme.bodyLarge!.copyWith(color: foreground),
+    );
     var description = '$label. $answer';
     if (highlighted) {
       description += correct ? '. Đáp án đúng' : '. Đáp án đã chọn chưa đúng';
@@ -41,7 +48,7 @@ class GrammarAnswerOption extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: selected,
-        enabled: !answered,
+        enabled: !answered && onTap != null,
         label: description,
         onTap: answered ? null : onTap,
         excludeSemantics: true,
@@ -50,13 +57,16 @@ class GrammarAnswerOption extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.input),
             side: BorderSide(
-                width: pendingSelection ? 2.5 : 1,
-                strokeAlign: BorderSide.strokeAlignInside,
-                color: pendingSelection
-                    ? AppColors.of(context).primary
-                    : highlighted
-                        ? foreground
-                        : AppColors.of(context).outlineVariant),
+              width: pendingSelection ? 2.5 : 1,
+              strokeAlign: BorderSide.strokeAlignInside,
+              color: pendingSelection
+                  ? (skySelected
+                        ? AppColors.ink
+                        : AppColors.of(context).primary)
+                  : highlighted
+                  ? foreground
+                  : AppColors.of(context).outlineVariant,
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -65,23 +75,42 @@ class GrammarAnswerOption extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 52),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpace.s16),
-                child: Row(children: [
-                  Text(label,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium!
-                          .copyWith(color: foreground)),
-                  const SizedBox(width: AppSpace.s16),
-                  Expanded(child: answerText),
-                  if (highlighted) ...[
-                    const SizedBox(width: AppSpace.s8),
-                    Icon(
+                child: Row(
+                  children: [
+                    Text(
+                      label,
+                      style: Theme.of(context).textTheme.titleMedium!
+                          .copyWith(color: foreground),
+                    ),
+                    const SizedBox(width: AppSpace.s16),
+                    Expanded(
+                      child: highlighted
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                answerText,
+                                Text(
+                                  correct ? 'Đáp án đúng' : 'Chưa đúng',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium!
+                                      .copyWith(color: foreground),
+                                ),
+                              ],
+                            )
+                          : answerText,
+                    ),
+                    if (highlighted) ...[
+                      const SizedBox(width: AppSpace.s8),
+                      Icon(
                         correct
                             ? Icons.check_circle_outline
                             : Icons.cancel_outlined,
-                        color: foreground),
+                        color: foreground,
+                      ),
+                    ],
                   ],
-                ]),
+                ),
               ),
             ),
           ),
