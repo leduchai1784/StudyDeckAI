@@ -16,6 +16,7 @@ import '../../../shared/widgets/material_progress_widgets.dart';
 import '../../../core/storage/user_scope.dart';
 import '../deck_words.dart';
 import 'cefr_vocabulary_practice_screen.dart';
+import 'ielts_vocabulary_practice_screen.dart';
 import '../widgets/flashcard_study_card.dart';
 import '../widgets/cefr_exercise_controls.dart';
 import '../widgets/flashcard_mode_bottom_bar.dart';
@@ -34,6 +35,7 @@ class FlashcardReviewScreen extends StatefulWidget {
   final List<EduWord>? customWords;
   final int startIndex;
   final bool cefrPractice;
+  final bool ieltsPractice;
 
   const FlashcardReviewScreen({
     super.key,
@@ -43,6 +45,7 @@ class FlashcardReviewScreen extends StatefulWidget {
     this.customWords,
     this.startIndex = 0,
     this.cefrPractice = false,
+    this.ieltsPractice = false,
   });
 
   @override
@@ -97,6 +100,18 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
             builder: (_) => CefrVocabularyPracticeScreen(
+              deckTitle: widget.levelTitle,
+              words: List.unmodifiable(_originalDeckWords),
+              isCurrent: () => _lease.isCurrent,
+            ),
+          ),
+        );
+        return;
+      }
+      if (widget.ieltsPractice && mode == FlashcardStudyMode.quiz) {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => IeltsVocabularyPracticeScreen(
               deckTitle: widget.levelTitle,
               words: List.unmodifiable(_originalDeckWords),
               isCurrent: () => _lease.isCurrent,
