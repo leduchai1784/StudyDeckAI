@@ -1,5 +1,9 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+UI-01 Listening navigation cleanup: remove duplicate Dictation/IPA block inside
+Listening; retain main Learning entries and audit destinations/Back behavior.
+[Bounded evidence](LISTENING_NAVIGATION.md). No phase advance.
+
 AUTH-01 cold launch with a restored session: show Welcome until explicit Start;
 then continue to server-derived survey/Home without clearing session/data or
 repeating valid consent. [Scope and verification](NO_SESSION_RESTART.md).

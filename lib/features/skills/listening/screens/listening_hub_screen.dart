@@ -7,8 +7,6 @@ import '../../../../app/theme.dart';
 import '../../../../services/listening_service.dart';
 import '../../../../services/tts_service.dart';
 import '../models/listening_test_model.dart';
-import 'dictation_library_screen.dart';
-import 'listening_ipa_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 
 import 'cambridge_tests_list_screen.dart';
@@ -161,11 +159,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
           children: [
             _buildAccentSelectorHeader(),
             const SizedBox(height: AppSpace.s16),
-// 1. LUYỆN TẬP BỔ TRỢ Section
-            _buildDailyTrainingSection(),
-            const SizedBox(height: 22),
-
-            // 2. Đề Thi Cambridge Header
+            // Đề Thi Cambridge Header
             SizedBox(
               width: double.infinity,
               child: Wrap(
@@ -191,7 +185,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
             ),
             const SizedBox(height: AppSpace.s12),
 
-            // 3. Danh sách các Bộ đề Cambridge từ DB
+            // Danh sách các Bộ đề Cambridge từ DB
             if (_isLoading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),
@@ -245,7 +239,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
     );
   }
 
-  // Card hiển thị cho từng bộ Cambridge (Đồng bộ 100% kích thước & typography với Training Card)
+  // Card hiển thị cho từng bộ Cambridge
   Widget _buildCambridgeBookCard(int volume, List<ListeningTest> tests) {
     final color = _getVolumeColor(volume);
     final bgColor = _getVolumeBgColor(volume);
@@ -264,74 +258,6 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
           MaterialPageRoute(
               builder: (context) =>
                   CambridgeTestsListScreen(volume: volume, tests: tests))),
-    );
-  }
-
-  // 1. LUYỆN TẬP BỔ TRỢ (Form vuông bo 12px)
-  Widget _buildDailyTrainingSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('LUYỆN TẬP BỔ TRỢ', style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: AppSpace.s12),
-
-        // Card 1: Chép chính tả
-        _buildTrainingCard(
-          icon: Icons.mic_none_rounded,
-          iconBgColor: AppColors.of(context).primaryContainer,
-          iconColor: AppColors.of(context).primary,
-          title: 'Chép chính tả',
-          badgeText: 'Audio & Luyện gõ',
-          subtitle: 'Luyện phản xạ gõ & bắt từ khoá chuẩn',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => const DictationLibraryScreen()),
-            );
-          },
-        ),
-        const SizedBox(height: 10),
-
-        // Card 2: Phân biệt âm IPA
-        _buildTrainingCard(
-          icon: Icons.volume_up_outlined,
-          iconBgColor: AppTheme.tintGreenBg,
-          iconColor: AppTheme.tintGreenText,
-          title: 'Phân biệt âm IPA',
-          badgeText: '42 Cặp âm',
-          subtitle: 'Bắt chuẩn nguyên âm ngắn & phụ âm đuôi',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => const ListeningIpaScreen()),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  // Component Thẻ Luyện tập bổ trợ (Form vuông bo 12px)
-  Widget _buildTrainingCard({
-    required IconData icon,
-    required Color iconBgColor,
-    required Color iconColor,
-    required String title,
-    required String badgeText,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return StitchBentoCard(
-      icon: icon,
-      title: title,
-      description: subtitle,
-      iconBackgroundColor: iconBgColor,
-      iconColor: iconColor,
-      status: badgeText,
-      showArrow: true,
-      onTap: onTap,
     );
   }
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Listening navigation cleanup — 2026-12-18
+
+Removed duplicate Dictation/IPA supplementary cards from Listening. Both tools
+remain on main Learning; their registered routes and existing Back stack remain.
+See [route audit](LISTENING_NAVIGATION.md).
+
 ## Welcome before restored-account continuation — 2026-12-18
 
 Cold launch now retains the restored Google session at Welcome until Start.

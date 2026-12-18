@@ -1,5 +1,9 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+Listening duplicate supplementary cards removed at owner request. Dictation/IPA
+remain on main Learning, with registered destinations and pushed Back history.
+[Navigation audit and verification](LISTENING_NAVIGATION.md).
+
 Latest owner refinement: restored accounts also wait at Welcome on cold launch.
 Start continues to verified survey/Home using the retained session. Earlier
 automatic session-restoration routing is superseded. [Receipt](NO_SESSION_RESTART.md).
