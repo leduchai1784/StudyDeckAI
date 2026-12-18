@@ -13,6 +13,10 @@ import 'package:studydeck_ai/services/setup_error.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:studydeck_ai/features/onboarding/application/onboarding_controller.dart';
+import 'package:studydeck_ai/features/onboarding/screens/survey_question_screen.dart';
+import 'package:studydeck_ai/shared/widgets/survey_step_layout.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -274,7 +278,7 @@ void main() {
     expect(s.status, SetupStatus.error);
     expect(s.failure.kind, SetupErrorKind.unknown);
     expect(s.error,
-        'Chưa thể lưu lộ trình. Kết quả khảo sát của bạn vẫn được giữ lại.');
+        'Chưa thể hoàn tất khảo sát. Câu trả lời của bạn vẫn được giữ trong phiên này.');
     expect(survey.draft!.id, draftId);
     expect(survey.draft!.status, DraftStatus.pendingSync);
     backend.persistSave = true;
@@ -327,7 +331,7 @@ void main() {
     };
     final s = await start();
     expect(s.status, SetupStatus.survey);
-    expect(survey.resumePath, SurveyStep.priority.path);
+    expect(survey.resumePath, SurveyStep.time.path);
     expect(survey.draft!.answers[SurveyStep.goal]!.title,
         'Cơ hội nghề nghiệp & Thăng tiến');
     expect(backend.saves, 0);
@@ -361,11 +365,10 @@ void main() {
       () async {
     await _answers(survey);
     await survey.prepareGoogle(fromSurvey: true);
-    final guestId = survey.guestDraft!.id;
     backend.rows[owner] = _row(owner, completed: true);
     final s = await start();
     expect(s.status, SetupStatus.ready);
-    expect(survey.guestDraft!.id, guestId);
+    expect(survey.guestDraft, isNull);
     expect(survey.draft, isNull);
     for (final path in [
       '/entry',
@@ -380,18 +383,16 @@ void main() {
     expect(backend.saves, 0);
   });
 
-  test(
-      'Partial guest draft is offered before default server duration is restored',
+  test('A previous guest draft is never assigned to a Google account',
       () async {
     await survey.answer(SurveyStep.goal, 'Cơ hội nghề nghiệp & Thăng tiến', '');
-    final guestId = survey.draft!.id;
     backend.rows[owner] = _row(owner);
     final s = await start();
-    expect(s.status, SetupStatus.claimDraft);
-    await s.resolveGuestDraft(useDraft: true);
     expect(s.status, SetupStatus.survey);
-    expect(survey.draft!.id, guestId);
-    expect(survey.resumePath, SurveyStep.level.path);
+    expect(survey.guestDraft, isNull);
+    expect(survey.draft, isNull);
+    expect(survey.resumePath, SurveyStep.goal.path);
+    expect(survey.studyMinutes, isNull);
     expect(backend.saves, 0);
   });
 
@@ -405,7 +406,7 @@ void main() {
   });
 
   testWidgets(
-      'Authenticated summary submits once then invites entry check before Home',
+      'Authenticated summary saves once and Home is not blocked by a test invitation',
       (tester) async {
     backend.rows[owner] = _row(owner);
     final s = (await tester.runAsync(() async {
@@ -438,7 +439,7 @@ void main() {
     await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
     await tester.pumpAndSettle();
-    expect(find.text('Hoàn thành khảo sát'), findsOneWidget);
+    expect(find.text('Hoàn tất khảo sát'), findsOneWidget);
     expect(find.text('Đăng nhập để lưu'), findsNothing);
     final submit =
         tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed!;
@@ -464,10 +465,6 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(backend.saves, 1);
-    expect(find.text('Verified Home'), findsNothing);
-    expect(find.text('Bắt đầu kiểm tra'), findsOneWidget);
-    await tester.tap(find.text('Để sau'));
-    await tester.pumpAndSettle();
     expect(find.text('Verified Home'), findsOneWidget);
     expect(survey.draft, isNull);
     expect(survey.practicePriority, PracticePriority.vocabulary);
@@ -546,7 +543,7 @@ void main() {
     await s.submitSurvey();
     expect(s.status, SetupStatus.ready);
     expect(s.needsEntryCheck, isTrue);
-    expect(AppRouter.redirectFor(s, '/'), '/entry-check');
+    expect(AppRouter.redirectFor(s, '/'), isNull);
     expect(s.entryCheck!.status, EntryCheckStatus.invited);
     await s.createEntryCheckService().defer();
     await s.reloadEntryCheck();
@@ -560,6 +557,34 @@ void main() {
     expect(s.needsEntryCheck, isFalse);
     expect(s.entryCheck!.status, EntryCheckStatus.deferred);
     expect(AppRouter.redirectFor(s, '/entry'), '/');
+  });
+
+  test(
+      'Sign-out starts a fresh guest survey and another account uses its server profile',
+      () async {
+    await _answers(survey);
+    backend.rows[owner] = _row(owner, completed: true);
+    backend.rows[other] = {
+      ..._row(other, completed: true),
+      'responses': {'goal': 'Other saved goal'},
+    };
+    final originalOwnerRow = jsonEncode(backend.rows[owner]);
+    final s = await start();
+    expect(s.status, SetupStatus.ready);
+    expect(survey.guestDraft, isNull);
+    await AuthService(client: backend.client).signOut();
+    await s.refresh();
+    expect(s.status, SetupStatus.guest);
+    expect(survey.guestDraft, isNull);
+    expect(survey.resumePath, SurveyStep.goal.path);
+    expect(AppRouter.redirectFor(s, SurveyStep.resultPath), '/onboarding');
+    await backend.login(other);
+    await s.refresh();
+    expect(s.status, SetupStatus.ready);
+    expect(s.savedGoal, 'Other saved goal');
+    expect(survey.draft, isNull);
+    expect(backend.saves, 0);
+    expect(jsonEncode(backend.rows[owner]), originalOwnerRow);
   });
 
   test('Existing completed account without check record goes straight Home',
@@ -579,11 +604,10 @@ void main() {
     expect(s.status, SetupStatus.ready);
   });
   test(
-      'Revoked refresh token leads to reauthentication and keeps account draft',
+      'Revoked refresh token leads to reauthentication and clears survey session',
       () async {
     survey.selectAccount(owner);
     await _answers(survey);
-    final id = survey.draft!.id;
     backend.refreshError = 'refresh_token_not_found';
     final s = await start(expired: true);
     await Future<void>.delayed(Duration.zero);
@@ -594,7 +618,8 @@ void main() {
     final restored = SurveyService.isolated();
     await restored.loadSurveyData();
     restored.selectAccount(owner);
-    expect(restored.draft!.id, id);
+    expect(restored.draft, isNull);
+    expect(survey.guestDraft, isNull);
   });
   test('Temporary refresh failure keeps session and never opens private Home',
       () async {
@@ -635,7 +660,7 @@ void main() {
         backend.client, survey, AuthService(client: backend.client));
     await setup!.refresh();
     expect(AppRouter.redirectFor(setup!, '/documents'), '/onboarding');
-    expect(AppRouter.redirectFor(setup!, '/survey-summary'), '/survey-goal');
+    expect(AppRouter.redirectFor(setup!, '/survey-summary'), '/onboarding');
     expect(AppRouter.redirectFor(setup!, '/onboarding'), isNull);
     await survey.answer(SurveyStep.goal, 'Luyện thi chứng chỉ quốc tế', '');
     for (final retired in [
@@ -643,7 +668,7 @@ void main() {
       '/survey-skills',
       '/survey-preferences'
     ]) {
-      expect(AppRouter.redirectFor(setup!, retired), '/survey-level');
+      expect(AppRouter.redirectFor(setup!, retired), '/onboarding');
     }
   });
   test(
@@ -667,6 +692,195 @@ void main() {
     expect(saved['success'], isTrue);
     expect(backend.profileSyncs, 2);
     expect(jsonDecode(backend.profileSyncBody!), isNull);
+  });
+  group('Optional account onboarding contract', () {
+    testWidgets(
+        'switching account renders its own server choice instead of the previous owner',
+        (tester) async {
+      backend.rows[owner] = _row(owner);
+      backend.rows[other] = {
+        ..._row(other),
+        'survey_draft_id': 'other-draft',
+        'survey_draft_responses': {'goal': 'Du lịch & Định cư nước ngoài'},
+        'onboarding_status': 'in_progress'
+      };
+      final s = (await tester.runAsync(start))!;
+      await tester.pumpWidget(ProviderScope(
+          overrides: [
+            onboardingSurveyProvider.overrideWithValue(survey),
+            onboardingSetupProvider.overrideWithValue(s),
+          ],
+          child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const SurveyQuestionScreen(step: SurveyStep.goal))));
+      await tester.runAsync(() async {
+        await ProviderScope.containerOf(
+                tester.element(find.byType(SurveyQuestionScreen)))
+            .read(onboardingControllerProvider.notifier)
+            .load();
+      });
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('survey-choice-0')));
+        await Future<void>.delayed(Duration.zero);
+      });
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<SurveyStepLayout>(find.byType(SurveyStepLayout))
+              .selectedIndex,
+          0);
+      await tester.runAsync(() async {
+        await backend.login(other);
+        await s.refresh();
+      });
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<SurveyStepLayout>(find.byType(SurveyStepLayout))
+              .selectedIndex,
+          2);
+      expect(survey.draft!.responses, {'goal': 'Du lịch & Định cư nước ngoài'});
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(
+          () => backend.client.auth.signOut(scope: SignOutScope.local));
+      await tester.pump();
+    });
+    for (var mask = 0; mask < 16; mask++) {
+      test('new account saves answer/skip mask $mask without invented fields',
+          () async {
+        backend.rows[owner] = _row(owner);
+        final s = await start();
+        for (final step in SurveyStep.values) {
+          if ((mask & (1 << step.index)) != 0) {
+            await survey.answer(
+                step, OnboardingQuestion.forStep(step).options.first, '');
+          } else {
+            await survey.skipQuestion(step);
+          }
+          expect(await s.saveSurveyProgress(), isTrue);
+          expect(s.status, SetupStatus.survey);
+          expect(backend.rows[owner]!['onboarding_completed_at'], isNull);
+        }
+        await s.submitSurvey();
+        expect(s.status, SetupStatus.ready);
+        expect(AppRouter.redirectFor(s, '/'), isNull);
+        expect(backend.rows[owner]!['onboarding_status'],
+            mask == 0 ? 'skipped' : 'completed');
+        final responses = backend.rows[owner]!['responses'] as Map;
+        expect(
+            responses.length +
+                (backend.rows[owner]!['survey_skipped_questions'] as List)
+                    .length,
+            4);
+        expect(responses.containsKey('time'), (mask & 4) != 0);
+        expect(survey.studyMinutes, (mask & 4) != 0 ? 5 : null);
+        expect(survey.draft, isNull);
+      });
+    }
+    for (final step in SurveyStep.values) {
+      test('skip survey from ${step.name} is saved and opens Home', () async {
+        backend.rows[owner] = _row(owner);
+        final s = await start();
+        for (final previous in SurveyStep.values.take(step.index)) {
+          await survey.answer(
+              previous, OnboardingQuestion.forStep(previous).options.first, '');
+          expect(await s.saveSurveyProgress(), isTrue);
+        }
+        await s.skipSurvey();
+        expect(s.status, SetupStatus.ready);
+        expect(backend.rows[owner]!['onboarding_status'], 'skipped');
+        expect(backend.rows[owner]!['responses'], isEmpty);
+        expect(survey.studyMinutes, isNull);
+      });
+    }
+    test(
+        'server draft resumes the first unhandled question after logout and switching accounts',
+        () async {
+      backend.rows[owner] = _row(owner);
+      backend.rows[other] = _row(other);
+      final s = await start();
+      await survey.answer(SurveyStep.goal,
+          OnboardingQuestion.forStep(SurveyStep.goal).options.first, '');
+      await survey.skipQuestion(SurveyStep.level);
+      expect(await s.saveSurveyProgress(), isTrue);
+      final saved = survey.draft!.id;
+      await backend.client.auth.signOut(scope: SignOutScope.local);
+      await s.refresh();
+      expect(survey.draft, isNull);
+      await backend.login(other);
+      await s.refresh();
+      expect(survey.draft, isNull);
+      expect(survey.resumePath, SurveyStep.goal.path);
+      await backend.client.auth.signOut(scope: SignOutScope.local);
+      await s.refresh();
+      await backend.login(owner);
+      await s.refresh();
+      expect(survey.draft!.id, saved);
+      expect(survey.resumePath, SurveyStep.time.path);
+      expect(survey.draft!.skippedSteps, {SurveyStep.level});
+      expect(backend.rows[other]!['responses'], isNull);
+    });
+    test(
+        'verified server learning activity bypasses missing onboarding flags without invented settings',
+        () async {
+      backend.rows[owner] = {
+        ..._row(owner),
+        'verified_learning_progress': true
+      };
+      final s = await start();
+      expect(s.status, SetupStatus.ready);
+      expect(survey.studyMinutes, isNull);
+      expect(s.savedGoal, isNull);
+      expect(backend.saves, 0);
+      expect(AppRouter.redirectFor(s, '/entry'), '/');
+    });
+    test('unconfirmed draft save keeps answers and retries before navigation',
+        () async {
+      backend.rows[owner] = _row(owner);
+      final s = await start();
+      await survey.skipQuestion(SurveyStep.goal);
+      final id = survey.draft!.id;
+      backend.persistSave = false;
+      expect(await s.saveSurveyProgress(), isFalse);
+      expect(s.status, SetupStatus.survey);
+      expect(survey.draft!.id, id);
+      expect(backend.rows[owner]!['onboarding_completed_at'], isNull);
+      backend.persistSave = true;
+      expect(await s.saveSurveyProgress(), isTrue);
+      expect(s.status, SetupStatus.survey);
+      expect((s.surveySaveError != null), isFalse);
+    });
+    test(
+        'lost draft read-back retries the same operation without duplicate revision',
+        () async {
+      backend.rows[owner] = _row(owner);
+      final s = await start();
+      await survey.skipQuestion(SurveyStep.goal);
+      backend.failReadAfterSave = true;
+      expect(await s.saveSurveyProgress(), isFalse);
+      final id = survey.draft!.id;
+      await survey.skipQuestion(SurveyStep.goal);
+      expect(survey.draft!.id, id);
+      backend.failReadAfterSave = false;
+      backend.failRead = false;
+      expect(await s.saveSurveyProgress(), isTrue);
+      expect(backend.rows[owner]!['survey_revision'], 1);
+      expect(s.status, SetupStatus.survey);
+    });
+    test('a started entry check retains its answers and never guards Home',
+        () async {
+      backend.rows[owner] = _row(owner, completed: true);
+      final s = await start();
+      final store = s.createEntryCheckService();
+      await store.start('entry_check_10_v1');
+      await store.answer('q1', 'a');
+      await s.reloadEntryCheck(synchronize: false);
+      expect(s.entryCheck!.answers, {'q1': 'a'});
+      expect(AppRouter.redirectFor(s, '/'), isNull);
+      expect(AppRouter.redirectFor(s, '/entry'), '/');
+      expect((await store.load())!.answers, {'q1': 'a'});
+    });
   });
   test('Supabase UUID profile ID parses without numeric coercion', () {
     expect(
@@ -707,7 +921,7 @@ Map<String, dynamic> _row(String id, {bool completed = false}) => {
       'age_declaration_at': '2026-12-12T00:00:00Z',
       'onboarding_completed_at': completed ? '2026-12-12T00:00:00Z' : null,
       'completed_draft_id': completed ? 'existing-draft' : null,
-      'study_minutes': 15,
+      'study_minutes': completed ? 15 : null,
       'responses': completed
           ? {
               'goal': 'Existing goal',
@@ -739,6 +953,7 @@ class _Backend {
   late final SupabaseClient client;
   final rows = <String, Map<String, dynamic>>{};
   int reads = 0;
+  int draftSaves = 0;
   bool failUsers = false;
   bool schemaMissing = false;
   bool failRead = false,
@@ -808,42 +1023,86 @@ class _Backend {
         return json(user(activeId));
       case '/auth/v1/logout':
         return http.Response('', 204, request: request);
-      case '/rest/v1/learner_onboarding':
+      case '/rest/v1/rpc/get_learner_setup':
         reads++;
         final id =
-            request.url.queryParameters['user_id']?.replaceFirst('eq.', '');
+            (jsonDecode(request.body) as Map)['p_expected_user_id'] as String;
         if (id == owner && delayedOwnerRead != null) {
-          return delayedOwnerRead!.future.then((response) =>
-              http.Response.bytes(response.bodyBytes, response.statusCode,
-                  headers: response.headers, request: request));
+          final response = await delayedOwnerRead!.future;
+          final decoded = jsonDecode(response.body);
+          return json(
+              decoded is List
+                  ? (decoded.isEmpty ? {'user_id': id} : decoded.first)
+                  : decoded,
+              response.statusCode);
         }
         if (schemaMissing) {
-          return json({'message': 'PRIVATE_SENTINEL', 'code': 'PGRST205'}, 404);
+          return json({'message': 'PRIVATE_SENTINEL', 'code': 'PGRST202'}, 404);
         }
         if (failRead) {
           return json({'message': 'PRIVATE_SENTINEL', 'code': 'network'}, 503);
         }
-        return json([if (rows[id] != null) rows[id]]);
-      case '/rest/v1/rpc/complete_learner_onboarding_priority':
-        saves++;
+        return json({'user_id': id, ...?rows[id]});
+      case '/rest/v1/rpc/save_learner_setup':
         final args = jsonDecode(request.body) as Map<String, dynamic>;
-        if (persistSave) {
-          rows[args['p_expected_user_id']]!.addAll({
-            'completed_draft_id': args['p_draft_id'],
-            'responses': args['p_responses'],
-            'preferred_skills':
-                (args['p_responses'] as Map)['practice_priority'] ==
-                        'no_preference'
-                    ? []
-                    : [(args['p_responses'] as Map)['practice_priority']],
-            'study_minutes': args['p_study_minutes'],
-            'onboarding_completed_at': '2026-12-12T00:00:00Z'
+        final action = args['p_action'] as String;
+        if (action == 'draft') {
+          draftSaves++;
+        } else {
+          saves++;
+        }
+        final id = args['p_expected_user_id'] as String;
+        final row = rows.putIfAbsent(id, () => _row(id));
+        final responses = Map<String, dynamic>.from(args['p_responses'] as Map);
+        final skipped = List<String>.from(args['p_skipped_questions'] as List);
+        final operation = "${args['p_draft_id']}:$action";
+        if (persistSave && row['survey_operation_id'] != operation) {
+          if ((row['survey_revision'] ?? 0) != args['p_expected_revision']) {
+            return json({'message': 'stale revision', 'code': '40001'}, 409);
+          }
+          row.addAll({
+            'survey_draft_id': args['p_draft_id'],
+            'survey_draft_responses': responses,
+            'survey_skipped_questions': skipped,
+            'survey_revision': (row['survey_revision'] as int? ?? 0) + 1,
+            'survey_operation_id': operation,
+            'survey_last_action': action,
+            'onboarding_status': action == 'draft'
+                ? 'in_progress'
+                : action == 'skip'
+                    ? 'skipped'
+                    : 'completed',
           });
+          if (action != 'draft') {
+            row.addAll({
+              'completed_draft_id': args['p_draft_id'],
+              'responses': responses,
+              'preferred_skills': !responses.containsKey('practice_priority')
+                  ? null
+                  : responses['practice_priority'] == 'no_preference'
+                      ? []
+                      : [responses['practice_priority']],
+              'study_minutes': responses['time'] is String
+                  ? int.parse((responses['time'] as String).split(' ').first)
+                  : null,
+              'onboarding_completed_at': '2026-12-18T00:00:00Z',
+            });
+          }
         }
         if (failReadAfterSave) failRead = true;
         return http.Response('', 204, request: request);
       case '/rest/v1/rpc/accept_learner_consent':
         consentWrites++;
+        final id =
+            (jsonDecode(request.body) as Map)['p_expected_user_id'] as String;
+        rows.putIfAbsent(id, () => _row(id)).addAll({
+          'terms_version': 1,
+          'privacy_policy_version': 1,
+          'terms_accepted_at': '2026-12-18T00:00:00Z',
+          'privacy_accepted_at': '2026-12-18T00:00:00Z',
+          'age_declaration': LearnerSetup.ageDeclaration,
+          'age_declaration_at': '2026-12-18T00:00:00Z',
+        });
         return http.Response('', 204, request: request);
       case '/rest/v1/rpc/sync_learner_profile':
         profileSyncs++;

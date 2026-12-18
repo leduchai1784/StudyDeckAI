@@ -1,5 +1,47 @@
 # StudyDeck AI — Project Context
 
+## Latest owner update — Welcome after Google, 2026-12-18
+
+Successful interactive Welcome login returns to Welcome with a success message.
+Start then routes by verified account setup: incomplete to survey, completed or
+skipped/verified learner to Home. Existing session restoration still routes
+directly. See docs/WELCOME_AFTER_GOOGLE.md. No account-age heuristic.
+
+## Latest owner update — final-save-only survey, 2026-12-18
+
+Continue/skip-question keep answers in account-scoped process memory only.
+The owner accepts that closing/restarting can lose unsaved answers. Persist once
+on final survey completion, or record final skipped status when skipping the
+survey. No logout action in survey UI. Final CTA is “Hoàn tất khảo sát”; the
+survey does not generate a learning roadmap. This supersedes the per-step
+server-draft requirement below. Historical server drafts remain intact.
+See docs/ONBOARDING_ACTIONS_POLISH.md for the bounded change and actual checks.
+
+## Owner update — Google-first optional onboarding, 2026-12-18
+
+The latest owner request requires Google authentication before the four optional
+survey questions. Authenticated drafts, skipped-question markers and final status
+belong to the account on the server; device survey persistence remains removed.
+Anonymous drafts must never be assigned automatically to a Google account.
+Continue/skip saves progress; only confirmed final save establishes learning
+settings. Existing verified learners enter Home; the entry check is optional.
+This supersedes older guest-first and process-only authenticated draft rules.
+After separate explicit owner approval, migration 20261218080311 was applied to
+the existing StudyDeckAI Cloud project. Existing data hashes and RLS were verified.
+See [implementation, test evidence and rollout](docs/GOOGLE_FIRST_OPTIONAL_ONBOARDING.md).
+
+## Earlier owner update — survey storage, 2026-12-18
+
+The owner explicitly removed device persistence for survey drafts. Keep unsent
+survey answers in process memory only; clear them on sign-out or account switch.
+Do not restore survey answers/results from SharedPreferences on app restart.
+Remove obsolete survey preference keys without clearing SDK sessions, unrelated
+settings or server profiles. Guest-to-authenticated submission may use the current
+in-memory draft; saved account onboarding continues to load from its server row.
+This supersedes older preserve-on-restart survey draft requirements below, not
+authorization, consent, ownership or existing-account overwrite protections.
+See [bounded change and verification](docs/SURVEY_SESSION_ONLY.md).
+
 ## 1. Product vision and status
 **Graduation topic:** StudyDeck AI – Nền tảng học tiếng Anh cá nhân hóa ứng dụng AI Recommendation, RAG và AI Learning Agent.
 

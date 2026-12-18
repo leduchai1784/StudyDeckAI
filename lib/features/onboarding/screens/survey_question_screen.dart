@@ -58,6 +58,53 @@ class _SurveyQuestionScreenState extends ConsumerState<SurveyQuestionScreen> {
     }
   }
 
+  Future<void> _advance({bool skip = false}) async {
+    if (_saving) return;
+    final survey = ref.read(onboardingSurveyProvider);
+    final setup = ref.read(onboardingSetupProvider);
+    final owner = setup.accountId;
+    if (owner == null) return;
+    if (!skip && survey.draft?.validAnswer(widget.step) != true) return;
+    setState(() => _saving = true);
+    try {
+      if (skip) await survey.skipQuestion(widget.step);
+      if (!skip) await survey.confirmQuestion(widget.step);
+      if (!mounted || setup.accountId != owner) return;
+      await ref.read(onboardingControllerProvider.notifier).load();
+      if (!mounted || setup.accountId != owner) return;
+      if (!mounted) return;
+      final edit =
+          GoRouterState.of(context).uri.queryParameters['edit'] == 'true';
+      if (edit) {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(SurveyStep.resultPath);
+        }
+      } else if (widget.step == SurveyStep.values.last) {
+        if (survey.draft?.hasAnswers != true) {
+          await setup.submitSurvey();
+        } else {
+          context.push(SurveyStep.resultPath);
+        }
+      } else {
+        context.push(SurveyStep.values[widget.step.index + 1].path);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _skipSurvey() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await ref.read(onboardingSetupProvider).skipSurvey();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(onboardingControllerProvider);
@@ -69,19 +116,18 @@ class _SurveyQuestionScreenState extends ConsumerState<SurveyQuestionScreen> {
     final valid = draft?.validAnswer(widget.step) == true;
     final completedSteps = <int>{};
     for (final step in SurveyStep.values) {
-      if (draft?.validAnswer(step) == true) {
+      if (draft?.resolved(step) == true) {
         completedSteps.add(step.index + 1);
       }
     }
     return state.when(
       loading: () => const Scaffold(
-          body: SafeArea(
-              child: LoadingState(message: 'Đang khôi phục câu trả lời…'))),
+          body: SafeArea(child: LoadingState(message: 'Đang mở khảo sát…'))),
       error: (_, __) => Scaffold(
           body: SafeArea(
               child: ErrorState(
         title: 'Chưa tải được khảo sát',
-        message: 'Câu trả lời đã lưu vẫn được giữ trên thiết bị.',
+        message: 'Không thể mở khảo sát. Vui lòng thử lại.',
         onRetry: () => ref.read(onboardingControllerProvider.notifier).load(),
       ))),
       data: (_) => SurveyStepLayout(
@@ -102,21 +148,9 @@ class _SurveyQuestionScreenState extends ConsumerState<SurveyQuestionScreen> {
         completedSteps: completedSteps,
         onBack: _back,
         onChanged: (index) => _select(question, question.options[index]),
-        onContinue: () {
-          final edit =
-              GoRouterState.of(context).uri.queryParameters['edit'] == 'true';
-          if (edit) {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(SurveyStep.resultPath);
-            }
-          } else {
-            context.push(widget.step == SurveyStep.values.last
-                ? SurveyStep.resultPath
-                : SurveyStep.values[widget.step.index + 1].path);
-          }
-        },
+        onContinue: () => _advance(),
+        onSkipQuestion: () => _advance(skip: true),
+        onSkipSurvey: _skipSurvey,
         notice: widget.step == SurveyStep.time &&
                 draft?.unavailableStudyTime == true
             ? 'Mốc 60 phút không còn khả dụng. Bạn chọn lại thời lượng nhé.'

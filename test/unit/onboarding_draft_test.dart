@@ -40,7 +40,8 @@ void main() {
     });
   }
 
-  test('Legacy 60-minute draft resumes time without discarding other answers',
+  test(
+      'In-session 60-minute draft repairs time without discarding other answers',
       () async {
     SharedPreferences.setMockInitialValues({});
     final service = SurveyService.isolated();
@@ -55,7 +56,7 @@ void main() {
           '');
     }
     final before = service.draft!.responses;
-    final restored = SurveyService.isolated();
+    final restored = service;
     await restored.loadSurveyData();
     expect(restored.draft!.complete, isFalse);
     expect(restored.draft!.unavailableStudyTime, isTrue);
@@ -88,9 +89,7 @@ void main() {
     expect(service.draft!.answers[SurveyStep.goal]!.title,
         'Phát triển bản thân & Rèn luyện trí não');
     service.selectAccount('a');
-    expect(service.draft!.answers[SurveyStep.goal]!.title,
-        'Du lịch & Định cư nước ngoài');
-    expect(service.draft!.unavailableStudyTime, isTrue);
+    expect(service.draft, isNull);
   });
 
   test(
@@ -111,7 +110,7 @@ void main() {
     expect(survey.resumePath, SurveyStep.time.path);
   });
 
-  test('Restores the next step, the result, and the OAuth intent from disk',
+  test('Keeps next step, result and OAuth claim within the current session',
       () async {
     SharedPreferences.setMockInitialValues({});
     final first = SurveyService.isolated();
@@ -119,7 +118,7 @@ void main() {
         SurveyStep.goal, 'Cơ hội nghề nghiệp & Thăng tiến', '🎯');
     final original = first.draft!.id;
 
-    final resumed = SurveyService.isolated();
+    final resumed = first;
     await resumed.loadSurveyData();
     expect(resumed.resumePath, '/survey-level');
     expect(resumed.draft!.id, original);
@@ -129,7 +128,7 @@ void main() {
     final completed = resumed.draft!.id;
     await resumed.prepareGoogle(fromSurvey: true);
 
-    final relaunched = SurveyService.isolated();
+    final relaunched = resumed;
     await relaunched.loadSurveyData();
     expect(relaunched.resumePath, '/survey-summary');
     expect(relaunched.draft!.status, DraftStatus.pendingAuthentication);
@@ -139,14 +138,11 @@ void main() {
     expect(submitted.id, completed);
     expect(submitted.status, DraftStatus.pendingSync);
 
-    await relaunched.claimGuestDraft('account-b');
+    await relaunched.finishSync('account-a', submitted);
+    expect(relaunched.draft, isNull);
     relaunched.selectAccount('account-b');
     expect(relaunched.draft, isNull);
     expect(relaunched.guestDraft, isNull);
-    relaunched.selectAccount('account-a');
-    expect(relaunched.draft!.id, completed);
-    await relaunched.finishSync('account-a', submitted);
-    expect(relaunched.draft, isNull);
   });
 
   test('Malformed and unknown versions reopen safely without inventing answers',
@@ -163,14 +159,14 @@ void main() {
       expect(
           (await SharedPreferences.getInstance())
               .getString(SurveyService.storageKey),
-          raw);
+          isNull);
       await service.answer(
           SurveyStep.goal, 'Cơ hội nghề nghiệp & Thăng tiến', '🎯');
       expect(service.resumePath, '/survey-level');
     }
   });
 
-  test('Imports genuine v1 answers while leaving missing steps incomplete',
+  test('Ignores and removes v1 answers rather than importing another user',
       () async {
     SharedPreferences.setMockInitialValues({
       'studydeck_survey_goal_title_v1': 'Du lịch & Khám phá',
@@ -178,33 +174,31 @@ void main() {
     });
     final service = SurveyService.isolated();
     await service.loadSurveyData();
-    expect(
-        service.draft?.answers[SurveyStep.goal]?.title, 'Du lịch & Khám phá');
+    expect(service.draft, isNull);
     expect(service.resumePath, '/survey-goal');
-    expect(service.draft?.complete, isFalse);
+    expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
   });
-  test('Remembers which account deferred a guest draft after relaunch',
+  test('Guest dismissal lasts only for the current in-memory session',
       () async {
     SharedPreferences.setMockInitialValues({});
     final service = SurveyService.isolated();
     await service.answer(SurveyStep.goal, 'Mục tiêu', '🎯');
     await service.deferGuestDraft('account-a');
+    expect(service.guestDraft!.dismissedBy, contains('account-a'));
+    expect(service.guestDraft!.dismissedBy, isNot(contains('account-b')));
+    await service.answer(SurveyStep.level, 'Mới bắt đầu', '📚');
+    expect(service.guestDraft!.dismissedBy, isEmpty);
     final relaunched = SurveyService.isolated();
     await relaunched.loadSurveyData();
-    expect(relaunched.guestDraft!.dismissedBy, contains('account-a'));
-    expect(relaunched.guestDraft!.dismissedBy, isNot(contains('account-b')));
-    await relaunched.answer(SurveyStep.level, 'Mới bắt đầu', '📚');
-    expect(relaunched.guestDraft!.dismissedBy, isEmpty);
+    expect(relaunched.guestDraft, isNull);
   });
-  test(
-      'Keeps an existing account draft when a guest draft is explicitly claimed',
-      () async {
+  test('Sign-out discards account draft before a new guest claim', () async {
     SharedPreferences.setMockInitialValues({});
     final service = SurveyService.isolated();
     service.selectAccount('account-a');
     await service.answer(SurveyStep.goal, 'Bản nháp trước', '🎯');
-    final oldId = service.draft!.id;
     service.selectAccount(null);
+    expect(service.draft, isNull);
     for (final step in SurveyStep.values) {
       await service.answer(
         step,
@@ -218,15 +212,13 @@ void main() {
     }
     final guestId = service.draft!.id;
     await service.prepareGoogle(fromSurvey: true);
-    service.selectAccount('account-b');
+    service.selectAccount('account-a');
     expect(service.draft, isNull);
     expect(service.guestDraft?.id, guestId);
-    service.selectAccount('account-a');
-    expect(service.draft?.id, oldId);
     await service.claimGuestDraft('account-a');
     expect(service.draft?.id, guestId);
     final stored = (await SharedPreferences.getInstance())
-        .getString(SurveyService.storageKey)!;
-    expect(stored, contains('archive:account-a:$oldId'));
+        .getString(SurveyService.storageKey);
+    expect(stored, isNull);
   });
 }

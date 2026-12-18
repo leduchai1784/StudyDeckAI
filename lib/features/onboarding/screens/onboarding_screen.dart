@@ -26,6 +26,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _openLogin() async {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    if (_setup.awaitingWelcomeContinue) {
+      _setup.continueFromWelcome();
+      context.go(
+          _setup.status == SetupStatus.ready ? '/' : _setup.survey.resumePath);
+      return;
+    }
     await context.push(widget.reauthenticate
         ? '/login?sheet=true&entry=expired'
         : '/login?sheet=true');
@@ -36,7 +42,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: _setup, builder: (context, _) => _buildContent(context));
+
+  Widget _buildContent(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
@@ -99,21 +108,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             AppTheme.tintAmberBg,
                             AppTheme.tintAmberText),
                         const SizedBox(height: AppSpace.s24),
+                        if (_setup.awaitingWelcomeContinue) ...[
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              'Đăng nhập thành công. Nhấn Bắt đầu ngay để tiếp tục.',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w600),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.s12),
+                        ],
                         FilledButton(
-                            onPressed: () =>
-                                context.push(_setup.survey.resumePath),
+                            onPressed: _openLogin,
                             child: const Text('Bắt đầu ngay')),
                         const SizedBox(height: AppSpace.s4),
-                        Wrap(
-                            alignment: WrapAlignment.center,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text('Đã có tài khoản?',
-                                  style: theme.textTheme.bodyMedium),
-                              TextButton(
-                                  onPressed: _openLogin,
-                                  child: const Text('Đăng nhập')),
-                            ]),
+                        Text(
+                            _setup.awaitingWelcomeContinue
+                                ? 'Tài khoản của bạn đã sẵn sàng.'
+                                : 'Dùng tài khoản Google để bắt đầu hoặc học tiếp.',
+                            style: theme.textTheme.bodyMedium,
+                            textAlign: TextAlign.center),
                       ],
                     ),
                   )),

@@ -17,6 +17,7 @@ import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/stitch_bento_card.dart';
+import '../../../shared/widgets/entry_check_shortcut.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -83,7 +84,8 @@ class _HomeScreenState extends State<HomeScreen> {
           .toList()
         ..sort((a, b) => (b.lastStudiedAt ?? DateTime(1970))
             .compareTo(a.lastStudiedAt ?? DateTime(1970)));
-      final entryCheck = await EntryCheckService().load();
+      final entryCheck =
+          await EntryCheckService().load().catchError((_) => null);
       final entrySuggestion = active.isEmpty &&
               due.totalDueCount == 0 &&
               entryCheck?.isComplete == true
@@ -99,7 +101,11 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _data = HomeSnapshot(
           name: name,
           avatar: avatar,
-          goal: SurveyService().draft?.answers[SurveyStep.goal]?.title,
+          goal: LearnerSetup.instance.savedGoal,
+          warmup: entrySuggestion == null &&
+              (SurveyService().practicePriority == null ||
+                  SurveyService().practicePriority ==
+                      PracticePriority.noPreference),
           streak: streak,
           roadmap: roadmap,
           firstLesson: firstLesson,
@@ -146,6 +152,7 @@ class HomeSnapshot {
       {this.name,
       this.avatar,
       this.goal,
+      this.warmup = false,
       required this.streak,
       required this.roadmap,
       required this.dueCount,
@@ -156,6 +163,7 @@ class HomeSnapshot {
       this.continuingIndex = 0});
   final String? name;
   final String? avatar, goal;
+  final bool warmup;
   final int streak;
   final RoadmapDailyGoalSummary roadmap;
   final int dueCount;
@@ -259,7 +267,9 @@ class HomeFoundation extends StatelessWidget {
                     ? 'Tiếp tục bộ thẻ đang học'
                     : hasReview
                         ? 'Ôn lại từ vựng đến hạn'
-                        : firstLesson?.title ?? 'Chọn bài học đầu tiên',
+                        : firstLesson != null && data.warmup
+                            ? 'Thử một bài khởi động'
+                            : firstLesson?.title ?? 'Tự chọn bài trong Học tập',
                 style: type.headlineSmall!.copyWith(color: colors.onPrimary),
               ),
               const SizedBox(height: AppSpace.s8),
@@ -282,9 +292,10 @@ class HomeFoundation extends StatelessWidget {
                   if (data.goal?.trim().isNotEmpty == true)
                     _HomeLabel(
                         icon: Icons.track_changes_outlined, text: data.goal!),
-                  _HomeLabel(
-                      icon: Icons.schedule_outlined,
-                      text: '${r.timeGoalLabel}/ngày'),
+                  if (r.targetLessons > 0)
+                    _HomeLabel(
+                        icon: Icons.schedule_outlined,
+                        text: '${r.timeGoalLabel}/ngày'),
                 ],
               ),
               const SizedBox(height: AppSpace.s24),
@@ -299,6 +310,11 @@ class HomeFoundation extends StatelessWidget {
                 icon: const Icon(Icons.arrow_forward_rounded),
                 label: const Text('Bắt đầu học', textAlign: TextAlign.center),
               ),
+              if (!hasContinuing && !hasReview)
+                TextButton(
+                    onPressed: () => context.go('/learning'),
+                    child: Text('Tự chọn bài',
+                        style: TextStyle(color: colors.onPrimary))),
             ],
           ),
         ),
@@ -313,7 +329,9 @@ class HomeFoundation extends StatelessWidget {
             LearningGrid(compact: true, children: [
               _HomeMetric(
                 icon: Icons.task_alt_rounded,
-                value: '${r.completedLessons}/${r.targetLessons} bài',
+                value: r.targetLessons > 0
+                    ? '${r.completedLessons}/${r.targetLessons} bài'
+                    : '${r.completedLessons} bài',
                 label: 'Hoàn thành hôm nay',
               ),
               _HomeMetric(
@@ -323,16 +341,17 @@ class HomeFoundation extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: AppSpace.s16),
-            Semantics(
-              label: 'Tiến độ mục tiêu bài học hôm nay',
-              value: '${r.completedLessons} trên ${r.targetLessons}',
-              child: LinearProgressIndicator(
-                value: r.progressPercent.clamp(0, 1),
-                minHeight: 6,
-                borderRadius: BorderRadius.circular(AppRadius.small),
-                backgroundColor: colors.primaryContainer,
+            if (r.targetLessons > 0)
+              Semantics(
+                label: 'Tiến độ mục tiêu bài học hôm nay',
+                value: '${r.completedLessons} trên ${r.targetLessons}',
+                child: LinearProgressIndicator(
+                  value: r.progressPercent.clamp(0, 1),
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(AppRadius.small),
+                  backgroundColor: colors.primaryContainer,
+                ),
               ),
-            ),
           ]),
         ),
       ),
@@ -363,21 +382,9 @@ class HomeFoundation extends StatelessWidget {
           showArrow: true,
         ),
       ]),
-      if (data.entryCheckAvailable) ...[
+      ...[
         const SizedBox(height: AppSpace.s16),
-        StitchBentoCard(
-          margin: EdgeInsets.zero,
-          icon: Icons.fact_check_outlined,
-          title: 'Tiếp tục bài đầu vào',
-          description: 'Phần đã làm được lưu. Làm tiếp khi bạn sẵn sàng.',
-          iconBackgroundColor: colors.primaryContainer,
-          iconColor: colors.primary,
-          onTap: () async {
-            await context.push('/entry-check');
-            if (context.mounted) await onActivityReturned?.call();
-          },
-          showArrow: true,
-        ),
+        EntryCheckShortcut(onReturned: onActivityReturned),
       ],
       const SizedBox(height: AppSpace.s24),
       StitchBentoCard(

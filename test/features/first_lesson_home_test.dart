@@ -7,7 +7,14 @@ import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 
 void main() {
-  for (final scenario in ['preferred', 'continuing', 'due', 'default']) {
+  for (final scenario in [
+    'preferred',
+    'continuing',
+    'due',
+    'default',
+    'warmup',
+    'empty'
+  ]) {
     testWidgets('Home start preserves $scenario priority', (tester) async {
       final router = GoRouter(routes: [
         GoRoute(
@@ -17,18 +24,21 @@ void main() {
                         child: HomeFoundation(
                             data: HomeSnapshot(
                   streak: 0,
-                  dueCount: scenario == 'due' ? 2 : 0,
+                  dueCount:
+                      (scenario == 'due' || scenario == 'continuing') ? 2 : 0,
                   continuingDeck: scenario == 'continuing' ? 'A1' : null,
-                  firstLesson: scenario == 'default'
+                  warmup: scenario == 'warmup',
+                  firstLesson: scenario == 'default' || scenario == 'empty'
                       ? null
                       : const FirstLessonSuggestion(
                           id: 'fixture-grammar',
                           title: 'Existing grammar fixture',
                           route: '/grammar/lesson',
                           extra: {'lessonId': 'fixture-grammar'}),
-                  entryCheckReason: 'Gợi ý từ câu sai trong bài đầu vào',
-                  roadmap: const RoadmapDailyGoalSummary(
-                      targetLessons: 1,
+                  entryCheckReason: null,
+                  roadmap: RoadmapDailyGoalSummary(
+                      targetLessons:
+                          scenario == 'warmup' || scenario == 'empty' ? 0 : 1,
                       completedLessons: 0,
                       remainingLessons: 1,
                       progressPercent: 0,
@@ -54,12 +64,17 @@ void main() {
       await tester.pumpWidget(
           MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
       await tester.pumpAndSettle();
+      if (scenario == 'warmup') {
+        expect(find.text('Thử một bài khởi động'), findsOneWidget);
+        expect(find.text('Tự chọn bài'), findsOneWidget);
+        expect(find.text('15 phút/ngày'), findsNothing);
+      }
       await tester.ensureVisible(find.text('Bắt đầu học'));
       await tester.tap(find.text('Bắt đầu học'));
       await tester.pumpAndSettle();
       expect(
           find.text(switch (scenario) {
-            'preferred' => 'Selected fixture-grammar',
+            'preferred' || 'warmup' => 'Selected fixture-grammar',
             'continuing' => 'Cards study',
             'due' => 'Cards smart_review',
             _ => 'Default catalog'

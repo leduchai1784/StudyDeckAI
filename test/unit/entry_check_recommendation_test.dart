@@ -99,7 +99,7 @@ void main() {
         priority: PracticePriority.reading);
     expect(result!.lesson, same(fallback));
     expect(seen, [PracticePriority.reading]);
-    expect(result.reason, contains('thiết lập'));
+    expect(result.reason, contains('học liệu hiện có'));
     expect(result.reason, isNot(contains('câu 6')));
   });
 
@@ -122,7 +122,7 @@ void main() {
     final result = await recommender.suggest(completed(wrong: {'q6'}),
         priority: PracticePriority.grammar);
     expect(result!.lesson, same(fallback));
-    expect(result.reason, contains('thiết lập'));
+    expect(result.reason, contains('học liệu hiện có'));
   });
 
   test('all correct uses setup fallback without inventing a weak topic',

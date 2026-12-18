@@ -1,5 +1,29 @@
 # Changelog
 
+## Post-Google Welcome — 2026-12-18
+
+Interactive Welcome login returns to a success message and waits for Start;
+the second press resumes incomplete survey or opens Home for a configured
+account. Restored sessions retain direct routing. No extra login or survey write.
+
+## Survey actions and final save — 2026-12-18
+
+Separated whole-survey skip from question skip, removed survey logout and replaced
+roadmap-save wording with survey completion. Continue keeps answers in memory;
+only final completion/skip writes final account status. Owner accepts unsaved
+answers may be lost on restart. See docs/ONBOARDING_ACTIONS_POLISH.md for checks.
+
+## Google-first optional onboarding — 2026-12-18
+
+Single Welcome CTA opens Google; account-owned optional survey progress/final
+state uses additive RPC contract, with retry and account isolation. Entry check
+is optional; Home uses actual content/activity without unselected minute goals.
+Flutter233 PASS, analyzer clean, PostgreSQL7 groups PASS, APK build/install PASS.
+With separate explicit owner approval, migration20261218080311 applied to
+StudyDeckAI; historical data unchanged, RLS/grants/anonymous REST guards checked.
+Full authenticated native flow remains unverified.
+[Full bounded report](GOOGLE_FIRST_OPTIONAL_ONBOARDING.md).
+
 ## Local Flutter Web setup — 2026-12-17
 
 Add fixed-port Chrome CMD/VSCode launchers and Web instructions. Pair existing

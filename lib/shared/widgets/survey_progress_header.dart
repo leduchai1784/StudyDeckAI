@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/theme.dart';
-import '../../core/storage/user_scope.dart';
-import 'confirm_sign_out.dart';
 import 'studydeck_logo_header.dart';
 import 'app_back_button.dart';
 import 'onboarding_progress_bar.dart';
@@ -13,6 +11,7 @@ class SurveyProgressHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final Set<int>? completedSteps;
   final String? label;
+  final VoidCallback? onSkipSurvey;
 
   const SurveyProgressHeader({
     super.key,
@@ -21,6 +20,7 @@ class SurveyProgressHeader extends StatelessWidget {
     this.onBack,
     this.completedSteps,
     this.label,
+    this.onSkipSurvey,
   });
 
   @override
@@ -45,14 +45,7 @@ class SurveyProgressHeader extends StatelessWidget {
                 child: StudyDeckHeaderBadge(),
               ),
             ),
-            if (UserScope.instance.owner != null)
-              IconButton(
-                tooltip: 'Đăng xuất',
-                icon: const Icon(Icons.logout),
-                onPressed: () => confirmSignOut(context),
-              )
-            else
-              const SizedBox(width: 48),
+            const SizedBox(width: 48),
           ],
         ),
         const SizedBox(height: AppSpace.s8),
@@ -81,13 +74,19 @@ class SurveyProgressHeader extends StatelessWidget {
                         ),
                   ),
                 ),
-                Text(
-                  'Câu hỏi $currentStep trên $totalSteps',
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.brandPrimary,
-                      ),
-                ),
+                if (onSkipSurvey != null)
+                  TextButton(
+                    onPressed: onSkipSurvey,
+                    child: const Text('Bỏ qua khảo sát'),
+                  )
+                else
+                  Text(
+                    'Câu hỏi $currentStep trên $totalSteps',
+                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandPrimary,
+                        ),
+                  ),
               ],
             )),
         const SizedBox(height: 10),

@@ -13,7 +13,7 @@ Future<void> confirmSignOut(BuildContext context) async {
       builder: (context) => AlertDialog(
         scrollable: true,
         title: const Text('Đăng xuất?'),
-        content: const Text('Kết quả khảo sát trên thiết bị sẽ được giữ lại.'),
+        content: const Text('Khảo sát chưa gửi sẽ bị xóa khi đăng xuất.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),

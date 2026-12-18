@@ -21,17 +21,30 @@ class FirstLessonService {
 
   Future<FirstLessonSuggestion?> suggest(PracticePriority? priority,
       {bool hasContinuing = false, int dueCount = 0}) async {
-    if (hasContinuing ||
-        dueCount > 0 ||
-        priority == null ||
-        priority == PracticePriority.noPreference) {
+    if (hasContinuing || dueCount > 0) {
       return null;
     }
+    final priorities =
+        priority == null || priority == PracticePriority.noPreference
+            ? PracticePriority.values
+                .where((p) => p != PracticePriority.noPreference)
+                .toList()
+            : [priority];
+    final candidates = await Future.wait(priorities.map(_tryLoad));
+    for (final candidate in candidates) {
+      if (candidate != null) return candidate;
+    }
+    return null;
+  }
+
+  Future<FirstLessonSuggestion?> _tryLoad(PracticePriority priority) async {
     try {
       final lesson = await _load(priority).timeout(const Duration(seconds: 6));
       return lesson != null &&
               lesson.id.trim().isNotEmpty &&
-              lesson.title.trim().isNotEmpty
+              lesson.title.trim().isNotEmpty &&
+              lesson.route.startsWith('/') &&
+              !lesson.route.startsWith('//')
           ? lesson
           : null;
     } catch (_) {
@@ -47,8 +60,20 @@ class FirstLessonService {
         final rows = await CloudLearningCatalog.instance
             .load(priority == PracticePriority.grammar ? 'grammar' : 'cefr');
         for (final row in rows) {
+          if (row['catalog_preview'] == true ||
+              const ['pending', 'pending_review', 'rejected']
+                  .contains(row['review_status'])) {
+            continue;
+          }
           if (priority == PracticePriority.vocabulary &&
               (row['words'] is! List || (row['words'] as List).isEmpty)) {
+            continue;
+          }
+          if (row['words'] is List &&
+              (row['words'] as List).any((word) =>
+                  word is Map &&
+                  const ['pending', 'pending_review', 'rejected']
+                      .contains(word['review_status']))) {
             continue;
           }
           final id = row['id'] as String?;

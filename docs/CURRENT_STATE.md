@@ -1,5 +1,27 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+Owner requested post-Google Welcome success confirmation and explicit second
+Start before server-derived survey/Home. Focused158PASS/analyzer clean6.3s;
+localSQL7groupsPASS/secret scan0; native/live acceptance remains unverified.
+[Scope](WELCOME_AFTER_GOOGLE.md). No phase advance.
+
+Owner2026-12-18 chose final-save-only survey: question navigation keeps answers
+in memory; whole-survey skip/completion records final status. Header logout
+removed; skip actions separated; final wording describes survey, not a roadmap.
+Focused158 PASS, analyzer clean; native/live acceptance unverified.
+[Bounded change](ONBOARDING_ACTIONS_POLISH.md).
+
+Owner-requested Google-first optional onboarding (2026-12-18): IMPLEMENTED /
+LOCAL_VERIFIED on main at base 1f34e0d. Related Flutter233 PASS, analyzer clean,
+local PostgreSQL7 groups PASS, APK debug build/install PASS. Following separate
+owner approval, additive migration20261218080311 APPLIED to the existing Cloud
+project; preserved data/RLS/RPC grants/anonymous REST denial verified. Full
+new-account authenticated survey-save integration remains UNVERIFIED; native
+Google return to existing-account Profile observed. Paused at owner checkpoint
+request; owner review pending.
+No phase acceptance or application deployment.
+[Behavior, changed files, evidence and rollout](GOOGLE_FIRST_OPTIONAL_ONBOARDING.md).
+
 Bounded owner-requested Web setup2026-12-17: JavaScript release build PASS46.2s;
 Chrome debug starts from fixed localhost7357 launcher, main/Supabase init logged,
 HTTP200/title confirmed. Analyzer clean135s, existing VM regression4PASS7s.

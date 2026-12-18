@@ -1,153 +1,154 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'dart:async';
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/routes/app_router.dart';
-import 'package:studydeck_ai/features/auth/login/screens/login_screen.dart';
+import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/services/learner_setup.dart';
-import 'package:studydeck_ai/services/survey_service.dart';
-import 'package:studydeck_ai/features/onboarding/domain/onboarding_questions.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+// Mock transport and OAuth platform bridge; no real Google/Cloud request.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Supabase supabase;
-  const newUser = 'new-learner';
-  const returningUser = 'returning-learner';
-  final setupRows = <String, Map<String, dynamic>>{};
-  String nextUser = newUser;
-  bool failNextSave = true;
-  bool failProfileLoad = false;
-  int saves = 0;
-  int consentWrites = 0;
-  Completer<http.Response>? logoutResponse;
-
+  const newUser = '22222222-2222-4222-8222-222222222222';
+  const otherUser = '33333333-3333-4333-8333-333333333333';
+  final rows = <String, Map<String, dynamic>>{};
+  var nextUser = newUser;
+  var failRead = false, failFinalSave = true;
+  var finalSaves = 0, consentWrites = 0;
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     supabase = await Supabase.initialize(
-      url: 'http://localhost:54321',
-      publishableKey: 'test-key',
-      httpClient: MockClient((request) async {
-        http.Response json(Object body, [int status = 200]) => http.Response(
-              jsonEncode(body),
-              status,
-              request: request,
-              headers: {'content-type': 'application/json'},
-            );
-
-        switch (request.url.path) {
-          case '/auth/v1/token':
-            return json({
-              'access_token': _accessToken(nextUser),
-              'refresh_token': 'test-refresh-token',
-              'token_type': 'bearer',
-              'expires_in': 3600,
-              'user': _googleUser(nextUser),
-            });
-          case '/auth/v1/user':
-            return json(_googleUser(nextUser));
-          case '/auth/v1/logout':
-            return logoutResponse == null
-                ? http.Response('', 204)
-                : await logoutResponse!.future;
-          case '/rest/v1/learner_onboarding':
-            if (failProfileLoad) return json({'message': 'offline'}, 400);
-            final filter = request.url.queryParameters['user_id'];
-            final row = setupRows[filter?.replaceFirst('eq.', '')];
-            return json([
-              if (row != null)
-                {...row, 'user_id': filter?.replaceFirst('eq.', '')}
-            ]);
-          case '/rest/v1/rpc/accept_learner_consent':
-            consentWrites++;
-            final args = jsonDecode(request.body) as Map<String, dynamic>;
-            final id = args['p_expected_user_id'] as String;
-            setupRows.putIfAbsent(id, () => {}).addAll({
-              'terms_version': args['p_terms_version'],
-              'privacy_policy_version': args['p_privacy_version'],
-              'terms_accepted_at': '2026-01-01T00:00:00Z',
-              'privacy_accepted_at': '2026-01-01T00:00:00Z',
-              'age_declaration': args['p_age_declaration'],
-              'age_declaration_at': '2026-01-01T00:00:00Z',
-            });
-            return http.Response('', 204, request: request);
-          case '/rest/v1/rpc/complete_learner_onboarding_priority':
-            saves++;
-            if (failNextSave) {
-              failNextSave = false;
-              return json({'message': 'not saved'}, 400);
-            }
-            final args = jsonDecode(request.body) as Map<String, dynamic>;
-            final id = args['p_expected_user_id'] as String;
-            setupRows[id]!.addAll({
-              'completed_draft_id': args['p_draft_id'],
-              'responses': args['p_responses'],
-              'preferred_skills':
-                  (args['p_responses'] as Map)['practice_priority'] ==
-                          'no_preference'
-                      ? []
-                      : [(args['p_responses'] as Map)['practice_priority']],
-              'study_minutes': args['p_study_minutes'],
-              'onboarding_completed_at': '2026-01-01T00:00:00Z',
-            });
-            return http.Response('', 204, request: request);
-          default:
-            return json([]);
-        }
-      }),
-      authOptions: FlutterAuthClientOptions(
-        autoRefreshToken: false,
-        detectSessionInUri: false,
-        pkceAsyncStorage: _AuthCodeStorage(),
-      ),
-    );
+        url: 'http://localhost:54321',
+        publishableKey: 'test-key',
+        authOptions: FlutterAuthClientOptions(
+            autoRefreshToken: false,
+            detectSessionInUri: false,
+            pkceAsyncStorage: _AuthCodeStorage()),
+        httpClient: MockClient((request) async {
+          http.Response json(Object body, [int status = 200]) =>
+              http.Response(jsonEncode(body), status,
+                  request: request,
+                  headers: {'content-type': 'application/json'});
+          switch (request.url.path) {
+            case '/auth/v1/token':
+              return json({
+                'access_token': _accessToken(nextUser),
+                'refresh_token': 'test-fixture-refresh',
+                'token_type': 'bearer',
+                'expires_in': 3600,
+                'user': _googleUser(nextUser)
+              });
+            case '/auth/v1/user':
+              return json(_googleUser(nextUser));
+            case '/auth/v1/logout':
+              return http.Response('', 204, request: request);
+            case '/rest/v1/rpc/get_learner_setup':
+              if (failRead) {
+                return json({'message': 'offline', 'code': 'network'}, 503);
+              }
+              final id = (jsonDecode(request.body) as Map)['p_expected_user_id']
+                  as String;
+              return json({'user_id': id, ...?rows[id]});
+            case '/rest/v1/rpc/accept_learner_consent':
+              consentWrites++;
+              final id = (jsonDecode(request.body) as Map)['p_expected_user_id']
+                  as String;
+              rows.putIfAbsent(id, () => {}).addAll({
+                'user_id': id,
+                'terms_version': 1,
+                'privacy_policy_version': 1,
+                'terms_accepted_at': '2026-12-18',
+                'privacy_accepted_at': '2026-12-18',
+                'age_declaration': LearnerSetup.ageDeclaration,
+                'age_declaration_at': '2026-12-18'
+              });
+              return http.Response('', 204, request: request);
+            case '/rest/v1/rpc/save_learner_setup':
+              final args = jsonDecode(request.body) as Map;
+              final action = args['p_action'];
+              if (action != 'draft') {
+                finalSaves++;
+                if (failFinalSave) {
+                  failFinalSave = false;
+                  return json(
+                      {'message': 'save unavailable', 'code': 'network'}, 503);
+                }
+              }
+              final id = args['p_expected_user_id'] as String;
+              final responses =
+                  Map<String, dynamic>.from(args['p_responses'] as Map);
+              final row = rows[id]!;
+              row.addAll({
+                'survey_draft_id': args['p_draft_id'],
+                'survey_draft_responses': responses,
+                'survey_skipped_questions': args['p_skipped_questions'],
+                'survey_revision': (row['survey_revision'] as int? ?? 0) + 1,
+                'survey_last_action': action,
+                'onboarding_status': action == 'draft'
+                    ? 'in_progress'
+                    : action == 'skip'
+                        ? 'skipped'
+                        : 'completed'
+              });
+              if (action != 'draft') {
+                row.addAll({
+                  'completed_draft_id': args['p_draft_id'],
+                  'responses': responses,
+                  'study_minutes': responses['time'] is String
+                      ? int.parse(
+                          (responses['time'] as String).split(' ').first)
+                      : null,
+                  'preferred_skills':
+                      !responses.containsKey('practice_priority')
+                          ? null
+                          : responses['practice_priority'] == 'no_preference'
+                              ? []
+                              : [responses['practice_priority']],
+                  'onboarding_completed_at': '2026-12-18'
+                });
+              }
+              return http.Response('', 204, request: request);
+            default:
+              return json([]);
+          }
+        }));
   });
-
   tearDownAll(() => supabase.dispose());
 
   testWidgets(
-      'Guest survey, Google callback, consent and retry keep account data scoped',
+      'Google-first sheet, cancel/retry, read failure, partial save and account restore',
       (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(320, 568);
-    addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
-    final router = AppRouter.router;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = AppRouter.router, setup = LearnerSetup.instance;
     final auth = supabase.client.auth;
-    final setup = LearnerSetup.instance;
-    const launchChannel = MethodChannel('plugins.flutter.io/url_launcher');
-    final launchedUrls = <Uri>[];
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final launched = <Uri>[];
     var canLaunch = false;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(launchChannel, (call) async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'launch') {
-        launchedUrls.add(Uri.parse(call.arguments['url'] as String));
+        launched.add(Uri.parse(call.arguments['url'] as String));
         return canLaunch;
       }
-      return false;
+      return true;
     });
-    addTearDown(() => messenger.setMockMethodCallHandler(launchChannel, null));
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     String path() =>
         router.routerDelegate.currentConfiguration.last.matchedLocation;
-
     Future<void> tap(String label) async {
-      final widget = find.text(label);
-      if (widget.evaluate().isEmpty) {
-        await tester.scrollUntilVisible(
-          widget,
-          150,
-          scrollable: find.byType(Scrollable).hitTestable().last,
-        );
-      }
-      await tester.ensureVisible(widget.last);
-      await tester.tap(widget.last);
+      final target = find.text(label).last;
+      await tester.ensureVisible(target);
+      await tester.tap(target);
       await tester.pump();
       if (setup.oauthBusy) {
         await tester.pump(const Duration(milliseconds: 300));
@@ -156,313 +157,169 @@ void main() {
       }
     }
 
-    Future<void> googleCallback(String userId) async {
-      nextUser = userId;
+    Future<void> accept() async {
+      for (final checkbox in [
+        find.byType(Checkbox).first,
+        find.byType(Checkbox).last
+      ]) {
+        await tester.ensureVisible(checkbox);
+        await tester.tap(checkbox);
+        await tester.pumpAndSettle();
+      }
+    }
+
+    Future<void> callback(String id) async {
+      nextUser = id;
       await auth.getOAuthSignInUrl(
-        provider: OAuthProvider.google,
-        redirectTo: 'studydeckai://login-callback',
-      );
+          provider: OAuthProvider.google,
+          redirectTo: 'studydeckai://login-callback');
       await auth.getSessionFromUrl(
           Uri.parse('studydeckai://login-callback?code=test-code'));
       await tester.pumpAndSettle();
     }
 
-    await tester.pumpWidget(MaterialApp.router(
-      routerConfig: router,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: const TextScaler.linear(1.2)),
-        child: _TestProviderRoot(child: child!),
-      ),
-    ));
+    await tester.pumpWidget(ProviderScope(
+        child: MaterialApp.router(
+            theme: AppTheme.lightTheme, routerConfig: router)));
     await tester.pumpAndSettle();
     expect(path(), '/onboarding');
-    router.go('/settings');
+    expect(find.text('Đăng nhập'), findsNothing);
+    expect(find.text('Dùng tài khoản Google để bắt đầu hoặc học tiếp.'),
+        findsOneWidget);
+    router.go('/survey-goal');
     await tester.pumpAndSettle();
     expect(path(), '/onboarding');
-
-    await tap('Đăng nhập');
-    expect(
-        find.text('Bắt đầu hành trình học tập').hitTestable(), findsOneWidget);
+    await tap('Bắt đầu ngay');
+    expect(path(), '/login');
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.byType(Checkbox), findsNWidgets(2));
     final google = find.widgetWithText(OutlinedButton, 'Tiếp tục với Google');
-    expect(tester.widget<OutlinedButton>(google.last).onPressed, isNull);
-    await tester.tapOnText(find.textRange.ofSubstring('Chính sách bảo mật',
-        descendentOf: find.byType(LoginScreen)));
-    await tester.pumpAndSettle();
-    expect(find.text('Chính Sách Bảo Mật StudyDeck AI'), findsOneWidget);
-    await tap('Đã hiểu');
-    expect(tester.widget<Checkbox>(find.byType(Checkbox).first).value, isFalse);
-    await tester.ensureVisible(find.byType(Checkbox).first);
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    expect(tester.widget<OutlinedButton>(google.last).onPressed, isNull);
-    await tester.ensureVisible(find.byType(Checkbox).last);
-    await tester.tap(find.byType(Checkbox).last);
-    await tester.pumpAndSettle();
+    expect(tester.widget<OutlinedButton>(google).onPressed, isNull);
+    await accept();
     await tap('Tiếp tục với Google');
-    expect(launchedUrls.single.queryParameters['provider'], 'google');
     expect(find.textContaining('Không thể mở trang đăng nhập'), findsOneWidget);
-    await tester.ensureVisible(find.byTooltip('Đóng'));
+    expect(find.text('Thử lại'), findsOneWidget);
+    expect(auth.currentSession, isNull);
+    canLaunch = true;
+    await tap('Thử lại');
+    expect(setup.oauthBusy, isTrue);
+    expect(launched.last.queryParameters['provider'], 'google');
+    setup
+        .returnedWithoutAuthentication(); // Cancelled/returned Google without a session.
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Đóng'));
-    await tester.pumpAndSettle();
-
+    expect(path(), '/onboarding');
+    expect(setup.oauthBusy, isFalse);
+    expect(auth.currentSession, isNull);
+    await tap('Bắt đầu ngay');
+    await accept();
+    await tap('Tiếp tục với Google');
+    failRead = true;
+    await callback(newUser);
+    expect(path(), '/setup-error');
+    expect(consentWrites, 0);
+    expect(finalSaves, 0);
+    failRead = false;
+    await tap('Thử lại');
+    expect(path(), '/onboarding');
+    expect(find.textContaining('Đăng nhập thành công'), findsOneWidget);
+    expect(finalSaves, 0);
     await tap('Bắt đầu ngay');
     expect(path(), '/survey-goal');
+    expect(consentWrites, 1);
+    expect(auth.currentSession, isNotNull);
     await tap('Luyện thi chứng chỉ quốc tế');
     await tap('Tiếp tục');
-    expect(setup.survey.resumePath, '/survey-level');
-    router.go('/entry');
-    await tester.pumpAndSettle();
-    expect(path(), '/onboarding');
-    await tap('Bắt đầu ngay');
     expect(path(), '/survey-level');
-    for (final answer in [
-      'Giao tiếp được câu đơn giản',
-      '15 phút/ngày',
-      'Đọc'
-    ]) {
-      await tap(answer);
-      await tap('Tiếp tục');
-    }
-    expect(path(), '/survey-summary');
-    expect(auth.currentSession, isNull);
-    expect(setup.survey.draft?.studyMinutes, 15);
-
-    // Every edit returns to review and leaves other answers untouched.
-    final beforeEdit = setup.survey.draft!.responses;
-    await tap('Mục tiêu học tập');
-    await tap('Cơ hội nghề nghiệp & Thăng tiến');
+    await tap('Bỏ qua câu hỏi');
+    expect(path(), '/survey-time');
+    await tap('15 phút/ngày');
+    await tap('Tiếp tục');
+    await tap('Đọc');
     await tap('Tiếp tục');
     expect(path(), '/survey-summary');
-    expect(setup.survey.draft!.answers[SurveyStep.priority]!.title,
-        beforeEdit['practice_priority']);
-    expect(setup.survey.draft!.answers[SurveyStep.time]!.title,
-        beforeEdit['time']);
-    expect(setup.survey.draft!.complete, isTrue);
-    await tap('Ưu tiên luyện tập');
-    expect(path(), '/survey-priority');
-    await tap('Nghe');
-    await tap('Tiếp tục');
-    expect(path(), '/survey-summary');
-    expect(
-        setup.survey.draft!.answers[SurveyStep.priority]!.title, 'listening');
-    expect(setup.survey.draft!.answers[SurveyStep.level]!.title,
-        beforeEdit['level']);
-    await tap('Thời gian học mỗi ngày');
-    await tester.tap(find.byTooltip('Quay lại'));
-    await tester.pumpAndSettle();
-    expect(path(), '/survey-summary');
-    expect(setup.survey.draft!.answers[SurveyStep.time]!.title,
-        beforeEdit['time']);
-
-    // A completed anonymous draft resumes its review without repeating answers.
-    final savedGoal = setup.survey.draft!.answers[SurveyStep.goal];
+    expect(find.text('Xem lại câu trả lời'), findsOneWidget);
+    expect(find.text('Trình độ tự đánh giá'), findsNothing);
+    final draftId = setup.survey.draft!.id;
+    await tap('Hoàn tất khảo sát');
+    expect(path(), '/setup-error');
+    expect(setup.survey.draft!.id, draftId);
+    expect(rows[newUser]!['onboarding_completed_at'], isNull);
+    await tap('Thử lại');
+    expect(path(), '/');
+    expect(finalSaves, 2);
+    expect(rows[newUser]!['completed_draft_id'], draftId);
+    expect((rows[newUser]!['responses'] as Map).containsKey('level'), isFalse);
+    expect(setup.survey.draft, isNull);
+    expect(setup.survey.studyMinutes, 15);
+    final launchCount = launched.length;
     router.go('/entry');
     await setup.refresh();
     await tester.pumpAndSettle();
-    expect(path(), '/onboarding');
-    await tap('Bắt đầu ngay');
-    expect(path(), '/survey-summary');
-    expect(setup.survey.draft!.answers[SurveyStep.goal], savedGoal);
-
-    await tap('Hoàn thành khảo sát');
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text('Lưu lộ trình học tập của bạn'), findsOneWidget);
-    await tester.ensureVisible(find.byTooltip('Đóng'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Đóng'));
-    await tester.pumpAndSettle();
-    expect(path(), '/survey-summary');
-    final originalDraft = setup.survey.draft!.id;
-    expect(setup.survey.draft!.practicePriority, PracticePriority.listening);
-    expect(setup.survey.draft!.responses['level'], beforeEdit['level']);
-    expect(setup.survey.draft!.responses['time'], beforeEdit['time']);
-
-    await tap('Hoàn thành khảo sát');
-    canLaunch = true;
-    expect(tester.widget<LoginScreen>(find.byType(LoginScreen).last).entry,
-        AuthEntryPoint.onboardingCompleted);
-    await tester.ensureVisible(find.byType(Checkbox).first);
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byType(Checkbox).last);
-    await tester.tap(find.byType(Checkbox).last);
-    await tester.pumpAndSettle();
-    await tap('Tiếp tục với Google');
-    expect(setup.oauthBusy, isTrue);
-    expect(setup.survey.draft?.status, DraftStatus.pendingAuthentication);
-    final active = find.widgetWithText(OutlinedButton, 'Đang đăng nhập…');
-    expect(tester.widget<OutlinedButton>(active.last).onPressed, isNull);
-    await tester.ensureVisible(find.byTooltip('Đóng'));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byTooltip('Đóng'));
-    await tester.pumpAndSettle();
-    expect(setup.survey.draft?.id, originalDraft);
-    expect(setup.oauthBusy, isFalse);
-    await tap('Hoàn thành khảo sát');
-    expect(path(), '/login');
-    expect(tester.widget<Checkbox>(find.byType(Checkbox).first).onChanged,
-        isNotNull);
-    expect(tester.widget<Checkbox>(find.byType(Checkbox).first).value, isFalse);
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byType(Checkbox).last);
-    await tester.tap(find.byType(Checkbox).last);
-    await tester.pumpAndSettle();
-    expect(tester.widget<LoginScreen>(find.byType(LoginScreen).last).entry,
-        AuthEntryPoint.onboardingCompleted);
-    await tap('Tiếp tục với Google');
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(setup.oauthError, isNull);
-    expect(launchedUrls.length, 3);
-    expect(setup.survey.guestDraft?.status, DraftStatus.pendingAuthentication);
-    expect(setup.survey.draft?.id, originalDraft);
-    await googleCallback(newUser);
-    expect(setup.survey.guestDraft, isNull);
-    expect(find.text('Lưu kết quả khảo sát?'), findsNothing);
-    expect(path(), '/setup-error');
-    expect(setup.survey.draft?.id, originalDraft);
-    expect(consentWrites, 1);
-    expect(saves, 1);
-
-    tester.view.physicalSize = const Size(440, 880);
-    await tester.pumpAndSettle();
-    await tap('Thử lại');
-    expect(path(), '/entry-check');
-    expect(saves, 2);
-    await tap('Để sau');
     expect(path(), '/');
-    expect(saves, 2);
-    expect(setupRows[newUser]?['completed_draft_id'], originalDraft);
-    expect(setup.survey.draft, isNull);
-    expect(setup.survey.dailyLessonTarget, 2);
-
-    router.go('/settings');
-    await tester.pumpAndSettle();
-    logoutResponse = Completer<http.Response>();
-    addTearDown(() {
-      final pending = logoutResponse;
-      if (pending != null && !pending.isCompleted) {
-        pending.complete(http.Response('', 204));
-      }
-    });
-    await tap('Đăng xuất');
-    final confirmLogout = find.widgetWithText(ElevatedButton, 'Đăng Xuất');
-    await tester.tap(confirmLogout);
+    expect(launched.length, launchCount);
+    await auth.signOut(scope: SignOutScope.local);
     await tester.pumpAndSettle();
     expect(path(), '/onboarding');
-    expect(auth.currentSession, isNull);
-    expect(logoutResponse!.isCompleted, isFalse);
-    logoutResponse!.complete(http.Response('', 204));
-    await tester.pumpAndSettle();
-
-    setupRows[returningUser] = {
-      ...setupRows[newUser]!,
-      'completed_draft_id': 'saved-server-draft'
+    rows[otherUser] = {
+      ...rows[newUser]!,
+      'user_id': otherUser,
+      'responses': null,
+      'study_minutes': null,
+      'preferred_skills': null,
+      'onboarding_completed_at': null,
+      'completed_draft_id': null,
+      'onboarding_status': 'in_progress',
+      'survey_draft_id': 'other-account-draft',
+      'survey_draft_responses': {'goal': 'Du lịch & Định cư nước ngoài'},
+      'survey_skipped_questions': ['level'],
+      'survey_revision': 1
     };
-    for (final step in SurveyStep.values) {
-      await setup.survey.answer(
-          step,
-          step == SurveyStep.time
-              ? '30 phút/ngày'
-              : OnboardingQuestion.forStep(step, goal: 'Chinh phục IELTS')
-                  .options
-                  .first,
-          '📚');
-    }
-    final separateGuest = setup.survey.guestDraft!.id;
-    failProfileLoad = true;
-    await googleCallback(returningUser);
-    expect(path(), '/setup-error');
-    expect(saves, 2);
-    failProfileLoad = false;
-    await tap('Thử lại');
+    await tap('Bắt đầu ngay');
+    await accept();
+    await tap('Tiếp tục với Google');
+    await callback(otherUser);
+    expect(path(), '/onboarding',
+        reason:
+            'status=${setup.status}, valid=${setup.hasValidSession}, welcome=${setup.awaitingWelcomeContinue}, busy=${setup.oauthBusy}, error=${setup.error}, id=${setup.accountId}');
+    await tap('Bắt đầu ngay');
+    expect(path(), '/survey-time');
+    expect(setup.survey.draft!.id, 'other-account-draft');
+    expect(setup.survey.draft!.responses,
+        {'goal': 'Du lịch & Định cư nước ngoài'});
+    expect(setup.survey.studyMinutes, isNull);
+    expect(rows[newUser]!['completed_draft_id'], draftId);
+    await auth.signOut(scope: SignOutScope.local);
+    await tester.pumpAndSettle();
+    await tap('Bắt đầu ngay');
+    await accept();
+    await tap('Tiếp tục với Google');
+    await callback(newUser);
+    expect(path(), '/onboarding');
+    expect(find.textContaining('Đăng nhập thành công'), findsOneWidget);
+    final countBeforeContinue = launched.length;
+    await tap('Bắt đầu ngay');
     expect(path(), '/');
-    expect(consentWrites, 1);
-    expect(saves, 2);
-    expect(
-        setupRows[returningUser]?['completed_draft_id'], 'saved-server-draft');
-    expect(setup.survey.guestDraft?.id, separateGuest);
-
-    setupRows[returningUser]!['terms_version'] = 0;
-    await setup.refresh();
-    await tester.pumpAndSettle();
-    expect(path(), '/consent');
-    expect(consentWrites, 1);
-    await tester.ensureVisible(find.byType(Checkbox).first);
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byType(Checkbox).last);
-    await tester.tap(find.byType(Checkbox).last);
-    await tester.pumpAndSettle();
-    await tap('Xác nhận và tiếp tục');
-    expect(path(), '/');
-    expect(consentWrites, 2);
-    expect(saves, 2);
-
-    await auth.signOut();
-    await tester.pumpAndSettle();
-    await setup.survey.prepareGoogle(fromSurvey: true);
-    await googleCallback(returningUser);
-    expect(path(), '/');
-    expect(saves, 2);
-    expect(setup.survey.guestDraft?.id, separateGuest);
-    // An explicit local claim can still exercise the existing conflict policy;
-    // ordinary returning login no longer interrupts Home with a guest draft.
-    await setup.survey.claimGuestDraft(returningUser);
-    expect(setup.survey.draft?.id, separateGuest);
-
-    await setup.submitSurvey();
-    await tester.pumpAndSettle();
-    expect(path(), '/setup-conflict');
-    failNextSave = true;
-    await tap('Dùng kết quả khảo sát mới');
-    expect(path(), '/setup-error');
-    expect(
-        setupRows[returningUser]?['completed_draft_id'], 'saved-server-draft');
-    await tap('Thử lại');
-    expect(path(), '/');
-    expect(setupRows[returningUser]?['completed_draft_id'], separateGuest);
-    expect(saves, 4);
-
-    await setup.survey.answer(SurveyStep.goal, 'Bản nháp giữ lại', '🎯');
-    final draftBeforeExpiry = setup.survey.draft!.id;
-    final expiredSession = jsonEncode({
-      'access_token': _accessToken(returningUser, expired: true),
-      'refresh_token': 'test-refresh-token',
-      'token_type': 'bearer',
-      'user': _googleUser(returningUser),
-    });
-    await auth.setInitialSession(expiredSession);
-    await expectLater(
-        auth.recoverSession(expiredSession), throwsA(isA<AuthException>()));
-    await tester.pumpAndSettle();
-    expect(find.text('Đăng nhập lại'), findsOneWidget);
-    final restored = SurveyService.isolated();
-    await restored.loadSurveyData();
-    restored.selectAccount(returningUser);
-    expect(restored.draft?.id, draftBeforeExpiry);
+    expect(launched.length, countBeforeContinue);
+    await tester.pumpWidget(const SizedBox());
+    await auth.signOut(scope: SignOutScope.local);
     expect(tester.takeException(), isNull);
-  });
+  }, timeout: const Timeout(Duration(seconds: 60)));
 }
 
-Map<String, dynamic> _googleUser(String userId) => {
-      'id': userId,
-      'email': '$userId@example.test',
+Map<String, dynamic> _googleUser(String id) => {
+      'id': id,
+      'email': '$id@example.test',
       'app_metadata': {'provider': 'google'},
-      'user_metadata': {'full_name': 'StudyDeck Tester'},
-      'created_at': '2026-01-01T00:00:00Z',
+      'user_metadata': {'full_name': 'Fixture learner'},
+      'created_at': '2026-01-01T00:00:00Z'
     };
-
-String _accessToken(String userId, {bool expired = false}) {
-  final date = DateTime.now().add(Duration(hours: expired ? -1 : 1));
+String _accessToken(String id) {
   final payload = base64Url
       .encode(utf8.encode(jsonEncode({
-        'sub': userId,
-        'exp': date.millisecondsSinceEpoch ~/ 1000,
+        'sub': id,
+        'exp': DateTime.now()
+                .add(const Duration(hours: 1))
+                .millisecondsSinceEpoch ~/
+            1000
       })))
       .replaceAll('=', '');
   return 'e30.$payload.test';
@@ -470,10 +327,8 @@ String _accessToken(String userId, {bool expired = false}) {
 
 class _AuthCodeStorage extends GotrueAsyncStorage {
   final _values = <String, String>{};
-
   @override
   Future<String?> getItem({required String key}) async => _values[key];
-
   @override
   Future<void> setItem({required String key, required String value}) async {
     _values[key] = value;
@@ -483,11 +338,4 @@ class _AuthCodeStorage extends GotrueAsyncStorage {
   Future<void> removeItem({required String key}) async {
     _values.remove(key);
   }
-}
-
-class _TestProviderRoot extends StatelessWidget {
-  const _TestProviderRoot({required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => ProviderScope(child: child);
 }

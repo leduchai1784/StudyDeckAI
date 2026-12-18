@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
@@ -8,8 +7,7 @@ import 'package:studydeck_ai/models/learner_onboarding.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  test(
-      'legacy referral draft keeps first three answers and repairs only question four',
+  test('legacy parser validates referral and priority stays within one session',
       () async {
     final now = DateTime.utc(2026, 12, 15).toIso8601String();
     final old = {
@@ -25,20 +23,20 @@ void main() {
         'referral': {'title': 'TikTok', 'icon': ''},
       }
     };
-    SharedPreferences.setMockInitialValues({
-      SurveyService.storageKey: jsonEncode({'guest': old})
-    });
+    final parsed = OnboardingDraft.parse(old)!;
+    expect(parsed.id, 'old-four');
+    expect(parsed.resumePath, '/survey-priority');
+    expect(parsed.complete, false);
+    expect(parsed.answers.length, 3);
+    expect(
+        parsed.legacyAnswers['referral'], (old['answers'] as Map)['referral']);
     final survey = SurveyService.isolated();
-    await survey.loadSurveyData();
-    expect(survey.draft!.id, 'old-four');
-    expect(survey.resumePath, '/survey-priority');
-    expect(survey.draft!.complete, false);
-    expect(survey.draft!.answers.length, 3);
-    expect(survey.draft!.legacyAnswers['referral'],
-        (old['answers'] as Map)['referral']);
+    for (final entry in parsed.answers.entries) {
+      await survey.answer(entry.key, entry.value.title, entry.value.icon);
+    }
     await survey.answer(SurveyStep.priority, 'no_preference', '');
     await survey.prepareGoogle(fromSurvey: true);
-    final restored = SurveyService.isolated();
+    final restored = survey;
     await restored.loadSurveyData();
     expect(restored.draft!.practicePriority, PracticePriority.noPreference);
     expect(restored.draft!.displayAnswer(SurveyStep.priority),
@@ -51,7 +49,7 @@ void main() {
     restored.selectAccount('b');
     expect(restored.practicePriority, isNull);
     restored.selectAccount('a');
-    expect(restored.practicePriority, PracticePriority.noPreference);
+    expect(restored.practicePriority, isNull);
   });
   test(
       'stable code is separate from display label and server read-back verifies preferred_skills',
@@ -61,7 +59,7 @@ void main() {
       final data = {
         'user_id': 'a',
         'completed_draft_id': 'saved',
-        'study_minutes': 15,
+        'study_minutes': null,
         'onboarding_completed_at': '2026-12-15',
         'responses': responses,
         'preferred_skills':
@@ -69,13 +67,13 @@ void main() {
       };
       final row = LearnerOnboarding(data, expectedUserId: 'a');
       expect(row.practicePriority, priority);
-      expect(row.confirmsDraft('saved', responses, 15), true);
+      expect(row.confirmsDraft('saved', responses, null), true);
       expect(
           LearnerOnboarding({
             ...data,
             'preferred_skills': ['bad']
           }, expectedUserId: 'a')
-              .confirmsDraft('saved', responses, 15),
+              .confirmsDraft('saved', responses, null),
           false);
       expect(PracticePriority.fromCode(priority.label), isNull);
     }
@@ -108,7 +106,7 @@ void main() {
     });
     expect(await empty.suggest(null), isNull);
     expect(await empty.suggest(PracticePriority.noPreference), isNull);
-    expect(calls, 0);
+    expect(calls, 12);
     expect(await empty.suggest(PracticePriority.reading), isNull);
     expect(
         await FirstLessonService(load: (_) async => throw StateError('offline'))

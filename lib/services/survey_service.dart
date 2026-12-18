@@ -1,5 +1,5 @@
-import 'dart:convert';
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import '../features/onboarding/domain/onboarding_questions.dart';
@@ -21,9 +21,11 @@ class OnboardingDraft {
     required this.updatedAt,
     this.dismissedBy = const {},
     this.legacyAnswers = const {},
+    this.skippedSteps = const {},
+    this.handledSteps,
   });
 
-  static const schemaVersion = 4;
+  static const schemaVersion = 5;
   final String id;
   final Map<SurveyStep, SurveyAnswer> answers;
   final DraftStatus status;
@@ -31,6 +33,8 @@ class OnboardingDraft {
   final DateTime updatedAt;
   final Set<String> dismissedBy;
   final Map<String, dynamic> legacyAnswers;
+  final Set<SurveyStep> skippedSteps;
+  final Set<SurveyStep>? handledSteps;
 
   bool validAnswer(SurveyStep step) =>
       OnboardingQuestion.validAnswer(step, answers[step]?.title,
@@ -42,7 +46,11 @@ class OnboardingDraft {
       ? practicePriority?.label
       : answers[step]?.title;
 
-  bool get complete => SurveyStep.values.every(validAnswer);
+  bool resolved(SurveyStep step) =>
+      (validAnswer(step) && (handledSteps?.contains(step) ?? true)) ||
+      skippedSteps.contains(step);
+  bool get complete => SurveyStep.values.every(resolved);
+  bool get hasAnswers => SurveyStep.values.any(validAnswer);
 
   int? get studyMinutes {
     final match = RegExp(r'^(5|10|15|30) phút/ngày$')
@@ -55,7 +63,7 @@ class OnboardingDraft {
 
   String get resumePath {
     for (final step in SurveyStep.values) {
-      if (!validAnswer(step)) {
+      if (!resolved(step)) {
         return step.path;
       }
     }
@@ -68,6 +76,15 @@ class OnboardingDraft {
             (step == SurveyStep.priority ? 'practice_priority' : step.name):
                 answer.title,
       };
+  Map<String, dynamic> get validResponses => {
+        for (final entry in responses.entries)
+          if (SurveyStep.values.any((step) =>
+              (step == SurveyStep.priority ? 'practice_priority' : step.name) ==
+                  entry.key &&
+              resolved(step) &&
+              validAnswer(step)))
+            entry.key: entry.value,
+      };
 
   Map<String, dynamic> toJson() => {
         'schemaVersion': schemaVersion,
@@ -77,6 +94,15 @@ class OnboardingDraft {
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
         'dismissedBy': dismissedBy.toList(),
+        'skippedSteps': [
+          for (final step in SurveyStep.values)
+            if (skippedSteps.contains(step)) step.name
+        ],
+        if (handledSteps != null)
+          'handledSteps': [
+            for (final step in SurveyStep.values)
+              if (handledSteps!.contains(step)) step.name
+          ],
         if (legacyAnswers.isNotEmpty) 'legacyAnswers': legacyAnswers,
         'answers': {
           for (final entry in answers.entries)
@@ -89,7 +115,7 @@ class OnboardingDraft {
 
   static OnboardingDraft? parse(Object? value) {
     if (value is! Map ||
-        !const [1, 2, 3, schemaVersion].contains(value['schemaVersion'])) {
+        !const [1, 2, 3, 4, schemaVersion].contains(value['schemaVersion'])) {
       return null;
     }
     final id = value['draftId'];
@@ -135,6 +161,19 @@ class OnboardingDraft {
         if (value['schemaVersion'] != schemaVersion)
           ...Map<String, dynamic>.from(rawAnswers),
       },
+      skippedSteps: {
+        if (value['skippedSteps'] is List)
+          for (final step in SurveyStep.values)
+            if ((value['skippedSteps'] as List).contains(step.name) &&
+                !answers.containsKey(step))
+              step,
+      },
+      handledSteps: value['handledSteps'] is List
+          ? {
+              for (final step in SurveyStep.values)
+                if ((value['handledSteps'] as List).contains(step.name)) step,
+            }
+          : null,
     );
     return draft.complete ? draft : draft.withStatus(DraftStatus.inProgress);
   }
@@ -147,42 +186,61 @@ class OnboardingDraft {
         updatedAt: DateTime.now().toUtc(),
         dismissedBy: dismissedBy,
         legacyAnswers: legacyAnswers,
+        skippedSteps: skippedSteps,
+        handledSteps: handledSteps,
       );
 }
 
-class SurveyService {
+class SurveyService extends ChangeNotifier {
   factory SurveyService() => _instance;
   SurveyService.isolated();
   static final _instance = SurveyService.isolated();
+  // Legacy key, retained only to remove surveys stored by older app versions.
   static const storageKey = 'studydeck_onboarding_drafts_v1';
   static const _guest = 'guest';
 
   Future<void>? _load;
   Future<void> _writes = Future.value();
+  int _sessionGeneration = 0;
   Map<String, OnboardingDraft> _drafts = {};
   String _scope = _guest;
   int? _savedStudyMinutes;
   PracticePriority? _savedPracticePriority;
-  PracticePriority? get practicePriority =>
-      draft?.practicePriority ?? _savedPracticePriority;
+  PracticePriority? get practicePriority => _savedPracticePriority;
 
   OnboardingDraft? get draft => _drafts[_scope];
+  String? get selectedAccountId => _scope == _guest ? null : _scope;
   OnboardingDraft? get guestDraft => _drafts[_guest];
   String get resumePath => draft?.resumePath ?? SurveyStep.goal.path;
-  int get studyMinutes => _savedStudyMinutes ?? 15;
-  int get dailyLessonTarget =>
-      studyMinutes < 15 ? 1 : (studyMinutes < 30 ? 2 : 3);
-  String get studyTimeLabel => '$studyMinutes phút';
+  int? get studyMinutes => _savedStudyMinutes;
+  int? get dailyLessonTarget => studyMinutes == null
+      ? null
+      : (studyMinutes! < 15 ? 1 : (studyMinutes! < 30 ? 2 : 3));
+  String get studyTimeLabel =>
+      studyMinutes == null ? 'Chưa chọn thời lượng' : '$studyMinutes phút';
 
   void selectAccount(String? userId,
       {int? savedStudyMinutes, PracticePriority? savedPracticePriority}) {
-    _scope = userId ?? _guest;
+    final nextScope = userId ?? _guest;
+    if (_scope != _guest && _scope != nextScope) {
+      // Signing out or switching accounts ends this in-memory survey session.
+      // A guest-to-account transition still permits the current OAuth claim.
+      ++_sessionGeneration;
+      _drafts.clear();
+    }
+    _scope = nextScope;
     _savedStudyMinutes = savedStudyMinutes;
     _savedPracticePriority = savedPracticePriority;
+    notifyListeners();
+  }
+
+  /// Never import a previous anonymous survey into a Google account.
+  void discardGuestDraft() {
+    _drafts.remove(_guest);
   }
 
   Future<void> loadSurveyData() async {
-    final loading = _load ??= _restore();
+    final loading = _load ??= _removeStoredDrafts();
     try {
       await loading;
     } catch (_) {
@@ -191,37 +249,14 @@ class SurveyService {
     }
   }
 
-  Future<void> _restore() async {
+  Future<void> _removeStoredDrafts() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.get(storageKey);
-    if (raw != null) {
-      try {
-        final decoded = jsonDecode(raw as String);
-        if (decoded is Map<String, dynamic>) {
-          _drafts = {
-            for (final entry in decoded.entries)
-              if (OnboardingDraft.parse(entry.value) case final restored?)
-                entry.key: restored,
-          };
-        }
-      } on FormatException {
-        // Keep malformed storage intact until the next explicit save.
-      } on TypeError {
-        // Older preferences may contain a different value type.
+    final obsoleteKeys = prefs.getKeys().where(
+        (key) => key == storageKey || key.startsWith('studydeck_survey_'));
+    for (final key in obsoleteKeys) {
+      if (!await prefs.remove(key)) {
+        throw StateError('Stored survey cleanup failed');
       }
-      return;
-    }
-    final answers = <SurveyStep, SurveyAnswer>{};
-    for (final step in SurveyStep.values) {
-      final key = 'studydeck_survey_${step.name}';
-      final title = prefs.get('${key}_title_v1');
-      final icon = prefs.get('${key}_icon_v1');
-      if (title is String && title.isNotEmpty && icon is String) {
-        answers[step] = (title: title, icon: icon);
-      }
-    }
-    if (answers.isNotEmpty) {
-      _drafts[_guest] = _makeDraft(answers);
     }
   }
 
@@ -229,38 +264,45 @@ class SurveyService {
     Map<SurveyStep, SurveyAnswer> answers, [
     OnboardingDraft? previous,
     Map<String, dynamic>? legacyResponses,
+    Set<SurveyStep>? skippedSteps,
+    String? draftId,
+    Set<SurveyStep>? handledSteps,
   ]) {
     final now = DateTime.now().toUtc();
     final result = OnboardingDraft(
-      id: '${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 31)}',
+      id: draftId ??
+          '${now.microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 31)}',
       answers: Map.unmodifiable(answers),
       status: DraftStatus.inProgress,
       createdAt: previous?.createdAt ?? now,
       updatedAt: now,
       legacyAnswers: previous?.legacyAnswers ?? legacyResponses ?? const {},
+      skippedSteps: Set.unmodifiable(
+          (skippedSteps ?? previous?.skippedSteps ?? <SurveyStep>{})
+              .difference(answers.keys.toSet())),
+      handledSteps: Set.unmodifiable(
+          (handledSteps ?? previous?.handledSteps ?? answers.keys.toSet())
+              .intersection(answers.keys.toSet())),
     );
     return result.complete ? result.withStatus(DraftStatus.completed) : result;
   }
 
   Future<void> _update(void Function(Map<String, OnboardingDraft>) change) {
+    final generation = _sessionGeneration;
     final write = _writes.then((_) async {
       await loadSurveyData();
+      if (generation != _sessionGeneration) return;
       final next = Map<String, OnboardingDraft>.of(_drafts);
       change(next);
-      final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setString(
-          storageKey,
-          jsonEncode({
-            for (final entry in next.entries) entry.key: entry.value.toJson(),
-          }));
-      if (!saved) throw StateError('Onboarding draft save failed');
       _drafts = next;
+      notifyListeners();
     });
     _writes = write.then<void>((_) {}, onError: (Object _, StackTrace __) {});
     return write;
   }
 
-  Future<void> answer(SurveyStep step, String title, String icon) {
+  Future<void> answer(SurveyStep step, String title, String icon,
+      {bool confirmed = true}) {
     if (title.trim().isEmpty || title.length > 160) {
       return Future.error(ArgumentError('Invalid survey answer'));
     }
@@ -271,13 +313,25 @@ class SurveyService {
         ...?previous?.answers,
         step: (title: title, icon: icon),
       };
-      next[scope] = _makeDraft(answers, previous);
+      final handled = {
+        ...?previous?.handledSteps,
+        ...?((previous?.handledSteps == null) ? previous?.answers.keys : null)
+      };
+      if (confirmed) {
+        handled.add(step);
+      } else {
+        handled.remove(step);
+      }
+      next[scope] = _makeDraft(answers, previous, null, null, null, handled);
     });
   }
 
   /// Multi-select may clear its last choice; incomplete drafts stay resumable.
-  Future<void> setAnswer(SurveyStep step, String title, String icon) {
-    if (title.isNotEmpty) return answer(step, title, icon);
+  Future<void> setAnswer(SurveyStep step, String title, String icon,
+      {bool confirmed = true}) {
+    if (title.isNotEmpty) {
+      return answer(step, title, icon, confirmed: confirmed);
+    }
     final scope = _scope;
     return _update((next) {
       final previous = next[scope];
@@ -288,10 +342,21 @@ class SurveyService {
     });
   }
 
-  /// Restore only the authenticated owner's unfinished server answers. Local
+  Future<void> confirmQuestion(SurveyStep step) async {
+    final current = draft;
+    if (current?.validAnswer(step) != true) {
+      throw StateError('Question has no valid choice');
+    }
+    if (current!.resolved(step)) return;
+    final selected = current.answers[step]!;
+    await answer(step, selected.title, selected.icon);
+  }
+
+  /// Restore only the authenticated owner's unfinished server answers. In-memory
   /// edits win, and guest/other-account drafts are never consulted here.
   Future<void> restoreServerAnswers(
-          String userId, Map<String, dynamic> responses, int? minutes) =>
+          String userId, Map<String, dynamic> responses, int? minutes,
+          {Set<SurveyStep> skippedSteps = const {}, String? draftId}) =>
       _update((next) {
         final previous = next[userId];
         if (previous != null) return;
@@ -305,12 +370,36 @@ class SurveyService {
             answers[step] = (title: title, icon: '');
           }
         }
-        if (!answers.containsKey(SurveyStep.time) && minutes != null) {
-          answers[SurveyStep.time] = (title: '$minutes phút/ngày', icon: '');
-        }
-        if (answers.isEmpty) return;
-        next[userId] = _makeDraft(answers, null, responses);
+        if (answers.isEmpty && skippedSteps.isEmpty) return;
+        next[userId] =
+            _makeDraft(answers, null, responses, skippedSteps, draftId);
       });
+
+  Future<void> skipQuestion(SurveyStep step) {
+    final scope = _scope;
+    return _update((next) {
+      final previous = next[scope];
+      if (previous?.skippedSteps.contains(step) == true &&
+          !previous!.answers.containsKey(step)) {
+        return;
+      }
+      final answers = Map<SurveyStep, SurveyAnswer>.of(previous?.answers ?? {})
+        ..remove(step);
+      next[scope] = _makeDraft(
+          answers, previous, null, {...?previous?.skippedSteps, step});
+    });
+  }
+
+  Future<void> skipAllQuestions() {
+    final scope = _scope;
+    return _update((next) {
+      if (next[scope]?.complete == true && next[scope]?.hasAnswers == false) {
+        return;
+      }
+      next[scope] =
+          _makeDraft({}, next[scope], null, SurveyStep.values.toSet());
+    });
+  }
 
   Future<void> prepareGoogle({required bool fromSurvey}) => _update((next) {
         final guest = next[_guest];

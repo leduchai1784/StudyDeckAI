@@ -22,10 +22,15 @@ class AppRouter {
     if (setup.status == SetupStatus.ready && !setup.hasValidSession) {
       return const ['/reauth', '/login'].contains(path) ? null : '/reauth';
     }
+    if (setup.awaitingWelcomeContinue) {
+      return path == '/onboarding' ? null : '/onboarding';
+    }
     if (const ['/survey-target', '/survey-skills', '/survey-preferences']
             .contains(path) &&
         const {SetupStatus.guest, SetupStatus.survey}.contains(setup.status)) {
-      return setup.survey.resumePath;
+      return setup.status == SetupStatus.guest
+          ? '/onboarding'
+          : setup.survey.resumePath;
     }
     if (path == '/survey-referral') {
       return redirectFor(setup, '/survey-priority', editing: editing) ??
@@ -34,6 +39,7 @@ class AppRouter {
     final surveyStep = SurveyStep.values.any((step) => step.path == path);
     final surveyPage = surveyStep || path == SurveyStep.resultPath;
     final firstRun = path == '/entry' || path == '/setup-loading';
+    if (setup.status == SetupStatus.guest && surveyPage) return '/onboarding';
 
     if ((setup.status == SetupStatus.guest ||
             setup.status == SetupStatus.survey) &&
@@ -48,8 +54,8 @@ class AppRouter {
         !editing) {
       const steps = SurveyStep.values;
       final requested = steps.indexWhere((step) => step.path == path);
-      final incomplete =
-          steps.indexWhere((step) => step.path == setup.survey.resumePath);
+      final incomplete = steps
+          .indexWhere((step) => setup.survey.draft?.resolved(step) != true);
       if (incomplete >= 0 && requested > incomplete) {
         return setup.survey.resumePath;
       }
@@ -78,8 +84,7 @@ class AppRouter {
         if (path == SurveyStep.resultPath && setup.survey.draft == null) {
           return setup.survey.resumePath;
         }
-        if (surveyPage ||
-            path == '/login' ||
+        if (path == '/login' ||
             path == '/onboarding' ||
             path == '/reauth' ||
             legacyPasswordPaths.contains(path)) {
@@ -87,14 +92,16 @@ class AppRouter {
         }
         return '/onboarding';
       case SetupStatus.survey:
-        if (path == SurveyStep.resultPath && setup.survey.draft == null) {
+        if (path == SurveyStep.resultPath &&
+            setup.survey.draft?.complete != true) {
           return setup.survey.resumePath;
+        }
+        if (path == SurveyStep.resultPath &&
+            setup.survey.draft?.hasAnswers != true) {
+          return SurveyStep.priority.path;
         }
         return surveyPage ? null : setup.survey.resumePath;
       case SetupStatus.ready:
-        if (setup.needsEntryCheck && path != '/entry-check') {
-          return '/entry-check';
-        }
         if (firstRun ||
             surveyPage ||
             path == '/survey-referral' ||

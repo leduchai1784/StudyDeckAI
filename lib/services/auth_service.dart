@@ -114,6 +114,7 @@ class AuthService {
     } on AuthException catch (e) {
       return {
         'success': false,
+        'cancelled': e.code == 'access_denied',
         'kind': SetupError.classify(e).kind,
         'message': e.code == 'access_denied'
             ? 'Đăng nhập đã được hủy. Bạn có thể tiếp tục bất cứ lúc nào.'

@@ -62,6 +62,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   bool _leftForBrowser = false;
   bool _viewingPolicy = false;
   Timer? _resumeTimer;
+  bool _closing = false;
   late final _termsTap = TapGestureRecognizer()
     ..onTap = () => _readPolicy(StudyDeckPolicy.terms);
   late final _privacyTap = TapGestureRecognizer()
@@ -71,6 +72,26 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     if (!widget.consentOnly) WidgetsBinding.instance.addObserver(this);
+    _setup.addListener(_onSetupChanged);
+  }
+
+  void _onSetupChanged() {
+    if (_setup.awaitingWelcomeContinue && !_closing) {
+      _closing = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.go('/onboarding');
+      });
+      return;
+    }
+    if (!widget.consentOnly &&
+        _setup.oauthCancelled &&
+        !_setup.hasValidSession &&
+        !_closing) {
+      _closing = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _close();
+      });
+    }
   }
 
   @override
@@ -93,6 +114,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
     _termsTap.dispose();
     _privacyTap.dispose();
     WidgetsBinding.instance.removeObserver(this);
+    _setup.removeListener(_onSetupChanged);
     if (!widget.consentOnly) {
       _setup.returnedWithoutAuthentication(notify: false);
     }
@@ -130,11 +152,11 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
           )
         : switch (widget.entry) {
             AuthEntryPoint.welcomeLogin => (
-                'Bắt đầu hành trình học tập',
-                'Đăng nhập để lưu tiến độ và đồng bộ lộ trình học tập trên mọi thiết bị.',
+                'Tiếp tục với Google',
+                'Đăng nhập để lưu tiến độ học tập vào tài khoản của bạn.',
               ),
             AuthEntryPoint.onboardingCompleted => (
-                'Lưu lộ trình học tập của bạn',
+                'Lưu câu trả lời khảo sát',
                 'Tạo tài khoản để lưu kết quả khảo sát và đồng bộ tiến độ học tập.',
               ),
             AuthEntryPoint.sessionExpired => (
@@ -218,6 +240,14 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                                 .copyWith(color: theme.colorScheme.error)),
                       ),
                       const SizedBox(height: AppSpace.s16),
+                      TextButton(
+                          onPressed: _setup.oauthBusy ||
+                                  !_acceptedPolicies ||
+                                  !_confirmedAge
+                              ? null
+                              : () => _setup.beginGoogle(widget.entry,
+                                  acceptedConsent: true),
+                          child: const Text('Thử lại')),
                     ],
                     GoogleSignInButton(
                       loading: _setup.oauthBusy,

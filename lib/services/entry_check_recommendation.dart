@@ -27,7 +27,7 @@ class EntryCheckRecommender {
   };
 
   Future<EntryCheckRecommendation?> suggest(EntryCheckState? state,
-      {PracticePriority? priority, String? goal, int studyMinutes = 15}) async {
+      {PracticePriority? priority, String? goal, int? studyMinutes}) async {
     final form = state?.form;
     final score = state?.score;
     final wrong = form == null || score == null
@@ -58,6 +58,7 @@ class EntryCheckRecommender {
             await _catalog('grammar').timeout(const Duration(seconds: 20));
         final eligible = rows.where(_realLesson).toList()
           ..sort((a, b) {
+            if (studyMinutes == null) return 0;
             final aMinutes = a['durationMinutes'] as num?;
             final bMinutes = b['durationMinutes'] as num?;
             return ((aMinutes ?? studyMinutes) - studyMinutes)
@@ -84,7 +85,7 @@ class EntryCheckRecommender {
           ? 'Gợi ý từ thiết lập học của bạn; bạn chưa làm bài đầu vào.'
           : wrong.isEmpty
               ? 'Bạn trả lời đúng toàn bộ bài ngắn. Đây là bài học tiếp theo theo thiết lập của bạn.'
-              : 'Chọn một bài theo thiết lập và thời lượng của bạn; bài ngắn chưa đủ để kết luận trình độ.';
+              : 'Thử một bài trong học liệu hiện có; bài ngắn chưa đủ để kết luận trình độ.';
 
   Future<EntryCheckRecommendation?> _match(EntryCheckQuestion question) async {
     try {
@@ -158,6 +159,9 @@ class EntryCheckRecommender {
       aliases.any((alias) => title.toLowerCase().contains(alias));
 
   bool _realLesson(Map<String, dynamic> row) =>
+      row['catalog_preview'] != true &&
+      !const ['pending', 'pending_review', 'rejected']
+          .contains(row['review_status']) &&
       row['id'] is String &&
       (row['id'] as String).isNotEmpty &&
       row['title'] is String &&

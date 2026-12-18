@@ -99,14 +99,16 @@ class RoadmapProgressService {
       {bool includeNextLesson = true}) async {
     return _storage.run(() async {
       await _surveyService.loadSurveyData();
-      final target = _surveyService.dailyLessonTarget;
+      final target = _surveyService.dailyLessonTarget ?? 0;
       final completed = await getTodayCompletedLessonsCount();
       final remaining = max(0, target - completed);
       final percent = target > 0 ? (completed / target).clamp(0.0, 1.0) : 0.0;
       final timeLabel = _surveyService.studyTimeLabel;
 
       String subtitle;
-      if (completed >= target) {
+      if (target == 0) {
+        subtitle = 'Bạn chưa chọn mục tiêu thời gian học.';
+      } else if (completed >= target) {
         subtitle =
             '🎉 Tuyệt vời! Bạn đã hoàn thành mục tiêu $target bài học hôm nay!';
       } else {
@@ -120,14 +122,15 @@ class RoadmapProgressService {
           ? await GrammarLessonsRepository.instance.getAllLessons()
           : const [];
 
-      String nextId = 'grm_word_forms';
-      String nextTitle = 'Word Forms — Dạng thức từ';
-      String nextRoute = '/grammar/lesson';
+      String nextId = '';
+      String nextTitle = '';
+      String nextRoute = '/learning';
 
       for (final l in grammarLessons) {
         if (!allCompleted.contains(l.id)) {
           nextId = l.id;
           nextTitle = l.title;
+          nextRoute = '/grammar/lesson';
           break;
         }
       }

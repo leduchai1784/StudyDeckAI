@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +10,8 @@ import 'package:studydeck_ai/features/onboarding/screens/survey_question_screen.
 import 'package:studydeck_ai/shared/widgets/design_system.dart';
 import 'package:studydeck_ai/shared/widgets/survey_step_layout.dart';
 
+import '../helpers/survey_ui_setup.dart';
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -21,7 +22,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('four steps validate and persist on Back/restart',
+  testWidgets(
+      'four steps validate, retain Back choices and do not survive restart',
       (tester) async {
     final survey = SurveyService.isolated();
     final router = GoRouter(initialLocation: SurveyStep.goal.path, routes: [
@@ -35,7 +37,10 @@ void main() {
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(ProviderScope(
-        overrides: [onboardingSurveyProvider.overrideWithValue(survey)],
+        overrides: [
+          onboardingSurveyProvider.overrideWithValue(survey),
+          onboardingSetupProvider.overrideWithValue(SurveyUiSetup(survey))
+        ],
         child: MaterialApp.router(
             theme: AppTheme.lightTheme, routerConfig: router)));
     await tester.pumpAndSettle();
@@ -71,16 +76,16 @@ void main() {
       expect(find.text('Bước ${index + 1}/4'), findsOneWidget);
       expect(progress(), isNot(contains(index + 1)));
       await choose(tester, answers[index]);
-      expect(progress(), contains(index + 1));
+      expect(progress(), isNot(contains(index + 1)));
       final restored = SurveyService.isolated();
       await restored.loadSurveyData();
-      expect(restored.draft!.answers, survey.draft!.answers);
+      expect(restored.draft, isNull);
       if (index > 0) {
         await tester.ensureVisible(find.byTooltip('Quay lại'));
         await tester.tap(find.byTooltip('Quay lại'));
         await tester.pumpAndSettle();
         expect(find.text('Bước $index/4'), findsOneWidget);
-        expect(progress(), contains(index + 1));
+        expect(progress(), isNot(contains(index + 1)));
         await tester.ensureVisible(find.byType(PrimaryButton));
         await tester.tap(find.byType(PrimaryButton));
         await tester.pumpAndSettle();
@@ -121,29 +126,26 @@ void main() {
         'preferences': {'title': 'Flashcards', 'icon': ''},
       },
     };
-    SharedPreferences.setMockInitialValues({
-      SurveyService.storageKey: jsonEncode({'guest': raw})
-    });
-    final restored = SurveyService.isolated();
-    await restored.loadSurveyData();
-    expect(restored.draft!.id, original['draftId']);
-    expect(restored.draft!.complete, isFalse);
-    expect(restored.draft!.status, DraftStatus.inProgress);
-    expect(restored.resumePath, SurveyStep.goal.path);
-    expect(restored.draft!.legacyAnswers, raw['answers']);
+    final parsed = OnboardingDraft.parse(raw)!;
+    expect(parsed.id, original['draftId']);
+    expect(parsed.complete, isFalse);
+    expect(parsed.status, DraftStatus.inProgress);
+    expect(parsed.resumePath, SurveyStep.goal.path);
+    expect(parsed.legacyAnswers, raw['answers']);
+    final restored = survey;
     for (final step in SurveyStep.values) {
       await restored.answer(
           step, OnboardingQuestion.forStep(step).options.first, '');
     }
     final relaunched = SurveyService.isolated();
     await relaunched.loadSurveyData();
-    expect(relaunched.draft!.complete, isTrue);
-    expect(relaunched.draft!.legacyAnswers, raw['answers']);
-    expect(relaunched.draft!.responses.keys,
+    expect(relaunched.draft, isNull);
+    expect(restored.draft!.complete, isTrue);
+    expect(restored.draft!.responses.keys,
         ['goal', 'level', 'time', 'practice_priority']);
-    expect(relaunched.draft!.responses, isNot(contains('target')));
+    expect(restored.draft!.responses, isNot(contains('target')));
     final v1 = OnboardingDraft.parse(
-        {...relaunched.draft!.toJson(), 'schemaVersion': 1})!;
+        {...restored.draft!.toJson(), 'schemaVersion': 1})!;
     expect(v1.complete, isTrue);
     expect(v1.resumePath, SurveyStep.resultPath);
     expect(OnboardingDraft.parse(v1.toJson())!.legacyAnswers, v1.legacyAnswers);
@@ -156,7 +158,10 @@ void main() {
     await survey.answer(SurveyStep.goal, 'Công việc', '');
     await survey.answer(SurveyStep.time, '60 phút/ngày', '');
     await tester.pumpWidget(ProviderScope(
-        overrides: [onboardingSurveyProvider.overrideWithValue(survey)],
+        overrides: [
+          onboardingSurveyProvider.overrideWithValue(survey),
+          onboardingSetupProvider.overrideWithValue(SurveyUiSetup(survey))
+        ],
         child: MaterialApp(
             theme: AppTheme.lightTheme,
             home: const SurveyQuestionScreen(step: SurveyStep.time))));
@@ -183,7 +188,10 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final survey = SurveyService.isolated();
       await tester.pumpWidget(ProviderScope(
-          overrides: [onboardingSurveyProvider.overrideWithValue(survey)],
+          overrides: [
+            onboardingSurveyProvider.overrideWithValue(survey),
+            onboardingSetupProvider.overrideWithValue(SurveyUiSetup(survey))
+          ],
           child: MaterialApp(
               theme: AppTheme.darkTheme,
               builder: (_, child) => MediaQuery(
@@ -225,7 +233,11 @@ void main() {
             final survey = SurveyService.isolated();
             await survey.answer(SurveyStep.goal, 'Chinh phục IELTS', '');
             await tester.pumpWidget(ProviderScope(
-                overrides: [onboardingSurveyProvider.overrideWithValue(survey)],
+                overrides: [
+                  onboardingSurveyProvider.overrideWithValue(survey),
+                  onboardingSetupProvider
+                      .overrideWithValue(SurveyUiSetup(survey))
+                ],
                 child: MaterialApp(
                     theme: theme,
                     builder: (_, child) => MediaQuery(

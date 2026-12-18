@@ -33,6 +33,8 @@ class SurveyStepLayout extends StatelessWidget {
       this.canContinue = true,
       this.completedSteps,
       this.onBack,
+      this.onSkipQuestion,
+      this.onSkipSurvey,
       this.notice});
   final int step;
   final String title;
@@ -45,6 +47,8 @@ class SurveyStepLayout extends StatelessWidget {
   final bool canContinue;
   final Set<int>? completedSteps;
   final VoidCallback? onBack;
+  final VoidCallback? onSkipQuestion;
+  final VoidCallback? onSkipSurvey;
   final String? notice;
 
   @override
@@ -78,6 +82,7 @@ class SurveyStepLayout extends StatelessWidget {
                           SurveyProgressHeader(
                               currentStep: step,
                               completedSteps: completedSteps,
+                              onSkipSurvey: saving ? null : onSkipSurvey,
                               onBack: onBack),
                           SizedBox(
                               height: compact ? AppSpace.s16 : AppSpace.s24),
@@ -139,9 +144,10 @@ class SurveyStepLayout extends StatelessWidget {
               );
             })),
         bottomNavigationBar: SurveyActionFooter(
-          label: saving ? 'Đang lưu…' : 'Tiếp tục',
+          label: 'Tiếp tục',
           loading: saving,
           onPressed: canContinue && !saving ? onContinue : null,
+          onSkipQuestion: saving ? null : onSkipQuestion,
         ),
       );
 

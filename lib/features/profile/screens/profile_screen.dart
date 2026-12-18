@@ -11,6 +11,7 @@ import '../../../services/user_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/entry_check_shortcut.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -310,6 +311,8 @@ class ProfileFoundation extends StatelessWidget {
               onPressed: () => _showStudyDates(context)),
         ),
       _section(context, 'Thư viện cá nhân'),
+      EntryCheckShortcut(onReturned: onActivityReturned),
+      const SizedBox(height: AppSpace.s16),
       Card(
         clipBehavior: Clip.antiAlias,
         child: Column(children: [

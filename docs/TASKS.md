@@ -1,5 +1,20 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+AUTH-01 bounded post-Google Welcome confirmation implemented; explicit Start
+continues to verified survey/Home state. Focused158PASS/analyzer clean6.3s;
+localSQL7groupsPASS. Native/live acceptance pending; no phase acceptance.
+[Receipt](WELCOME_AFTER_GOOGLE.md).
+
+AUTH-01/UI-01 owner2026-12-18 refinement: final-save-only survey, distinct skip
+actions, no survey logout, accurate completion copy. Focused158PASS/analyzer clean;
+no phase advance. [Scope and checks](ONBOARDING_ACTIONS_POLISH.md).
+
+2026-12-18 bounded owner onboarding task: implementation and related local tests
+LOCAL_VERIFIED; owner-approved Cloud migration20261218080311 applied and checked.
+Real OAuth/account-device acceptance and owner review remain pending.
+Existing phase/task IDs unchanged; no next phase opened.
+[Receipt and remaining checks](GOOGLE_FIRST_OPTIONAL_ONBOARDING.md).
+
 UI-01/QA-01 bounded Web local configuration IMPLEMENTED/LOCAL_VERIFIED:
 build/analyzer/4VMtests/HTTPstartup PASS; CMD/VSCode launcher localhost7357.
 LiveGoogle/Cloudallowlist/nativevisual/Webmedia and fullfeature acceptance remain

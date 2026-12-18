@@ -232,7 +232,7 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
         .suggest(_data,
             priority: survey?.practicePriority,
             goal: _setup?.savedGoal,
-            studyMinutes: survey?.studyMinutes ?? 15);
+            studyMinutes: survey?.studyMinutes);
     if (!_current || revision != _revision) return;
     setState(() {
       _recommendation = result;

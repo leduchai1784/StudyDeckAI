@@ -68,6 +68,7 @@ class LearnerSetup extends ChangeNotifier {
       _client.auth.currentSession?.isExpired == false &&
       _client.auth.currentUser?.id == _userId &&
       UserScope.instance.owner == _userId;
+  String? get accountId => hasValidSession ? _userId : null;
   EntryCheckState? _entryCheck;
   bool _entryCheckSuspended = false;
   EntryCheckState? get entryCheck => hasValidSession ? _entryCheck : null;
@@ -108,7 +109,22 @@ class LearnerSetup extends ChangeNotifier {
 
   String? oauthError;
   bool oauthBusy = false;
+  bool oauthCancelled = false;
   bool sessionExpired = false;
+  bool _returnToWelcomeAfterGoogle = false;
+  String? _welcomeAccountId;
+  bool get awaitingWelcomeContinue =>
+      hasValidSession &&
+      _welcomeAccountId == accountId &&
+      const {SetupStatus.survey, SetupStatus.ready}.contains(_status);
+
+  void continueFromWelcome() {
+    if (!awaitingWelcomeContinue) return;
+    _welcomeAccountId = null;
+    _returnToWelcomeAfterGoogle = false;
+    notifyListeners();
+  }
+
   bool _explicitSignOut = false;
   bool _rejectingExpiredSession = false;
   bool _acceptedBeforeGoogle = false;
@@ -124,6 +140,9 @@ class LearnerSetup extends ChangeNotifier {
 
   String? _userId;
   String? _completedDraftId;
+  int _surveyRevision = 0;
+  String? surveySaveError;
+  Future<bool>? _savingSurvey;
   Future<void> Function()? _retry;
   int _generation = 0;
   bool _disposed = false;
@@ -182,6 +201,8 @@ class LearnerSetup extends ChangeNotifier {
       return;
     }
     if (userId == null) {
+      _welcomeAccountId = null;
+      _returnToWelcomeAfterGoogle = false;
       _clearGoogleDraft();
       _acceptedBeforeGoogle = false;
       _explicitSignOut = !_rejectingExpiredSession &&
@@ -192,6 +213,7 @@ class LearnerSetup extends ChangeNotifier {
       _rejectingExpiredSession = false;
       unawaited(_clearLocalProfile());
     } else {
+      if (_returnToWelcomeAfterGoogle) _welcomeAccountId = userId;
       _explicitSignOut = false;
       sessionExpired = false;
     }
@@ -232,6 +254,8 @@ class LearnerSetup extends ChangeNotifier {
     _clearGoogleDraft();
     _acceptedBeforeGoogle = false;
     oauthBusy = false;
+    oauthCancelled =
+        exception is AuthException && exception.code == 'access_denied';
     oauthError = exception is AuthException && exception.code == 'access_denied'
         ? 'Đăng nhập đã được hủy. Bạn có thể tiếp tục bất cứ lúc nào.'
         : 'Không thể hoàn tất đăng nhập Google. Kiểm tra kết nối và thử lại.';
@@ -244,6 +268,8 @@ class LearnerSetup extends ChangeNotifier {
     _clearGoogleDraft();
     final attempt = _googleAttempt;
     oauthBusy = true;
+    _returnToWelcomeAfterGoogle = entry == AuthEntryPoint.welcomeLogin;
+    oauthCancelled = false;
     _acceptedBeforeGoogle = acceptedConsent;
     oauthError = null;
     notifyListeners();
@@ -268,6 +294,7 @@ class LearnerSetup extends ChangeNotifier {
         return;
       }
       if (result['success'] != true) {
+        oauthCancelled = result['cancelled'] == true;
         _clearGoogleDraft();
         _acceptedBeforeGoogle = false;
         oauthBusy = false;
@@ -298,6 +325,7 @@ class LearnerSetup extends ChangeNotifier {
     }
     if (!oauthBusy) return;
     oauthBusy = false;
+    oauthCancelled = true;
     oauthError = 'Đăng nhập chưa hoàn tất. Bạn có thể tiếp tục bất cứ lúc nào.';
     // Keep the draft intent in case a callback is still being exchanged.
     if (notify) notifyListeners();
@@ -337,11 +365,18 @@ class LearnerSetup extends ChangeNotifier {
     final generation = ++_generation;
     final userId = _client.auth.currentUser?.id;
     final accountChanged = _userId != userId;
+    if (userId != null && _returnToWelcomeAfterGoogle) {
+      _welcomeAccountId = userId;
+      oauthBusy = false;
+    }
     _userId = userId;
     if (accountChanged) {
       _entryCheck = null;
       _entryCheckSuspended = false;
       savedGoal = null;
+      _surveyRevision = 0;
+      _savingSurvey = null;
+      surveySaveError = null;
     }
     _retry = refresh;
     survey.selectAccount(userId);
@@ -417,71 +452,44 @@ class LearnerSetup extends ChangeNotifier {
       _acceptedBeforeGoogle = false;
 
       final completed = row?.complete == true;
+      _surveyRevision = row?.surveyRevision ?? 0;
+      _completedDraftId = row?.completedDraftId;
       final responses = row?.data['responses'];
       savedGoal = responses is Map && responses['goal'] is String
           ? responses['goal'] as String
           : null;
-      var guest = survey.guestDraft;
-      // The survey CTA already authorizes saving this exact draft in the
-      // current Google attempt. Persisted intent alone never authorizes a claim.
-      if (!completed &&
-          _googleDraftOwner == userId &&
-          guest != null &&
-          guest.complete &&
-          guest.status == DraftStatus.pendingAuthentication &&
-          guest.id == _googleDraft?.id &&
-          guest.updatedAt == _googleDraft?.updatedAt &&
-          !guest.dismissedBy.contains(userId) &&
-          survey.draft == null &&
-          (responses is! Map || responses.isEmpty)) {
-        await survey.claimGuestDraft(userId,
-            expectedDraft: _googleDraft,
-            isCurrent: () =>
-                _current(generation, userId) && _googleDraftOwner == userId);
-        if (!_current(generation, userId)) return;
-        _clearGoogleDraft();
-        guest = survey.guestDraft;
-      } else {
-        _clearGoogleDraft();
-      }
-      if (!completed &&
-          survey.draft == null &&
-          (guest?.status == DraftStatus.pendingAuthentication ||
-              (guest?.status == DraftStatus.inProgress &&
-                  !guest!.dismissedBy.contains(userId) &&
-                  survey.draft == null))) {
-        _set(SetupStatus.claimDraft);
-        return;
-      }
-
-      if (!completed && row != null) {
-        final responses = row.data['responses'];
-        await survey.restoreServerAnswers(
-            userId,
-            responses is Map ? Map<String, dynamic>.from(responses) : {},
-            row.studyMinutes);
-        if (!_current(generation, userId)) return;
-      }
-
-      _completedDraftId = row?.completedDraftId;
+      // Anonymous drafts are never used as the identity or setup of a Google user.
+      survey.discardGuestDraft();
+      _clearGoogleDraft();
       final draft = survey.draft;
       if (draft?.status == DraftStatus.pendingSync && draft!.complete) {
-        if (row?.confirmsDraft(draft.id, draft.responses, draft.studyMinutes) ==
+        final action = draft.hasAnswers ? 'complete' : 'skip';
+        if (row?.confirmsSurvey(draft.id, draft.responses,
+                draft.skippedSteps.map((s) => s.name).toSet(), action) ==
             true) {
           await survey.finishSync(userId, draft);
         } else if (completed) {
           _set(SetupStatus.conflict);
           return;
         } else {
-          await _sync(userId, generation, draft, inviteEntryCheck: !completed);
+          await _sync(userId, generation, draft, inviteEntryCheck: true);
           return;
         }
       }
       if (!_current(generation, userId)) return;
+      if (!completed && row != null) {
+        await survey.restoreServerAnswers(userId, row.draftResponses, null,
+            draftId: row.surveyDraftId,
+            skippedSteps: {
+              for (final step in SurveyStep.values)
+                if (row.skippedQuestions.contains(step.name)) step,
+            });
+        if (!_current(generation, userId)) return;
+      }
       survey.selectAccount(userId,
           savedStudyMinutes: row?.studyMinutes,
           savedPracticePriority: row?.practicePriority);
-      _entryCheck = await createEntryCheckService().restore();
+      await _readEntryCheckSafely();
       if (!_current(generation, userId)) return;
       _set(completed ? SetupStatus.ready : SetupStatus.survey);
     } catch (exception) {
@@ -528,7 +536,7 @@ class LearnerSetup extends ChangeNotifier {
     }
     final generation = ++_generation;
     _retry = submitSurvey;
-    loadingMessage = 'Đang lưu lộ trình học tập của bạn…';
+    loadingMessage = 'Đang hoàn tất khảo sát…';
     _set(SetupStatus.loading);
     try {
       await survey.markForSync(userId);
@@ -587,39 +595,47 @@ class LearnerSetup extends ChangeNotifier {
       await _sync(userId, ++_generation, draft,
           replace: replace, inviteEntryCheck: inviteEntryCheck);
     };
-    loadingMessage = 'Đang lưu lộ trình học tập của bạn…';
+    loadingMessage = 'Đang hoàn tất khảo sát…';
     _set(SetupStatus.loading);
     try {
-      // Only the new-setup save path enrolls an account. Persist the independent
-      // invitation before the RPC so a lost acknowledgement can be retried.
-      // The router cannot expose it until onboarding itself is confirmed ready.
-      if (inviteEntryCheck && !replace) {
-        await createEntryCheckService().inviteIfAbsent(synchronize: false);
-        if (!_current(generation, userId)) return;
-      }
-      await _client.rpc<void>('complete_learner_onboarding_priority', params: {
+      final action = draft.hasAnswers ? 'complete' : 'skip';
+      await _client.rpc<void>('save_learner_setup', params: {
         'p_expected_user_id': userId,
         'p_draft_id': draft.id,
         'p_responses': draft.responses,
-        'p_study_minutes': draft.studyMinutes,
+        'p_skipped_questions': [
+          for (final step in SurveyStep.values)
+            if (draft.skippedSteps.contains(step)) step.name
+        ],
+        'p_action': action,
+        'p_expected_revision': _surveyRevision,
         'p_replace': replace,
         'p_expected_draft_id': _completedDraftId,
       }).timeout(const Duration(seconds: 20));
       if (!_current(generation, userId)) return;
       final saved = await _readOnboarding(userId);
       if (!_current(generation, userId)) return;
-      if (saved?.confirmsDraft(draft.id, draft.responses, draft.studyMinutes) !=
+      if (saved?.confirmsSurvey(draft.id, draft.responses,
+              draft.skippedSteps.map((s) => s.name).toSet(), action) !=
           true) {
         _syncError();
         return;
       }
+      _surveyRevision = saved!.surveyRevision;
+      _completedDraftId = saved.completedDraftId;
       await survey.finishSync(userId, draft);
       if (!_current(generation, userId)) return;
+      if (inviteEntryCheck && !replace) {
+        try {
+          await createEntryCheckService().inviteIfAbsent(synchronize: false);
+        } catch (_) {/* Optional test invitation cannot block Home. */}
+        if (!_current(generation, userId)) return;
+      }
       survey.selectAccount(userId,
           savedStudyMinutes: draft.studyMinutes,
           savedPracticePriority: draft.practicePriority);
       savedGoal = draft.responses['goal'] as String?;
-      _entryCheck = await createEntryCheckService().restore();
+      await _readEntryCheckSafely();
       if (!_current(generation, userId)) return;
       _set(SetupStatus.ready);
     } on PostgrestException catch (exception) {
@@ -636,18 +652,90 @@ class LearnerSetup extends ChangeNotifier {
 
   void _syncError() {
     failure = const SetupError(SetupErrorKind.unknown);
-    error = 'Chưa thể lưu lộ trình. Kết quả khảo sát của bạn vẫn được giữ lại.';
+    error =
+        'Chưa thể hoàn tất khảo sát. Câu trả lời của bạn vẫn được giữ trong phiên này.';
     _set(SetupStatus.error);
   }
 
+  Future<void> _readEntryCheckSafely() async {
+    final generation = _generation;
+    final owner = _userId;
+    try {
+      final value = await createEntryCheckService().restore();
+      if (_current(generation, owner)) _entryCheck = value;
+    } catch (_) {
+      // Its independent draft remains intact; the test is optional.
+      if (_current(generation, owner)) _entryCheck = null;
+    }
+  }
+
   Future<LearnerOnboarding?> _readOnboarding(String userId) async {
-    final row = await _client
-        .from('learner_onboarding')
-        .select(LearnerOnboarding.columns)
-        .eq('user_id', userId)
-        .maybeSingle()
-        .timeout(const Duration(seconds: 20));
-    return row == null ? null : LearnerOnboarding(row, expectedUserId: userId);
+    final row = await _client.rpc<Map<String, dynamic>>('get_learner_setup',
+        params: {
+          'p_expected_user_id': userId
+        }).timeout(const Duration(seconds: 20));
+    return LearnerOnboarding(row, expectedUserId: userId);
+  }
+
+  Future<bool> saveSurveyProgress() {
+    if (_savingSurvey != null) return _savingSurvey!;
+    final future = _saveSurveyProgress();
+    _savingSurvey = future;
+    return future.whenComplete(() {
+      if (identical(_savingSurvey, future)) _savingSurvey = null;
+    });
+  }
+
+  Future<bool> _saveSurveyProgress() async {
+    final userId = _userId;
+    final draft = survey.draft;
+    final generation = _generation;
+    if (userId == null ||
+        !hasValidSession ||
+        _status != SetupStatus.survey ||
+        draft == null) {
+      return false;
+    }
+    surveySaveError = null;
+    try {
+      await _client.rpc<void>('save_learner_setup', params: {
+        'p_expected_user_id': userId,
+        'p_draft_id': draft.id,
+        'p_responses': draft.validResponses,
+        'p_skipped_questions': [
+          for (final step in SurveyStep.values)
+            if (draft.skippedSteps.contains(step)) step.name
+        ],
+        'p_action': 'draft',
+        'p_expected_revision': _surveyRevision,
+        'p_replace': false,
+        'p_expected_draft_id': _completedDraftId,
+      }).timeout(const Duration(seconds: 20));
+      if (!_current(generation, userId)) return false;
+      final saved = await _readOnboarding(userId);
+      if (!_current(generation, userId)) return false;
+      if (saved?.confirmsSurvey(draft.id, draft.validResponses,
+              draft.skippedSteps.map((s) => s.name).toSet(), 'draft') !=
+          true) {
+        throw const FormatException('Survey save was not confirmed');
+      }
+      _surveyRevision = saved!.surveyRevision;
+      return true;
+    } catch (_) {
+      if (_current(generation, userId)) {
+        surveySaveError = 'Chưa lưu được lựa chọn. Vui lòng thử lại.';
+        notifyListeners();
+      }
+      return false;
+    }
+  }
+
+  Future<void> skipSurvey() async {
+    if (!hasValidSession || _status != SetupStatus.survey) return;
+    final generation = _generation;
+    final owner = _userId;
+    await survey.skipAllQuestions();
+    if (_current(generation, owner)) await submitSurvey();
   }
 
   Future<void> reauthenticate() async {
