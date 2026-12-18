@@ -244,7 +244,7 @@ void main() {
     UserScope.instance.selectForTesting('hub-audit-user-b');
     await tester.pump();
 
-    final submitBtn = find.text('NỘP (ENTER)');
+    final submitBtn = find.byTooltip('Gửi bản dịch');
     await tester.ensureVisible(submitBtn);
     await tester.tap(submitBtn);
     await tester.pumpAndSettle();

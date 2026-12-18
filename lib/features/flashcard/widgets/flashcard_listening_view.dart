@@ -277,7 +277,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
               if (_showMeaningHint)
                 Flexible(
                   child: Text(
-                    widget.word.displayMeaning,
+                    _displayLabel(widget.word.displayMeaning),
                     style: Theme.of(context).textTheme.titleSmall!.copyWith(
                           fontWeight: FontWeight.bold,
                           color: AppColors.of(context).primary,

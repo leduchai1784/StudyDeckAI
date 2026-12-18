@@ -24,6 +24,8 @@ class _WritingTranslationPracticeScreenState
     extends State<WritingTranslationPracticeScreen> {
   final WritingTranslationRepository _repository =
       WritingTranslationRepository.instance;
+  final _feedback = GlobalKey();
+  final _scroll = ScrollController();
   bool _saving = false;
   late int _currentIndex;
   final TextEditingController _inputController = TextEditingController();
@@ -53,6 +55,7 @@ class _WritingTranslationPracticeScreenState
 
   @override
   void dispose() {
+    _scroll.dispose();
     _inputController.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -130,6 +133,7 @@ class _WritingTranslationPracticeScreenState
     final input = _inputController.text.trim();
     if (input.isEmpty) return;
 
+    _focusNode.unfocus();
     final normInput = _normalizeText(input);
     final normAnswer = _normalizeText(_currentSentence.answer);
 
@@ -139,6 +143,11 @@ class _WritingTranslationPracticeScreenState
       _isSubmitted = true;
       _isCorrect = correct;
       _lastSubmittedText = input;
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final feedback = _feedback.currentContext;
+      if (feedback != null) Scrollable.ensureVisible(feedback);
     });
 
     if (correct) {
@@ -155,7 +164,7 @@ class _WritingTranslationPracticeScreenState
               content: Text('Chưa lưu được tiến độ. Vui lòng thử lại.')));
         }
       } finally {
-        _saving = false;
+        if (mounted) setState(() => _saving = false);
       }
     }
   }
@@ -171,6 +180,8 @@ class _WritingTranslationPracticeScreenState
   void _goToSentence(int newIndex) {
     if (newIndex < 0 || newIndex >= widget.exercise.sentences.length) return;
     setState(() {
+      _focusNode.unfocus();
+      _scroll.jumpTo(0);
       _currentIndex = newIndex;
       _inputController.clear();
       _isSubmitted = false;
@@ -301,25 +312,8 @@ class _WritingTranslationPracticeScreenState
         backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.exercise.title,
-              style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).onSurface,
-                  ),
-            ),
-            Text(
-              widget.exercise.bandTarget,
-              style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    color: AppColors.of(context).onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
-            ),
-          ],
-        ),
+        title: Text(widget.exercise.title,
+            maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           TextButton.icon(
             onPressed: _showSentencePickerBottomSheet,
@@ -352,11 +346,12 @@ class _WritingTranslationPracticeScreenState
         children: [
           Expanded(
             child: SingleChildScrollView(
+              controller: _scroll,
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Vietnamese prompt card
+                  Text(widget.exercise.bandTarget), const SizedBox(height: 8),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
@@ -530,8 +525,6 @@ class _WritingTranslationPracticeScreenState
                                         color: isRevealed
                                             ? const Color(0xFF92400E)
                                             : AppColors.of(context).onSurface,
-                                        fontFamily:
-                                            isRevealed ? null : 'monospace',
                                       ),
                                 ),
                               ),
@@ -555,6 +548,8 @@ class _WritingTranslationPracticeScreenState
                       children: [
                         TextField(
                           controller: _inputController,
+                          onChanged: (_) =>
+                              setState(() => _isSubmitted = false),
                           focusNode: _focusNode,
                           minLines: 2,
                           maxLines: 5,
@@ -565,6 +560,14 @@ class _WritingTranslationPracticeScreenState
                               .bodyMedium!
                               .copyWith(height: 1.4),
                           decoration: InputDecoration(
+                            suffixIcon: IconButton(
+                              tooltip: 'Gửi bản dịch',
+                              onPressed: _saving ||
+                                      _inputController.text.trim().isEmpty
+                                  ? null
+                                  : _handleSubmit,
+                              icon: const Icon(Icons.send_rounded),
+                            ),
                             hintText: widget.exercise.step == 5
                                 ? 'Nhập đoạn văn tiếng Anh dịch của bạn tại đây...'
                                 : 'Nhập câu tiếng Anh dịch của bạn tại đây...',
@@ -578,61 +581,37 @@ class _WritingTranslationPracticeScreenState
                             border: InputBorder.none,
                           ),
                         ),
-                        Divider(
-                            height: 1,
-                            color: AppColors.of(context).outlineVariant),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 6),
-                          child: Wrap(
-                            runSpacing: AppSpace.s8,
-                            alignment: WrapAlignment.spaceBetween,
-                            children: [
-                              TextButton.icon(
-                                onPressed: () {
-                                  _inputController.clear();
-                                  setState(() {
-                                    _isSubmitted = false;
-                                  });
-                                },
-                                icon: Icon(Icons.clear_all_rounded,
-                                    size: AppDimensions.iconExtraSmall,
-                                    color:
-                                        AppColors.of(context).onSurfaceVariant),
-                                label: Text(
-                                  'XOÁ HẾT',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium!
-                                      .copyWith(
-                                          color: AppColors.of(context)
-                                              .onSurfaceVariant,
-                                          fontWeight: FontWeight.bold),
-                                ),
+                        if (_inputController.text.isNotEmpty)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: () {
+                                _inputController.clear();
+                                _focusNode.requestFocus();
+                                if (_isSubmitted) {
+                                  _revealedAll.remove(_currentIndex);
+                                  _revealedWordIndices.remove(_currentIndex);
+                                }
+                                setState(() {
+                                  _isSubmitted = false;
+                                });
+                              },
+                              icon: Icon(Icons.clear_all_rounded,
+                                  size: AppDimensions.iconExtraSmall,
+                                  color:
+                                      AppColors.of(context).onSurfaceVariant),
+                              label: Text(
+                                _isSubmitted ? 'Làm lại' : 'XOÁ HẾT',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium!
+                                    .copyWith(
+                                        color: AppColors.of(context)
+                                            .onSurfaceVariant,
+                                        fontWeight: FontWeight.bold),
                               ),
-                              ElevatedButton.icon(
-                                onPressed: _handleSubmit,
-                                icon: const Icon(Icons.send_rounded,
-                                    size: AppDimensions.iconExtraSmall),
-                                label: Text('NỘP (ENTER)',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelMedium!
-                                        .copyWith(fontWeight: FontWeight.bold)),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                      AppColors.of(context).primary,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 8),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                          AppRadius.button)),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -641,6 +620,7 @@ class _WritingTranslationPracticeScreenState
                   if (_isSubmitted) ...[
                     const SizedBox(height: 14),
                     Container(
+                      key: _feedback,
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
@@ -689,7 +669,7 @@ class _WritingTranslationPracticeScreenState
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            '💡 ĐÁP ÁN CHUẨN:',
+                            'Bản dịch tham khảo',
                             style: Theme.of(context)
                                 .textTheme
                                 .labelMedium!
@@ -741,73 +721,61 @@ class _WritingTranslationPracticeScreenState
           ),
 
           // Bottom Navigation Controls
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.of(context).surface,
-              border: Border(
-                  top: BorderSide(color: AppColors.of(context).outlineVariant)),
+          if (MediaQuery.viewInsetsOf(context).bottom == 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.of(context).surface,
+                border: Border(
+                    top: BorderSide(
+                        color: AppColors.of(context).outlineVariant)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 4,
+                    child: OutlinedButton.icon(
+                      onPressed: _currentIndex > 0
+                          ? () => _goToSentence(_currentIndex - 1)
+                          : null,
+                      icon: const Icon(AppIcons.back,
+                          size: AppDimensions.navigationIcon),
+                      label: Text(widget.exercise.step == 5
+                          ? 'Đoạn trước'
+                          : 'Câu trước'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 10),
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.s8),
+                  Expanded(
+                    flex: 4,
+                    child: OutlinedButton.icon(
+                      iconAlignment: IconAlignment.end,
+                      onPressed: _currentIndex < total - 1
+                          ? () => _goToSentence(_currentIndex + 1)
+                          : null,
+                      icon: const Icon(AppIcons.next,
+                          size: AppDimensions.navigationIcon),
+                      label: Text(
+                          widget.exercise.step == 5 ? 'Đoạn sau' : 'Câu sau'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 10),
+                        shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.button)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 4,
-                  child: OutlinedButton.icon(
-                    onPressed: _currentIndex > 0
-                        ? () => _goToSentence(_currentIndex - 1)
-                        : null,
-                    icon: const Icon(AppIcons.back,
-                        size: AppDimensions.navigationIcon),
-                    label: Text(
-                        widget.exercise.step == 5 ? 'Đoạn trước' : 'Câu trước'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.button)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.s8),
-                Expanded(
-                  flex: 3,
-                  child: TextButton.icon(
-                    onPressed: _showSentencePickerBottomSheet,
-                    icon: const Icon(Icons.format_list_numbered_rounded,
-                        size: AppDimensions.iconExtraSmall),
-                    label: Text('${_currentIndex + 1}/$total'),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 4, vertical: 10),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.s8),
-                Expanded(
-                  flex: 4,
-                  child: ElevatedButton.icon(
-                    onPressed: _currentIndex < total - 1
-                        ? () => _goToSentence(_currentIndex + 1)
-                        : null,
-                    icon: const Icon(AppIcons.next,
-                        size: AppDimensions.navigationIcon),
-                    label: Text(
-                        widget.exercise.step == 5 ? 'Đoạn sau' : 'Câu sau'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.of(context).primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.button)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       )),
     );

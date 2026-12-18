@@ -9,10 +9,13 @@ import 'writing_translation_practice_screen.dart';
 
 class WritingTranslationTopicsScreen extends StatefulWidget {
   final WritingTranslationStepMeta stepMeta;
+  final Future<List<WritingTranslationExercise>> Function(int step)?
+      loadExercises;
 
   const WritingTranslationTopicsScreen({
     super.key,
     required this.stepMeta,
+    this.loadExercises,
   });
 
   @override
@@ -39,8 +42,9 @@ class _WritingTranslationTopicsScreenState
       _failed = false;
     });
     try {
-      final list = await WritingTranslationRepository.instance
-          .getExercisesByStep(widget.stepMeta.step);
+      final list = await (widget.loadExercises ??
+          WritingTranslationRepository
+              .instance.getExercisesByStep)(widget.stepMeta.step);
       final counts = <String, int>{};
       for (final ex in list) {
         final c = await WritingTranslationRepository.instance
@@ -75,25 +79,7 @@ class _WritingTranslationTopicsScreenState
         backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              meta.title,
-              style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).onSurface,
-                  ),
-            ),
-            Text(
-              meta.subtitle,
-              style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    color: AppColors.of(context).onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
-            ),
-          ],
-        ),
+        title: Text(meta.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       body: ResponsiveContent(
           child: _isLoading
@@ -115,7 +101,7 @@ class _WritingTranslationTopicsScreenState
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Topic List Header
+                              Text(meta.subtitle), const SizedBox(height: 10),
                               Wrap(
                                 runSpacing: AppSpace.s8,
                                 alignment: WrapAlignment.spaceBetween,
@@ -301,7 +287,7 @@ class _WritingTranslationTopicsScreenState
                               child: Text(
                                 stepNum == 5
                                     ? 'BƯỚC 5 • DỊCH ESSAY THEO ĐOẠN'
-                                    : 'BƯỚC $stepNum • NHẤN TỪ ĐỂ XEM GỢI Ý',
+                                    : 'BƯỚC $stepNum',
                                 style: Theme.of(context)
                                     .textTheme
                                     .labelMedium!

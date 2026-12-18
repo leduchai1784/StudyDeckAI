@@ -428,9 +428,8 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
               height: 36,
               decoration: BoxDecoration(
                 color: AppColors.of(context).surface,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                    color: AppColors.of(context).outline, width: 1.5),
+                borderRadius: BorderRadius.circular(AppRadius.button),
+                border: Border.all(color: AppColors.ink, width: 1.8),
               ),
               child: IconButton(
                 padding: EdgeInsets.zero,
@@ -452,48 +451,34 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Search Bar with Mic & Search Icon (Form vuông bo 8px)
-            Container(
-              constraints:
-                  const BoxConstraints(minHeight: AppDimensions.inputMinHeight),
-              decoration: BoxDecoration(
-                color: AppColors.of(context).surface,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                    color: AppColors.of(context).outline, width: 1.5),
-              ),
-              child: TextField(
-                onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                style: Theme.of(context)
+            TextField(
+              onChanged: (val) => setState(() => _searchQuery = val.trim()),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium!
+                  .copyWith(color: AppColors.of(context).onSurface),
+              decoration: InputDecoration(
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                hintText: 'Tìm theo chủ đề, band điểm...',
+                hintStyle: Theme.of(context)
                     .textTheme
                     .bodyMedium!
-                    .copyWith(color: AppColors.of(context).onSurface),
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                  hintText: 'Tìm theo chủ đề, band điểm...',
-                  hintStyle: Theme.of(context)
-                      .textTheme
-                      .bodyMedium!
-                      .copyWith(color: AppColors.of(context).onSurfaceVariant),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    color: AppColors.of(context).primary,
-                    size: AppDimensions.iconMedium,
-                  ),
-                  suffixIcon: Icon(
-                    Icons.mic_none_rounded,
-                    color: AppColors.of(context).onSurfaceVariant,
-                    size: AppDimensions.iconSmall,
-                  ),
+                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  color: AppColors.of(context).primary,
+                  size: AppDimensions.iconMedium,
+                ),
+                suffixIcon: Icon(
+                  Icons.mic_none_rounded,
+                  color: AppColors.of(context).onSurfaceVariant,
+                  size: AppDimensions.iconSmall,
                 ),
               ),
             ),
             const SizedBox(height: 14),
 
-            // 2. Category Tabs (Form vuông bo 8px)
+            // 2. Category Tabs
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Wrap(
@@ -512,7 +497,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                           color: isSelected
                               ? AppColors.of(context).primary
                               : Colors.white,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.button),
                           border: Border.all(
                             color: isSelected
                                 ? AppColors.of(context).primary
@@ -819,7 +804,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                 ),
                 const SizedBox(height: AppSpace.s12),
 
-                // Bottom Row: Hashtag & "Luyện tập" Button (Form vuông bo 8px)
+                // Bottom Row: Hashtag & "Luyện tập" Button
                 Wrap(
                   runSpacing: AppSpace.s8,
                   alignment: WrapAlignment.spaceBetween,
@@ -862,7 +847,8 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                           horizontal: 14, vertical: 7),
                       decoration: BoxDecoration(
                         color: AppColors.of(context).primary,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                        border: Border.all(color: AppColors.ink, width: 1.8),
                         boxShadow: [
                           BoxShadow(
                             color: AppColors.of(context)

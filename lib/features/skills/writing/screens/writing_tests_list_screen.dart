@@ -358,6 +358,8 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
 
   Widget _buildPromptCard(WritingPrompt prompt) {
     Color tagBg = AppColors.of(context).primaryContainer;
+    final preview =
+        prompt.taskType == WritingTaskType.task1 && prompt.imageUrl == null;
     Color tagText = AppTheme.brandPrimary;
 
     if (prompt.category == WritingCategory.problemSolution) {
@@ -447,12 +449,11 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                     height: 1.35,
                   ),
             ),
-            if (prompt.taskType == WritingTaskType.task1 &&
-                prompt.imageUrl == null)
+            if (preview)
               const Padding(
                   padding: EdgeInsets.only(top: 8),
                   child: Text(
-                      'Đề chưa có hình biểu đồ/bản đồ; hiện xem nội dung và bài tham khảo.')),
+                      'Đề chưa có hình biểu đồ/bản đồ. Bạn chỉ có thể xem trước.')),
             const SizedBox(height: 14),
 
             // Action Button
@@ -487,11 +488,9 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                   icon: const Icon(Icons.edit_rounded,
                       size: AppDimensions.iconExtraSmall, color: Colors.white),
                   label: Text(
-                    'Vào viết bài',
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelMedium!
-                        .copyWith(fontWeight: FontWeight.bold),
+                    preview ? 'Xem trước' : 'Vào viết bài',
+                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        color: Colors.white, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.of(context).primary,
