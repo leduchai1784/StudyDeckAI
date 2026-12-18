@@ -19,6 +19,7 @@ class GrammarAnswerOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pendingSelection = selected && !answered;
     final highlighted = answered && (correct || selected);
     final foreground = highlighted
         ? (correct ? AppTheme.success : AppColors.of(context).error)
@@ -28,14 +29,26 @@ class GrammarAnswerOption extends StatelessWidget {
             ? AppTheme.successContainer
             : AppColors.of(context).errorContainer)
         : Theme.of(context).colorScheme.surface;
+    final answerText = Text(answer,
+        style: Theme.of(context)
+            .textTheme
+            .bodyLarge!
+            .copyWith(color: foreground));
+    final selectionColor = Theme.of(context).colorScheme.primary;
+    var description = '$label. $answer';
+    if (pendingSelection) {
+      description += '. Đã chọn';
+    } else if (highlighted) {
+      description += correct ? '. Đáp án đúng' : '. Đáp án đã chọn chưa đúng';
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s12),
       child: Semantics(
         button: true,
         selected: selected,
         enabled: !answered,
-        label:
-            '$label. $answer${highlighted ? (correct ? ". Đáp án đúng" : ". Đáp án đã chọn chưa đúng") : ""}',
+        label: description,
+        onTap: answered ? null : onTap,
         excludeSemantics: true,
         child: Material(
           color: background,
@@ -61,11 +74,29 @@ class GrammarAnswerOption extends StatelessWidget {
                           .copyWith(color: foreground)),
                   const SizedBox(width: AppSpace.s16),
                   Expanded(
-                      child: Text(answer,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge!
-                              .copyWith(color: foreground))),
+                    child: pendingSelection
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              answerText,
+                              const SizedBox(height: AppSpace.s4),
+                              Row(children: [
+                                Icon(Icons.radio_button_checked,
+                                    size: 18, color: selectionColor),
+                                const SizedBox(width: AppSpace.s8),
+                                Flexible(
+                                  child: Text('Đã chọn',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge!
+                                          .copyWith(color: selectionColor)),
+                                ),
+                              ]),
+                            ],
+                          )
+                        : answerText,
+                  ),
                   if (highlighted) ...[
                     const SizedBox(width: AppSpace.s8),
                     Icon(
