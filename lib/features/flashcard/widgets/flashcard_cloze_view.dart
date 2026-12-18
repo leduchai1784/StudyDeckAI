@@ -566,7 +566,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                     children: [
                       // Từ vựng tiếng Anh to đậm
                       Text(
-                        widget.word.title,
+                        _displayLabel(widget.word.title),
                         style:
                             Theme.of(context).textTheme.displayMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
@@ -608,9 +608,9 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                             ),
                           ],
                           Text(
-                            widget.word.viword.isNotEmpty
+                            _displayLabel(widget.word.viword.isNotEmpty
                                 ? widget.word.viword
-                                : widget.word.description,
+                                : widget.word.description),
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium!
@@ -652,13 +652,10 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                                       height: 1.4,
                                     ),
                               ),
-                              if (widget.word.videscription.isNotEmpty ||
-                                  widget.word.description.isNotEmpty) ...[
+                              if (_exampleSupportText.isNotEmpty) ...[
                                 const SizedBox(height: AppSpace.s4),
                                 Text(
-                                  widget.word.videscription.isNotEmpty
-                                      ? widget.word.videscription
-                                      : widget.word.description,
+                                  _displayLabel(_exampleSupportText),
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodyMedium!
@@ -712,7 +709,9 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
           const SizedBox(width: AppSpace.s8),
           Flexible(
             child: Text(
-              isCorrect ? 'Chính xác!' : 'Đáp án: ${widget.word.title}',
+              isCorrect
+                  ? 'Chính xác!'
+                  : 'Đáp án: ${_displayLabel(widget.word.title)}',
               style: Theme.of(context).textTheme.titleSmall!.copyWith(
                     fontWeight: FontWeight.bold,
                     color: isCorrect
@@ -727,6 +726,15 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
   }
 
   // --- NÚT HÀNH ĐỘNG DƯỚI ĐÁY ---
+  String get _exampleSupportText => widget.cefrLayout
+      ? widget.word.exampleVi.trim()
+      : (widget.word.videscription.isNotEmpty
+          ? widget.word.videscription
+          : widget.word.description);
+
+  String _displayLabel(String value) =>
+      cefrDisplayInitial(value, enabled: widget.cefrLayout);
+
   Widget _buildBottomActions() {
     if (_submitted) {
       // Khi đã nộp bài: Nút Tiếp tục (Teal)

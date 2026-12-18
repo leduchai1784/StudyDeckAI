@@ -392,6 +392,14 @@ void main() {
     expect(next.style!.backgroundColor!.resolve({}), LearnHub.green);
     expect(next.style!.side!.resolve({}),
         const BorderSide(color: LearnHub.ink, width: 2));
+    final wordBottom = tester.getBottomLeft(find.text('Mang theo')).dy;
+    final scoreTop = tester.getTopLeft(find.text('84%')).dy;
+    final feedbackTop =
+        tester.getTopLeft(find.text('Phản hồi mẫu để kiểm tra giao diện.')).dy;
+    final replayTop = tester.getTopLeft(find.text('Nghe lại giọng của bạn')).dy;
+    expect(scoreTop - wordBottom, lessThan(48));
+    expect(scoreTop, lessThan(feedbackTop));
+    expect(feedbackTop, lessThan(replayTop));
     await snapshot(tester, 'pronunciation-04-result-fixture');
     await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();

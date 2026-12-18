@@ -651,13 +651,15 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     final percent = total > 0 ? ((_masteredCount / total) * 100).round() : 0;
 
     if (widget.cefrPractice) {
-      return Center(
+      final text = Theme.of(context).textTheme;
+      return Align(
+        alignment: Alignment.topCenter,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 23, 24),
           child: Container(
             constraints: const BoxConstraints(maxWidth: 460),
             decoration: LearnHub.surface(context),
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(18),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -665,41 +667,61 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 Container(
                   decoration: LearnHub.surface(context, color: LearnHub.gold),
                   padding: const EdgeInsets.all(16),
-                  child: Column(
+                  child: Row(
                     children: [
                       const Icon(Icons.emoji_events_outlined,
-                          color: LearnHub.ink, size: 38),
-                      const SizedBox(height: 8),
-                      Text('Hoàn thành lượt học',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
-                              ?.copyWith(color: LearnHub.ink)),
-                      Text(widget.levelTitle,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(color: LearnHub.ink)),
+                          color: LearnHub.ink, size: 32),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Hoàn thành lượt học',
+                                style: text.titleLarge
+                                    ?.copyWith(color: LearnHub.ink)),
+                            const SizedBox(height: 4),
+                            Text(widget.levelTitle,
+                                style: text.bodyMedium
+                                    ?.copyWith(color: LearnHub.ink)),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                Wrap(
-                  alignment: WrapAlignment.spaceAround,
-                  spacing: 14,
-                  runSpacing: 12,
+                const SizedBox(height: 18),
+                Row(
                   children: [
-                    _buildResultStat('Đã nhớ', '$_masteredCount',
-                        AppColors.of(context).onSurface),
-                    _buildResultStat('Cần ôn', '$_reviewCount',
-                        AppColors.of(context).onSurface),
-                    _buildResultStat(
-                        'Tỷ lệ', '$percent%', AppColors.of(context).onSurface),
+                    Expanded(
+                        child: _cefrResultMetric(
+                            'Đã nhớ', '$_masteredCount', LearnHub.mint)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: _cefrResultMetric(
+                            'Cần ôn', '$_reviewCount', LearnHub.peach)),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  children: [
+                    Text('Tỷ lệ đã nhớ', style: text.bodyMedium),
+                    Text('$percent%', style: text.titleSmall),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: (percent / 100).clamp(0.0, 1.0).toDouble(),
+                    minHeight: 8,
+                    color: LearnHub.green,
+                    backgroundColor: AppColors.of(context).outlineVariant,
+                    semanticsLabel: 'Tỷ lệ đã nhớ',
+                  ),
+                ),
+                const SizedBox(height: 22),
                 if (_unmasteredWords.isNotEmpty) ...[
                   ElevatedButton.icon(
                     onPressed: _reviewUnmasteredOnly,
@@ -884,6 +906,22 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _cefrResultMetric(String label, String value, Color tint) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      decoration: LearnHub.surface(context, color: tint, radius: 13, depth: 0),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+      child: Column(
+        children: [
+          Text(value, style: text.headlineSmall?.copyWith(color: LearnHub.ink)),
+          Text(label,
+              textAlign: TextAlign.center,
+              style: text.bodySmall?.copyWith(color: LearnHub.ink)),
+        ],
       ),
     );
   }
@@ -1353,11 +1391,11 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     return Expanded(
       child: DecoratedBox(
         decoration: LearnHub.surface(context,
-            color: tint, radius: AppTheme.radiusSm, depth: 2),
+            color: tint, radius: AppRadius.button, depth: 2),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+            borderRadius: BorderRadius.circular(AppRadius.button),
             onTap: _savingAnswer ? null : () => _answerCard(mastered),
             child: Container(
               constraints: const BoxConstraints(minHeight: 48),
@@ -1382,12 +1420,12 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       return Expanded(
         child: DecoratedBox(
           decoration: LearnHub.surface(context,
-              color: cefrTint, radius: AppRadius.card, depth: 2),
+              color: cefrTint, radius: AppRadius.button, depth: 2),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
               onTap: _savingAnswer ? null : onTap,
-              borderRadius: BorderRadius.circular(AppRadius.card),
+              borderRadius: BorderRadius.circular(AppRadius.button),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
                 child: Column(children: [

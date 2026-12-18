@@ -3,6 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import '../../../shared/widgets/learn_hub.dart';
 
+/// Display labels start with an uppercase letter without changing answer data.
+String cefrDisplayInitial(String value, {required bool enabled}) {
+  if (!enabled || value.isEmpty) return value;
+  final first = value.characters.first;
+  return first.toUpperCase() + value.substring(first.length);
+}
+
 /// Palette and states for actions used by CEFR exercise cards.
 ButtonStyle cefrHubButtonStyle(
   BuildContext context, {
@@ -26,7 +33,7 @@ ButtonStyle cefrHubButtonStyle(
             ? BorderSide(color: colors.outlineVariant)
             : const BorderSide(color: LearnHub.ink, width: 2)),
     shape: WidgetStatePropertyAll(
-      RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.button)),
     ),
     textStyle: WidgetStatePropertyAll(Theme.of(context).textTheme.titleSmall),
     overlayColor: WidgetStateProperty.resolveWith((states) => states.any({

@@ -402,6 +402,10 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
   @override
   Widget build(BuildContext context) {
     final word = widget.word;
+    final showCefrResult = widget.cefrLayout &&
+        _evaluationResult != null &&
+        !_isRecording &&
+        !_isAnalyzing;
 
     return Container(
       width: double.infinity,
@@ -512,11 +516,13 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                 ),
           ),
 
-          const SizedBox(height: 18),
+          SizedBox(height: showCefrResult ? 24 : 18),
 
           // 3. Khu vực tương tác Micro / Đánh giá
           Expanded(
-            child: Center(
+            child: Align(
+              alignment:
+                  showCefrResult ? Alignment.topCenter : Alignment.center,
               child: _cefrWarning == null
                   ? _buildInteractionArea()
                   : SingleChildScrollView(
@@ -630,35 +636,41 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       return SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: widget.cefrLayout
+              ? CrossAxisAlignment.stretch
+              : CrossAxisAlignment.center,
           children: [
             // Điểm số lớn
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                color: scoreColor.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-                border: Border.all(color: scoreColor, width: 2.5),
-              ),
-              alignment: Alignment.center,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '${score.round()}%',
-                    style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: scoreColor,
-                        ),
-                  ),
-                  Text(
-                    isGreat ? 'Tốt' : (isGood ? 'Khá' : 'Thử lại'),
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: scoreColor,
-                        ),
-                  ),
-                ],
+            Align(
+              alignment: Alignment.topCenter,
+              child: Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: scoreColor.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: scoreColor, width: 2.5),
+                ),
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '${score.round()}%',
+                      style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: scoreColor,
+                          ),
+                    ),
+                    Text(
+                      isGreat ? 'Tốt' : (isGood ? 'Khá' : 'Thử lại'),
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: scoreColor,
+                          ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: AppSpace.s12),
@@ -675,7 +687,12 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
               child: Column(
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisAlignment: widget.cefrLayout
+                        ? MainAxisAlignment.start
+                        : MainAxisAlignment.center,
+                    crossAxisAlignment: widget.cefrLayout
+                        ? CrossAxisAlignment.start
+                        : CrossAxisAlignment.center,
                     children: [
                       Icon(
                         isGreat
@@ -688,7 +705,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                       Flexible(
                         child: Text(
                           res.aiFeedback,
-                          textAlign: TextAlign.center,
+                          textAlign: widget.cefrLayout
+                              ? TextAlign.start
+                              : TextAlign.center,
                           style:
                               Theme.of(context).textTheme.titleSmall!.copyWith(
                                     fontWeight: FontWeight.w500,
@@ -772,7 +791,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                         : widget.cefrLayout
                             ? LearnHub.peach
                             : const Color(0xFFE11D48).withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(AppRadius.button),
                     border: Border.all(
                       color: widget.cefrLayout
                           ? LearnHub.ink

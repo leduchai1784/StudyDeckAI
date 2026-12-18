@@ -447,7 +447,7 @@ class _CefrOption extends StatelessWidget {
             marked ? LearnHub.ink : colors.onSurface,
           ),
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.button)),
           ),
           side: WidgetStatePropertyAll(
             BorderSide(color: border, width: selected || marked ? 2 : 1),

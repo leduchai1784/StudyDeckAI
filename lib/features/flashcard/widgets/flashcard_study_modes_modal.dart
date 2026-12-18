@@ -221,12 +221,12 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
       selected: selected,
       child: DecoratedBox(
         decoration: LearnHub.surface(context,
-            color: selected ? tint : null, radius: 12, depth: 2),
+            color: selected ? tint : null, radius: AppRadius.button, depth: 2),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: () => setState(() => _selectedMode = mode),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.button),
             child: Padding(
               padding: const EdgeInsets.all(9),
               child: Column(

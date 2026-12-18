@@ -239,11 +239,11 @@ class FlashcardModeBottomBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: cefrLayout
                   ? LearnHub.surface(context,
-                      color: LearnHub.sky, radius: 10, depth: 2)
+                      color: Colors.white, radius: AppRadius.button, depth: 2)
                   : BoxDecoration(
                       color: AppColors.backgroundOf(context),
                       borderRadius:
-                          BorderRadius.circular(AppTheme.radiusSm), // 8px
+                          BorderRadius.circular(AppRadius.button),
                       border: Border.all(
                           color: AppColors.of(context).outline, width: 1.5),
                     ),

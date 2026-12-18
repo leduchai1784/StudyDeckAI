@@ -40,7 +40,7 @@ class HubAction extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
         decoration: LearnHub.surface(
           context,
-          radius: 13,
+          radius: AppRadius.button,
           color: secondary ? LearnHub.sky : LearnHub.green,
         ),
         child: FilledButton.icon(
@@ -51,7 +51,7 @@ class HubAction extends StatelessWidget {
             minimumSize: const Size(0, 48),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.button)),
             textStyle: Theme.of(context).textTheme.titleSmall,
           ),
           onPressed: onPressed,

@@ -279,11 +279,14 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
     );
   }
 
-  String _displayLabel(String value) {
-    if (!widget.cefrLayout || value.isEmpty) return value;
-    final first = value.characters.first;
-    return first.toUpperCase() + value.substring(first.length);
-  }
+  String get _exampleSupportText => widget.cefrLayout
+      ? widget.word.exampleVi.trim()
+      : (widget.word.videscription.isNotEmpty
+          ? widget.word.videscription
+          : widget.word.description);
+
+  String _displayLabel(String value) =>
+      cefrDisplayInitial(value, enabled: widget.cefrLayout);
 
   // --- MẶT TRƯỚC (Front: Gõ từ vựng vào ô ký tự) ---
   Widget _buildCardFront(
@@ -701,9 +704,9 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                             ),
                           ],
                           Text(
-                            widget.word.viword.isNotEmpty
+                            _displayLabel(widget.word.viword.isNotEmpty
                                 ? widget.word.viword
-                                : widget.word.description,
+                                : widget.word.description),
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium!
@@ -745,13 +748,10 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                       height: 1.4,
                                     ),
                               ),
-                              if (widget.word.videscription.isNotEmpty ||
-                                  widget.word.description.isNotEmpty) ...[
+                              if (_exampleSupportText.isNotEmpty) ...[
                                 const SizedBox(height: AppSpace.s4),
                                 Text(
-                                  widget.word.videscription.isNotEmpty
-                                      ? widget.word.videscription
-                                      : widget.word.description,
+                                  _displayLabel(_exampleSupportText),
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodyMedium!
