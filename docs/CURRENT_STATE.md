@@ -1,5 +1,9 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+Latest owner refinement: restored accounts also wait at Welcome on cold launch.
+Start continues to verified survey/Home using the retained session. Earlier
+automatic session-restoration routing is superseded. [Receipt](NO_SESSION_RESTART.md).
+
 Completed-work checkpoint scope and combined verification are recorded in
 [the 2026-12-18 receipt](GIT_CHECKPOINT_20261218.md). This does not advance phases.
 Dictation public self-practice, real-data band filters/sorting and category access

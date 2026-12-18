@@ -1,5 +1,11 @@
 # Changelog
 
+## Welcome before restored-account continuation — 2026-12-18
+
+Cold launch now retains the restored Google session at Welcome until Start.
+Start continues to survey/Home based on verified account setup. Profile refresh
+after Start keeps the current flow; SDK sessions and server records are retained.
+
 ## Completed-work checkpoint and Dictation self-practice — 2026-12-18
 
 Gather completed auth/onboarding, Back and loading changes with the server-list

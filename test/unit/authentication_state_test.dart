@@ -48,12 +48,47 @@ void main() {
     setup = null;
     await backend.client.dispose();
   });
-  Future<LearnerSetup> start({bool expired = false}) async {
+  Future<LearnerSetup> start(
+      {bool expired = false, bool pressStart = true}) async {
     await backend.login(owner, expired: expired);
     setup = LearnerSetup(
         backend.client, survey, AuthService(client: backend.client));
     await setup!.refresh();
+    // Most cases exercise the account flow after the Welcome Start action.
+    if (pressStart) setup!.continueFromWelcome();
     return setup!;
+  }
+
+  for (final completed in [false, true]) {
+    test('Restored session opens Welcome before Start (completed=$completed)',
+        () async {
+      backend.rows[owner] = _row(owner, completed: completed);
+      final original = jsonEncode(backend.rows[owner]);
+      final s = await start(pressStart: false);
+      expect(s.hasValidSession, isTrue);
+      expect(s.awaitingWelcomeContinue, isTrue);
+      for (final path in ['/entry', '/', '/survey-goal', '/settings']) {
+        expect(AppRouter.redirectFor(s, path), '/onboarding');
+      }
+      expect(AppRouter.redirectFor(s, '/onboarding'), isNull);
+      s.continueFromWelcome();
+      expect(s.awaitingWelcomeContinue, isFalse);
+      expect(
+          AppRouter.redirectFor(s, '/entry'), completed ? '/' : '/survey-goal');
+      await s.refresh();
+      expect(s.awaitingWelcomeContinue, isFalse);
+      expect(
+          AppRouter.redirectFor(s, '/entry'), completed ? '/' : '/survey-goal');
+      s.dispose();
+      setup = LearnerSetup(backend.client, SurveyService.isolated(),
+          AuthService(client: backend.client));
+      await setup!.refresh();
+      expect(AppRouter.redirectFor(setup!, '/entry'), '/onboarding');
+      expect(setup!.accountId, owner);
+      expect(backend.saves, 0);
+      expect(backend.consentWrites, 0);
+      expect(jsonEncode(backend.rows[owner]), original);
+    });
   }
 
   for (final cachedLogin in [false, true]) {

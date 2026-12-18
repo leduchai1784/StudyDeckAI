@@ -1,5 +1,9 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+AUTH-01 cold launch with a restored session: show Welcome until explicit Start;
+then continue to server-derived survey/Home without clearing session/data or
+repeating valid consent. [Scope and verification](NO_SESSION_RESTART.md).
+
 Completed auth/UI/Dictation work is gathered in the bounded
 [2026-12-18 checkpoint](GIT_CHECKPOINT_20261218.md). Dictation filters/sorting and
 public self-practice have local regression evidence; native audio traversal and

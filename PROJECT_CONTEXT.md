@@ -1,5 +1,13 @@
 # StudyDeck AI — Project Context
 
+## Latest owner startup refinement — 2026-12-18
+
+Every cold launch returns to Welcome / Start, including a restored Google session.
+Keep the session and server data. Explicit Start continues to the verified
+account's survey or Home without another login when consent/session are valid.
+This supersedes automatic direct routing on session restoration below.
+See docs/NO_SESSION_RESTART.md for checks and limits.
+
 ## Latest owner flow refinement — no separate consent page, 2026-12-18
 
 Remove standalone confirmation UI. Missing server consent returns to Welcome;

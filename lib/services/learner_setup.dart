@@ -42,6 +42,9 @@ enum SetupStatus {
 class LearnerSetup extends ChangeNotifier {
   LearnerSetup(this._client, this.survey, this._auth) {
     UserScope.instance.attach(_client);
+    // A restored account waits on Welcome until this launch's Start action.
+    // Keep the SDK session and server-derived destination intact.
+    _welcomeAccountId = _client.auth.currentUser?.id;
     _subscription = _client.auth.onAuthStateChange.listen(
       _onAuthChange,
       onError: _onAuthError,
