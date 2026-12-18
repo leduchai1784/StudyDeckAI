@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../app/theme.dart';
+import '../../../shared/responsive/responsive_builder.dart';
 import '../../../models/vocabulary_catalog.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../shared/widgets/learning_ui.dart';
@@ -53,28 +56,37 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
             return IeltsTopicScreen(
                 topic: snapshot.data!, showReviewStatus: false);
           }
+          // Ignore a previous error while a retry is still in flight.
+          final failed = snapshot.connectionState == ConnectionState.done &&
+              snapshot.hasError;
           return Scaffold(
             appBar: AppBar(
-                title: Text(widget.summary.title),
-                leading: AppBackButton(
-                    onPressed: () => context.canPop()
-                        ? context.pop()
-                        : context.go('/learning'))),
-            body: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
+              title: Text(widget.summary.title),
+              leading: AppBackButton(
+                onPressed: () =>
+                    context.canPop() ? context.pop() : context.go('/learning'),
+              ),
+            ),
+            body: ResponsiveContent(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(
+                  AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+                ),
                 child: LearningStatePanel(
-                  kind: snapshot.hasError
+                  kind: failed
                       ? LearningStateKind.error
                       : LearningStateKind.loading,
-                  message: snapshot.hasError
+                  message: failed
                       ? 'Chưa mở được chủ đề. Thử lại hoặc về danh sách để tải nội dung mới.'
                       : null,
-                  onRetry: snapshot.hasError
+                  onRetry: failed
                       ? () => setState(() {
                             _load();
                           })
                       : null,
-                )),
+                ),
+              ),
+            ),
           );
         },
       );
