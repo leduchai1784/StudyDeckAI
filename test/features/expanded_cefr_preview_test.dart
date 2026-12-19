@@ -5,15 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studydeck_ai/features/learning/screens/learning_roadmap_screen.dart';
-import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 
 void main() {
   useCatalogFixture();
   testWidgets(
       'CEFR combines source catalogs into A1-C2 without source controls',
       (tester) async {
-    await tester
-        .runAsync(() => CloudLearningCatalog.instance.expandedCefrPreview());
     final router = GoRouter(routes: [
       GoRoute(
           path: '/',
@@ -26,18 +23,16 @@ void main() {
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    // Expanded CEFR is now the default. Wait for its initial SDK decode rather
-    // than tapping the already-selected chip (which intentionally does nothing).
+    // Wait for the combined Cloud catalog, then exercise the level badges.
     for (var attempt = 0; attempt < 40; attempt++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 100));
-      if (find.text('CEFR A1').evaluate().isNotEmpty) break;
+      if (find.text('A1').evaluate().isNotEmpty) break;
     }
     for (final level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) {
-      await tester.scrollUntilVisible(find.text('CEFR $level'), 220,
-          maxScrolls: 10);
-      expect(find.text('CEFR $level'), findsOneWidget,
+      await tester.scrollUntilVisible(find.text(level), 220, maxScrolls: 10);
+      expect(find.text(level), findsOneWidget,
           reason: find
               .byType(Text)
               .evaluate()
@@ -47,12 +42,12 @@ void main() {
     expect(find.text('Từ vựng C1'), findsNothing);
     expect(find.byType(ChoiceChip), findsNothing);
     expect(find.textContaining('duyệt'), findsNothing);
-    await tester.scrollUntilVisible(find.text('CEFR A1'), -300, maxScrolls: 10);
+    await tester.scrollUntilVisible(find.text('A1'), -300, maxScrolls: 10);
     await tester.pumpAndSettle();
     // Start the selected-detail request in the real event loop: SDK decoding
     // of the bundled payload uses an isolate, outside the widget fake clock.
     await tester.runAsync(() async {
-      await tester.tap(find.text('CEFR A1'));
+      await tester.tap(find.text('A1'));
       await tester.pump();
     });
     for (var attempt = 0; attempt < 40; attempt++) {
@@ -65,7 +60,7 @@ void main() {
       }
     }
     await tester.pumpAndSettle();
-    expect(find.textContaining('duyệt'), findsNothing);
+    expect(find.textContaining('duyệt'), findsOneWidget);
     expect(find.text('Học bộ thẻ'), findsNothing);
     expect(find.byType(ExpansionTile), findsWidgets);
     expect(tester.takeException(), isNull);

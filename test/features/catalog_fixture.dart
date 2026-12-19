@@ -8,7 +8,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Bundled content served through the production Cloud contract in UI tests.
 /// No network, real identity, or changes to the production data source.
-void useCatalogFixture() {
+void useCatalogFixture({
+  List<Map<String, dynamic>>? grammarLessons,
+  Object? Function(http.Request)? assessmentRpc,
+}) {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -25,8 +28,10 @@ void useCatalogFixture() {
             'words': words.where((word) => word['level'] == level).toList()
           }
       ],
-      'grammar': publicCatalogContent(jsonDecode(
-          File('assets/data/grammar_lessons.json').readAsStringSync())) as List,
+      'grammar': publicCatalogContent(grammarLessons ??
+              jsonDecode(
+                  File('assets/data/grammar_lessons.json').readAsStringSync()))
+          as List,
       'ielts_legacy':
           jsonDecode(File('assets/data/ielts_topics.json').readAsStringSync())
               as List,
@@ -47,7 +52,10 @@ void useCatalogFixture() {
             autoRefreshToken: false, detectSessionInUri: false),
         httpClient: MockClient((request) async {
           Object body = [];
-          if (request.url.path.endsWith('/courses')) {
+          final assessment = assessmentRpc?.call(request);
+          if (assessment != null) {
+            body = assessment;
+          } else if (request.url.path.endsWith('/courses')) {
             final ns = request.url.queryParameters['topic']!.split('.').last;
             body = [
               {

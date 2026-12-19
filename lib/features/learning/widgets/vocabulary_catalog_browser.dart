@@ -96,8 +96,9 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
               .vocabularyTopic(summary)
               .timeout(const Duration(seconds: 12));
           if (!mounted || !lease.isCurrent || revision != _revision) continue;
-          if (topic['id'] != level)
+          if (topic['id'] != level) {
             throw const FormatException('Unexpected deck');
+          }
           final words = (topic['words'] as List).cast<Map<String, dynamic>>();
           if (isVocabularyTopicPreview(topic)) {
             label = 'Chỉ xem trước';

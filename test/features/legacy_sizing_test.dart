@@ -27,9 +27,29 @@ import 'package:studydeck_ai/features/flashcard/widgets/flashcard_study_modes_mo
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_mode_bottom_bar.dart';
 import 'package:studydeck_ai/features/skills/reading/widgets/reading_matrix_jump_modal.dart';
 
+import 'package:studydeck_ai/features/skills/listening/models/dictation_model.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_translation_repository.dart';
+import 'package:studydeck_ai/services/ipa_progress_service.dart';
+import 'package:studydeck_ai/services/listening_service.dart';
+
+import '../support/ipa_practice_fixtures.dart';
+import 'speaking_cloud_fixture.dart';
+
+class _SizingListeningService extends ListeningService {
+  @override
+  Future<List<IpaMinimalPairCategory>> fetchIpaCategories({
+    bool forceRefresh = false,
+  }) async =>
+      const [pair];
+}
+
 void main() {
+  useSpeakingFixture();
+  tearDown(() => ListeningService.overrideForTesting = null);
+  late WritingTranslationRepository translations;
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    ListeningService.overrideForTesting = _SizingListeningService();
     UserScope.instance.selectForTesting('sizing-test-owner');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -38,7 +58,8 @@ void main() {
   final screens = <String, Widget Function()>{
     'listening tests': () => CambridgeTestsListScreen(
         volume: 10, tests: ListeningMockData.allTests.take(4).toList()),
-    'IPA catalog': () => const ListeningIpaScreen(),
+    'IPA catalog': () => ListeningIpaScreen(
+        progress: IpaProgressService(remote: FakeIpaRemote())),
     'reading tests': () => CambridgeReadingTestsScreen(
         volume: 20, tests: ReadingMockData.allTests.take(1).toList()),
     'reading practice': () =>
@@ -48,10 +69,12 @@ void main() {
     'speaking parts 2-3': () => const SpeakingPart23Screen(),
     'speaking forecast': () => const SpeakingForecastScreen(),
     'shadowing library': () => const SpeakingShadowingLibraryScreen(),
-    'writing tests': () => const WritingTestsListScreen(),
+    'writing tests': () => WritingTestsListScreen(
+        loadPrompts: () async => WritingMockData.prompts),
     'writing practice': () =>
         WritingPracticeScreen(prompt: WritingMockData.prompts.first),
-    'translation hub': () => const WritingTranslationHubScreen(),
+    'translation hub': () =>
+        WritingTranslationHubScreen(repository: translations),
     'translation list': () => const WritingTranslationScreen(),
     'create flashcard': () => const CreateFlashcardScreen(),
     'personal decks': () => const PersonalDecksScreen(),
@@ -93,18 +116,38 @@ void main() {
           tester.view.physicalSize = size * dpr;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
-          await tester.runAsync(() async {
-            await SpeakingForecastRepository.ensureLoaded();
-            await tester.pumpWidget(MaterialApp(
-                theme: AppTheme.lightTheme,
-                builder: (context, child) => MediaQuery(
-                    data: MediaQuery.of(context)
-                        .copyWith(textScaler: TextScaler.linear(scale)),
-                    child: child!),
-                home: screen.value()));
-            await Future<void>.delayed(const Duration(milliseconds: 80));
-          });
+          if (screen.key == 'translation hub') {
+            translations = WritingTranslationRepository(useCloud: false);
+            await tester.runAsync(() async {
+              for (var step = 1; step <= 5; step++) {
+                expect(await translations.getExercisesByStep(step), isNotEmpty);
+              }
+            });
+          }
+          if (screen.key.startsWith('speaking ')) {
+            await tester.runAsync(SpeakingForecastRepository.ensureLoaded);
+            expect(SpeakingForecastRepository.getAllTopics(), hasLength(112));
+          }
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.lightTheme,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+              home: screen.value(),
+            ),
+          );
+
           await tester.pumpAndSettle();
+          expect(find.text('Thử lại'), findsNothing, reason: screen.key);
+          if (screen.key == 'translation hub') {
+            expect(find.text('200 câu dịch'), findsOneWidget);
+          }
+          if (screen.key == 'IPA catalog') {
+            expect(find.text('1 cặp âm'), findsOneWidget);
+          }
           expect(tester.takeException(), isNull, reason: screen.key);
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
