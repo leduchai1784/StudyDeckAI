@@ -141,20 +141,24 @@ void main() {
           'Trình độ cao cấp',
           'Trình độ thành thạo',
         ]);
-        await tester.tap(find.text('A2'));
-        await tester.pumpAndSettle();
-        final screen = tester.widget<FlashcardReviewScreen>(
-          find.byType(FlashcardReviewScreen),
-        );
-        expect(screen.level, 'A2');
-        expect(screen.startIndex, 1);
-        expect(screen.customWords!.map((word) => word.id), [100, 101]);
-        expect(find.text('Học bộ thẻ'), findsNothing);
-        expect(tester.takeException(), isNull);
-        router.pop();
-        await tester.pumpAndSettle();
-        expect(find.byType(VocabularyCatalogBrowser), findsOneWidget);
-        expect(find.byType(VocabularyTopicLoader), findsNothing);
+        expect(tiles.first.tint, const Color(0xFFF7D0DB));
+        for (final level in cefrLevels) {
+          await tester.tap(find.text(level));
+          await tester.pumpAndSettle();
+          final screen = tester.widget<FlashcardReviewScreen>(
+            find.byType(FlashcardReviewScreen),
+          );
+          expect(screen.level, level);
+          expect(screen.cefrPractice, isTrue);
+          expect(screen.startIndex, level == 'A2' ? 1 : 0);
+          expect(screen.customWords!.map((word) => word.id), [100, 101]);
+          expect(find.text('Học bộ thẻ'), findsNothing);
+          expect(tester.takeException(), isNull);
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(find.byType(VocabularyCatalogBrowser), findsOneWidget);
+          expect(find.byType(VocabularyTopicLoader), findsNothing);
+        }
       },
     );
   }
@@ -214,6 +218,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CefrVocabularyPracticeScreen), findsOneWidget);
     expect(find.text('Câu 1/2'), findsOneWidget);
+    final deckIcon = find.byIcon(Icons.style_outlined);
+    expect(tester.getSize(deckIcon), const Size.square(22));
+    expect(tester.widget<Icon>(deckIcon).color, LearnHub.ink);
+    expect(find.byIcon(Icons.menu_book_rounded), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(CefrVocabularyPracticeScreen), findsNothing);

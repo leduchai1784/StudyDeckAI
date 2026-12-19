@@ -15,10 +15,14 @@ import '../../../../shared/widgets/app_back_button.dart';
 
 class WritingPracticeScreen extends StatefulWidget {
   final WritingPrompt prompt;
+  final String initialDraft;
+  final ValueChanged<String>? onDraftChanged;
 
   const WritingPracticeScreen({
     super.key,
     required this.prompt,
+    this.initialDraft = '',
+    this.onDraftChanged,
   });
 
   @override
@@ -57,6 +61,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   @override
   void initState() {
     super.initState();
+    _textController.text = widget.initialDraft;
+    _wordCount = _countWords(widget.initialDraft);
     _startTimer();
   }
 
@@ -80,11 +86,13 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     });
   }
 
+  int _countWords(String text) =>
+      text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
+
   void _onTextChanged(String text) {
-    final words =
-        text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
+    widget.onDraftChanged?.call(text);
     setState(() {
-      _wordCount = words;
+      _wordCount = _countWords(text);
       _evaluationResult = null;
     });
   }
@@ -539,6 +547,53 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     }
   }
 
+  bool get _canSubmit {
+    if (_isEvaluating || _isExtractingText) return false;
+    if (!_aiAvailable) return _wordCount > 0;
+    return _wordCount >= _aiMinimum ||
+        (_attachedFileType == 'image' && _attachedFile != null);
+  }
+
+  Future<void> _submitEssay() async {
+    if (!_canSubmit) return;
+    if (_aiAvailable) {
+      await _evaluateEssayWithAI();
+      return;
+    }
+    _editorFocus.unfocus();
+    final running = _isTimerRunning;
+    setState(() => _isTimerRunning = false);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xem lại bài viết'),
+        scrollable: true,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$_wordCount từ · Mục tiêu ${widget.prompt.minWords} từ',
+              style: Theme.of(ctx).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Chấm chữa bằng AI hiện chưa khả dụng. Bài chỉ được xem lại trên thiết bị này.',
+            ),
+            const Divider(height: 24),
+            SelectableText(_textController.text.trim()),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Sửa bài'),
+          ),
+        ],
+      ),
+    );
+    if (mounted) setState(() => _isTimerRunning = running);
+  }
+
   Future<void> _evaluateEssayWithAI() async {
     FocusScope.of(context).unfocus();
     // If text is too short but an image was attached and not yet OCR'd, auto OCR first
@@ -607,8 +662,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
             context: context,
             builder: (ctx) => AlertDialog(
               title: const Text('Rời bài viết?'),
-              content: const Text(
-                  'Bản nháp chỉ có trên màn hình này và sẽ mất khi bạn rời đi.'),
+              content: Text(widget.onDraftChanged != null
+                  ? 'Bản nháp văn bản được giữ đến khi bạn rời danh sách đề. Tệp đính kèm sẽ bị gỡ.'
+                  : 'Bản nháp chỉ có trên màn hình này và sẽ mất khi bạn rời đi.'),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(ctx, false),
@@ -675,14 +731,6 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                   ),
                 ),
               ),
-              // Brainstorm icon button
-              if (widget.prompt.aiBrainstorm != null)
-                IconButton(
-                  icon: const Icon(Icons.lightbulb_outline_rounded,
-                      color: Color(0xFFD97706)),
-                  tooltip: 'Dàn ý tham khảo',
-                  onPressed: _showBrainstormModal,
-                ),
             ],
           ),
           body: ResponsiveContent(
@@ -700,7 +748,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                     const Padding(
                         padding: EdgeInsets.only(bottom: 12),
                         child: Text(
-                            'Chấm chữa bằng AI hiện chưa khả dụng. Bản nháp chỉ được giữ khi bạn ở màn hình này.')),
+                          'Chấm chữa bằng AI hiện chưa khả dụng. Nộp bài để tự xem lại trên thiết bị này.',
+                        )),
                   ExpansionTile(
                       dense: true,
                       tilePadding: EdgeInsets.zero,
@@ -721,14 +770,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                   _buildEditorTextArea(),
                   const SizedBox(height: 14),
 
-                  if (_aiAvailable && _evaluationResult == null)
+                  if (_evaluationResult == null)
                     ElevatedButton.icon(
-                      onPressed: _isEvaluating ||
-                              _isExtractingText ||
-                              (_wordCount < _aiMinimum &&
-                                  _attachedFileType != 'image')
-                          ? null
-                          : _evaluateEssayWithAI,
+                      onPressed: _canSubmit ? _submitEssay : null,
                       icon: _isEvaluating
                           ? const SizedBox(
                               width: 18,
@@ -736,17 +780,15 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                               child: CustomLoading(
                                   strokeWidth: 2, color: Colors.white),
                             )
-                          : const Icon(Icons.psychology_rounded,
-                              size: AppDimensions.iconSmall,
-                              color: Colors.white),
-                      label: Text(
-                        _isEvaluating ? 'Đang phân tích…' : 'Nhận góp ý AI',
-                        style: Theme.of(context)
+                          : const Icon(Icons.send_rounded,
+                              size: AppDimensions.iconSmall),
+                      label:
+                          Text(_isEvaluating ? 'Đang phân tích…' : 'Nộp bài'),
+                      style: ElevatedButton.styleFrom(
+                        textStyle: Theme.of(context)
                             .textTheme
                             .titleMedium!
                             .copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.of(context).primary,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(

@@ -144,7 +144,34 @@ class _CefrVocabularyPracticeScreenState
                     controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(16, 16, 19, 16),
                     children: [
-                      Text(title, style: theme.textTheme.titleLarge),
+                      if (question == null)
+                        Text(title, style: theme.textTheme.titleLarge)
+                      else
+                        Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: LearnHub.surface(
+                                context,
+                                color: LearnHub.sky,
+                                radius: 11,
+                                depth: 0,
+                              ),
+                              child: const Icon(
+                                Icons.style_outlined,
+                                color: LearnHub.ink,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(title,
+                                  style: theme.textTheme.titleLarge),
+                            ),
+                          ],
+                        ),
                       const SizedBox(height: 12),
                       if (question != null) ...[
                         Text(

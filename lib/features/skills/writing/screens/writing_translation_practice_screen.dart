@@ -1,6 +1,8 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../data/writing_translation_repository.dart';
 import '../models/writing_translation_model.dart';
@@ -26,20 +28,23 @@ class _WritingTranslationPracticeScreenState
       WritingTranslationRepository.instance;
   final _feedback = GlobalKey();
   final _scroll = ScrollController();
+  final _lease = UserScope.instance.capture();
+  final _failedSaves = <int>{};
   bool _saving = false;
   late int _currentIndex;
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
 
-  // Word masking state per sentence
-  final Map<int, Set<int>> _revealedWordIndices = {};
-  final Map<int, bool> _revealedAll = {};
+  // Only submitted translations count. Editing a draft never changes the last comparison.
+  final _attempts = <int, ({String text, bool? match})>{};
+  final _drafts = <int, String>{};
+  bool _showHint = false;
 
   // Submission state
   bool _isSubmitted = false;
-  bool _isCorrect = false;
-  String _lastSubmittedText = '';
-  Set<int> _completedSentenceIndices = {};
+  bool get _matchesReference => _attempts[_currentIndex]?.match == true;
+  String get _lastSubmittedText => _attempts[_currentIndex]?.text ?? '';
+  final _completedSentenceIndices = <int>{};
 
   @override
   void initState() {
@@ -65,70 +70,102 @@ class _WritingTranslationPracticeScreenState
     try {
       final completed = await _repository
           .getCompletedSentenceIndices(widget.exercise.exerciseId);
-      if (mounted) {
+      if (mounted && _lease.isCurrent) {
         setState(() {
-          _completedSentenceIndices = completed;
+          _completedSentenceIndices.addAll(completed);
         });
       }
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _completedSentenceIndices = {};
-        });
-      }
+      // Keep any answers submitted while saved progress was loading.
     }
   }
 
   WritingTranslationSentence get _currentSentence =>
       widget.exercise.sentences[_currentIndex];
 
-  List<String> get _answerWords {
-    final text = _currentSentence.answer.trim();
-    if (text.isEmpty) return [];
-    return text.split(RegExp(r'\s+'));
+  String get _hint {
+    final words = _currentSentence.answer.trim().split(RegExp(r'\s+'));
+    if (words.length < 2) return 'Chú ý chủ ngữ và thì của động từ.';
+    return '${words.take(words.length > 4 ? 2 : 1).join(" ")} …';
   }
 
-  bool _isWordRevealed(int wordIndex) {
-    if (_revealedAll[_currentIndex] == true) return true;
-    final set = _revealedWordIndices[_currentIndex];
-    return set != null && set.contains(wordIndex);
-  }
-
-  void _toggleWordReveal(int wordIndex) {
-    setState(() {
-      _revealedWordIndices.putIfAbsent(_currentIndex, () => <int>{});
-      if (_revealedWordIndices[_currentIndex]!.contains(wordIndex)) {
-        _revealedWordIndices[_currentIndex]!.remove(wordIndex);
-      } else {
-        _revealedWordIndices[_currentIndex]!.add(wordIndex);
-      }
-    });
-  }
-
-  void _toggleRevealAll() {
-    setState(() {
-      final current = _revealedAll[_currentIndex] ?? false;
-      _revealedAll[_currentIndex] = !current;
-    });
-  }
-
-  String _maskWord(String word) {
-    if (word.length <= 1) return word;
-    // Extract trailing punctuation if any
-    final puncMatch = RegExp(r'[.,!?;:"]+$').firstMatch(word);
-    String core = word;
-    String punct = '';
-    if (puncMatch != null) {
-      punct = puncMatch.group(0)!;
-      core = word.substring(0, word.length - punct.length);
-    }
-    if (core.length <= 1) return word;
-    final masked = core[0] + ('*' * (core.length - 1));
-    return masked + punct;
+  Future<void> _showSummary() async {
+    final total = widget.exercise.sentences.length;
+    final unit = widget.exercise.step == 5 ? 'đoạn' : 'câu';
+    final indices = _attempts.keys.toList()..sort();
+    final matches = _attempts.values.where((a) => a.match == true).length;
+    final compared = _attempts.values.where((a) => a.match != null).length;
+    final finish = await Navigator.push(
+      context,
+      MaterialPageRoute<bool>(
+        builder: (ctx) => Scaffold(
+          appBar: AppBar(title: const Text('Tổng kết')),
+          body: ResponsiveContent(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  widget.exercise.title,
+                  style: Theme.of(ctx).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Đã trả lời ${indices.length}/$total $unit',
+                  style: Theme.of(ctx).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                if (compared > 0) Text('$matches/$compared bản dịch khớp mẫu'),
+                Text(
+                  'Chỉ tính lần gửi gần nhất của mỗi $unit trong lượt này. Đây là đối chiếu, không phải điểm số.',
+                ),
+                const SizedBox(height: 12),
+                for (final i in indices)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${i + 1}. ${widget.exercise.sentences[i].vi}',
+                            style: Theme.of(ctx).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Bạn đã gửi',
+                            style: Theme.of(ctx).textTheme.labelMedium,
+                          ),
+                          Text(_attempts[i]!.text),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Bản dịch tham khảo',
+                            style: Theme.of(ctx).textTheme.labelMedium,
+                          ),
+                          Text(
+                            widget.exercise.sentences[i].answer.trim().isEmpty
+                                ? 'Chưa có bản dịch tham khảo.'
+                                : widget.exercise.sentences[i].answer,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Kết thúc lượt luyện'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted && finish == true) Navigator.of(context).maybePop();
   }
 
   Future<void> _handleSubmit() async {
-    if (_saving) return;
+    if (_saving || _isSubmitted || !_lease.isCurrent) return;
     final sentenceIndex = _currentIndex;
     final input = _inputController.text.trim();
     if (input.isEmpty) return;
@@ -137,35 +174,54 @@ class _WritingTranslationPracticeScreenState
     final normInput = _normalizeText(input);
     final normAnswer = _normalizeText(_currentSentence.answer);
 
-    final correct = normInput == normAnswer;
+    _attempts[sentenceIndex] = (
+      text: input,
+      match: normAnswer.isEmpty ? null : normInput == normAnswer,
+    );
 
-    setState(() {
-      _isSubmitted = true;
-      _isCorrect = correct;
-      _lastSubmittedText = input;
-    });
+    setState(() => _isSubmitted = true);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final feedback = _feedback.currentContext;
       if (feedback != null) Scrollable.ensureVisible(feedback);
     });
 
-    if (correct) {
-      _saving = true;
-      try {
-        await _repository.markSentenceCompleted(
-            widget.exercise.exerciseId, sentenceIndex);
-        if (mounted) {
-          setState(() => _completedSentenceIndices.add(sentenceIndex));
+    // Saved progress tracks reference matches. The session includes all sends.
+    _failedSaves.remove(sentenceIndex);
+    if (_matchesReference) await _saveMatch(sentenceIndex);
+  }
+
+  Future<void> _saveMatch(int sentenceIndex) async {
+    if (_saving ||
+        !_lease.isCurrent ||
+        _attempts[sentenceIndex]?.match != true) {
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await _repository.markSentenceCompleted(
+          widget.exercise.exerciseId, sentenceIndex);
+      if (!mounted || !_lease.isCurrent) return;
+      setState(() {
+        _failedSaves.remove(sentenceIndex);
+        _completedSentenceIndices.add(sentenceIndex);
+      });
+    } catch (_) {
+      // Legacy preferences cache writes before the platform confirms them.
+      // Discard an optimistic match so reopening cannot count a failed write.
+      if (_lease.isCurrent) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          if (_lease.isCurrent) await prefs.reload();
+        } catch (_) {
+          // A read failure must still leave the original attempt retryable.
         }
-      } catch (_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Chưa lưu được tiến độ. Vui lòng thử lại.')));
-        }
-      } finally {
-        if (mounted) setState(() => _saving = false);
       }
+      if (mounted && _lease.isCurrent) {
+        setState(() => _failedSaves.add(sentenceIndex));
+      }
+    } finally {
+      if (mounted && _lease.isCurrent) setState(() => _saving = false);
     }
   }
 
@@ -182,11 +238,13 @@ class _WritingTranslationPracticeScreenState
     setState(() {
       _focusNode.unfocus();
       _scroll.jumpTo(0);
+      _drafts[_currentIndex] = _inputController.text;
       _currentIndex = newIndex;
-      _inputController.clear();
-      _isSubmitted = false;
-      _isCorrect = false;
-      _lastSubmittedText = '';
+      _showHint = false;
+      final attempt = _attempts[newIndex];
+      _inputController.text = _drafts[newIndex] ?? '';
+      _isSubmitted =
+          attempt != null && attempt.text == _inputController.text.trim();
     });
   }
 
@@ -303,8 +361,7 @@ class _WritingTranslationPracticeScreenState
     }
 
     final total = widget.exercise.sentences.length;
-    final progress = (total > 0) ? (_currentIndex + 1) / total : 0.0;
-    final revealAll = _revealedAll[_currentIndex] ?? false;
+    final progress = _attempts.length / total;
 
     return Scaffold(
       backgroundColor: AppColors.of(context).surfaceContainerLow,
@@ -368,6 +425,7 @@ class _WritingTranslationPracticeScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Wrap(
+                          spacing: AppSpace.s8,
                           runSpacing: AppSpace.s8,
                           children: [
                             Container(
@@ -400,7 +458,7 @@ class _WritingTranslationPracticeScreenState
                                       size: AppDimensions.iconExtraSmall),
                                   const SizedBox(width: AppSpace.s4),
                                   Text(
-                                    'Đã hoàn thành',
+                                    'Đã khớp mẫu',
                                     style: Theme.of(context)
                                         .textTheme
                                         .labelMedium!
@@ -428,113 +486,17 @@ class _WritingTranslationPracticeScreenState
                   ),
                   const SizedBox(height: 14),
 
-                  // 2. Word Masking hint card
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.of(context).surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                          color: AppColors.of(context).outline, width: 1.5),
+                  if (!_isSubmitted)
+                    TextButton.icon(
+                      icon: const Icon(Icons.lightbulb_outline),
+                      onPressed: () => setState(() => _showHint = !_showHint),
+                      label: Text(_showHint ? 'Ẩn gợi ý' : 'Gợi ý'),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          runSpacing: AppSpace.s8,
-                          alignment: WrapAlignment.spaceBetween,
-                          children: [
-                            Wrap(
-                              runSpacing: AppSpace.s8,
-                              children: [
-                                Icon(Icons.touch_app_outlined,
-                                    size: AppDimensions.iconExtraSmall,
-                                    color:
-                                        AppColors.of(context).onSurfaceVariant),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Chạm vào từ để xem gợi ý:',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium!
-                                      .copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.of(context)
-                                            .onSurfaceVariant,
-                                      ),
-                                ),
-                              ],
-                            ),
-                            InkWell(
-                              onTap: _toggleRevealAll,
-                              borderRadius: BorderRadius.circular(6),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                child: Text(
-                                  revealAll ? 'Ẩn gợi ý' : 'Hiện tất cả',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium!
-                                      .copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.of(context).primary,
-                                      ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 8,
-                          children: List.generate(_answerWords.length, (wIdx) {
-                            final word = _answerWords[wIdx];
-                            final isRevealed = _isWordRevealed(wIdx);
-                            final displayText =
-                                isRevealed ? word : _maskWord(word);
-
-                            return InkWell(
-                              onTap: () => _toggleWordReveal(wIdx),
-                              borderRadius: BorderRadius.circular(6),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: isRevealed
-                                      ? const Color(0xFFFEF3C7)
-                                      : Colors.white,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: isRevealed
-                                        ? const Color(0xFFF59E0B)
-                                        : AppColors.of(context).outlineVariant,
-                                  ),
-                                ),
-                                child: Text(
-                                  displayText,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium!
-                                      .copyWith(
-                                        fontWeight: isRevealed
-                                            ? FontWeight.bold
-                                            : FontWeight.w500,
-                                        color: isRevealed
-                                            ? const Color(0xFF92400E)
-                                            : AppColors.of(context).onSurface,
-                                      ),
-                                ),
-                              ),
-                            );
-                          }),
-                        ),
-                      ],
+                  if (_showHint && !_isSubmitted)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(_hint),
                     ),
-                  ),
-                  const SizedBox(height: 14),
 
                   // 3. User Input Area
                   Container(
@@ -553,8 +515,8 @@ class _WritingTranslationPracticeScreenState
                           focusNode: _focusNode,
                           minLines: 2,
                           maxLines: 5,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _handleSubmit(),
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
                           style: Theme.of(context)
                               .textTheme
                               .bodyMedium!
@@ -562,15 +524,16 @@ class _WritingTranslationPracticeScreenState
                           decoration: InputDecoration(
                             suffixIcon: IconButton(
                               tooltip: 'Gửi bản dịch',
-                              onPressed: _saving ||
+                              onPressed: _isSubmitted ||
+                                      _saving ||
                                       _inputController.text.trim().isEmpty
                                   ? null
                                   : _handleSubmit,
                               icon: const Icon(Icons.send_rounded),
                             ),
                             hintText: widget.exercise.step == 5
-                                ? 'Nhập đoạn văn tiếng Anh dịch của bạn tại đây...'
-                                : 'Nhập câu tiếng Anh dịch của bạn tại đây...',
+                                ? 'Nhập đoạn dịch tiếng Anh…'
+                                : 'Nhập bản dịch tiếng Anh…',
                             hintStyle: Theme.of(context)
                                 .textTheme
                                 .bodyMedium!
@@ -588,10 +551,7 @@ class _WritingTranslationPracticeScreenState
                               onPressed: () {
                                 _inputController.clear();
                                 _focusNode.requestFocus();
-                                if (_isSubmitted) {
-                                  _revealedAll.remove(_currentIndex);
-                                  _revealedWordIndices.remove(_currentIndex);
-                                }
+                                _showHint = false;
                                 setState(() {
                                   _isSubmitted = false;
                                 });
@@ -617,19 +577,21 @@ class _WritingTranslationPracticeScreenState
                   ),
 
                   // 4. Feedback & Answer Box
-                  if (_isSubmitted) ...[
+                  if (_isSubmitted && _currentSentence.answer.trim().isEmpty)
+                    Text('Chưa có bản dịch tham khảo.', key: _feedback)
+                  else if (_isSubmitted) ...[
                     const SizedBox(height: 14),
                     Container(
                       key: _feedback,
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: _isCorrect
+                        color: _matchesReference
                             ? const Color(0xFFF0FDF4)
                             : const Color(0xFFFFFBEB),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: _isCorrect
+                          color: _matchesReference
                               ? const Color(0xFF86EFAC)
                               : const Color(0xFFFDE68A),
                         ),
@@ -640,10 +602,10 @@ class _WritingTranslationPracticeScreenState
                           Row(
                             children: [
                               Icon(
-                                _isCorrect
+                                _matchesReference
                                     ? Icons.check_circle_rounded
                                     : Icons.info_outline_rounded,
-                                color: _isCorrect
+                                color: _matchesReference
                                     ? const Color(0xFF16A34A)
                                     : const Color(0xFFD97706),
                                 size: AppDimensions.iconSmall,
@@ -651,15 +613,15 @@ class _WritingTranslationPracticeScreenState
                               const SizedBox(width: AppSpace.s8),
                               Expanded(
                                 child: Text(
-                                  _isCorrect
-                                      ? '✓ Bài làm khớp bản dịch tham khảo.'
-                                      : 'Đối chiếu bản dịch tham khảo bên dưới. Cách diễn đạt khác vẫn có thể phù hợp:',
+                                  _matchesReference
+                                      ? 'Bài làm khớp bản dịch tham khảo.'
+                                      : 'Đối chiếu bản dịch tham khảo bên dưới. Cách diễn đạt khác vẫn có thể phù hợp.',
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleSmall!
                                       .copyWith(
                                         fontWeight: FontWeight.bold,
-                                        color: _isCorrect
+                                        color: _matchesReference
                                             ? const Color(0xFF15803D)
                                             : const Color(0xFF92400E),
                                       ),
@@ -667,6 +629,16 @@ class _WritingTranslationPracticeScreenState
                               ),
                             ],
                           ),
+                          if (_failedSaves.contains(_currentIndex)) ...[
+                            const SizedBox(height: 10),
+                            const Text('Chưa lưu được tiến độ.'),
+                            TextButton(
+                              onPressed: _saving
+                                  ? null
+                                  : () => _saveMatch(_currentIndex),
+                              child: const Text('Thử lưu lại'),
+                            ),
+                          ],
                           const SizedBox(height: 10),
                           Text(
                             'Bản dịch tham khảo',
@@ -690,10 +662,11 @@ class _WritingTranslationPracticeScreenState
                                   height: 1.4,
                                 ),
                           ),
-                          if (!_isCorrect && _lastSubmittedText.isNotEmpty) ...[
+                          if (!_matchesReference &&
+                              _lastSubmittedText.isNotEmpty) ...[
                             const SizedBox(height: 10),
                             Text(
-                              'BÀI BẠN GÕ:',
+                              'Bạn đã gửi',
                               style: Theme.of(context)
                                   .textTheme
                                   .labelMedium!
@@ -708,7 +681,9 @@ class _WritingTranslationPracticeScreenState
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyMedium!
-                                  .copyWith(color: const Color(0xFFDC2626)),
+                                  .copyWith(
+                                    color: AppColors.of(context).onSurface,
+                                  ),
                             ),
                           ],
                         ],
@@ -757,13 +732,18 @@ class _WritingTranslationPracticeScreenState
                     flex: 4,
                     child: OutlinedButton.icon(
                       iconAlignment: IconAlignment.end,
-                      onPressed: _currentIndex < total - 1
-                          ? () => _goToSentence(_currentIndex + 1)
-                          : null,
+                      onPressed: !_isSubmitted
+                          ? null
+                          : _currentIndex < total - 1
+                              ? () => _goToSentence(_currentIndex + 1)
+                              : _showSummary,
                       icon: const Icon(AppIcons.next,
                           size: AppDimensions.navigationIcon),
-                      label: Text(
-                          widget.exercise.step == 5 ? 'Đoạn sau' : 'Câu sau'),
+                      label: Text(_currentIndex == total - 1
+                          ? 'Tổng kết'
+                          : widget.exercise.step == 5
+                              ? 'Đoạn sau'
+                              : 'Câu sau'),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 10),
