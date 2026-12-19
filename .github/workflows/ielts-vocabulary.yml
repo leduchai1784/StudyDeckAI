@@ -1,0 +1,49 @@
+name: IELTS Vocabulary Quiz CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - '.github/workflows/ielts-vocabulary.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ielts-vocabulary-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ielts-vocabulary:
+    name: Analyze and test IELTS Vocabulary Quiz
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - name: Check out PR
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        shell: bash
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze Grammar code and tests
+        run: flutter analyze --no-pub lib/features/flashcard/screens/ielts_practice_questions.dart lib/features/flashcard/screens/ielts_vocabulary_practice_screen.dart lib/features/flashcard/widgets/flashcard_study_modes_modal.dart test/features/ielts_vocabulary_practice_screen_test.dart test/features/catalog_flashcard_entry_test.dart
+      - name: Test IELTS Vocabulary Quiz with mocked catalog
+        run: flutter test --no-pub test/features/ielts_vocabulary_practice_screen_test.dart test/features/catalog_flashcard_entry_test.dart
+      - name: Test IELTS Vocabulary Quiz in local-catalog mode
+        run: flutter test --no-pub --dart-define=USE_CLOUD_CATALOG=false test/features/ielts_vocabulary_practice_screen_test.dart test/features/catalog_flashcard_entry_test.dart
