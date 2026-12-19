@@ -1,6 +1,10 @@
 import '../core/storage/user_scope.dart';
 import '../models/material_progress.dart';
+import '../models/roadmap_section_progress.dart';
+import '../features/grammar/data/grammar_lessons_repository.dart';
+import '../features/skills/writing/data/writing_translation_repository.dart';
 import '../models/vocabulary_catalog.dart';
+import '../models/user_deck_progress.dart';
 import '../features/skills/reading/services/reading_progress_service.dart';
 import 'cloud_learning_catalog.dart';
 import 'flashcard_progress_service.dart';
@@ -56,13 +60,7 @@ class MaterialProgressRepository {
           done != null && total != null && total > 0 && done == total;
       if (complete) ++completedDecks;
       final key = deck.deckId.toUpperCase();
-      final module = const ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].contains(key)
-          ? MaterialModule.cefr
-          : key.startsWith('IELTS') ||
-                  const ['expandedTopic', 'ieltsLegacy', 'ieltsOpen']
-                      .contains(deck.catalogCollection)
-              ? MaterialModule.ielts
-              : null;
+      final module = _vocabularyModule(key, deck.catalogCollection);
       if (module == null) continue;
       grouped[module]!.add(MaterialActivity(
           id: key,
@@ -174,6 +172,158 @@ class MaterialProgressRepository {
         reviewedToday: todayIds.length,
         completedDecks: completedDecks);
   }
+
+  /// Read-only overview. An existing activity ledger is not a full catalog.
+  /// Return a percentage only when completion IDs and catalog IDs correspond.
+  Future<RoadmapProgressSnapshot> loadRoadmapProgress() async {
+    lease.validate();
+    if (lease.owner == null) return RoadmapProgressSnapshot({});
+    final sections = <RoadmapSection, RoadmapSectionProgress>{};
+
+    Future<void> read(
+      RoadmapSection section,
+      Future<RoadmapSectionProgress> Function() loadSection,
+    ) async {
+      try {
+        sections[section] = await loadSection();
+      } on UserScopeException {
+        rethrow;
+      } catch (_) {
+        sections[section] = const RoadmapSectionProgress.readFailed();
+      }
+      lease.validate();
+    }
+
+    Map<String, UserDeckProgress>? decks;
+    try {
+      decks = await flashcards.getAllDeckProgress(strict: true);
+    } on UserScopeException {
+      rethrow;
+    } catch (_) {
+      // Both vocab sections depend on the same progress index.
+    }
+    lease.validate();
+    for (final section in [RoadmapSection.cefr, RoadmapSection.ielts]) {
+      final availableDecks = decks;
+      await read(section, () async {
+        if (availableDecks == null) {
+          return const RoadmapSectionProgress.readFailed();
+        }
+        final seenDecks = <String>{};
+        var completed = 0;
+        for (final deck in availableDecks.values) {
+          final key = deck.deckId.toUpperCase();
+          final module = _vocabularyModule(key, deck.catalogCollection);
+          if (module?.name != section.name || !seenDecks.add(key)) continue;
+          final ids = deck.contentWordIds?.toSet();
+          final stats = await flashcards.getCardStats(key, strict: true);
+          completed += stats.values
+              .where(
+                (stat) =>
+                    stat.lastReviewedAt != null &&
+                    (ids == null || ids.contains(stat.wordId)),
+              )
+              .length;
+        }
+        return RoadmapSectionProgress.count(
+          RoadmapProgressUnit.deckCards,
+          completed,
+        );
+      });
+    }
+
+    await read(RoadmapSection.grammar, () async {
+      final done = await RoadmapProgressService().getAllCompletedLessonIds();
+      done.removeWhere(
+        (id) =>
+            id.trim().isEmpty ||
+            id == 'sample_a2_comparatives' ||
+            id == 'sample-a2-comparatives',
+      );
+      lease.validate();
+      try {
+        final lessons = await GrammarLessonsRepository.instance.getAllLessons();
+        final ids = lessons
+            .map((lesson) => lesson.id)
+            .where((id) => id.isNotEmpty)
+            .toSet();
+        if (ids.isNotEmpty) {
+          return RoadmapSectionProgress.count(
+            RoadmapProgressUnit.lessons,
+            done.intersection(ids).length,
+            total: ids.length,
+          );
+        }
+      } on UserScopeException {
+        rethrow;
+      } catch (_) {
+        // Keep the verified local historical count if catalog is unavailable.
+      }
+      return RoadmapSectionProgress.count(
+        RoadmapProgressUnit.lessons,
+        done.length,
+      );
+    });
+    await read(RoadmapSection.reading, () async {
+      final results = await ReadingProgressService().getAllResults(strict: true);
+      final ids = results
+          .where(
+            (result) =>
+                result.testId.trim().isNotEmpty &&
+                result.totalQuestions > 0 &&
+                result.userAnswers.values.any(
+                  (answer) => answer.trim().isNotEmpty,
+                ),
+          )
+          .map((result) => result.testId)
+          .toSet();
+      return RoadmapSectionProgress.count(
+        RoadmapProgressUnit.submittedTests,
+        ids.length,
+      );
+    });
+    await read(RoadmapSection.writing, () async {
+      final count = await WritingTranslationRepository.instance
+          .getTotalCompletedSentences();
+      return RoadmapSectionProgress.count(RoadmapProgressUnit.sentences, count);
+    });
+    if (loadIpa) {
+      await read(RoadmapSection.ipa, () async {
+        final ipa = IpaProgressService();
+        try {
+          await ipa.load(synchronize: false);
+          if (ipa.localError != null) {
+            return const RoadmapSectionProgress.readFailed();
+          }
+          final ids = ipa.attempts
+              .where((attempt) => attempt.completed && attempt.parentId == null)
+              .map((attempt) => attempt.categoryId)
+              .toSet();
+          return RoadmapSectionProgress.count(
+            RoadmapProgressUnit.soundPairs,
+            ids.length,
+          );
+        } finally {
+          ipa.dispose();
+        }
+      });
+    }
+    // No completion ledger for general Listening or session-only Speaking.
+    lease.validate();
+    return RoadmapProgressSnapshot(sections);
+  }
+
+  static MaterialModule? _vocabularyModule(String key, String? collection) =>
+      const ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].contains(key)
+      ? MaterialModule.cefr
+      : key.startsWith('IELTS') ||
+            const [
+              'expandedTopic',
+              'ieltsLegacy',
+              'ieltsOpen',
+            ].contains(collection)
+      ? MaterialModule.ielts
+      : null;
 
   /// Resolve ONLY the requested topic through the existing current publication
   /// gate. No payload snapshot is stored and no stale approval unlocks study.

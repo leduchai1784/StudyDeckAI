@@ -101,7 +101,9 @@ class FlashcardProgressService {
     });
   }
 
-  Future<Map<String, UserDeckProgress>> getAllDeckProgress() async {
+  Future<Map<String, UserDeckProgress>> getAllDeckProgress({
+    bool strict = false,
+  }) async {
     return _storage.run(() async {
       final prefs = await _storage.open();
       final trackedDecks = prefs.getStringList(_allTrackedDecksKey) ?? [];
@@ -113,7 +115,11 @@ class FlashcardProgressService {
           try {
             final map = jsonDecode(jsonStr) as Map<String, dynamic>;
             result[deckId] = UserDeckProgress.fromJson(map);
-          } catch (_) {}
+          } catch (_) {
+            if (strict) rethrow;
+          }
+        } else if (strict) {
+          throw const FormatException('Missing tracked deck');
         }
       }
       return result;
@@ -249,7 +255,10 @@ class FlashcardProgressService {
   // 2. CARD LEARNING STATS & SPACED REPETITION
   // ==========================================
 
-  Future<Map<int, CardLearningStat>> getCardStats(String deckId) async {
+  Future<Map<int, CardLearningStat>> getCardStats(
+    String deckId, {
+    bool strict = false,
+  }) async {
     return _storage.run(() async {
       final prefs = await _storage.open();
       final key = '$_cardStatsPrefix${deckId.toUpperCase()}';
@@ -262,11 +271,18 @@ class FlashcardProgressService {
         rawMap.forEach((k, v) {
           final intId = int.tryParse(k);
           if (intId != null && v is Map<String, dynamic>) {
-            result[intId] = CardLearningStat.fromJson(v);
+            final stat = CardLearningStat.fromJson(v);
+            if (strict && stat.wordId != intId) {
+              throw const FormatException('Mismatched card ID');
+            }
+            result[intId] = stat;
+          } else if (strict) {
+            throw const FormatException('Invalid card progress entry');
           }
         });
         return result;
       } catch (_) {
+        if (strict) rethrow;
         return {};
       }
     });

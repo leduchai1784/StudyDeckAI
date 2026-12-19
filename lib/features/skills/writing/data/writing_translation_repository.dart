@@ -112,6 +112,26 @@ class WritingTranslationRepository {
     });
   }
 
+  /// Count explicitly completed translation sentences on this device.
+  /// Keys are account-scoped and indices are unique per exercise.
+  Future<int> getTotalCompletedSentences() => _storage.run(() async {
+    final prefs = await _storage.open();
+    var count = 0;
+    for (final key in prefs.getKeys()) {
+      if (!key.startsWith(_progressKeyPrefix) ||
+          key.length == _progressKeyPrefix.length)
+        continue;
+      final indices = prefs.getStringList(key) ?? const <String>[];
+      count += indices
+          .map(int.tryParse)
+          .whereType<int>()
+          .where((index) => index >= 0)
+          .toSet()
+          .length;
+    }
+    return count;
+  });
+
   Future<void> markSentenceCompleted(
       String exerciseId, int sentenceIndex) async {
     if (sentenceIndex < 0) throw ArgumentError('Invalid sentence index');
