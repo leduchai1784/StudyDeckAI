@@ -1,9 +1,6 @@
-import 'dart:convert';
-
 import '../../../core/widgets/custom_loading.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
@@ -350,11 +347,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   }
 
   Future<List<StudyPlanLesson>> _loadPlanGrammar() async {
-    final List<Object?> rows = CloudLearningCatalog.enabled
-        ? await CloudLearningCatalog.instance.load('grammar')
-        : jsonDecode(
-            await rootBundle.loadString('assets/data/grammar_lessons.json'),
-          ) as List<Object?>;
+    // The repository-only grammar export contains answer keys and is not
+    // bundled. In offline mode there is no verified duration catalog yet.
+    if (!CloudLearningCatalog.enabled) return const [];
+    final rows = await CloudLearningCatalog.instance.load('grammar');
     final lessons = <StudyPlanLesson>[];
     for (final (index, value) in rows.indexed) {
       if (value is! Map ||
@@ -447,7 +443,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       ),
       const SizedBox(height: 8),
       if (plan != null) ...[
-        Text('${plan.usedMinutes}/${plan.budgetMinutes} phút đề xuất'),
+        if (plan.usedMinutes > 0)
+          Text('${plan.usedMinutes}/${plan.budgetMinutes} phút đề xuất'),
         if (plan.reviewMinutes > 0)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -483,8 +480,13 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           ),
         if (plan.lessons.isEmpty && !_planCatalogUnavailable)
           _text(
-            'Chưa có bài mới vừa thời lượng và kỹ năng đã chọn. Hiện '
-            'gợi ý có thời lượng chỉ áp dụng cho bài Ngữ pháp nền tảng.',
+            plan.reviewMinutes == plan.budgetMinutes
+                ? 'Toàn bộ quỹ thời gian được dành để ôn thẻ đến hạn.'
+                : !CloudLearningCatalog.enabled &&
+                        widget.planGrammarLoader == null
+                    ? 'Ngoại tuyến chưa có học liệu đã xác thực thời lượng.'
+                    : 'Chưa có bài mới vừa thời lượng và kỹ năng đã chọn. '
+                        'Hiện chỉ xét bài Ngữ pháp có thời lượng.',
           ),
       ],
       OutlinedButton(
