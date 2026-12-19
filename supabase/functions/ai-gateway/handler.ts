@@ -1,4 +1,5 @@
 import { AI_TUTOR_SYSTEM_PROMPT } from './tutor_prompt.ts';
+import { missingTutorEvidence, retrieveTutorNote, tutorExtract } from './tutor_rag.ts';
 
 type Options = { fetcher?: typeof fetch; env?: (name: string) => string | undefined };
 type JsonMap = Record<string, unknown>;
@@ -59,8 +60,9 @@ export function createHandler({ fetcher = fetch, env = name => Deno.env.get(name
       if (!object(user) || typeof user.id !== 'string' || user.role !== 'authenticated' || user.is_anonymous === true) throw new Failure(403, 'forbidden');
       const input = await json(request.body, 32768, signal);
       if (!object(input)) throw new Failure(422, 'invalid_input');
-      const key = env('GEMINI_API_KEY');
-      if (!key?.trim()) throw new Failure(503, 'gemini_key_missing');
+      const grounded = input.operation === 'rag_chat';
+      const key = grounded ? '' : env('GEMINI_API_KEY') ?? '';
+      if (!grounded && !key.trim()) throw new Failure(503, 'gemini_key_missing');
       if (input.operation === 'connectivity_check' && Object.keys(input).length === 1) {
         const now = Date.now();
         for (const [id, value] of probes) if (value.until <= now) probes.delete(id);
@@ -80,7 +82,8 @@ export function createHandler({ fetcher = fetch, env = name => Deno.env.get(name
           ? catalog.models.filter(m => object(m) && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent')).map(m => (m as JsonMap).name).slice(0, 60) : [];
         return reply(200, { output: { connected: true, provider_http_status: 200, generation_tested: false, models } });
       }
-      if (input.operation !== 'chat' || Object.keys(input).some(k => !['operation', 'input', 'request_id'].includes(k))) throw new Failure(422, 'unsupported_operation');
+      if (grounded && env('ENABLE_TUTOR_RAG') !== 'true') throw new Failure(422, 'unsupported_operation');
+      if ((!grounded && input.operation !== 'chat') || Object.keys(input).some(k => !['operation', 'input', 'request_id'].includes(k))) throw new Failure(422, 'unsupported_operation');
       if (typeof input.request_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.request_id)) throw new Failure(422, 'invalid_request_id');
       const payload = input.input;
       if (!object(payload) || Object.keys(payload).some(k => !['text', 'mode', 'history'].includes(k)) ||
@@ -97,8 +100,8 @@ export function createHandler({ fetcher = fetch, env = name => Deno.env.get(name
         contents.push({ role: message.role === 'user' ? 'user' : 'model', parts: [{ text: message.text }] });
       }
       if (chars > 8000) throw new Failure(422, 'input_too_large');
-      const model = env('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
-      if (!/^gemini-[a-z0-9.-]{1,64}$/.test(model)) throw new Failure(503, 'model_unavailable');
+      const model = grounded ? '' : env('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
+      if (!grounded && !/^gemini-[a-z0-9.-]{1,64}$/.test(model)) throw new Failure(503, 'model_unavailable');
       // Auth.uid(), consent, shared quotas and duplicate protection are atomic.
       // Missing migration denies generation; no in-memory quota fallback.
       const quota = await fetcher(`${url}/rest/v1/rpc/reserve_ai_chat_request`, {
@@ -111,7 +114,12 @@ export function createHandler({ fetcher = fetch, env = name => Deno.env.get(name
         const code = status === 403 ? 'consent_required' : status === 409 ? 'duplicate_request' : status === 429 ? 'rate_limited' : 'quota_unavailable';
         throw new Failure([403, 409, 429].includes(Number(status)) ? Number(status) : 503, code);
       }
-      contents.push({ role: 'user', parts: [{ text: payload.text.trim() }] });
+      if (grounded) {
+        const note = retrieveTutorNote(payload.text);
+        return reply(200, { output: note ? tutorExtract(note) : missingTutorEvidence() });
+      }
+      const current = { role: 'user', parts: [{ text: payload.text.trim() }] };
+      contents.push(current);
       const provider = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
