@@ -1,3 +1,4 @@
+import '../controllers/grammar_quiz_controller.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -37,83 +38,31 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
   GrammarLessonModel? _lesson;
   int _activeSubtopicIndex = 0;
-  int _currentQuestionIndex = 0;
+  final _quizzes = <String, GrammarQuizController>{};
+  GrammarQuizController get _quiz {
+    final sub = _currentSubtopic!;
+    return _quizzes.putIfAbsent(sub.id, () => GrammarQuizController(
+        sub.questions, cloud: CloudLearningCatalog.enabled));
+  }
 
-  // subtopicId -> (questionIndex -> selectedOptionIndex)
-  final Map<String, Map<int, int>> _subtopicAnswers = {};
-  final Map<String, String> _submissionKeys = {};
-  final Map<String, String> _attemptIds = {};
-  final Map<String, Map<String, dynamic>> _serverReviews = {};
-  final _submitted = <String>{};
+  int get _currentQuestionIndex => _quiz.index;
+  Map<int, int> get _currentAnswers => _quiz.answers;
+  bool get _submitting => _currentSubtopic != null && _quiz.busy;
   bool _recording = false;
-  bool _submitting = false;
   String? _submissionError;
   AssessmentService? _assessment;
-
-  bool _reviewed(String subtopicId) =>
-      !CloudLearningCatalog.enabled || _serverReviews.containsKey(subtopicId);
-
-  GrammarQuestion _reviewQuestion(GrammarQuestion question) {
-    final review = _serverReviews[_currentSubtopic?.id];
-    final key = (review?['questions'] as Map?)?[question.id];
-    if (key is! Map) return question;
-    final index = int.tryParse(key['answer'].toString());
-    if (index == null || index < 0 || index >= question.options.length) {
-      return question;
-    }
-    return GrammarQuestion(
-        id: question.id,
-        questionText: question.questionText,
-        options: question.options,
-        correctIndex: index,
-        explanation: key['explanation'] as String? ?? '');
-  }
 
   Future<void> _submitSubtopic() async {
     final sub = _currentSubtopic;
     final lesson = _lesson;
-    if (sub == null || lesson == null || _submitting || _reviewed(sub.id)) {
-      return;
-    }
-    final answers = Map<int, int>.from(_currentAnswers);
-    if (answers.length != sub.questions.length) {
-      return;
-    }
-    setState(() {
-      _submitting = true;
-      _submissionError = null;
-    });
+    if (sub == null || lesson == null || _submitting || _quiz.complete) return;
     try {
       final service =
           _assessment ??= AssessmentService(SupabaseService.instance.client);
-      final key =
-          _submissionKeys.putIfAbsent(sub.id, AssessmentService.submissionKey);
-      final attempt = _attemptIds[sub.id] ??
-          await service.beginAttempt('grammar', lesson.id, key, unitId: sub.id);
-      _attemptIds[sub.id] = attempt;
-      // A failed review fetch must not submit the same attempt again.
-      if (!_submitted.contains(sub.id)) {
-        await service.submitAnswers(attempt, {
-          for (final entry in answers.entries)
-            sub.questions[entry.key].id: entry.value.toString(),
-        });
-        _submitted.add(sub.id);
-      }
-      final review = await service.getReview(attempt);
-      final reviewed = review['questions'] as Map;
-      for (final question in sub.questions) {
-        final item = reviewed[question.id];
-        final index =
-            item is Map ? int.tryParse(item['answer'].toString()) : null;
-        if (index == null || index < 0 || index >= question.options.length) {
-          throw const FormatException('Invalid grammar review');
-        }
-      }
-      if (!mounted) return;
-      setState(() {
-        _serverReviews[sub.id] = review;
-        _currentQuestionIndex = 0;
-      });
+      final pending = _quiz.submit(service, lesson.id, sub.id);
+      setState(() => _submissionError = null);
+      if (!await pending || !mounted) return;
+
       _scrollToActiveQuestion(0);
       _checkTotalLessonCompletion();
     } catch (_) {
@@ -122,7 +71,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             'Chưa thể xác nhận kết quả. Đáp án đã chọn được giữ lại; vui lòng thử lại.');
       }
     } finally {
-      if (mounted) setState(() => _submitting = false);
+      if (mounted) setState(() {});
     }
   }
 
@@ -157,7 +106,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           _lesson = repoLesson;
           _isLoading = false;
           _activeSubtopicIndex = widget.initialSubtopicIndex;
-          _currentQuestionIndex = 0;
+          _quizzes.clear();
         });
         _checkInitialCompletion();
 
@@ -229,21 +178,14 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     return subs[_activeSubtopicIndex];
   }
 
-  Map<int, int> get _currentAnswers {
-    final sub = _currentSubtopic;
-    if (sub == null) return const {};
-    return _subtopicAnswers.putIfAbsent(sub.id, () => {});
-  }
-
   void _onSelectSubtopic(int index) {
     if (_submitting) return;
     if (index == _activeSubtopicIndex) return;
     setState(() {
       _submissionError = null;
       _activeSubtopicIndex = index;
-      _currentQuestionIndex = 0;
     });
-    _scrollToActiveQuestion(0);
+    _scrollToActiveQuestion(_quiz.index);
   }
 
   void _scrollToActiveQuestion(int index) {
@@ -261,28 +203,6 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     });
   }
 
-  void _onOptionSelected(int qIndex, int optIndex) {
-    final sub = _currentSubtopic;
-    if (sub == null ||
-        (!CloudLearningCatalog.enabled &&
-            !sub.questions[qIndex].hasAnswerKey)) {
-      return;
-    }
-    final answers = _subtopicAnswers.putIfAbsent(sub.id, () => {});
-    if (_submitting ||
-        _serverReviews.containsKey(sub.id) ||
-        _attemptIds.containsKey(sub.id)) {
-      return;
-    }
-    if (!CloudLearningCatalog.enabled && answers.containsKey(qIndex)) return;
-
-    setState(() {
-      answers[qIndex] = optIndex;
-    });
-
-    _checkTotalLessonCompletion();
-  }
-
   void _checkTotalLessonCompletion() {
     final lesson = _lesson;
     if (lesson == null || _isLessonCompleted) return;
@@ -292,10 +212,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
     for (final sub in _effectiveSubtopics) {
       totalQuestions += sub.questions.length;
-      final answers = _subtopicAnswers[sub.id];
-      if (answers != null && _reviewed(sub.id)) {
-        totalAnswered += answers.length;
-      }
+      totalAnswered += _quizzes[sub.id]?.checkedCount ?? 0;
     }
 
     if (totalQuestions > 0 && totalAnswered >= totalQuestions) {
@@ -968,29 +885,18 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     }
 
     final questions = subtopic.questions;
-    if (_currentQuestionIndex >= questions.length) {
-      _currentQuestionIndex = questions.length - 1;
-    }
-
-    final q = _reviewQuestion(questions[_currentQuestionIndex]);
-    final answers = _currentAnswers;
-    final selectedOpt = answers[_currentQuestionIndex];
-    final isAnswered =
-        q.hasAnswerKey && selectedOpt != null && _reviewed(subtopic.id);
+    final quiz = _quiz;
+    final feedback = quiz.feedback(quiz.index);
+    final q = feedback ?? questions[quiz.index];
+    final answers = quiz.answers;
+    final selectedOpt = answers[quiz.index];
+    final isAnswered = feedback != null;
     final isCorrect = isAnswered && selectedOpt == q.correctIndex;
-
-    int correctCount = 0;
-    answers.forEach((qIdx, optIdx) {
-      if (_reviewed(subtopic.id) &&
-          qIdx < questions.length &&
-          optIdx == _reviewQuestion(questions[qIdx]).correctIndex) {
-        correctCount++;
-      }
-    });
+    final correctCount = quiz.correctCount;
 
     return SingleChildScrollView(
       key: ValueKey(
-          (subtopic.id, _currentQuestionIndex, _reviewed(subtopic.id))),
+          (subtopic.id, quiz.index, isAnswered)),
       padding: EdgeInsets.symmetric(
           horizontal: AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
           vertical: AppSpace.s16),
@@ -1018,8 +924,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  _reviewed(subtopic.id)
-                      ? 'Đúng: $correctCount/${answers.length}'
+                  !quiz.cloud || quiz.complete
+                      ? 'Đúng: $correctCount/${questions.length}'
                       : 'Đã chọn: ${answers.length}/${questions.length}',
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
@@ -1035,7 +941,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: (_currentQuestionIndex + 1) / questions.length,
+              value: quiz.progress,
               minHeight: 5,
               backgroundColor: AppColors.of(context).outlineVariant,
               valueColor:
@@ -1045,7 +951,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           const SizedBox(height: AppSpace.s12),
 
           // Horizontal Question Jumper (Auto-scrolling)
-          if (CloudLearningCatalog.enabled && !_reviewed(subtopic.id)) ...[
+          if (quiz.cloud && !quiz.complete) ...[
             Text('Nộp đủ câu trong mục để xem đáp án và giải thích.',
                 style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: AppSpace.s8),
@@ -1113,11 +1019,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                     answered: isAnswered,
                     selected: selectedOpt == idx,
                     correct: isAnswered && q.correctIndex == idx,
-                    onTap: _submitting ||
-                            _attemptIds.containsKey(subtopic.id) ||
-                            (!CloudLearningCatalog.enabled && !q.hasAnswerKey)
-                        ? null
-                        : () => _onOptionSelected(_currentQuestionIndex, idx),
+                    onTap: quiz.canSelect
+                        ? () => setState(() => quiz.select(idx))
+                        : null,
                   )),
 
           // Vietnamese Explanation Box
@@ -1142,13 +1046,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         separatorBuilder: (context, index) => const SizedBox(width: 6),
         itemBuilder: (context, index) {
           final bool isCurrent = index == _currentQuestionIndex;
-          final bool isAnswered = answers.containsKey(index) &&
-              _reviewed(_currentSubtopic?.id ?? '');
-          final questions = _currentSubtopic?.questions;
+          final feedback = _quiz.feedback(index);
+          final bool isAnswered = feedback != null;
           final bool isCorrect = isAnswered &&
-              questions != null &&
-              index < questions.length &&
-              answers[index] == _reviewQuestion(questions[index]).correctIndex;
+              answers[index] == feedback.correctIndex;
 
           Color bgColor;
           Color borderColor;
@@ -1176,7 +1077,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
           return InkWell(
             onTap: () {
-              setState(() => _currentQuestionIndex = index);
+              setState(() => _quiz.goTo(index));
               _scrollToActiveQuestion(index);
             },
             borderRadius: BorderRadius.circular(4),
@@ -1298,11 +1199,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                   ),
                   itemBuilder: (context, idx) {
                     final bool isCurrent = idx == _currentQuestionIndex;
-                    final bool isAnswered = answers.containsKey(idx) &&
-                        _reviewed(_currentSubtopic?.id ?? '');
+                    final feedback = _quiz.feedback(idx);
+                    final bool isAnswered = feedback != null;
                     final bool isCorrect = isAnswered &&
-                        answers[idx] ==
-                            _reviewQuestion(questions[idx]).correctIndex;
+                        answers[idx] == feedback.correctIndex;
 
                     Color bg;
                     Color border;
@@ -1331,7 +1231,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                     return InkWell(
                       onTap: () {
                         Navigator.pop(ctx);
-                        setState(() => _currentQuestionIndex = idx);
+                        setState(() => _quiz.goTo(idx));
                         _scrollToActiveQuestion(idx);
                       },
                       borderRadius: BorderRadius.circular(6),
@@ -1393,15 +1293,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   Future<void> _showResults(GrammarSubTopic sub) async {
-    if (_currentSubtopic?.id != sub.id || !_reviewed(sub.id)) return;
-    final answers = Map<int, int>.of(_currentAnswers);
-    if (answers.isEmpty || answers.length != sub.questions.length) return;
-    final wrong = <GrammarQuestion>[];
-    for (final (i, question) in sub.questions.indexed) {
-      final reviewed = _reviewQuestion(question);
-      if (!reviewed.hasAnswerKey || !answers.containsKey(i)) return;
-      if (answers[i] != reviewed.correctIndex) wrong.add(reviewed);
-    }
+    if (_currentSubtopic?.id != sub.id || !_quiz.complete) return;
+    final wrong = <GrammarQuestion>[
+      for (final i in sub.questions.asMap().keys)
+        if (_currentAnswers[i] != _quiz.feedback(i)!.correctIndex)
+          _quiz.feedback(i)!,
+    ];
     final action =
         await Navigator.of(context, rootNavigator: true).push<_GrammarResultAction>(
       MaterialPageRoute(
@@ -1424,16 +1321,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     if (sub == null) return const SizedBox.shrink();
     final questions = sub.questions;
     final theory = _tabController.index == 0;
-    final answers = _currentAnswers;
-    int missing = 0;
-    while (missing < questions.length && answers.containsKey(missing)) {
-      missing++;
-    }
-    final finished = missing == questions.length;
-    final reviewed = _reviewed(sub.id);
+    final quiz = _quiz;
+    final missing = quiz.firstMissing;
+    final finished = quiz.cloud ? quiz.filled : quiz.complete;
     final last = _currentQuestionIndex + 1 == questions.length;
     void go(int index) {
-      setState(() => _currentQuestionIndex = index);
+      setState(() => _quiz.goTo(index));
       _scrollToActiveQuestion(index);
     }
 
@@ -1453,10 +1346,19 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     } else if (theory) {
       label = 'Luyện tập (${questions.length} câu)';
       action = () => _tabController.animateTo(1);
-    } else if (!reviewed && finished) {
+    } else if (!quiz.cloud && quiz.feedback(quiz.index) == null) {
+      label = 'Kiểm tra';
+      if (quiz.answers.containsKey(quiz.index)) {
+        action = () {
+          if (!quiz.check()) return;
+          setState(() {});
+          _checkTotalLessonCompletion();
+        };
+      }
+    } else if (quiz.cloud && !quiz.complete && finished) {
       label = _submitting
           ? 'Đang kiểm tra…'
-          : _attemptIds.containsKey(sub.id)
+          : quiz.locked
               ? 'Thử lại'
               : 'Nộp bài để kiểm tra';
       action = _submitSubtopic;
@@ -1687,21 +1589,20 @@ class _WrongAnswerReview extends StatefulWidget {
 }
 
 class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
-  int index = 0;
-  int? choice;
-  bool checked = false;
+  late final quiz = GrammarQuizController(widget.questions, cloud: false);
+  int get index => quiz.index;
+  int? get choice => quiz.answers[index];
+  bool get checked => quiz.feedback(index) != null;
 
   void advance() {
     if (!checked) {
-      setState(() => checked = true);
+      setState(() {
+        quiz.check();
+      });
     } else if (index == widget.questions.length - 1) {
       Navigator.of(context).pop();
     } else {
-      setState(() {
-        index++;
-        choice = null;
-        checked = false;
-      });
+      setState(() => quiz.goTo(index + 1));
     }
   }
 
@@ -1743,7 +1644,7 @@ class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
                   reviewPractice: true,
                   selected: choice == j,
                   correct: checked && q.correctIndex == j,
-                  onTap: () => setState(() => choice = j),
+                  onTap: () => setState(() => quiz.select(j)),
                 ),
               if (checked) _FeedbackFrame(q, choice == q.correctIndex),
             ],
