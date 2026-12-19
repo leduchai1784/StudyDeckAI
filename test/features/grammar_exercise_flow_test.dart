@@ -17,6 +17,7 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
+import 'package:studydeck_ai/services/grammar_study_checkpoint_repository.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
 
 import 'dart:io';
@@ -732,6 +733,50 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Timed route reopens the saved section without grading', (
+    tester,
+  ) async {
+    if (!CloudLearningCatalog.enabled) return;
+    final router = await open(tester, '/learning', const Size(390, 844), 1);
+    router.push(
+      '/grammar/lesson',
+      extra: {'lessonId': 'grm_multiple_sections', 'initialSubtopicIndex': 1},
+    );
+    await settle(tester);
+    await toPractice(tester);
+    await tap(tester, find.byType(GrammarAnswerOption).first);
+    await tap(tester, find.text('Câu tiếp theo'));
+    final saved = await GrammarStudyCheckpointRepository().load();
+    expect(saved?.subtopicId, 'progress-second');
+    final checkpoint = saved!;
+    router.pop();
+    await settle(tester);
+
+    void resume() => router.push('/grammar/lesson', extra: {
+      'lessonId': checkpoint.lessonId,
+      'resumeSubtopicId': checkpoint.subtopicId,
+      'sessionMinutes': 1,
+    });
+
+    resume();
+    await settle(tester);
+    expect(find.text('CÂU 2 / 2'), findsOneWidget);
+    expect(find.textContaining('Phiên học · Còn'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 1));
+    await settle(tester);
+    expect(find.text('Đã hết giờ phiên học'), findsOneWidget);
+    expect(calls.where((path) => path.contains('assessment')), isEmpty);
+    await tap(tester, find.text('Dừng và giữ tiến độ'));
+    expect(find.byType(GrammarLessonDetailScreen), findsNothing);
+
+    resume();
+    await settle(tester);
+    expect(find.text('CÂU 2 / 2'), findsOneWidget);
+    expect(calls.where((path) => path.contains('assessment')), isEmpty);
+    router.pop();
+    await settle(tester);
+  });
 
   testWidgets('Load, Retry same lesson, missing and theory-only states', (
     tester,
