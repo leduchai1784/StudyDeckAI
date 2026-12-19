@@ -776,7 +776,7 @@ void main() {
           ),
         );
         if (asset != 'assets/data/grammar_sample_cluster.json') return null;
-        final bytes = utf8.encode(jsonEncode([topics['grammar']!.last]));
+        final bytes = utf8.encode(jsonEncode([basic]));
         return ByteData.sublistView(bytes);
       });
       addTearDown(

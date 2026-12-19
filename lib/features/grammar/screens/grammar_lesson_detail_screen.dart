@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import '../../../shared/responsive/responsive_builder.dart';
 
 import 'package:flutter/material.dart';
@@ -44,6 +46,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   int _currentQuestionIndex = 0;
   final _questionPositions = <String, int>{};
   final _theoryRead = <String>{};
+  final _contentIdentities = <String, String>{};
   final _draftStorage = UserScopedStorage();
   bool _showExerciseTopics = false;
   bool _theoryOpen = true;
@@ -177,6 +180,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
       if (mounted) {
         setState(() {
+          _contentIdentities.clear();
           _lesson = repoLesson;
           _activeSubtopicIndex = widget.initialSubtopicIndex
               .clamp(
@@ -204,10 +208,25 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       'grammar-draft:v1:${CloudLearningCatalog.enabled}:${widget.lessonId}';
 
   // Include order and option text, so draft choices never follow changed content.
-  String _contentIdentity(GrammarSubTopic sub) => jsonEncode([
-    for (final question in sub.questions)
-      [question.id, question.questionText, question.options],
-  ]);
+  String _contentIdentity(GrammarSubTopic sub) =>
+      _contentIdentities.putIfAbsent(
+        sub.id,
+        () => sha256
+            .convert(
+              utf8.encode(
+                jsonEncode([
+                  for (final question in sub.questions)
+                    [
+                      question.id,
+                      question.questionText,
+                      question.options,
+                      question.correctIndex,
+                    ],
+                ]),
+              ),
+            )
+            .toString(),
+      );
 
   Future<void> _restoreDraft() async {
     if (_draftStorage.namespace == null) return;
@@ -220,8 +239,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       if (draft is! Map) return;
       for (final sub in _effectiveSubtopics) {
         final entry = draft[sub.id];
-        if (entry is! Map || entry['content'] != _contentIdentity(sub))
+        if (entry is! Map || entry['content'] != _contentIdentity(sub)) {
           continue;
+        }
         if (entry['read'] == true) _theoryRead.add(sub.id);
         final position = entry['position'];
         if (position is int &&
@@ -264,8 +284,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   Future<void> _saveDraft() async {
-    if (_draftStorage.namespace == null || !_draftStorage.lease.isCurrent)
+    if (_draftStorage.namespace == null || !_draftStorage.lease.isCurrent) {
       return;
+    }
     final active = _currentSubtopic?.id;
     if (active != null) _questionPositions[active] = _currentQuestionIndex;
     final snapshot = jsonEncode({
@@ -630,7 +651,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         color: active ? LearnHub.sky : colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: BorderSide(color: LearnHub.ink),
+          side: const BorderSide(color: LearnHub.ink),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -1682,10 +1703,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: SizedBox(
           width: double.infinity,
-          child: FilledButton(
-            onPressed: _submitting ? null : action,
-            child: Text(label, textAlign: TextAlign.center),
-          ),
+          child: _submitting || action == null
+              ? FilledButton(
+                  onPressed: null,
+                  child: Text(label, textAlign: TextAlign.center),
+                )
+              : HubAction(label, onPressed: action),
         ),
       ),
     );
