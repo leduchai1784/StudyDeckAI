@@ -1,3 +1,4 @@
+import '../../../../core/storage/user_scope.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,10 @@ class WritingTestsListScreen extends StatefulWidget {
 }
 
 class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
+  // Text only, discarded with this list. Attachments stay in the editor.
+  final _drafts = <String, String>{};
+  final _lease = UserScope.instance.capture();
+
   int _selectedMainTab = 0; // 0: Tất cả, 1: Task 1, 2: Task 2
   String _selectedSubCategory = 'all';
   String _searchQuery = '';
@@ -480,8 +485,16 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) =>
-                            WritingPracticeScreen(prompt: prompt),
+                        builder: (context) => WritingPracticeScreen(
+                          prompt: prompt,
+                          initialDraft:
+                              _lease.isCurrent ? _drafts[prompt.id] ?? '' : '',
+                          onDraftChanged: (text) {
+                            if (mounted && _lease.isCurrent) {
+                              _drafts[prompt.id] = text;
+                            }
+                          },
+                        ),
                       ),
                     );
                   },
