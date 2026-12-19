@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:crypto/crypto.dart';
-
 import '../../../shared/responsive/responsive_builder.dart';
 
 import 'package:flutter/material.dart';
@@ -46,6 +44,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   int _currentQuestionIndex = 0;
   final _questionPositions = <String, int>{};
   final _theoryRead = <String>{};
+  final _expandedExamples = <String>{};
   final _contentIdentities = <String, String>{};
   final _draftStorage = UserScopedStorage();
   bool _showExerciseTopics = false;
@@ -211,21 +210,15 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   String _contentIdentity(GrammarSubTopic sub) =>
       _contentIdentities.putIfAbsent(
         sub.id,
-        () => sha256
-            .convert(
-              utf8.encode(
-                jsonEncode([
-                  for (final question in sub.questions)
-                    [
-                      question.id,
-                      question.questionText,
-                      question.options,
-                      question.correctIndex,
-                    ],
-                ]),
-              ),
-            )
-            .toString(),
+        () => jsonEncode([
+          for (final question in sub.questions)
+            [
+              question.id,
+              question.questionText,
+              question.options,
+              question.correctIndex,
+            ],
+        ]),
       );
 
   Future<void> _restoreDraft() async {
@@ -800,6 +793,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         if (subtopic.theoryRows.isNotEmpty &&
             subtopic.theoryTables.isEmpty) ...[
           _buildTheoryRowsSection(subtopic.theoryRows),
+          _buildExamples(subtopic),
           const SizedBox(height: 14),
         ],
 
@@ -1045,20 +1039,47 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                     ),
                   ),
                 ],
-                if (r.example.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    'Ví dụ: "${r.example}"',
-                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                      fontStyle: FontStyle.italic,
-                      color: AppTheme.tintAmberText,
-                    ),
-                  ),
-                ],
               ],
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildExamples(GrammarSubTopic subtopic) {
+    final rows = subtopic.theoryRows
+        .where((row) => row.example.trim().isNotEmpty)
+        .toList();
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final open = _expandedExamples.contains(subtopic.id);
+    final text = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpace.s12),
+      decoration: LearnHub.surface(context, depth: 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Ví dụ', style: text.titleSmall),
+          for (final row in open ? rows : rows.take(2)) ...[
+            const SizedBox(height: AppSpace.s8),
+            if (row.title.isNotEmpty) Text(row.title, style: text.labelMedium),
+            Text(row.example, style: text.bodyMedium),
+          ],
+          if (rows.length > 2)
+            TextButton.icon(
+              onPressed: () => setState(() {
+                if (open) {
+                  _expandedExamples.remove(subtopic.id);
+                } else {
+                  _expandedExamples.add(subtopic.id);
+                }
+              }),
+              icon: Icon(open ? Icons.remove : Icons.add),
+              label: Text(open ? 'Thu gọn ví dụ' : 'Xem thêm ví dụ'),
+            ),
+        ],
       ),
     );
   }

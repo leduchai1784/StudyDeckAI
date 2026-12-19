@@ -114,9 +114,19 @@ void main() {
     'id': 'grm_multiple_sections',
     'slug': 'g-multiple',
     'title': 'Ngữ pháp nhiều phần',
+    'titleVi': 'Ngữ pháp nhiều phần',
+    'titleEn': 'Grammar practice sections',
     'questionCount': 5,
     'subtopics': [
-      {...first, 'id': 'progress-first'},
+      {
+        ...first,
+        'id': 'progress-first',
+        'title': 'Phần luyện thứ nhất',
+        'theoryRows': [
+          for (final count in [1, 2, 3])
+            {'title': 'Quy tắc $count', 'example': 'Ví dụ số $count'},
+        ],
+      },
       {
         'id': 'progress-second',
         'title': 'Phần luyện thứ hai',
@@ -690,6 +700,11 @@ void main() {
 
       openLesson();
       await settle(tester);
+      expect(find.text('Ví dụ số 3'), findsNothing);
+      await tap(tester, find.text('Xem thêm ví dụ'));
+      expect(find.text('Ví dụ số 3'), findsOneWidget);
+      await tap(tester, find.text('Thu gọn ví dụ'));
+      expect(find.text('Ví dụ số 3'), findsNothing);
       await toPractice(tester);
       await tap(tester, choices.first);
       await tap(tester, find.text('Câu tiếp theo'));
