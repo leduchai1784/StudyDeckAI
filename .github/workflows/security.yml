@@ -1,0 +1,30 @@
+name: Security Local Checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, dot-aaa/ci-quality-gate]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tool -p test_scan_secrets.py
+      - name: Scan working tree
+        if: ${{ !cancelled() }}
+        run: python tool/scan_secrets.py
+      - name: Check assessment key boundary
+        if: ${{ !cancelled() }}
+        run: python tool/check_assessment_boundary.py
