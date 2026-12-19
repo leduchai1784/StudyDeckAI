@@ -6,12 +6,12 @@ import 'package:studydeck_ai/features/grammar/models/grammar_lesson_model.dart';
 import 'package:studydeck_ai/services/assessment_service.dart';
 
 GrammarQuestion question(String id, int answer) => GrammarQuestion(
-  id: id,
-  questionText: id,
-  options: const ['a', 'b'],
-  correctIndex: answer,
-  explanation: 'local',
-);
+      id: id,
+      questionText: id,
+      options: const ['a', 'b'],
+      correctIndex: answer,
+      explanation: 'local',
+    );
 
 class _Assessment extends Fake implements AssessmentService {
   final begin = Completer<String>();
@@ -111,7 +111,9 @@ void main() {
     },
   );
 
-  test('Cloud locks before await, replays lost ack and retries invalid review atomically', () async {
+  test(
+      'Cloud locks before await, replays lost ack and retries invalid review atomically',
+      () async {
     final service = _Assessment();
     final quiz = GrammarQuizController([
       question('one', 0),

@@ -6,7 +6,7 @@ import '../models/grammar_lesson_model.dart';
 /// One instance per lesson subtopic. Review practice gets its own local instance.
 class GrammarQuizController {
   GrammarQuizController(List<GrammarQuestion> questions, {required this.cloud})
-    : _questions = List.unmodifiable(questions);
+      : _questions = List.unmodifiable(questions);
 
   final List<GrammarQuestion> _questions;
   final bool cloud;
@@ -28,9 +28,9 @@ class GrammarQuizController {
       : (cloud ? _answers.length : checkedCount) / _questions.length;
   GrammarQuestion? feedback(int i) => _checked[i];
   int get firstMissing => _questions.asMap().keys.firstWhere(
-    (i) => cloud ? !_answers.containsKey(i) : !_checked.containsKey(i),
-    orElse: () => _questions.length,
-  );
+        (i) => cloud ? !_answers.containsKey(i) : !_checked.containsKey(i),
+        orElse: () => _questions.length,
+      );
 
   bool _busy = false;
   bool get busy => _busy;
@@ -95,9 +95,8 @@ class GrammarQuizController {
       final validated = <int, GrammarQuestion>{};
       for (final (i, q) in _questions.indexed) {
         final item = items is Map ? items[q.id] : null;
-        final answer = item is Map
-            ? int.tryParse(item['answer'].toString())
-            : null;
+        final answer =
+            item is Map ? int.tryParse(item['answer'].toString()) : null;
         if (item is! Map ||
             answer == null ||
             answer < 0 ||
