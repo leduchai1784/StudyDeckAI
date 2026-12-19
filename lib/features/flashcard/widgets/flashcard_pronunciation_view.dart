@@ -2,6 +2,9 @@ import '../../../core/widgets/custom_loading.dart';
 import '../../ai_tutor/services/ai_error.dart';
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'cefr_browser_recording.dart'
+    if (dart.library.js_interop) 'cefr_browser_recording_web.dart';
 import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -40,6 +43,8 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
     with SingleTickerProviderStateMixin {
   late final GeminiAiTutorService _aiService =
       widget.evaluationService ?? GeminiAiTutorService();
+  bool get _browser => widget.cefrLayout && kIsWeb;
+  CefrBrowserRecording? _attempt;
   String? _cefrWarning;
   bool _cefrStarting = false;
   bool _cefrStopping = false;
@@ -100,13 +105,15 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
   }
 
   void _resetState() {
+    _attempt?.dispose();
+    _attempt = null;
     _recordTimer?.cancel();
     _autoStopTimer?.cancel();
     _pulseController.stop();
     _pulseController.reset();
     try {
       _audioPlayer.stop();
-      _audioRecorder.stop();
+      if (!_browser) _audioRecorder.stop();
     } catch (_) {}
 
     setState(() {
@@ -125,6 +132,8 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
 
   @override
   void dispose() {
+    _attempt?.dispose();
+    _attempt = null;
     _recordTimer?.cancel();
     _autoStopTimer?.cancel();
     _pulseController.dispose();
@@ -145,7 +154,9 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       });
     }
     final wordId = widget.word.id;
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
+    CefrBrowserRecording? startingAttempt;
+    final isTest =
+        !_browser && Platform.environment.containsKey('FLUTTER_TEST');
     if (isTest && widget.evaluationService == null) {
       _pulseController.repeat(reverse: true);
       setState(() {
@@ -164,33 +175,56 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         await _audioPlayer.stop();
       }
 
-      bool hasPermission = false;
-      try {
-        hasPermission = await _audioRecorder.hasPermission();
-      } catch (_) {
-        hasPermission = false;
-      }
+      String? path;
+      if (_browser) {
+        if (!mounted || widget.word.id != wordId) return;
+        _attempt?.dispose();
+        _recordedFilePath = null;
+        final attempt = _attempt = CefrBrowserRecording();
+        startingAttempt = attempt;
+        try {
+          await attempt.start();
+        } catch (error) {
+          if (mounted && _attempt == attempt) {
+            setState(() => _cefrWarning = error is UnsupportedError
+                ? 'Trình duyệt chưa hỗ trợ ghi âm. Hãy mở trang bằng HTTPS trên trình duyệt hỗ trợ micro.'
+                : 'Không thể mở micro. Kiểm tra thiết bị và quyền dùng micro rồi thử lại.');
+          }
+          return;
+        }
+        if (!mounted || _attempt != attempt || !_privateMedia.lease.isCurrent) {
+          attempt.dispose();
+          return;
+        }
+      } else {
+        bool hasPermission = false;
+        try {
+          hasPermission = await _audioRecorder.hasPermission();
+        } catch (_) {
+          hasPermission = false;
+        }
 
-      if (!hasPermission) {
-        if (!mounted) return;
-        _showPermissionDialog();
-        return;
-      }
+        if (!hasPermission) {
+          if (!mounted) return;
+          _showPermissionDialog();
+          return;
+        }
 
-      final tempDir = await _privateMedia.directory();
-      if (!mounted || (widget.cefrLayout && widget.word.id != wordId)) return;
-      final path =
-          '${tempDir.path}/flashcard_pronun_${widget.word.id}_${DateTime.now().millisecondsSinceEpoch}.m4a';
+        final tempDir = await _privateMedia.directory();
+        if (!mounted || (widget.cefrLayout && widget.word.id != wordId)) return;
+        path =
+            '${tempDir.path}/flashcard_pronun_${widget.word.id}_${DateTime.now().millisecondsSinceEpoch}.m4a';
 
-      await _audioRecorder.start(
-        const RecordConfig(encoder: AudioEncoder.aacLc),
-        path: path,
-      );
-      if (!mounted ||
-          !_privateMedia.lease.isCurrent ||
-          (widget.cefrLayout && widget.word.id != wordId)) {
-        await _audioRecorder.stop();
-        return;
+        await _audioRecorder.start(
+          const RecordConfig(encoder: AudioEncoder.aacLc),
+          path: path,
+        );
+        if (!mounted ||
+            !_privateMedia.lease.isCurrent ||
+            (widget.cefrLayout && widget.word.id != wordId)) {
+          await _audioRecorder.stop();
+          return;
+        }
       }
 
       _pulseController.repeat(reverse: true);
@@ -228,7 +262,10 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         }
       }
     } finally {
-      if (mounted && widget.cefrLayout && widget.word.id == wordId) {
+      if (mounted &&
+          widget.cefrLayout &&
+          widget.word.id == wordId &&
+          (!_browser || _attempt == startingAttempt)) {
         setState(() => _cefrStarting = false);
       }
     }
@@ -240,8 +277,10 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       setState(() => _cefrStopping = true);
     }
     final wordId = widget.word.id;
+    final attempt = _attempt;
     bool isCurrent() =>
         mounted &&
+        _attempt == attempt &&
         (!widget.cefrLayout ||
             (widget.word.id == wordId && _privateMedia.lease.isCurrent));
     _recordTimer?.cancel();
@@ -259,7 +298,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
 
     String? path;
     try {
-      path = await _audioRecorder.stop();
+      path = _browser ? await _attempt?.stop() : await _audioRecorder.stop();
     } catch (_) {}
     if (!isCurrent()) return;
     final recordedPath = widget.cefrLayout ? path : path ?? _recordedFilePath;
@@ -270,6 +309,12 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       _evaluationResult = null;
     });
     try {
+      if (_browser) {
+        setState(() => _cefrWarning = recordedPath == null
+            ? _retryRecording
+            : 'Đã thu xong. Bạn có thể nghe lại hoặc chạm micro để thu mới.');
+        return;
+      }
       if (widget.cefrLayout) {
         final file = recordedPath == null ? null : File(recordedPath);
         if (file == null || !await file.exists() || await file.length() == 0) {
@@ -312,17 +357,32 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
   }
 
   Future<void> _playRecordedAudio() async {
-    if (_recordedFilePath == null) return;
+    final attempt = _attempt;
+    bool isCurrent() =>
+        mounted &&
+        (!_browser || (_attempt == attempt && _privateMedia.lease.isCurrent));
+    if (_recordedFilePath == null || !isCurrent()) return;
     try {
       if (_isPlayingUser) {
         await _audioPlayer.stop();
+        if (!isCurrent()) return;
         setState(() => _isPlayingUser = false);
       } else {
-        await _audioPlayer.play(DeviceFileSource(_recordedFilePath!));
+        await _audioPlayer.play(_browser
+            ? UrlSource(_recordedFilePath!)
+            : DeviceFileSource(_recordedFilePath!));
+        if (!isCurrent()) return;
         setState(() => _isPlayingUser = true);
       }
     } catch (_) {
-      if (mounted) setState(() => _isPlayingUser = false);
+      if (isCurrent()) {
+        setState(() {
+          _isPlayingUser = false;
+          if (_browser) {
+            _cefrWarning = 'Không thể phát bản thu. Hãy thử ghi lại.';
+          }
+        });
+      }
     }
   }
 
@@ -385,7 +445,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
               color: LearnHub.peach, radius: AppTheme.radiusSm, depth: 0),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Text('Phát âm AI', style: label),
+            child: Text(_browser ? 'Tự luyện' : 'Phát âm AI', style: label),
           ),
         ),
         CefrSpeakerButton(onPressed: widget.onSpeak, tooltip: 'Nghe mẫu'),
@@ -530,6 +590,18 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _buildInteractionArea(),
+                          if (_browser && _recordedFilePath != null)
+                            TextButton.icon(
+                              onPressed: _playRecordedAudio,
+                              style: cefrHubButtonStyle(context,
+                                  tint: LearnHub.sky),
+                              icon: Icon(_isPlayingUser
+                                  ? Icons.stop_circle_rounded
+                                  : Icons.play_circle_rounded),
+                              label: Text(_isPlayingUser
+                                  ? 'Dừng phát'
+                                  : 'Nghe lại giọng của bạn'),
+                            ),
                           const SizedBox(height: AppSpace.s8),
                           Semantics(
                             liveRegion: true,
@@ -825,9 +897,11 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         ),
         const SizedBox(height: 14),
         Text(
-          _isRecording
-              ? 'Đang nghe... 00:0${_recordSeconds.clamp(0, 9)} (Chạm để dừng)'
-              : 'Chạm micro để phát âm từ này',
+          _browser && _isRecording
+              ? 'Đang thu 00:${_recordSeconds.toString().padLeft(2, '0')} · Chạm để dừng'
+              : _isRecording
+                  ? 'Đang nghe... 00:0${_recordSeconds.clamp(0, 9)} (Chạm để dừng)'
+                  : 'Chạm micro để phát âm từ này',
           style: Theme.of(context).textTheme.titleSmall!.copyWith(
                 fontWeight: FontWeight.w600,
                 color: _isRecording
@@ -839,9 +913,11 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         Text(
           _isRecording
               ? 'Đọc rõ ràng theo phiên âm'
-              : widget.cefrLayout
-                  ? 'Chỉ hiện điểm khi AI phân tích được bản thu.'
-                  : 'Hệ thống AI sẽ phân tích và chấm điểm',
+              : _browser
+                  ? 'Chỉ nghe lại trên thiết bị này. Web chưa hỗ trợ chấm điểm AI.'
+                  : widget.cefrLayout
+                      ? 'Chỉ hiện điểm khi AI phân tích được bản thu.'
+                      : 'Hệ thống AI sẽ phân tích và chấm điểm',
           style: Theme.of(context).textTheme.bodySmall!.copyWith(
                 color: AppColors.of(context).onSurfaceVariant,
               ),
