@@ -1,0 +1,317 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import '../../../app/theme.dart';
+import '../../../core/storage/user_scope.dart';
+import '../../../models/edu_word.dart';
+import '../../../shared/widgets/learn_hub.dart';
+import 'ielts_practice_questions.dart';
+
+/// An in-memory attempt from an already-authorized topic. No SRS writes.
+class IeltsVocabularyPracticeScreen extends StatefulWidget {
+  const IeltsVocabularyPracticeScreen({
+    super.key,
+    required this.deckTitle,
+    required this.words,
+    this.isCurrent,
+    this.random,
+  });
+
+  final String deckTitle;
+  final List<EduWord> words;
+  final bool Function()? isCurrent;
+  final Random? random;
+
+  @override
+  State<IeltsVocabularyPracticeScreen> createState() => _PracticeState();
+}
+
+class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
+  final _scroll = ScrollController();
+  late List<IeltsPracticeQuestion> _questions;
+  final _missed = <IeltsPracticeQuestion>[];
+  int _index = 0;
+  int? _originalCorrect;
+  int? _originalTotal;
+  int? _selected;
+  bool _checked = false, _finished = false, _expired = false, _retrying = false;
+  bool get _current => !_expired && (widget.isCurrent?.call() ?? true);
+
+  @override
+  void initState() {
+    super.initState();
+    _questions = _current
+        ? buildIeltsPracticeQuestions(widget.words, random: widget.random)
+        : const [];
+    UserScope.instance.addListener(_onAccountChanged);
+  }
+
+  void _onAccountChanged() {
+    if (!mounted || _current || _expired) return;
+    setState(() {
+      _expired = true;
+      _questions = const [];
+      _missed.clear();
+      _selected = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    UserScope.instance.removeListener(_onAccountChanged);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _submit(IeltsPracticeQuestion question) {
+    if (!_current || _finished || _checked || _selected == null) return;
+    setState(() {
+      _checked = true;
+      if (_selected != question.correctIndex) _missed.add(question);
+    });
+  }
+
+  void _advance() {
+    if (!_current || !_checked || _finished) return;
+    setState(() {
+      if (_index + 1 == _questions.length) {
+        _finished = true;
+        if (!_retrying) {
+          _originalCorrect = _questions.length - _missed.length;
+          _originalTotal = _questions.length;
+        }
+      } else {
+        _index++;
+        _selected = null;
+        _checked = false;
+      }
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _retryMissed() {
+    if (!_current || !_finished || _missed.isEmpty) return;
+    setState(() {
+      _questions = List.unmodifiable(_missed);
+      _missed.clear();
+      _index = 0;
+      _selected = null;
+      _checked = false;
+      _finished = false;
+      _retrying = true;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _backToDeck() => Navigator.of(context).maybePop();
+
+  @override
+  Widget build(BuildContext context) {
+    final question = _current && !_finished && _questions.isNotEmpty
+        ? _questions[_index]
+        : null;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_finished && _current ? 'Tổng kết' : 'Luyện từ IELTS'),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: ListView(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(16, 12, 19, 24),
+              children: [
+                if (!_current)
+                  const Text('Phiên luyện đã kết thúc vì tài khoản thay đổi.')
+                else ...[
+                  Text(
+                    widget.deckTitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  if (_questions.isEmpty)
+                    const Text(
+                      'Bộ thẻ chưa có đủ nghĩa khác nhau để luyện chọn đáp án.',
+                    )
+                  else if (_finished) ...[
+                    _panel(
+                      context,
+                      'Đúng ${_questions.length - _missed.length} / ${_questions.length}',
+                      'Tự luyện trong phiên này, không đổi lịch ôn hoặc tiến độ bộ thẻ.',
+                      LearnHub.mint,
+                    ),
+                    if (_retrying && _originalTotal != null) ...[
+                      const SizedBox(height: 10),
+                      Text('Lượt đầu: $_originalCorrect / $_originalTotal'),
+                    ],
+                    if (_missed.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      HubAction(
+                        'Luyện lại từ sai (${_missed.length})',
+                        onPressed: _retryMissed,
+                      ),
+                    ],
+                  ] else if (question != null) ...[
+                    if (_retrying) const Text('Đang luyện lại từ sai'),
+                    Text('Câu ${_index + 1} / ${_questions.length}'),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: (_index + (_checked ? 1 : 0)) / _questions.length,
+                      semanticsLabel: 'Tiến độ lượt luyện',
+                    ),
+                    const SizedBox(height: 16),
+                    _panel(
+                      context,
+                      question.word.title,
+                      'Chọn nghĩa tiếng Việt',
+                      LearnHub.gold,
+                    ),
+                    const SizedBox(height: 14),
+                    for (var i = 0; i < question.options.length; i++)
+                      _option(context, question, i),
+                    if (_checked) ...[
+                      const SizedBox(height: 12),
+                      HubAction(
+                        _index + 1 == _questions.length
+                            ? 'Tổng kết'
+                            : 'Tiếp tục',
+                        onPressed: _advance,
+                      ),
+                    ] else
+                      FilledButton(
+                        onPressed:
+                            _selected == null ? null : () => _submit(question),
+                        child: const Text('Nộp đáp án'),
+                      ),
+                  ],
+                ],
+                if (question == null) ...[
+                  const SizedBox(height: 16),
+                  HubAction(
+                    'Về bộ thẻ',
+                    onPressed: _backToDeck,
+                    secondary: _finished && _missed.isNotEmpty,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _panel(
+    BuildContext context,
+    String title,
+    String subtitle,
+    Color tint,
+  ) {
+    return DecoratedBox(
+      decoration: LearnHub.surface(context, color: tint),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(color: LearnHub.ink),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: LearnHub.ink),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _option(BuildContext context, IeltsPracticeQuestion question, int i) {
+    final selected = _selected == i;
+    final correct = _checked && i == question.correctIndex;
+    final wrong = _checked && selected && !correct;
+    final tint = correct
+        ? AppTheme.successContainer
+        : wrong
+            ? const Color(0xFFFDE7E5)
+            : selected
+                ? LearnHub.sky
+                : null;
+    final colors = AppColors.of(context);
+    final ink = tint == null ? colors.onSurface : LearnHub.ink;
+    final border = selected && !_checked ? colors.primary : colors.outline;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Semantics(
+        selected: selected,
+        button: true,
+        enabled: !_checked,
+        value: correct ? 'Đáp án đúng' : wrong ? 'Bạn đã chọn sai' : null,
+        child: Material(
+          color: tint ?? colors.surface,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: border, width: selected ? 2 : 1),
+          ),
+          child: InkWell(
+            onTap: _checked
+                ? null
+                : () {
+                    if (_current) setState(() => _selected = i);
+                  },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      correct
+                          ? Icons.check_circle_outline
+                          : wrong
+                              ? Icons.cancel_outlined
+                              : selected
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_off,
+                      color: correct
+                          ? AppTheme.success
+                          : wrong
+                              ? const Color(0xFFAB2929)
+                              : ink,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        question.options[i],
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
+                            ?.copyWith(color: ink),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

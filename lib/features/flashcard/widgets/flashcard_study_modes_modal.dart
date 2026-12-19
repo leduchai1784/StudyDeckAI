@@ -10,12 +10,14 @@ class FlashcardStudyModesModal extends StatefulWidget {
   final FlashcardStudyMode currentMode;
   final ValueChanged<FlashcardStudyMode> onSelectMode;
   final bool cefrPractice;
+  final bool ieltsPractice;
 
   const FlashcardStudyModesModal({
     super.key,
     required this.currentMode,
     required this.onSelectMode,
     this.cefrPractice = false,
+    this.ieltsPractice = false,
   });
 
   /// Hàm tiện ích mở modal nhanh từ bất kỳ đâu
@@ -24,6 +26,7 @@ class FlashcardStudyModesModal extends StatefulWidget {
     required FlashcardStudyMode currentMode,
     required ValueChanged<FlashcardStudyMode> onSelectMode,
     bool cefrPractice = false,
+    bool ieltsPractice = false,
   }) {
     return showModalBottomSheet<FlashcardStudyMode>(
       context: context,
@@ -33,6 +36,7 @@ class FlashcardStudyModesModal extends StatefulWidget {
         currentMode: currentMode,
         onSelectMode: onSelectMode,
         cefrPractice: cefrPractice,
+        ieltsPractice: ieltsPractice,
       ),
     );
   }
@@ -360,7 +364,11 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
             if (!widget.cefrPractice || mode == widget.currentMode) ...[
               const SizedBox(height: AppSpace.s8),
               Text(
-                widget.cefrPractice ? 'Đang dùng' : mode.badgeText,
+                widget.ieltsPractice && mode == FlashcardStudyMode.quiz
+                    ? '2–4 đáp án'
+                    : widget.cefrPractice
+                        ? 'Đang dùng'
+                        : mode.badgeText,
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                       fontWeight: FontWeight.w700,
                       color: isSelected
