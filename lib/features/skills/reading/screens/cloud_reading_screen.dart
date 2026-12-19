@@ -24,9 +24,10 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   ReadingCatalogItem? _selected;
   bool _loading = true, _more = false;
   String? _error;
+  final _available = <int, List<String>>{};
   final _choices = <int, String>{};
   final _anchors = <String, GlobalKey>{};
-  bool _questionsTab = false, _summaryOpen = false;
+  bool _questionsTab = false, _reviewOpen = false;
   String? _currentPart;
 
   List<ReadingCatalogPassage> get _sections => _passages ?? const [];
@@ -84,6 +85,14 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
       if (mounted) {
         setState(() {
           _passages = passages;
+          for (final passage in passages) {
+            for (var i = 0; i < passage.questions.length; i++) {
+              final options = _options(passage, i);
+              if (options.isNotEmpty) {
+                _available[passage.questions[i]['question_number'] as int] = options;
+              }
+            }
+          }
           _anchors
             ..clear()
             ..addEntries(passages.map((p) => MapEntry(p.id, GlobalKey())));
@@ -101,9 +110,10 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
 
   void _back() => setState(() {
         _choices.clear();
+        _available.clear();
         _anchors.clear();
         _questionsTab = false;
-        _summaryOpen = false;
+        _reviewOpen = false;
         _currentPart = null;
         _selected = null;
         _passages = null;
@@ -133,6 +143,23 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   List<String> _options(ReadingCatalogPassage passage, int index) {
     final rows = passage.questions;
     final q = rows[index];
+    if (q['question_type'] == 'multiple-choice') {
+      final config = q['block_config'];
+      final metadata = config is Map ? config['studydeck_question'] : null;
+      final display = metadata is Map ? metadata['displayType'] : null;
+      if (display != null && display != '' && display != 'multiple-choice') {
+        return [];
+      }
+      if (_plain(q['question_text']).isEmpty) return [];
+      // Only offer a complete set printed with this public prompt.
+      for (final field in ['question_text', 'question_html']) {
+        final matches = RegExp(r'^([A-Z])[.)][ \t]+\S', multiLine: true)
+            .allMatches(_plain(q[field]));
+        final labels = matches.map((m) => m[1]!).toList();
+        if (labels.join() == 'ABCD') return labels;
+      }
+      return [];
+    }
     final expected = switch (q['question_type']) {
       'tfng' => 'TRUE|FALSE|NOT GIVEN',
       'ynng' => 'YES|NO|NOT GIVEN',
@@ -158,11 +185,11 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   }
 
   void _returnToQuestions() => setState(() {
-        _summaryOpen = false;
+        _reviewOpen = false;
         _questionsTab = true;
       });
 
-  void _backFromDetail() => _summaryOpen ? _returnToQuestions() : _back();
+  void _backFromDetail() => _reviewOpen ? _returnToQuestions() : _back();
 
   void _jump(ReadingCatalogPassage passage) {
     final target = _anchors[passage.id]?.currentContext;
@@ -190,19 +217,10 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
         ),
       );
 
-  Widget _summary() {
-    final selectable = <int>[];
-    var viewOnly = 0;
-    for (final passage in _sections) {
-      for (var index = 0; index < passage.questions.length; index++) {
-        if (_options(passage, index).isEmpty) {
-          viewOnly++;
-        } else {
-          selectable.add(passage.questions[index]['question_number'] as int);
-        }
-      }
-    }
-    selectable.sort();
+  Widget _review() {
+    final selectable = _available.keys.toList()..sort();
+    final viewOnly = _sections.fold<int>(
+        0, (total, part) => total + part.questions.length) - selectable.length;
     Widget stat(String count, String label) => Expanded(
           child: Card(
             child: Padding(
@@ -223,10 +241,9 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
         stat('$viewOnly', 'Câu chỉ xem'),
       ]),
       const SizedBox(height: 12),
-      const Text('Chưa chấm điểm hoặc lưu tiến độ.'),
+      const Text('Không chấm điểm hoặc lưu tiến độ.'),
       const Divider(height: 28),
       Text('Lựa chọn của bạn', style: Theme.of(context).textTheme.titleLarge),
-      if (selectable.isEmpty) const Text('Đề này chỉ có câu hỏi để xem.'),
       for (final number in selectable) ...[
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -242,9 +259,10 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
     final selectedColor = Theme.of(context).brightness == Brightness.light
         ? AppTheme.secondaryContainer
         : Theme.of(context).colorScheme.secondaryContainer;
-    const notice = Text(
-        'Nội dung chờ duyệt · Không chấm điểm hoặc lưu tiến độ. '
-        'Bạn có thể đổi lựa chọn trước khi rời đề.');
+    final notice = Text(_available.isEmpty
+        ? 'Đề chỉ xem · Không chấm điểm hoặc lưu tiến độ.'
+        : 'Nội dung chờ duyệt · Không chấm điểm hoặc lưu tiến độ. '
+            'Bạn có thể đổi lựa chọn trước khi rời đề.');
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
@@ -334,7 +352,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                     i == 0 ||
                         passage.questions[i]['group_html'] !=
                             passage.questions[i - 1]['group_html'],
-                    _options(passage, i),
+                    _available[passage.questions[i]['question_number']] ?? const [],
                   ),
             ],
           ),
@@ -398,7 +416,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
           if (!didPop && _selected != null && !_loading) _backFromDetail();
         },
         child: Scaffold(
-          bottomNavigationBar: _summaryOpen
+          bottomNavigationBar: _reviewOpen
               ? _footer([
                   PrimaryButton(
                       label: 'Xem lại câu hỏi', onPressed: _returnToQuestions),
@@ -406,17 +424,17 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                   SecondaryButton(label: 'Về danh sách đề', onPressed: _back),
                 ])
               : !_loading && _error == null && _questionsTab &&
-                      _sections.any((p) => p.questions.isNotEmpty)
+                      _available.isNotEmpty
                   ? _footer([
                       PrimaryButton(
-                        label: 'Xem tổng kết',
-                        onPressed: () => setState(() => _summaryOpen = true),
+                        label: 'Xem lại lựa chọn',
+                        onPressed: () => setState(() => _reviewOpen = true),
                       ),
                     ])
                   : null,
           appBar: AppBar(
-              title: Text(_summaryOpen
-                  ? 'Tổng kết bài đọc'
+              title: Text(_reviewOpen
+                  ? 'Xem lại lựa chọn'
                   : _selected == null
                       ? 'Reading'
                       : _testTitle),
@@ -470,7 +488,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                                         onPressed: () => _load(more: true),
                                         child: const Text('Tải thêm')),
                                 ])
-                          : _summaryOpen ? _summary() : _exercise()),
+                          : _reviewOpen ? _review() : _exercise()),
         ));
   }
 }

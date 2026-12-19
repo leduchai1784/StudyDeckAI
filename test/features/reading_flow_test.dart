@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +67,7 @@ class _Catalog extends ReadingCatalogService {
 
 void main() {
   setUpAll(() async {
+    if (kIsWeb) return; // Web uses the browser test font loader.
     await (FontLoader('BeVietnamPro')
           ..addFont(rootBundle
               .load('assets/fonts/be_vietnam_pro/BeVietnamPro-Regular.ttf')))
@@ -127,12 +129,14 @@ void main() {
       expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(1)).selected,
           isFalse);
       await tap(find.text('Bài đọc'));
+      await tap(find.text('Part 1'));
       await tap(find.text('Câu hỏi'));
       expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
           isTrue);
-      final questionScroll = find.byWidgetPredicate(
-        (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
-      ).last;
+      final questionScroll = find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ).first;
       for (final number in [3, 4]) {
         final title = 'Câu $number';
         await tester.scrollUntilVisible(
@@ -153,8 +157,9 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('Câu 1'), -100, scrollable: questionScroll,
       );
-      await tap(find.text('Xem tổng kết'));
-      expect(find.text('Tổng kết bài đọc'), findsOneWidget);
+      await tap(find.text('Xem lại lựa chọn'));
+      expect(find.text('Lựa chọn của bạn'), findsOneWidget);
+      expect(find.textContaining('Tổng kết'), findsNothing);
       expect(find.text('1/2'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       expect(find.text('Câu chỉ xem'), findsOneWidget);
@@ -163,12 +168,12 @@ void main() {
       await tap(find.text('Xem lại câu hỏi'));
       expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
           isTrue);
-      await tap(find.text('Xem tổng kết'));
+      await tap(find.text('Xem lại lựa chọn'));
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
           isTrue);
-      await tap(find.text('Xem tổng kết'));
+      await tap(find.text('Xem lại lựa chọn'));
       await tap(find.text('Về danh sách đề'));
       expect(find.byType(TextField), findsOneWidget);
       await tap(find.text(title));
