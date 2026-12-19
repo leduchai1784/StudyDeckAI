@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:studydeck_ai/features/learning/widgets/learning_overview.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -24,6 +26,10 @@ import '../support/ipa_practice_fixtures.dart';
 
 void main() {
   var audioAvailable = true;
+  var voiceAvailable = true;
+  var empty = false;
+  var missingKey = false;
+  final spoken = <String>[];
   late UserScope scope;
   late IpaProgressService progress;
   late FakeIpaRemote remote;
@@ -44,10 +50,20 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    audioAvailable = true;
+    audioAvailable = voiceAvailable = true;
+    empty = missingKey = false;
+    spoken.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'),
-            (call) async => call.method == 'speak' && !audioAvailable ? 0 : 1);
+            (call) async {
+      if (call.method == 'isLanguageAvailable') return voiceAvailable;
+      if (call.method == 'speak') {
+        final args = call.arguments;
+        spoken.add(args is Map ? args['text'] as String : args as String);
+        return audioAvailable ? 1 : 0;
+      }
+      return 1;
+    });
     scope = UserScope.forTesting()..selectForTesting('ipa-fixture-owner');
     remote = FakeIpaRemote();
     progress = IpaProgressService(scope: scope, remote: remote);
@@ -68,16 +84,17 @@ void main() {
         ];
       } else if (request.url.path.endsWith('/ipa_questions')) {
         body = [
-          for (final q in pair.questions)
-            {
-              'id': q.id,
-              'category_id': pair.id,
-              'word_a': q.wordA,
-              'ipa_a': q.ipaA,
-              'word_b': q.wordB,
-              'ipa_b': q.ipaB,
-              'target_word': q.targetWord,
-            }
+          if (!empty)
+            for (final q in pair.questions)
+              {
+                'id': q.id,
+                'category_id': pair.id,
+                'word_a': q.wordA,
+                'ipa_a': q.ipaA,
+                'word_b': q.wordB,
+                'ipa_b': q.ipaB,
+                if (!missingKey) 'target_word': q.targetWord,
+              }
         ];
       }
       return http.Response(jsonEncode(body), 200,
@@ -99,6 +116,7 @@ void main() {
       {double width = 390,
       double height = 844,
       bool dark = false,
+      bool fromHub = false,
       String? initialAttemptId,
       double scale = 1}) async {
     await tester.runAsync(() async {
@@ -109,20 +127,29 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MaterialApp(
-        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
-        builder: (_, child) => MediaQuery(
-            data: MediaQueryData(
-                size: Size(width, height),
-                padding: const EdgeInsets.only(top: 24, bottom: 20),
-                textScaler: TextScaler.linear(scale)),
-            child: child!),
-        home: RepaintBoundary(
-            key: boundary,
-            child: ListeningIpaScreen(
-                progress: progress,
-                initialSoundPairId: initialAttemptId == null ? null : pair.id,
-                initialAttemptId: initialAttemptId))));
+    final router =
+        GoRouter(initialLocation: fromHub ? '/' : '/listening/ipa', routes: [
+      GoRoute(path: '/', builder: (context, state) => const LearningOverview()),
+      GoRoute(
+          path: '/listening/ipa',
+          builder: (context, state) => RepaintBoundary(
+              key: boundary,
+              child: ListeningIpaScreen(
+                  progress: progress,
+                  initialSoundPairId: initialAttemptId == null ? null : pair.id,
+                  initialAttemptId: initialAttemptId))),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+      builder: (_, child) => MediaQuery(
+          data: MediaQueryData(
+              size: Size(width, height),
+              padding: const EdgeInsets.only(top: 24, bottom: 20),
+              textScaler: TextScaler.linear(scale)),
+          child: child!),
+    ));
     await tester.pumpAndSettle();
   }
 
@@ -134,45 +161,106 @@ void main() {
   }
 
   Future<void> capture(WidgetTester tester, String name) async {
+    if (!const bool.fromEnvironment('CAPTURE_IPA')) return;
     await tester.runAsync(() async {
       final picture = await (boundary.currentContext!.findRenderObject()!
               as RenderRepaintBoundary)
           .toImage();
       final bytes = await picture.toByteData(format: ui.ImageByteFormat.png);
+      await Directory('scratch').create(recursive: true);
       await File('scratch/ipa-$name.png')
           .writeAsBytes(bytes!.buffer.asUint8List());
       picture.dispose();
     });
   }
 
-  testWidgets('catalog to feedback, result and separate wrong-only retry',
+  Finder choice(String text) => find.descendant(
+      of: find.byWidgetPredicate((w) => w is Visibility && w.visible),
+      matching: find.text(text));
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets(
+        'catalog to feedback, result and separate wrong-only retry at $width',
+        (tester) async {
+      await pump(tester,
+          fromHub: true, width: width, height: width == 320 ? 720 : 844);
+      final prefix = width.toInt();
+      await tap(tester, find.text('Phân biệt âm IPA'));
+      await tap(tester, find.text('Nguyên âm'));
+      expect(
+          ['Tất cả', 'Nguyên âm', 'Phụ âm']
+              .map((name) => tester.getCenter(find.text(name)).dy)
+              .toSet(),
+          hasLength(1));
+      await capture(tester, '$prefix-01-catalog');
+      await tap(tester, find.text(pair.wordPairLabel));
+      final q = pair.questions.first;
+      expect(progress.attempts.single.cursor, 0);
+      expect(find.byTooltip('Nghe từ cần chọn'), findsOneWidget);
+      expect(find.byTooltip('Nghe từ bad'), findsNothing);
+      final speaker = find.byIcon(Icons.volume_up_rounded);
+      List<Rect> geometry() {
+        expect(speaker, findsOneWidget);
+        expect(find.byIcon(Icons.volume_up_outlined), findsNothing);
+        return [
+          tester.getRect(
+              find.ancestor(of: speaker, matching: find.byType(FilledButton))),
+          for (final word in ['bad', 'bed'])
+            tester.getRect(
+                find.ancestor(of: choice(word), matching: find.byType(Card))),
+        ];
+      }
+
+      final initial = geometry();
+      expect(initial[1].size, initial[2].size);
+      await capture(tester, '$prefix-02-question');
+      await tap(tester, choice('bad'));
+      expect(progress.attempts.single.answers, isEmpty);
+      await tap(tester, find.byIcon(Icons.volume_up_rounded));
+      expect(spoken.last, q.targetWord);
+      expect(find.byIcon(Icons.check_circle), findsNothing);
+      expect(choice(q.ipaA), findsOneWidget);
+      expect(find.text('Chính xác!'), findsNothing);
+      await tap(tester, choice('bed'));
+      expect(progress.attempts.single.answers, {'q1': 'bed'});
+      expect(find.textContaining('Chưa đúng.'), findsOneWidget);
+      expect(geometry(), initial);
+      await capture(tester, '$prefix-03-wrong');
+      await tap(tester, find.byTooltip('Nghe lại đề'));
+      expect(spoken.last, q.targetWord);
+      await tap(tester, choice('bad'));
+      expect(progress.attempts.single.answers, {'q1': 'bed'});
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, find.byIcon(Icons.volume_up_rounded));
+      await tap(tester, choice('bed'));
+      expect(find.text('Chính xác!'), findsOneWidget);
+      expect(geometry(), initial);
+      await capture(tester, '$prefix-04-correct');
+      await tap(tester, find.text('Xem kết quả'));
+      expect(find.text('1/2'), findsOneWidget);
+      expect(progress.attempts.single.completed, isTrue);
+      await capture(tester, '$prefix-05-summary');
+      await tap(tester, find.text('Luyện lại 1 câu sai'));
+      expect(progress.attempts.length, 2);
+      final retry = progress.attempts.first;
+      expect(retry.questionIds, ['q1']);
+      expect(retry.parentId, isNotNull);
+      expect(progress.attempts.last.correct(pair), 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('optional samples keep history accessible without starting',
       (tester) async {
     await pump(tester);
-    await capture(tester, 'catalog');
-    await tap(tester, find.text(pair.wordPairLabel));
-    await capture(tester, 'detail');
+    await tap(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+    final q = pair.questions.first;
+    await tap(tester, find.text('${q.wordA}  ${q.ipaA}'));
+    await tap(tester, find.text('${q.wordB}  ${q.ipaB}'));
+    expect(spoken, [q.wordA, q.wordB]);
+    expect(progress.attempts, isEmpty);
     await tap(tester, find.text('Bắt đầu luyện'));
-    await capture(tester, 'practice');
-    expect(progress.attempts.single.answers, isEmpty);
-    await tap(tester, find.byIcon(Icons.volume_up_rounded));
-    await tap(tester, find.text('bed'));
-    expect(progress.attempts.single.answers, {'q1': 'bed'});
-    expect(find.textContaining('Chưa đúng.'), findsOneWidget);
-    await capture(tester, 'feedback');
-    await tap(tester, find.text('Câu tiếp theo'));
-    await tap(tester, find.byIcon(Icons.volume_up_rounded));
-    await tap(tester, find.text('bed'));
-    await tap(tester, find.text('Xem kết quả'));
-    expect(find.text('1/2'), findsOneWidget);
-    expect(progress.attempts.single.completed, isTrue);
-    await capture(tester, 'result');
-    await tap(tester, find.text('Luyện lại 1 câu sai'));
-    expect(progress.attempts.length, 2);
-    final retry = progress.attempts.first;
-    expect(retry.questionIds, ['q1']);
-    expect(retry.parentId, isNotNull);
-    expect(progress.attempts.last.correct(pair), 1);
-    expect(tester.takeException(), isNull);
+    await tap(tester, find.byTooltip('Quay lại'));
+    expect(find.text('Tiếp tục bài dở'), findsOneWidget);
   });
 
   testWidgets('fresh device resumes feedback at 320px, 2x text in dark mode',
@@ -216,11 +304,56 @@ void main() {
     audioAvailable = false;
     await pump(tester);
     await tap(tester, find.text(pair.wordPairLabel));
-    await tap(tester, find.text('Bắt đầu luyện'));
     await tap(tester, find.byIcon(Icons.volume_up_rounded));
     expect(find.textContaining('Chưa phát được âm thanh'), findsOneWidget);
-    await tap(tester, find.text('bad'));
+    await tap(tester, choice('bad'));
     expect(progress.attempts.single.answers, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final noRows in [true, false]) {
+    testWidgets('no scoring for ${noRows ? "empty pair" : "missing key"}',
+        (tester) async {
+      empty = noRows;
+      missingKey = !noRows;
+      await pump(tester);
+      await tap(tester, find.text(pair.wordPairLabel));
+      expect(
+          tester
+              .widget<PrimaryButton>(
+                  find.widgetWithText(PrimaryButton, 'Bắt đầu luyện'))
+              .onPressed,
+          isNull);
+      expect(find.text('Nghe mẫu'), noRows ? findsNothing : findsOneWidget);
+      expect(progress.attempts, isEmpty);
+    });
+  }
+
+  testWidgets('missing voice, retry and Back at 320 dp', (tester) async {
+    voiceAvailable = false;
+    await pump(tester, width: 320, height: 640, scale: 1.4);
+    await tap(tester, find.text('Phụ âm'));
+    expect(find.text('Chưa có cặp âm trong nhóm này'), findsOneWidget);
+    await tap(tester, find.text('Nguyên âm'));
+    await tap(tester, find.text(pair.wordPairLabel));
+    await tap(tester, find.byIcon(Icons.volume_up_rounded));
+    expect(find.textContaining('Thiết bị chưa có'), findsOneWidget);
+    expect(spoken, isEmpty);
+    voiceAvailable = true;
+    await tap(tester, find.byIcon(Icons.volume_up_rounded));
+    expect(spoken.single, pair.questions.first.targetWord);
+    await tap(tester, choice('bad'));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Chọn nhóm âm'), findsOneWidget);
+    await tap(tester, find.text(pair.wordPairLabel));
+    expect(find.text('Chính xác!'), findsOneWidget);
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.byTooltip('Quay lại'));
+    await tap(tester, find.text(pair.wordPairLabel));
+    expect(find.text('Đang xem 2/2'), findsOneWidget);
+    expect(progress.attempts.single.cursor, 1);
+    expect(progress.attempts.single.answers, {'q1': 'bad'});
     expect(tester.takeException(), isNull);
   });
 }
