@@ -1,18 +1,26 @@
 import '../../../core/widgets/custom_loading.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
+import '../../../core/storage/user_scoped_storage.dart';
 import '../../../models/edu_word.dart';
 import '../../../models/material_progress.dart';
+import '../../../models/roadmap_section_progress.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/material_progress_widgets.dart';
 
 /// Profile's progress center. Learning remains the content discovery surface.
 class MaterialRoadmapScreen extends StatefulWidget {
-  const MaterialRoadmapScreen(
-      {super.key, this.module, this.activityId, this.repository});
+  const MaterialRoadmapScreen({
+    super.key,
+    this.module,
+    this.activityId,
+    this.repository,
+  });
   final MaterialModule? module;
   final String? activityId;
   final MaterialProgressRepository? repository;
@@ -28,7 +36,25 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   Set<int> _detailAnsweredIds = {};
   Map<String, dynamic>? _topic;
   String? _error, _topicError;
-  bool _loading = true, _opening = false, _showAll = false;
+  bool _loading = true, _opening = false, _showAll = false, _materials = false;
+  final _storage = UserScopedStorage();
+  static const _labels = {
+    'cefr': 'Từ vựng CEFR',
+    'grammar': 'Ngữ pháp',
+    'listening': 'Nghe',
+    'reading': 'Đọc',
+    'speaking': 'Nói',
+    'writing': 'Viết',
+    'ielts': 'Từ vựng IELTS',
+    'ipa': 'Luyện âm IPA',
+  };
+  static const _goals = ['Xây nền tảng', 'Giao tiếp', 'Luyện thi IELTS'];
+  static const _minutes = [5, 10, 15, 30];
+  RoadmapProgressSnapshot? _counts;
+  String? _goal;
+  int _duration = 10;
+  Set<String> _skills = {};
+  String _query = '';
   int _request = 0, _filter = 0;
 
   @override
@@ -43,6 +69,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       setState(() {
         ++_request;
         _data = null;
+        _counts = null;
         _detailActivity = null;
         _detailAnsweredIds = {};
         _topic = null;
@@ -81,6 +108,30 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     try {
       final data = await _repo.load();
       if (!mounted || !_lease.isCurrent || request != _request) return;
+      if (widget.module == null) {
+        RoadmapProgressSnapshot? counts;
+        try {
+          counts = await _repo.loadRoadmapProgress();
+        } on UserScopeException {
+          rethrow;
+        } catch (_) {
+          // Keep lessons accessible and offer a retry for the failed read.
+          counts = null;
+        }
+        if (!mounted || !_lease.isCurrent || request != _request) return;
+        await _storage.run(() async {
+          final prefs = await _storage.open();
+          final goal = prefs.getString('roadmap.goal');
+          final minutes = prefs.getInt('roadmap.minutes');
+          _goal = _goals.contains(goal) ? goal : null;
+          _duration = _minutes.contains(minutes) ? minutes! : 10;
+          _skills = (prefs.getStringList('roadmap.skills') ?? [])
+              .where(_labels.containsKey)
+              .toSet();
+        });
+        if (!mounted || !_lease.isCurrent || request != _request) return;
+        _counts = counts;
+      }
       setState(() => _data = data);
       final activity = _activity;
       if (activity?.deck != null) {
@@ -257,98 +308,380 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           .bodySmall
           ?.copyWith(color: AppColors.of(context).onSurfaceVariant));
 
+  Future<void> _editPlan() async {
+    var goal = _goal ?? _goals.first;
+    var minutes = _duration;
+    final skills = {..._skills};
+    final save = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, update) {
+          final type = Theme.of(context).textTheme;
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Mục tiêu học tập', style: type.titleLarge),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final g in _goals)
+                      ChoiceChip(
+                        label: Text(g),
+                        selected: g == goal,
+                        onSelected: (_) => update(() => goal = g),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text('Phút mỗi ngày', style: type.titleMedium),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final m in _minutes)
+                      ChoiceChip(
+                        label: Text('$m'),
+                        selected: minutes == m,
+                        onSelected: (_) => update(() => minutes = m),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text('Kỹ năng ưu tiên', style: type.titleMedium),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final key in _labels.keys)
+                      FilterChip(
+                        label: Text(_labels[key]!),
+                        selected: skills.contains(key),
+                        onSelected: (value) => update(() {
+                          if (value) {
+                            skills.add(key);
+                          } else {
+                            skills.remove(key);
+                          }
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _text('Thay đổi kế hoạch không làm mất tiến độ đã học.'),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () => Navigator.pop(sheet, true),
+                  child: const Text('Lưu kế hoạch'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (save != true || !mounted || !_lease.isCurrent) return;
+    try {
+      await _storage.run(() async {
+        final prefs = await _storage.open();
+        await prefs.setString('roadmap.goal', goal);
+        await prefs.setInt('roadmap.minutes', minutes);
+        await prefs.setStringList('roadmap.skills', skills.toList());
+      });
+      if (mounted && _lease.isCurrent) {
+        setState(() {
+          _goal = goal;
+          _duration = minutes;
+          _skills = skills;
+        });
+      }
+    } catch (_) {
+      if (mounted && _lease.isCurrent) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Chưa lưu được kế hoạch. Vui lòng thử lại.'),
+          ),
+        );
+      }
+    }
+  }
+
+  String _path(String key) => key == 'ipa'
+      ? '/listening/ipa'
+      : _catalogPath(MaterialModule.values.byName(key));
+
+  Widget _progress(String key) {
+    final counts = _counts?[RoadmapSection.values.byName(key)] ??
+        const RoadmapSectionProgress.readFailed();
+    final done = counts.completed;
+    final total = counts.total;
+    final value = counts.fraction;
+    final unit = switch (counts.unit) {
+      RoadmapProgressUnit.deckCards => 'thẻ',
+      RoadmapProgressUnit.lessons => 'bài',
+      RoadmapProgressUnit.submittedTests => 'bài đã nộp',
+      RoadmapProgressUnit.sentences => 'câu',
+      RoadmapProgressUnit.soundPairs => 'cặp âm',
+      null => '',
+    };
+    final module = key == 'ipa' ? null : MaterialModule.values.byName(key);
+    final area = materialArea(module ?? MaterialModule.listening);
+    final color = area.foregroundFor(context);
+    return InkWell(
+      key: ValueKey('progress-$key'),
+      onTap: () => _open(_path(key)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: area.backgroundFor(context),
+              child: Icon(
+                module == null ? Icons.graphic_eq : materialIcon(module),
+                size: 20,
+                color: color,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _labels[key]!,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  if (done != null)
+                    _text(
+                      [
+                        '$done${total == null ? '' : '/$total'}',
+                        unit,
+                        if (value != null) '· ${(value * 100).round()}%',
+                      ].join(' '),
+                    ),
+                  if (value != null) ...[
+                    const SizedBox(height: 6),
+                    LearningProgressBar(value: value, color: color),
+                  ] else if (counts.state == RoadmapProgressState.readFailed) ...[
+                    _text('Chưa đọc được tiến độ'),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _load,
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Thử lại'),
+                      ),
+                    ),
+                  ] else
+                    _text(counts.state == RoadmapProgressState.notTracked
+                        ? 'Chưa theo dõi'
+                        : 'Chưa xác định tổng'),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _library() {
+    bool matches(String title) =>
+        title.toLowerCase().contains(_query.trim().toLowerCase());
+    final keys = _labels.keys.where((key) => matches(_labels[key]!));
+    final lessons = _data!.modules
+        .expand((m) => m.activities)
+        .where((a) => matches(a.title));
+    return [
+      TextFormField(
+        initialValue: _query,
+        onChanged: (v) => setState(() => _query = v),
+        decoration: const InputDecoration(
+          prefixIcon: Icon(Icons.search),
+          hintText: 'Tìm học liệu',
+        ),
+      ),
+      if (keys.isEmpty && lessons.isEmpty)
+        const Padding(
+          padding: EdgeInsets.all(20),
+          child: Text('Không tìm thấy học liệu'),
+        ),
+      if (keys.isNotEmpty) _section('Danh mục học liệu'),
+      for (final key in keys)
+        Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: ListTile(
+            leading: Icon(key == 'ipa'
+                ? Icons.graphic_eq
+                : materialIcon(MaterialModule.values.byName(key))),
+            title: Text(_labels[key]!),
+            trailing: const Icon(Icons.arrow_forward),
+            onTap: () => _open(_path(key)),
+          ),
+        ),
+      if (lessons.isNotEmpty) _section('Bài đã lưu'),
+      for (final a in lessons)
+        Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: ListTile(
+            title: Text(a.title),
+            subtitle: Text(a.module.label),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(_activityPath(a)),
+          ),
+        ),
+    ];
+  }
+
   List<Widget> _overview() {
     final data = _data!;
     final active = data.continuing;
+    final primary = _skills.firstOrNull ??
+        switch (_goal) {
+          'Luyện thi IELTS' => 'ielts',
+          'Giao tiếp' => 'speaking',
+          _ => 'cefr',
+        };
+    final current = active
+            .where(
+              (a) => _skills.contains(
+                a.ipaCategoryId != null ? 'ipa' : a.module.name,
+              ),
+            )
+            .firstOrNull ??
+        active.firstOrNull;
+    final type = Theme.of(context).textTheme;
     return [
-      _panel([
-        Text('Mục tiêu học tập',
-            style: Theme.of(context)
-                .textTheme
-                .labelLarge
-                ?.copyWith(color: AppColors.of(context).primary)),
-        const SizedBox(height: 8),
-        Text(
-            data.targetBand == null
-                ? 'Chưa lưu mục tiêu IELTS / CEFR'
-                : 'IELTS ${data.targetBand!.toStringAsFixed(1)}',
-            style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        _text('Mục tiêu tự chọn · Chưa có trình độ thực tế được xác minh.'),
-        const Divider(height: 28),
-        Text('Chưa thiết lập lộ trình cá nhân',
-            style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 8),
-        _text(
-            'Tiến độ tổng thể và số bài trong lộ trình sẽ xuất hiện khi có lộ trình được tạo và xác nhận.'),
-        const SizedBox(height: 12),
-        OutlinedButton(
-            onPressed: () => _open('/ai/tools/agent'),
-            child: const Text('Xem trạng thái lộ trình AI')),
-      ], purple: true),
-      _section('Đang học', description: 'Tiếp tục từ checkpoint đã lưu.'),
-      if (active.isEmpty)
-        _panel([
-          const Text('Chưa có bài đang học có thể tiếp tục.'),
-          const SizedBox(height: 8),
-          _text('Khi bạn mở bài và lưu checkpoint, bài sẽ xuất hiện tại đây.'),
-        ])
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(value: false, label: Text('Lộ trình')),
+          ButtonSegment(value: true, label: Text('Học liệu')),
+        ],
+        selected: {_materials},
+        onSelectionChanged: (v) => setState(() => _materials = v.single),
+      ),
+      const SizedBox(height: 16),
+      if (_materials)
+        ..._library()
       else ...[
-        for (final a in _showAll ? active : active.take(1))
-          LessonProgressTile(
-              activity: a,
-              continueLabel: 'Tiếp tục học',
-              onTap: () => _resume(a)),
-        if (active.length > 1)
-          TextButton(
-              onPressed: () => setState(() => _showAll = !_showAll),
-              child: Text(_showAll
-                  ? 'Thu gọn'
-                  : 'Xem tất cả ${active.length} bài đang học')),
-      ],
-      _section('Tiến độ học liệu',
-          description:
-              'Chỉ tính học liệu đã theo dõi trên tài khoản này. Không phải mức độ thành thạo kỹ năng.'),
-      for (final module in data.modules)
-        ModuleProgressCard(
+        _panel([
+          Row(
+            children: [
+              Expanded(child: Text('Mục tiêu học tập', style: type.labelLarge)),
+              IconButton(
+                tooltip: 'Chỉnh kế hoạch',
+                onPressed: _editPlan,
+                icon: const Icon(Icons.edit_outlined),
+              ),
+            ],
+          ),
+          Text(
+            _goal ?? 'Chưa thiết lập lộ trình cá nhân',
+            style: type.titleMedium,
+          ),
+          if (data.targetBand != null)
+            Text('Mục tiêu IELTS ${data.targetBand!.toStringAsFixed(1)}'),
+          const SizedBox(height: 8),
+          Text(
+            '$_duration phút/ngày · ${_skills.isEmpty ? 'Tất cả kỹ năng' : _skills.map((k) => _labels[k]).join(', ')}',
+          ),
+          if (_goal == null || _goal == _goals.first) ...[
+            const Divider(height: 24),
+            Text('Lộ trình học liệu A1 → B2', style: type.titleSmall),
+            _text(
+              'Nếu bỏ qua kiểm tra, bạn có thể bắt đầu từ A1. Đây là thứ tự học liệu, không phải kết quả xếp trình độ.',
+            ),
+          ],
+        ], purple: true),
+        _section(current == null ? 'Bắt đầu học' : 'Bài đang học'),
+        _panel([
+          Text(current?.title ?? _labels[primary]!, style: type.titleMedium),
+          if (current != null) ...[
+            const SizedBox(height: 8),
+            if (current.fraction != null)
+              _text(
+                '${current.done}/${current.total} ${current.module.unit} đã làm',
+              ),
+            LearningProgressBar(value: current.fraction),
+          ],
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _opening
+                ? null
+                : () =>
+                    current == null ? _open(_path(primary)) : _resume(current),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Tiếp tục học'),
+          ),
+        ]),
+        _section(
+          'Tiến độ từng phần',
+          description: 'Theo học liệu đã ghi nhận, không đánh giá trình độ.',
+        ),
+        _panel([for (final key in _labels.keys) _progress(key)]),
+        _section(
+          'Lịch sử học liệu',
+          description: 'Xem lại tiến độ của từng bài đã lưu.',
+        ),
+        for (final module in data.modules)
+          ModuleProgressCard(
             data: module,
-            onTap: () => _open('/profile/roadmap/${module.module.name}')),
-      _section('Flashcards & ôn tập'),
-      _panel([
-        _metric('Thẻ đến hạn ôn tập', '${data.dueCards}', Icons.schedule),
-        _metric('Thẻ đã ôn hôm nay', 'Chưa xác định', Icons.today_outlined),
-        _metric('Bộ thẻ đã hoàn tất có đủ dữ liệu', '${data.completedDecks}',
-            Icons.task_alt),
-        const SizedBox(height: 8),
-        _text(
-            '${data.reviewedToday} thẻ có tương tác hôm nay; bản ghi hiện tại chưa phân biệt học lần đầu và ôn SRS.'),
-        const SizedBox(height: 8),
-        _text(
-            'Mỗi thẻ chỉ được tính một lần trong các bộ đã theo dõi. Lượt ôn không làm tăng số bài học hoàn thành.'),
-        const SizedBox(height: 12),
-        if (data.dueCards > 0)
-          FilledButton(
-              onPressed: () => _open('/flashcard-review', extra: {
-                    'level': 'SM2_REVIEW',
-                    'levelTitle': 'Ôn đến hạn',
-                    'mode': 'smart_review',
-                  }),
-              child: const Text('Mở hàng đợi ôn tập')),
-        TextButton(
+            onTap: () => _open('/profile/roadmap/${module.module.name}'),
+          ),
+        _section('Flashcards & ôn tập'),
+        _panel([
+          _metric('Thẻ đến hạn ôn tập', '${data.dueCards}', Icons.schedule),
+          _metric('Thẻ đã ôn hôm nay', 'Chưa xác định', Icons.today_outlined),
+          _metric(
+            'Bộ thẻ đã hoàn tất có đủ dữ liệu',
+            '${data.completedDecks}',
+            Icons.task_alt,
+          ),
+          const SizedBox(height: 8),
+          _text(
+            '${data.reviewedToday} thẻ có tương tác hôm nay; bản ghi hiện tại chưa phân biệt học lần đầu và ôn SRS.',
+          ),
+          const SizedBox(height: 8),
+          _text(
+            'Mỗi thẻ chỉ được tính một lần trong các bộ đã theo dõi. Lượt ôn không làm tăng số bài học hoàn thành.',
+          ),
+          const SizedBox(height: 12),
+          if (data.dueCards > 0)
+            FilledButton(
+              onPressed: () => _open(
+                '/flashcard-review',
+                extra: {
+                  'level': 'SM2_REVIEW',
+                  'levelTitle': 'Ôn đến hạn',
+                  'mode': 'smart_review',
+                },
+              ),
+              child: const Text('Mở hàng đợi ôn tập'),
+            ),
+          TextButton(
             onPressed: () => _open('/personal-decks'),
-            child: const Text('Mở thư viện bộ thẻ')),
-      ]),
-      _section('Lộ trình AI cá nhân hóa'),
-      _panel([
-        const ProgressStatusIndicator(MaterialProgressStatus.unavailable),
-        const SizedBox(height: 10),
-        _text(
-            'Lộ trình AI cá nhân hóa chưa sẵn sàng. Khi có lộ trình được xác nhận, giai đoạn, bài tiếp theo và lý do đề xuất sẽ xuất hiện tại đây.'),
-        const SizedBox(height: 12),
-        OutlinedButton(
+            child: const Text('Mở thư viện bộ thẻ'),
+          ),
+        ]),
+        _section('Lộ trình AI cá nhân hóa'),
+        _panel([
+          const ProgressStatusIndicator(MaterialProgressStatus.unavailable),
+          const SizedBox(height: 10),
+          _text(
+            'Lộ trình AI cá nhân hóa chưa sẵn sàng. Khi có lộ trình được xác nhận, giai đoạn, bài tiếp theo và lý do đề xuất sẽ xuất hiện tại đây.',
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
             onPressed: () => _open('/ai/tools/agent'),
-            child: const Text('Xem tính năng lộ trình AI')),
-      ]),
+            child: const Text('Xem tính năng lộ trình AI'),
+          ),
+        ]),
+      ],
     ];
   }
 
