@@ -7,6 +7,8 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
 
 void main() {
   setUp(() {
@@ -123,6 +125,34 @@ void main() {
         'Hướng dẫn tôi học từ vựng IELTS theo chủ đề.');
     expect(find.text('Present simple'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('RAG history stays local when ordinary chat is reopened', () async {
+    final calls = <(String, Map<String, dynamic>)>[];
+    final gateway = AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (operation, input) async {
+        calls.add((operation, input));
+        return const AiGatewayReply(200, {'output': {'text': 'Reply'}});
+      },
+    );
+    final tutor = GeminiAiTutorService.forTesting(gateway);
+    await tutor.sendMessage(userText: 'Ordinary first');
+    await tutor.sendMessage(
+      userText: 'Materials question',
+      modeTag: 'studydeck_materials',
+    );
+    expect(calls[1].$1, 'rag_chat');
+    expect(calls[1].$2['history'], isEmpty);
+
+    final reopened = GeminiAiTutorService.forTesting(gateway);
+    await reopened.sendMessage(userText: 'Ordinary next');
+    expect(calls[2].$1, 'chat');
+    expect(calls[2].$2['history'], [
+      {'role': 'user', 'text': 'Ordinary first'},
+      {'role': 'assistant', 'text': 'Reply'},
+    ]);
+    expect(reopened.messages.map((m) => m.text), contains('Materials question'));
   });
 
   testWidgets('Học liệu mode has a visible status and can be turned off', (
