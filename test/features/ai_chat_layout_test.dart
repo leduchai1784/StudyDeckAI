@@ -164,6 +164,8 @@ void main() {
       expect(suggestion, findsNothing);
       return;
     }
+    final preferences = await SharedPreferences.getInstance();
+    final keysBefore = preferences.getKeys().toSet();
     await tester.ensureVisible(suggestion);
     await tester.tap(suggestion);
     await tester.pumpAndSettle();
@@ -171,6 +173,7 @@ void main() {
     await tester.tap(find.text('Tắt'));
     await tester.pumpAndSettle();
     expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsNothing);
+    expect(preferences.getKeys(), unorderedEquals(keysBefore));
   });
 
   testWidgets('Stored RAG citations open the server-provided excerpt', (

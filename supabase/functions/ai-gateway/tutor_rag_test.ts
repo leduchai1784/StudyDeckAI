@@ -54,11 +54,12 @@ function fixture({
     },
   });
   return {
-    run: (text = supported, operation = 'rag_chat') => handler(new Request('https://example.test', {
+    run: (text = supported, operation = 'rag_chat', claimedId?: string) => handler(new Request('https://example.test', {
       method: 'POST',
       headers: { Authorization: 'Bearer test' },
       body: JSON.stringify({
         operation,
+        ...(claimedId ? { user_id: claimedId } : {}),
         request_id: '11111111-1111-4111-8111-111111111111',
         input: { text, mode: 'studydeck_materials',
           history: [{ role: 'assistant', text: 'PRIVATE_PAST_MESSAGE' }] },
@@ -101,7 +102,7 @@ Deno.test('a mixed prompt receives only related material, not a generated full a
   assert(output.text.includes('không xác nhận toàn bộ câu hỏi'));
   assert(!output.text.includes('Phú Sĩ'));
   assert(output.citations.length === 1);
-  assert(output.citations[0].excerpt === retrieveTutorNote(supported)?.passage);
+  assert(output.citations[0].excerpt === retrieveTutorNote(supported)?.sections.join(' '));
   assert(f.counts().generated === 0 && f.counts().reserved === 1);
 });
 
@@ -233,4 +234,10 @@ Deno.test('Gemini ordinary chat unaffected for non-test accounts even with RAG f
   const r = await f.run(supported, 'chat');
   assert(r.status === 200 && (await r.json()).output.text === 'ordinary reply');
   assert(f.counts().generated === 1 && f.counts().reserved === 1);
+});
+
+Deno.test('client-supplied allowlisted ID cannot override the verified Auth user', async () => {
+  const f = fixture({ userId: 'abababab-0000-4000-a000-000000000002' });
+  const r = await f.run(supported, 'rag_chat', learner);
+  assert(r.status === 422 && f.counts().reserved === 0 && f.counts().generated === 0);
 });
