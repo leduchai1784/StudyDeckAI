@@ -683,7 +683,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets(
-    'Local sample gives immediate feedback and locks the first choice',
+    'Local sample checks explicitly and locks only after feedback',
     (tester) async {
       if (CloudLearningCatalog.enabled) return;
       final router = await open(
@@ -715,8 +715,22 @@ void main() {
       await settle(tester);
       await toPractice(tester);
       final options = find.byType(GrammarAnswerOption);
+      await tap(tester, options.first);
+      expect(find.textContaining('Chính xác!'), findsNothing);
       await tap(tester, options.at(1));
+      expect(find.textContaining('Chưa đúng!'), findsNothing);
+      expect(tester.widget<GrammarAnswerOption>(options.first).correct, isFalse);
+      await capture(tester, '390dp-local-selected');
+      await tap(tester, find.text('Xem tất cả'));
+      final grid = find.byType(GridView);
+      await tap(tester, find.descendant(of: grid, matching: find.text('2')));
+      expect(tester.widget<GrammarAnswerOption>(options.first).selected, isFalse);
+      await tap(tester, find.text('Xem tất cả'));
+      await tap(tester, find.descendant(of: grid, matching: find.text('1')));
+      expect(tester.widget<GrammarAnswerOption>(options.at(1)).selected, isTrue);
+      await tap(tester, find.text('Kiểm tra'));
       expect(find.textContaining('Chưa đúng!'), findsOneWidget);
+      await capture(tester, '390dp-local-checked');
       expect(find.text('Nộp bài'), findsNothing);
       await tester.ensureVisible(options.first);
       await tester.tap(options.first, warnIfMissed: false);
@@ -727,9 +741,11 @@ void main() {
       );
       await tap(tester, find.text('Câu tiếp theo'));
       await tap(tester, options.at(1));
+      await tap(tester, find.text('Kiểm tra'));
       expect(find.textContaining('Chính xác!'), findsOneWidget);
       await tap(tester, find.text('Câu tiếp theo'));
       await tap(tester, options.first);
+      await tap(tester, find.text('Kiểm tra'));
       await tap(tester, find.text('Xem kết quả'));
       expect(find.text('Đúng 1/3 câu'), findsOneWidget);
       await tap(tester, find.text('Làm lại câu sai'));
