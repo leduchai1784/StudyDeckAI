@@ -10,6 +10,7 @@ import '../../../models/edu_word.dart';
 import '../../../models/material_progress.dart';
 import '../../../models/roadmap_section_progress.dart';
 import '../../../services/cloud_learning_catalog.dart';
+import '../../../services/grammar_study_checkpoint_repository.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../services/study_plan_service.dart';
 import '../../../services/learner_setup.dart';
@@ -25,11 +26,13 @@ class MaterialRoadmapScreen extends StatefulWidget {
     this.activityId,
     this.repository,
     this.planGrammarLoader,
+    this.grammarCheckpointLoader,
   });
   final MaterialModule? module;
   final String? activityId;
   final MaterialProgressRepository? repository;
   final Future<List<StudyPlanLesson>> Function()? planGrammarLoader;
+  final Future<GrammarStudyCheckpoint?> Function()? grammarCheckpointLoader;
   @override
   State<MaterialRoadmapScreen> createState() => _MaterialRoadmapScreenState();
 }
@@ -61,6 +64,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   int _duration = 10;
   Set<String> _skills = {};
   StudyPlan? _studyPlan;
+  ({GrammarStudyCheckpoint checkpoint, int minutes})? _grammarSession;
   bool _planning = false;
   bool _planCatalogUnavailable = false;
   int _planVersion = 0;
@@ -342,6 +346,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   void _clearStudyPlan() {
     ++_planVersion;
     _studyPlan = null;
+    _grammarSession = null;
     _planning = false;
     _planCatalogUnavailable = false;
   }
@@ -353,8 +358,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final rows = await CloudLearningCatalog.instance.load('grammar');
     final lessons = <StudyPlanLesson>[];
     for (final (index, value) in rows.indexed) {
-      if (value is! Map ||
-          value['category'] != 'reference' ||
+      if (value['category'] != 'reference' ||
           value['catalog_preview'] == true ||
           const [
             'pending',
@@ -396,39 +400,68 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _planning = true;
       _planCatalogUnavailable = false;
       _studyPlan = null;
+      _grammarSession = null;
     });
     var catalog = <StudyPlanLesson>[];
     var unavailable = false;
     final grammarProgress = data.modules
         .where((entry) => entry.module == MaterialModule.grammar)
         .firstOrNull;
-    if (skills.isEmpty || skills.contains('grammar')) {
+    final completedIds = grammarProgress?.activities
+            .where((activity) => activity.finished)
+            .map((activity) => activity.id)
+            .toSet() ??
+        <String>{};
+    const planner = StudyPlanService();
+    final reviewOnly = planner.propose(
+      budgetMinutes: minutes,
+      catalog: const [],
+      dueCards: data.dueCards,
+    );
+    final remaining = minutes - reviewOnly.reviewMinutes;
+    GrammarStudyCheckpoint? checkpoint;
+    if (remaining > 0 && (skills.isEmpty || skills.contains('grammar'))) {
       try {
-        // If progress could not be read, do not present old work as new.
-        if (grammarProgress?.error != null || grammarProgress == null) {
-          unavailable = true;
-        } else {
-          final load = widget.planGrammarLoader ?? _loadPlanGrammar;
-          catalog = await load().timeout(const Duration(seconds: 8));
+        final load = widget.grammarCheckpointLoader ??
+            GrammarStudyCheckpointRepository().load;
+        final saved = await load().timeout(const Duration(seconds: 3));
+        if (saved != null && !completedIds.contains(saved.lessonId)) {
+          checkpoint = saved;
         }
       } catch (_) {
-        unavailable = true;
+        // A private checkpoint read never blocks the published catalog fallback.
+      }
+      if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+      if (checkpoint == null) {
+        try {
+          // If progress could not be read, do not present old work as new.
+          if (grammarProgress?.error != null || grammarProgress == null) {
+            unavailable = true;
+          } else {
+            final load = widget.planGrammarLoader ?? _loadPlanGrammar;
+            catalog = await load().timeout(const Duration(seconds: 8));
+          }
+        } catch (_) {
+          unavailable = true;
+        }
       }
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-    final plan = const StudyPlanService().propose(
-      budgetMinutes: minutes,
-      catalog: catalog,
-      preferredSkills: skills,
-      dueCards: data.dueCards,
-      completedIds: grammarProgress?.activities
-              .where((activity) => activity.finished)
-              .map((activity) => activity.id)
-              .toSet() ??
-          {},
-    );
+    final plan = checkpoint != null
+        ? reviewOnly
+        : planner.propose(
+            budgetMinutes: minutes,
+            catalog: catalog,
+            preferredSkills: skills,
+            dueCards: data.dueCards,
+            completedIds: completedIds,
+          );
+    final resumed = checkpoint;
     setState(() {
       _studyPlan = plan;
+      _grammarSession = resumed == null
+          ? null
+          : (checkpoint: resumed, minutes: remaining);
       _planCatalogUnavailable = unavailable;
       _planning = false;
     });
@@ -436,15 +469,19 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
 
   Widget _studyPlanPanel(MaterialProgressSnapshot data) {
     final plan = _studyPlan;
+    final session = _grammarSession;
     return _panel([
       _text(
-        'Bản gợi ý dựa trên thẻ đến hạn và bài có thời lượng ghi trong học liệu. '
+        'Gợi ý ôn thẻ đến hạn, học tiếp bài đang dở hoặc mở bài có thời lượng. '
         'Chưa lưu thành lịch.',
       ),
       const SizedBox(height: 8),
       if (plan != null) ...[
-        if (plan.usedMinutes > 0)
-          Text('${plan.usedMinutes}/${plan.budgetMinutes} phút đề xuất'),
+        if (plan.usedMinutes > 0 || session != null)
+          Text(
+            '${plan.usedMinutes + (session?.minutes ?? 0)}/'
+            '${plan.budgetMinutes} phút đề xuất',
+          ),
         if (plan.reviewMinutes > 0)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -463,6 +500,22 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
               },
             ),
           ),
+        if (session != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.timer_outlined),
+            title: Text('Dành ${session.minutes} phút học tiếp'),
+            subtitle: Text('Ngữ pháp · ${session.checkpoint.title}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(
+              '/grammar/lesson',
+              extra: {
+                'lessonId': session.checkpoint.lessonId,
+                'resumeSubtopicId': session.checkpoint.subtopicId,
+                'sessionMinutes': session.minutes,
+              },
+            ),
+          ),
         for (final lesson in plan.lessons)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -478,7 +531,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             'Chưa đọc được học liệu hoặc tiến độ Ngữ pháp. Thử lại để '
             'xem các bài có thể học.',
           ),
-        if (plan.lessons.isEmpty && !_planCatalogUnavailable)
+        if (plan.lessons.isEmpty && session == null && !_planCatalogUnavailable)
           _text(
             plan.reviewMinutes == plan.budgetMinutes
                 ? 'Toàn bộ quỹ thời gian được dành để ôn thẻ đến hạn.'
