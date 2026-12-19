@@ -18,10 +18,8 @@ Deno.test('retrieval handles Vietnamese accents, English synonyms and whole word
 });
 
 function fixture({
-  response = JSON.stringify({ answer: 'Dùng Past Simple với yesterday.', citation_id: id }),
   authStatus = 200,
   quotaStatus = 200,
-  finishReason = 'STOP',
   enabled = true,
 } = {}) {
   let generated = 0;
@@ -30,10 +28,9 @@ function fixture({
     env: name => ({
       SUPABASE_URL: 'https://example.supabase.co',
       SUPABASE_ANON_KEY: 'test-public',
-      GEMINI_API_KEY: 'test-key',
       ENABLE_TUTOR_RAG: enabled ? 'true' : undefined,
     })[name],
-    fetcher: async (input, init) => {
+    fetcher: async (input, _init) => {
       const url = String(input);
       if (url.endsWith('/auth/v1/user')) {
         return Response.json({ id: 'learner', role: 'authenticated' }, { status: authStatus });
@@ -43,15 +40,7 @@ function fixture({
         return Response.json(quotaStatus);
       }
       generated++;
-      const request = JSON.parse(String(init?.body));
-      assert(url.startsWith('https://generativelanguage.googleapis.com/'));
-      assert(request.contents.length === 1);
-      assert(!String(init?.body).includes('PRIVATE_PAST_MESSAGE'));
-      assert(request.systemInstruction.parts[0].text.includes(id));
-      assert(request.generationConfig.responseMimeType === 'application/json');
-      return Response.json({
-        candidates: [{ finishReason, content: { parts: [{ text: response }] } }],
-      });
+      throw new Error('Extract mode must not invoke a provider');
     },
   });
   return {
@@ -68,18 +57,20 @@ function fixture({
     counts: () => ({ generated, reserved }),
   };
 }
-Deno.test('authenticated consented RAG sends one curated passage and returns openable server evidence', async () => {
+Deno.test('authenticated consented RAG returns one openable server excerpt without a Gemini key', async () => {
   const f = fixture();
   const result = await f.run();
   assert(result.status === 200);
   const { output } = await result.json();
   assert(output.grounding === 'reference_used');
-  assert(output.text === 'Dùng Past Simple với yesterday.');
+  assert(output.text.includes('Đây là đoạn học liệu liên quan.'));
+  assert(output.text.includes('không xác nhận toàn bộ câu hỏi'));
   assert(output.citations.length === 1);
   assert(output.citations[0].id === id);
   assert(output.citations[0].title === 'Present Perfect và Past Simple');
-  assert(output.citations[0].excerpt.includes('I visited my aunt yesterday.'));
-  assert(f.counts().generated === 1 && f.counts().reserved === 1);
+  assert(output.citations[0].revision === 1);
+  assert(output.citations[0].excerpt === retrieveTutorNote(supported)?.passage);
+  assert(f.counts().generated === 0 && f.counts().reserved === 1);
 });
 
 Deno.test('unknown topic abstains without invoking Gemini', async () => {
@@ -91,32 +82,45 @@ Deno.test('unknown topic abstains without invoking Gemini', async () => {
   assert(f.counts().generated === 0);
 });
 
-for (const [name, response, finishReason] of [
-  ['missing evidence', '{"answer":"","citation_id":""}', 'STOP'],
-  ['invented citation', '{"answer":"Other","citation_id":"fabricated"}', 'STOP'],
-  ['unretrieved valid corpus ID', '{"answer":"Other","citation_id":"sd-grammar-articles-01"}', 'STOP'],
-  ['invented external citation', '{"answer":"Nguồn: https://fabricated.example","citation_id":"sd-grammar-tense-01"}', 'STOP'],
-  ['invalid JSON', 'not-json', 'STOP'],
-  ['truncated', '{"answer":"partial","citation_id":"sd-grammar-tense-01"}', 'MAX_TOKENS'],
-]) {
-  Deno.test(name + ' cannot appear as a cited answer', async () => {
-    const f = fixture({ response, finishReason });
-    const result = await f.run();
-    assert(result.status === 200);
-    const { output } = await result.json();
-    assert(output.grounding === 'insufficient_evidence' && output.citations.length === 0);
-  });
-}
+Deno.test('a mixed prompt receives only related material, not a generated full answer', async () => {
+  const f = fixture();
+  const response = await f.run('Dùng Past Simple thế nào và đỉnh Phú Sĩ cao bao nhiêu?');
+  assert(response.status === 200);
+  const { output } = await response.json();
+  assert(output.grounding === 'reference_used');
+  assert(output.text.includes('không xác nhận toàn bộ câu hỏi'));
+  assert(!output.text.includes('Phú Sĩ'));
+  assert(output.citations.length === 1);
+  assert(output.citations[0].excerpt === retrieveTutorNote(supported)?.passage);
+  assert(f.counts().generated === 0 && f.counts().reserved === 1);
+});
+
+Deno.test('multiple candidate notes abstain rather than select an arbitrary source', async () => {
+  const f = fixture();
+  const response = await f.run('So sánh Past Simple, mạo từ và borrow.');
+  assert(response.status === 200);
+  const { output } = await response.json();
+  assert(output.grounding === 'insufficient_evidence' && output.citations.length === 0);
+  assert(f.counts().generated === 0 && f.counts().reserved === 1);
+});
 
 Deno.test('RAG uses existing auth and quota/consent gates', async () => {
   const auth = fixture({ authStatus: 401 });
   const denied = fixture({ quotaStatus: 403 });
+  const limited = fixture({ quotaStatus: 429 });
+  const duplicate = fixture({ quotaStatus: 409 });
   const invalidSession = await auth.run();
   const noConsent = await denied.run();
   assert(invalidSession.status === 401);
   assert(noConsent.status === 403);
   assert(auth.counts().generated === 0 && auth.counts().reserved === 0);
   assert(denied.counts().generated === 0 && denied.counts().reserved === 1);
+  for (const [f, status] of [[limited, 429], [duplicate, 409]] as const) {
+    const blocked = await f.run();
+    assert(blocked.status === status);
+    assert(f.counts().generated === 0 && f.counts().reserved === 1);
+    await blocked.body?.cancel();
+  }
   await invalidSession.body?.cancel();
   await noConsent.body?.cancel();
 });
