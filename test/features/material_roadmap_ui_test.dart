@@ -1,0 +1,268 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/models/edu_word.dart';
+import 'package:studydeck_ai/models/material_progress.dart';
+import 'package:studydeck_ai/models/roadmap_section_progress.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
+import 'package:studydeck_ai/services/material_progress_repository.dart';
+import 'package:studydeck_ai/shared/widgets/material_progress_widgets.dart';
+import 'material_roadmap_test.dart' show FixtureRepository;
+
+class _Sections extends FixtureRepository {
+  int reads = 0;
+  bool failWriting = true;
+
+  @override
+  Future<RoadmapProgressSnapshot> loadRoadmapProgress() async {
+    reads++;
+    return RoadmapProgressSnapshot({
+      RoadmapSection.cefr:
+          RoadmapSectionProgress.count(RoadmapProgressUnit.deckCards, 4),
+      RoadmapSection.grammar: RoadmapSectionProgress.count(
+          RoadmapProgressUnit.lessons, 0,
+          total: 5),
+      RoadmapSection.reading:
+          RoadmapSectionProgress.count(RoadmapProgressUnit.submittedTests, 3),
+      RoadmapSection.writing: failWriting
+          ? const RoadmapSectionProgress.readFailed()
+          : RoadmapSectionProgress.count(RoadmapProgressUnit.sentences, 2),
+      RoadmapSection.ipa: RoadmapSectionProgress.count(
+          RoadmapProgressUnit.soundPairs, 1,
+          total: 2),
+    });
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    final font = FontLoader('BeVietnamPro');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      font.addFont(rootBundle
+          .load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+    }
+    await font.load();
+    await (FontLoader('MaterialIcons')
+          ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+        .load();
+  });
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+            const MethodChannel('flutter_tts'), (_) async => 1);
+    UserScope.instance.selectForTesting('plan-fixture');
+  });
+  tearDown(() => UserScope.instance.selectForTesting(null));
+
+  for (final width in [320, 390]) {
+    testWidgets('Plan, section counts and materials at $width dp',
+        (tester) async {
+      tester.view.physicalSize =
+          Size(width.toDouble(), width == 320 ? 680 : 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final boundary = GlobalKey();
+      Future<void> shot(String step) async {
+        if (!const bool.fromEnvironment('CAPTURE_ROADMAP')) return;
+        final render = boundary.currentContext!.findRenderObject()!
+            as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await render.toImage();
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          await File('../shots/$width-$step.png')
+              .writeAsBytes(bytes!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      final repo = _Sections();
+      final router = GoRouter(initialLocation: '/profile/roadmap', routes: [
+        GoRoute(
+            path: '/profile/roadmap',
+            builder: (_, __) => MaterialRoadmapScreen(repository: repo)),
+        GoRoute(
+            path: '/profile/roadmap/cefr/:id',
+            builder: (_, state) => MaterialRoadmapScreen(
+                module: MaterialModule.cefr,
+                activityId: state.pathParameters['id'],
+                repository: repo)),
+        userRoutes
+            .whereType<GoRoute>()
+            .singleWhere((r) => r.path == '/flashcard-review'),
+        for (final path in ['/learning/vocabulary', '/learning/grammar'])
+          GoRoute(path: path, builder: (_, __) => Scaffold(body: Text(path))),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (_, child) =>
+              RepaintBoundary(key: boundary, child: child!)));
+      await tester.pumpAndSettle();
+      expect(find.text('Lộ trình học liệu A1 → B2'), findsOneWidget);
+      expect(find.textContaining('không phải kết quả xếp trình độ'),
+          findsOneWidget);
+      expect(find.text('Tiếp tục học'), findsOneWidget);
+      await shot('01-plan');
+      await tap(find.text('Tiếp tục học'));
+      expect(find.text('/learning/vocabulary'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(repo.reads, 2);
+      await repo.flashcards.saveDeckCheckpoint('A1',
+          wordIds: [1, 2, 3], index: 1, title: 'Bài fixture A1');
+      await repo.flashcards.recordStudyResponse(
+          word: EduWord.fromJson({
+            'id': 1,
+            'title': 'Fixture word 1',
+            'viword': 'Nghĩa',
+            'description': 'Definition',
+            'level': 'A1',
+            'transcription': '/test/',
+            'example': 'Fixture example',
+          }),
+          deckId: 'A1',
+          totalCards: 3,
+          cardIndex: 0,
+          isMastered: false,
+          studyMode: true,
+          completesSession: false);
+      await repo.flashcards.saveDeckCheckpoint('A1',
+          wordIds: [1, 2, 3], index: 1, title: 'Bài fixture A1');
+      await tap(find.text('Học liệu'));
+      await tester.drag(
+          find.byType(SingleChildScrollView).first, const Offset(0, 60));
+      await tester.pumpAndSettle();
+      await shot('02-materials');
+      await tester.enterText(find.byType(TextField), 'ngữ');
+      await tester.pumpAndSettle();
+      expect(find.text('Từ vựng CEFR'), findsNothing);
+      await shot('03-search');
+      await tap(find.text('Ngữ pháp'));
+      expect(find.text('/learning/grammar'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      await tap(find.text('Lộ trình'));
+      expect(find.text('Bài fixture A1'), findsOneWidget);
+      for (final minutes in [5, 10, 15, 30]) {
+        await tap(find.byTooltip('Chỉnh kế hoạch'));
+        await tap(find.text('$minutes'));
+        await tap(find.widgetWithText(ChoiceChip, 'Giao tiếp'));
+        if (minutes == 5) await tap(find.text('Nói').last);
+        if (minutes == 30) await shot('04-editor');
+        await tap(find.text('Lưu kế hoạch'));
+        expect(find.text('$minutes phút/ngày · Nói'), findsOneWidget);
+        expect(find.text('Giao tiếp'), findsOneWidget);
+        expect(find.text('1/3 từ đã làm'), findsOneWidget);
+        expect(
+            (await repo.flashcards.getDeckProgress('A1'))!.lastStudiedIndex, 1);
+      }
+      await tester.drag(
+          find.byType(SingleChildScrollView).first, const Offset(0, 80));
+      await tester.pumpAndSettle();
+      await shot('05-current');
+      await tap(find.text('Tiếp tục học'));
+      expect(find.text('Fixture word 2'), findsOneWidget);
+      expect(find.text('1/3 từ đã học'), findsOneWidget);
+      await shot('09-resume');
+      router.pop();
+      await tester.pumpAndSettle();
+      await tap(find.text('Học liệu'));
+      await tester.enterText(find.byType(TextField), 'fixture');
+      await tester.pumpAndSettle();
+      await tap(find.text('Bài fixture A1'));
+      expect(find.text('Tiến độ bài học'), findsOneWidget);
+      await shot('08-lesson');
+      router.pop();
+      await tester.pumpAndSettle();
+      await tap(find.text('Lộ trình'));
+      expect(find.text('30 phút/ngày · Nói'), findsOneWidget);
+      expect(find.text('1/3 từ đã làm'), findsOneWidget);
+      for (final key in [
+        'cefr',
+        'grammar',
+        'listening',
+        'reading',
+        'speaking',
+        'writing',
+        'ielts',
+        'ipa'
+      ]) {
+        expect(find.byKey(ValueKey('progress-$key')), findsOneWidget);
+      }
+      expect(find.text('4 thẻ'), findsOneWidget);
+      expect(find.text('1/2 cặp âm · 50%'), findsOneWidget);
+      expect(find.text('Chưa theo dõi'), findsNWidgets(3));
+      expect(find.text('3 bài đã nộp'), findsOneWidget);
+      expect(find.text('0/5 bài · 0%'), findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byKey(const ValueKey('progress-listening')),
+              matching: find.byType(LearningProgressBar)),
+          findsNothing);
+      for (final key in ['cefr', 'speaking']) {
+        await Scrollable.ensureVisible(
+            tester.element(find.byKey(ValueKey('progress-$key'))),
+            alignment: 0.1);
+        await tester.pumpAndSettle();
+        await shot(key == 'cefr' ? '06-progress' : '07-tools');
+      }
+      expect(find.text('Chưa đọc được tiến độ'), findsOneWidget);
+      repo.failWriting = false;
+      final before = repo.reads;
+      await tap(find.text('Thử lại'));
+      expect(repo.reads, before + 1);
+      expect(find.text('2 câu'), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('Default repository reads real scoped progress after a response',
+      (tester) async {
+    final cards = MaterialProgressRepository().flashcards;
+    await cards.saveDeckCheckpoint('A1', wordIds: [1, 2], index: 1);
+    await cards.recordStudyResponse(
+        word: EduWord(
+            id: 2,
+            title: 'Test',
+            viword: 'Thử',
+            description: '',
+            videscription: '',
+            transcription: '',
+            example: '',
+            level: 'A1'),
+        deckId: 'A1',
+        totalCards: 2,
+        cardIndex: 1,
+        isMastered: false,
+        studyMode: true,
+        completesSession: false);
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme, home: const MaterialRoadmapScreen()));
+    await tester.pumpAndSettle();
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('progress-cefr')),
+            matching: find.text('1 thẻ')),
+        findsOneWidget);
+    expect(find.text('Chưa theo dõi'), findsWidgets);
+  });
+}
