@@ -27,7 +27,11 @@ import 'package:studydeck_ai/features/flashcard/widgets/flashcard_study_modes_mo
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_mode_bottom_bar.dart';
 import 'package:studydeck_ai/features/skills/reading/widgets/reading_matrix_jump_modal.dart';
 
+import 'speaking_cloud_fixture.dart';
+
 void main() {
+  useSpeakingFixture();
+  setUpAll(SpeakingForecastRepository.ensureLoaded);
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('sizing-test-owner');
@@ -94,7 +98,6 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           await tester.runAsync(() async {
-            await SpeakingForecastRepository.ensureLoaded();
             await tester.pumpWidget(MaterialApp(
                 theme: AppTheme.lightTheme,
                 builder: (context, child) => MediaQuery(
@@ -106,6 +109,9 @@ void main() {
           });
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: screen.key);
+          if (screen.key == 'create flashcard') {
+            expect(find.byType(TextFormField), findsWidgets);
+          }
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         });

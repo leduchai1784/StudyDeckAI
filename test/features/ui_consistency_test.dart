@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'catalog_fixture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,8 +15,81 @@ import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.da
 import 'package:studydeck_ai/features/flashcard/screens/deck_list_screen.dart';
 
 void main() {
-  useCatalogFixture();
+  const lessonId = 'grm_01_word_forms';
+  const attemptId = 'ui-consistency-attempt';
+  final asset =
+      jsonDecode(File('assets/data/grammar_lessons.json').readAsStringSync())
+          as List;
+  final lesson = asset
+      .cast<Map<String, dynamic>>()
+      .singleWhere((entry) => entry['id'] == lessonId);
+  final unit = (lesson['subtopics'] as List).first as Map<String, dynamic>;
+  final bundledQuestions =
+      (unit['questions'] as List).cast<Map<String, dynamic>>();
+  // Keep the original theory and controls, but submit a short, deterministic
+  // Cloud unit so all viewport/scale combinations can exercise server review.
+  final questions = bundledQuestions.take(3).toList();
+  final expectedAnswers = {
+    for (final question in questions) question['id']: '0'
+  };
+  var assessmentSteps = <String>[];
+  useCatalogFixture(
+      grammarLessons: [
+        {
+          ...lesson,
+          'subtopics': [
+            {...unit, 'questions': questions},
+            ...(lesson['subtopics'] as List).skip(1),
+          ],
+        },
+      ],
+      assessmentRpc: (request) {
+        final rpc = request.url.pathSegments.last;
+        if (!const {
+          'begin_assessment_attempt',
+          'submit_assessment_answers',
+          'get_assessment_review',
+        }.contains(rpc)) {
+          return null;
+        }
+        expect(request.method, 'POST');
+        final params = jsonDecode(request.body) as Map<String, dynamic>;
+        assessmentSteps.add(rpc);
+        switch (rpc) {
+          case 'begin_assessment_attempt':
+            expect(params['p_kind'], 'grammar');
+            expect(params['p_resource_id'], lessonId);
+            expect(params['p_unit_id'], unit['id']);
+            return attemptId;
+          case 'submit_assessment_answers':
+            expect(params['p_attempt_id'], attemptId);
+            expect(params['p_answers'], expectedAnswers);
+            return {
+              'result_id': 'ui-consistency-result',
+              'score': questions.where((q) => q['correctIndex'] == 0).length,
+              'total_questions': questions.length,
+              'band_score': null,
+              'score_origin': 'server_exact_v1',
+            };
+          case 'get_assessment_review':
+            expect(params['p_attempt_id'], attemptId);
+            return {
+              'attempt_id': attemptId,
+              'transcripts': <String, String>{},
+              'submitted_answers': expectedAnswers,
+              'questions': {
+                for (final question in questions)
+                  question['id']: {
+                    'answer': question['correctIndex'].toString(),
+                    'explanation': question['explanation'],
+                  }
+              },
+            };
+        }
+        throw StateError('Unhandled assessment RPC: $rpc');
+      });
   setUp(() {
+    assessmentSteps = [];
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('ui-consistency-owner');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -80,15 +156,37 @@ void main() {
         tester.view.devicePixelRatio = scale == 1.3 ? 3 : 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        await tester
-            .runAsync(() => GrammarLessonsRepository.instance.getAllLessons());
+        await tester.runAsync(() async {
+          final messenger = tester.binding.defaultBinaryMessenger;
+          if (!CloudLearningCatalog.enabled) {
+            // Keyed lessons intentionally aren't in the production app bundle.
+            // Expose the repository-only fixture to this offline test read.
+            messenger.setMockMessageHandler('flutter/assets', (message) async {
+              if (message == null ||
+                  utf8.decode(Uint8List.sublistView(message)) !=
+                      'assets/data/grammar_lessons.json') {
+                return null;
+              }
+              return ByteData.sublistView(Uint8List.fromList(
+                utf8.encode(jsonEncode([lesson])),
+              ));
+            });
+          }
+          try {
+            await GrammarLessonsRepository.instance.getAllLessons();
+          } finally {
+            if (!CloudLearningCatalog.enabled) {
+              messenger.setMockMessageHandler('flutter/assets', null);
+            }
+          }
+        });
         await tester.pumpWidget(MaterialApp(
           theme: AppTheme.lightTheme,
           builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
                   .copyWith(textScaler: TextScaler.linear(scale)),
               child: child!),
-          home: const GrammarLessonDetailScreen(lessonId: 'grm_01_word_forms'),
+          home: const GrammarLessonDetailScreen(lessonId: lessonId),
         ));
         await tester.pumpAndSettle();
         final theoryError = tester.takeException();
@@ -96,21 +194,67 @@ void main() {
           debugPrint(theoryError.toString(minLevel: DiagnosticLevel.hidden));
         }
         expect(theoryError, isNull, reason: 'theory');
-        await tester.ensureVisible(find.textContaining('Luyện tập (').first);
-        await tester.tap(find.textContaining('Luyện tập (').first);
+        expect(find.text('Lý thuyết'), findsOneWidget);
+        final questionCount = CloudLearningCatalog.enabled
+            ? questions.length
+            : bundledQuestions.length;
+        final start =
+            find.widgetWithText(FilledButton, 'Luyện tập ($questionCount câu)');
+        await tester.tap(start);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: 'exercise');
-        final first = find.byType(GrammarAnswerOption).first;
+        final options = find.byType(GrammarAnswerOption);
+        final first = options.first;
         await tester.ensureVisible(first);
         await tester.tap(first);
         await tester.pumpAndSettle();
-        expect(tester.widget<GrammarAnswerOption>(first).answered,
-            !CloudLearningCatalog.enabled);
         expect(tester.widget<GrammarAnswerOption>(first).selected, isTrue);
         if (CloudLearningCatalog.enabled) {
+          expect(tester.widget<GrammarAnswerOption>(first).answered, isFalse);
           expect(find.textContaining('Đáp án chính xác là:'), findsNothing);
-          expect(find.text('Nộp bài'), findsOneWidget);
+          expect(assessmentSteps, isEmpty,
+              reason: 'selection is not submission');
+          final next = find.widgetWithText(FilledButton, 'Câu tiếp theo');
+          for (var index = 1; index < questions.length; index++) {
+            await tester.tap(next);
+            await tester.pumpAndSettle();
+            expect(find.text('CÂU ${index + 1} / ${questions.length}'),
+                findsOneWidget);
+            await tester.ensureVisible(first);
+            await tester.tap(first);
+            await tester.pumpAndSettle();
+          }
+          final submit =
+              find.widgetWithText(FilledButton, 'Nộp bài để kiểm tra');
+          // PostgREST can decode responses on the real event loop.
+          await tester.runAsync(() => tester.tap(submit));
+          for (var attempt = 0; attempt < 40; attempt++) {
+            await tester.pump();
+            if (tester.widget<GrammarAnswerOption>(first).answered) break;
+            await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 25)));
+          }
+          await tester.pumpAndSettle();
+          expect(assessmentSteps, [
+            'begin_assessment_attempt',
+            'submit_assessment_answers',
+            'get_assessment_review',
+          ]);
         }
+        expect(tester.widget<GrammarAnswerOption>(first).answered, isTrue);
+        expect(tester.widget<GrammarAnswerOption>(first).selected, isTrue);
+        final alternate = options.at(1);
+        await tester.ensureVisible(alternate);
+        await tester.tap(alternate);
+        await tester.pumpAndSettle();
+        expect(tester.widget<GrammarAnswerOption>(first).selected, isTrue,
+            reason: 'checked answer must stay locked');
+        expect(tester.widget<GrammarAnswerOption>(alternate).selected, isFalse);
+        final feedback = find.text(
+            questions.first['correctIndex'] == 0 ? 'Chính xác!' : 'Chưa đúng!');
+        expect(feedback, findsOneWidget);
+        await tester.ensureVisible(feedback);
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: 'answer feedback');
       });
     }

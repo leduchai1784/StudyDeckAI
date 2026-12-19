@@ -28,6 +28,7 @@ Map<String, dynamic> word(int id, String title, String level, {String? deck}) =>
       'title': title,
       'viword': 'Nghĩa $title',
       'description': 'Definition $title',
+      'part_of_speech': 'noun',
       'videscription': 'Giải nghĩa $title',
       'transcription': '/test/',
       'example': 'Example $title',
@@ -127,7 +128,9 @@ void main() {
   setUpAll(() async {
     // Synthetic preview inventory matches the existing production namespaces;
     // these counts are test fixtures, never claims about the real catalog.
-    topics['expanded_cefr'] = topics['cefr']!.take(4).toList();
+    // This fixture models a published CEFR deck without pending additions.
+    // expanded_cefr_preview_test separately checks the pending-source lock.
+    topics['expanded_cefr'] = [];
     topics['expanded_topic'] = topics['ielts_open']!;
     SharedPreferences.setMockInitialValues({});
     // Match app startup: initialize the shared draft future outside widget fake time.
@@ -224,6 +227,9 @@ void main() {
     offline = false;
     calls.clear();
     SharedPreferences.setMockInitialValues({});
+    // Resolve the shared preferences future in the real zone, before widgets
+    // and the SDK can access it from different test clocks.
+    await SharedPreferences.getInstance();
     owner = 'navigation-owner-${++testCase}';
     // No expiry timer in this local fixture; production auth is unchanged.
     final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
@@ -253,7 +259,7 @@ void main() {
 
   Future<void> settle(WidgetTester tester) async {
     // SDK JSON decoding and Home's sequential reads also use the real event loop.
-    for (var attempt = 0; attempt < 20; attempt++) {
+    for (var attempt = 0; attempt < 80; attempt++) {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 100));
@@ -263,7 +269,14 @@ void main() {
         break;
       }
     }
-    await tester.pumpAndSettle();
+    // Never spin for Flutter's default ten-minute timeout on a stranded load.
+    expect(find.byType(CircularProgressIndicator), findsNothing,
+        reason: 'The route must stop loading with the mocked transport.');
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 3),
+    );
   }
 
   Future<GoRouter> open(WidgetTester tester, String path) async {
@@ -282,7 +295,7 @@ void main() {
 
   for (final legacy in ['/flashcards', '/learning?tab=cefr']) {
     testWidgets(
-        '$legacy redirects to the sole CEFR list; detail Back returns there',
+        '$legacy redirects to the sole CEFR list; practice Back returns there',
         (tester) async {
       await FlashcardProgressService().saveDeckProgress(UserDeckProgress(
           deckId: 'A1',
@@ -294,20 +307,28 @@ void main() {
       expect(router.routeInformationProvider.value.uri.path,
           '/learning/vocabulary');
       for (final level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) {
-        expect(find.text('Từ vựng $level'), findsOneWidget);
+        expect(find.text(level), findsOneWidget);
       }
       expect(find.byType(SegmentedButton<int>), findsNothing);
-      await tester.tap(find.text('Từ vựng A1'));
+      await tester.tap(find.text('A1'));
       await settle(tester);
-      expect(find.byType(IeltsTopicScreen), findsOneWidget);
+      final practice = tester.widget<FlashcardReviewScreen>(
+        find.byType(FlashcardReviewScreen),
+      );
+      expect(practice.level, 'A1');
+      expect(practice.cefrPractice, isTrue);
+      expect(practice.customWords!.map((word) => word.id), [1000, 1001, 1002]);
+      final progress =
+          (await FlashcardProgressService().getDeckProgress('A1'))!;
+      expect(progress.isCompleted, isTrue);
+      expect(progress.completedCards, 3);
       expect(find.byType(DeckDetailScreen), findsNothing);
-      expect(find.text('Bắt đầu học'), findsNothing);
-      expect(find.text('Học bộ thẻ'), findsOneWidget);
+      expect(find.byType(IeltsTopicScreen), findsNothing);
       await tester.tap(find.byTooltip('Quay lại'));
       await settle(tester);
       expect(router.routeInformationProvider.value.uri.path,
           '/learning/vocabulary');
-      expect(find.text('Từ vựng A1'), findsOneWidget);
+      expect(find.text('A1'), findsOneWidget);
     });
   }
 
@@ -323,7 +344,7 @@ void main() {
     expect(find.text('Nguồn & giấy phép'), findsNothing);
     await tester.tap(find.text('Open topic'));
     await settle(tester);
-    expect(find.text('Open word 0'), findsOneWidget);
+    expect(find.text('Open word 0 · noun'), findsOneWidget);
     expect(find.text('Nguồn & giấy phép'), findsNothing);
     expect(find.text('Bắt đầu học'), findsNothing);
     expect(find.textContaining('Chế độ học sẽ mở'), findsNothing);
@@ -358,24 +379,33 @@ void main() {
           lastStudiedIndex: 1,
           lastStudiedAt: DateTime.now()));
       await service.toggleFavoriteWordId(1081683338144);
-      final before = (await service.getDeckProgress(id))!.toJson();
+      final before = (await service.getDeckProgress(id))!;
       final router = await open(tester, '/');
-      await tester.ensureVisible(find.text('Bộ $id'));
-      await tester.tap(find.text('Bộ $id'));
+      expect(find.textContaining('Bộ $id ·'), findsOneWidget);
+      final start = find.text('Bắt đầu học');
+      await tester.ensureVisible(start);
+      await tester.tap(start);
       await settle(tester);
       expect(find.byType(FlashcardReviewScreen), findsOneWidget);
       final screen = tester
           .widget<FlashcardReviewScreen>(find.byType(FlashcardReviewScreen));
       expect(screen.level, id);
       expect(screen.startIndex, 1);
-      expect(find.text('2/3'), findsOneWidget);
+      expect(find.text('Đang xem 2/3'), findsOneWidget);
       expect(
           find.text(id == 'A2' ? 'A2 word 1' : 'Open word 1'), findsOneWidget);
-      expect((await service.getDeckProgress(id))!.toJson(), before);
+      final after = (await service.getDeckProgress(id))!;
+      expect(after.lastStudiedIndex, before.lastStudiedIndex);
+      expect(after.lastViewedWordId, id == 'A2' ? 1011 : 1081683338144);
+      expect(after.completedCards, before.completedCards);
+      expect(after.progress, before.progress);
+      expect(after.status, before.status);
       expect(await service.getFavoriteWordIds(), contains(1081683338144));
       router.pop();
       await settle(tester);
       expect(router.routeInformationProvider.value.uri.path, '/');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
     });
   }
 
@@ -392,15 +422,17 @@ void main() {
         1081683338144, false,
         targetDeckId: 'IELTS_OPEN_TEST');
     await open(tester, '/');
-    await tester.ensureVisible(find.text('Flashcards đến hạn'));
-    await tester.tap(find.text('Flashcards đến hạn'));
+    expect(find.text('Ôn lại từ vựng đến hạn'), findsOneWidget);
+    final start = find.text('Bắt đầu học');
+    await tester.ensureVisible(start);
+    await tester.tap(start);
     await settle(tester);
     expect(find.byType(FlashcardReviewScreen), findsOneWidget);
     final screen = tester
         .widget<FlashcardReviewScreen>(find.byType(FlashcardReviewScreen));
     expect(screen.level, 'SM2_REVIEW');
     expect(screen.mode, 'smart_review');
-    expect(find.text('1/1'), findsOneWidget);
+    expect(find.text('Đang xem 1/1'), findsOneWidget);
     expect(find.text('Open word 1'), findsOneWidget);
   });
 
