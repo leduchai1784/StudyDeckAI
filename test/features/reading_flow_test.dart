@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +67,7 @@ class _Catalog extends ReadingCatalogService {
 
 void main() {
   setUpAll(() async {
+    if (kIsWeb) return; // Web uses the browser test font loader.
     await (FontLoader('BeVietnamPro')
           ..addFont(rootBundle
               .load('assets/fonts/be_vietnam_pro/BeVietnamPro-Regular.ttf')))
@@ -131,9 +133,10 @@ void main() {
       await tap(find.text('Câu hỏi'));
       expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
           isTrue);
-      final questionScroll = find.byWidgetPredicate(
-        (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
-      ).last;
+      final questionScroll = find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ).first;
       for (final number in [3, 4]) {
         final title = 'Câu $number';
         await tester.scrollUntilVisible(
