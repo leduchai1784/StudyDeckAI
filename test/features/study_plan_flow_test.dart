@@ -3,10 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
+import 'package:studydeck_ai/services/grammar_study_checkpoint_repository.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
 import 'package:studydeck_ai/services/study_plan_service.dart';
 
@@ -68,6 +70,105 @@ void main() {
     );
   }
 
+  const checkpoint = GrammarStudyCheckpoint(
+    lessonId: 'grammar-fixture',
+    subtopicId: 'topic-two',
+    title: 'Mục ngữ pháp đang học',
+  );
+
+  for (final dueCards in [0, 2]) {
+    testWidgets(
+      'opens exact checkpoint with only the remaining minutes: due=$dueCards',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        UserScope.instance.selectForTesting('scoped-plan-fixture');
+        addTearDown(() => UserScope.instance.selectForTesting(null));
+        Map<String, Object?>? opened;
+        final router = GoRouter(
+          initialLocation: '/profile/roadmap',
+          routes: [
+            GoRoute(
+              path: '/profile/roadmap',
+              builder: (_, __) => MaterialRoadmapScreen(
+                repository: _PlanRepo(dueCards: dueCards),
+                grammarCheckpointLoader: () async => checkpoint,
+                planGrammarLoader: () async {
+                  fail('A resumed session must never also schedule new lessons.');
+                },
+              ),
+            ),
+            GoRoute(
+              path: '/grammar/lesson',
+              builder: (_, state) {
+                opened = Map<String, Object?>.from(state.extra! as Map);
+                return const Scaffold(body: Text('Grammar route'));
+              },
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
+        final propose = find.text('Xem gợi ý hôm nay');
+        await tester.ensureVisible(propose);
+        await tester.tap(propose);
+        await tester.pumpAndSettle();
+        final remaining = dueCards > 0 ? 5 : 10;
+        expect(find.text('10/10 phút đề xuất'), findsOneWidget);
+        final session = find.text('Dành $remaining phút học tiếp');
+        expect(session, findsOneWidget);
+        await tester.ensureVisible(session);
+        await tester.tap(session);
+        await tester.pumpAndSettle();
+        expect(opened, {
+          'lessonId': 'grammar-fixture',
+          'resumeSubtopicId': 'topic-two',
+          'sessionMinutes': remaining,
+        });
+      },
+    );
+  }
+
+  for (final fixture in [
+    (minutes: 5, dueCards: 2, skills: <String>[]),
+    (minutes: 10, dueCards: 0, skills: ['reading']),
+  ]) {
+    testWidgets('never reads a Grammar checkpoint when excluded: $fixture', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting('excluded-plan-fixture');
+      addTearDown(() => UserScope.instance.selectForTesting(null));
+      final storage = UserScopedStorage();
+      await storage.run(() async {
+        final prefs = await storage.open();
+        await prefs.setInt('roadmap.minutes', fixture.minutes);
+        await prefs.setStringList('roadmap.skills', fixture.skills);
+      });
+      var reads = 0;
+      await tester.pumpWidget(MaterialApp(
+        home: MaterialRoadmapScreen(
+          repository: _PlanRepo(dueCards: fixture.dueCards),
+          grammarCheckpointLoader: () async {
+            reads++;
+            return checkpoint;
+          },
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final propose = find.text('Xem gợi ý hôm nay');
+      await tester.ensureVisible(propose);
+      await tester.tap(propose);
+      await tester.pumpAndSettle();
+      expect(reads, 0);
+      expect(find.textContaining('phút học tiếp'), findsNothing);
+      expect(
+        find.text('Ôn thẻ đến hạn'),
+        fixture.dueCards > 0 ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
   testWidgets('shows real proposed activity and opens its lesson route', (
     tester,
   ) async {
@@ -79,7 +180,7 @@ void main() {
       routes: [
         GoRoute(
           path: '/profile/roadmap',
-          builder: (_, _) => MaterialRoadmapScreen(
+          builder: (_, __) => MaterialRoadmapScreen(
             repository: _PlanRepo(),
             planGrammarLoader: () async => const [
               StudyPlanLesson(
