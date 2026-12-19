@@ -9,7 +9,12 @@ import '../../../core/storage/user_scoped_storage.dart';
 import '../../../models/edu_word.dart';
 import '../../../models/material_progress.dart';
 import '../../../models/roadmap_section_progress.dart';
+import '../../../services/cloud_learning_catalog.dart';
+import '../../../services/grammar_study_checkpoint_repository.dart';
 import '../../../services/material_progress_repository.dart';
+import '../../../services/study_plan_service.dart';
+import '../../../services/learner_setup.dart';
+import '../../../services/survey_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/material_progress_widgets.dart';
 
@@ -20,10 +25,14 @@ class MaterialRoadmapScreen extends StatefulWidget {
     this.module,
     this.activityId,
     this.repository,
+    this.planGrammarLoader,
+    this.grammarCheckpointLoader,
   });
   final MaterialModule? module;
   final String? activityId;
   final MaterialProgressRepository? repository;
+  final Future<List<StudyPlanLesson>> Function()? planGrammarLoader;
+  final Future<GrammarStudyCheckpoint?> Function()? grammarCheckpointLoader;
   @override
   State<MaterialRoadmapScreen> createState() => _MaterialRoadmapScreenState();
 }
@@ -54,6 +63,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   String? _goal;
   int _duration = 10;
   Set<String> _skills = {};
+  StudyPlan? _studyPlan;
+  ({GrammarStudyCheckpoint checkpoint, int minutes})? _grammarSession;
+  bool _planning = false;
+  bool _planCatalogUnavailable = false;
+  int _planVersion = 0;
   String _query = '';
   int _request = 0, _filter = 0;
 
@@ -68,6 +82,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     if (mounted && !_lease.isCurrent) {
       setState(() {
         ++_request;
+        _clearStudyPlan();
         _data = null;
         _counts = null;
         _detailActivity = null;
@@ -99,6 +114,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final request = ++_request;
     setState(() {
       _loading = true;
+      _clearStudyPlan();
       _error = null;
       _topicError = null;
       _topic = null;
@@ -123,9 +139,28 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           final prefs = await _storage.open();
           final goal = prefs.getString('roadmap.goal');
           final minutes = prefs.getInt('roadmap.minutes');
-          _goal = _goals.contains(goal) ? goal : null;
-          _duration = _minutes.contains(minutes) ? minutes! : 10;
-          _skills = (prefs.getStringList('roadmap.skills') ?? [])
+          final survey = SurveyService();
+          final ownSurvey =
+              _lease.owner != null && survey.selectedAccountId == _lease.owner;
+          final surveyGoal = ownSurvey ? LearnerSetup.instance.savedGoal : null;
+          _goal = _goals.contains(goal)
+              ? goal
+              : switch (surveyGoal) {
+                  'Giao tiếp hàng ngày trôi chảy' => 'Giao tiếp',
+                  // Do not reinterpret a generic certificate goal as IELTS.
+                  _ => null,
+                };
+          final surveyMinutes = ownSurvey ? survey.studyMinutes : null;
+          _duration = _minutes.contains(minutes)
+              ? minutes!
+              : (_minutes.contains(surveyMinutes) ? surveyMinutes! : 10);
+          final surveySkill = ownSurvey ? survey.practicePriority : null;
+          final skillDefaults = switch (surveySkill) {
+            PracticePriority.vocabulary => ['cefr'],
+            null || PracticePriority.noPreference => <String>[],
+            _ => [surveySkill.code],
+          };
+          _skills = (prefs.getStringList('roadmap.skills') ?? skillDefaults)
               .where(_labels.containsKey)
               .toSet();
         });
@@ -308,6 +343,218 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           .bodySmall
           ?.copyWith(color: AppColors.of(context).onSurfaceVariant));
 
+  void _clearStudyPlan() {
+    ++_planVersion;
+    _studyPlan = null;
+    _grammarSession = null;
+    _planning = false;
+    _planCatalogUnavailable = false;
+  }
+
+  Future<List<StudyPlanLesson>> _loadPlanGrammar() async {
+    // The repository-only grammar export contains answer keys and is not
+    // bundled. In offline mode there is no verified duration catalog yet.
+    if (!CloudLearningCatalog.enabled) return const [];
+    final rows = await CloudLearningCatalog.instance.load('grammar');
+    final lessons = <StudyPlanLesson>[];
+    for (final (index, value) in rows.indexed) {
+      if (value['category'] != 'reference' ||
+          value['catalog_preview'] == true ||
+          const [
+            'pending',
+            'pending_review',
+            'rejected',
+          ].contains(value['review_status'])) {
+        continue;
+      }
+      final id = value['id'];
+      final title = value['title'];
+      final minutes = value['durationMinutes'];
+      if (id is String && title is String && minutes is int) {
+        lessons.add(
+          StudyPlanLesson(
+            id: id,
+            title: title,
+            skill: 'grammar',
+            minutes: minutes,
+            order: index,
+          ),
+        );
+      }
+    }
+    return lessons;
+  }
+
+  Future<void> _proposeStudyPlan(MaterialProgressSnapshot data) async {
+    if (_planning || !_lease.isCurrent) return;
+    final version = ++_planVersion;
+    final minutes = _duration;
+    final skills = _skills.isNotEmpty
+        ? {..._skills}
+        : switch (_goal) {
+            'Luyện thi IELTS' => {'ielts'},
+            'Giao tiếp' => {'speaking'},
+            _ => <String>{},
+          };
+    setState(() {
+      _planning = true;
+      _planCatalogUnavailable = false;
+      _studyPlan = null;
+      _grammarSession = null;
+    });
+    var catalog = <StudyPlanLesson>[];
+    var unavailable = false;
+    final grammarProgress = data.modules
+        .where((entry) => entry.module == MaterialModule.grammar)
+        .firstOrNull;
+    final completedIds = grammarProgress?.activities
+            .where((activity) => activity.finished)
+            .map((activity) => activity.id)
+            .toSet() ??
+        <String>{};
+    const planner = StudyPlanService();
+    final reviewOnly = planner.propose(
+      budgetMinutes: minutes,
+      catalog: const [],
+      dueCards: data.dueCards,
+    );
+    final remaining = minutes - reviewOnly.reviewMinutes;
+    GrammarStudyCheckpoint? checkpoint;
+    if (remaining > 0 && (skills.isEmpty || skills.contains('grammar'))) {
+      try {
+        final load = widget.grammarCheckpointLoader ??
+            GrammarStudyCheckpointRepository().load;
+        final saved = await load().timeout(const Duration(seconds: 3));
+        if (saved != null && !completedIds.contains(saved.lessonId)) {
+          checkpoint = saved;
+        }
+      } catch (_) {
+        // A private checkpoint read never blocks the published catalog fallback.
+      }
+      if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+      if (checkpoint == null) {
+        try {
+          // If progress could not be read, do not present old work as new.
+          if (grammarProgress?.error != null || grammarProgress == null) {
+            unavailable = true;
+          } else {
+            final load = widget.planGrammarLoader ?? _loadPlanGrammar;
+            catalog = await load().timeout(const Duration(seconds: 8));
+          }
+        } catch (_) {
+          unavailable = true;
+        }
+      }
+    }
+    if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+    final plan = checkpoint != null
+        ? reviewOnly
+        : planner.propose(
+            budgetMinutes: minutes,
+            catalog: catalog,
+            preferredSkills: skills,
+            dueCards: data.dueCards,
+            completedIds: completedIds,
+          );
+    final resumed = checkpoint;
+    setState(() {
+      _studyPlan = plan;
+      _grammarSession = resumed == null
+          ? null
+          : (checkpoint: resumed, minutes: remaining);
+      _planCatalogUnavailable = unavailable;
+      _planning = false;
+    });
+  }
+
+  Widget _studyPlanPanel(MaterialProgressSnapshot data) {
+    final plan = _studyPlan;
+    final session = _grammarSession;
+    return _panel([
+      _text(
+        'Gợi ý ôn thẻ đến hạn, học tiếp bài đang dở hoặc mở bài có thời lượng. '
+        'Chưa lưu thành lịch.',
+      ),
+      const SizedBox(height: 8),
+      if (plan != null) ...[
+        if (plan.usedMinutes > 0 || session != null)
+          Text(
+            '${plan.usedMinutes + (session?.minutes ?? 0)}/'
+            '${plan.budgetMinutes} phút đề xuất',
+          ),
+        if (plan.reviewMinutes > 0)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.refresh_rounded),
+            title: const Text('Ôn thẻ đến hạn'),
+            subtitle: Text(
+              'Dành ${plan.reviewMinutes} phút · ${data.dueCards} thẻ đang chờ',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(
+              '/flashcard-review',
+              extra: {
+                'level': 'SM2_REVIEW',
+                'levelTitle': 'Ôn đến hạn',
+                'mode': 'smart_review',
+              },
+            ),
+          ),
+        if (session != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.timer_outlined),
+            title: Text('Dành ${session.minutes} phút học tiếp'),
+            subtitle: Text('Ngữ pháp · ${session.checkpoint.title}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(
+              '/grammar/lesson',
+              extra: {
+                'lessonId': session.checkpoint.lessonId,
+                'resumeSubtopicId': session.checkpoint.subtopicId,
+                'sessionMinutes': session.minutes,
+              },
+            ),
+          ),
+        for (final lesson in plan.lessons)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.menu_book_outlined),
+            title: Text(lesson.title),
+            subtitle: Text('Ngữ pháp · Khoảng ${lesson.minutes} phút'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () =>
+                _open('/grammar/lesson', extra: {'lessonId': lesson.id}),
+          ),
+        if (_planCatalogUnavailable)
+          _text(
+            'Chưa đọc được học liệu hoặc tiến độ Ngữ pháp. Thử lại để '
+            'xem các bài có thể học.',
+          ),
+        if (plan.lessons.isEmpty && session == null && !_planCatalogUnavailable)
+          _text(
+            plan.reviewMinutes == plan.budgetMinutes
+                ? 'Toàn bộ quỹ thời gian được dành để ôn thẻ đến hạn.'
+                : !CloudLearningCatalog.enabled &&
+                        widget.planGrammarLoader == null
+                    ? 'Ngoại tuyến chưa có học liệu đã xác thực thời lượng.'
+                    : 'Chưa có bài mới vừa thời lượng và kỹ năng đã chọn. '
+                        'Hiện chỉ xét bài Ngữ pháp có thời lượng.',
+          ),
+      ],
+      OutlinedButton(
+        onPressed: _planning ? null : () => _proposeStudyPlan(data),
+        child: Text(
+          _planning
+              ? 'Đang tìm bài…'
+              : plan == null
+                  ? 'Xem gợi ý hôm nay'
+                  : 'Làm mới gợi ý',
+        ),
+      ),
+    ]);
+  }
+
   Future<void> _editPlan() async {
     var goal = _goal ?? _goals.first;
     var minutes = _duration;
@@ -394,6 +641,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           _goal = goal;
           _duration = minutes;
           _skills = skills;
+          _clearStudyPlan();
         });
       }
     } catch (_) {
@@ -465,7 +713,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                   if (value != null) ...[
                     const SizedBox(height: 6),
                     LearningProgressBar(value: value, color: color),
-                  ] else if (counts.state == RoadmapProgressState.readFailed) ...[
+                  ] else if (counts.state ==
+                      RoadmapProgressState.readFailed) ...[
                     _text('Chưa đọc được tiến độ'),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -619,6 +868,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             label: const Text('Tiếp tục học'),
           ),
         ]),
+        _section('Đề xuất hôm nay'),
+        _studyPlanPanel(data),
         _section(
           'Tiến độ từng phần',
           description: 'Theo học liệu đã ghi nhận, không đánh giá trình độ.',

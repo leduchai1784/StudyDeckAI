@@ -20,16 +20,17 @@ class FirstLessonService {
   final Future<FirstLessonSuggestion?> Function(PracticePriority) _load;
 
   Future<FirstLessonSuggestion?> suggest(PracticePriority? priority,
-      {bool hasContinuing = false, int dueCount = 0}) async {
-    if (hasContinuing || dueCount > 0) {
-      return null;
+      {bool hasContinuing = false,
+      int dueCount = 0,
+      bool allowOtherPriorities = false}) async {
+    if (hasContinuing || dueCount > 0) return null;
+    final selected = priority == PracticePriority.noPreference ? null : priority;
+    if (selected != null) {
+      final candidate = await _tryLoad(selected);
+      if (candidate != null || !allowOtherPriorities) return candidate;
     }
-    final priorities =
-        priority == null || priority == PracticePriority.noPreference
-            ? PracticePriority.values
-                .where((p) => p != PracticePriority.noPreference)
-                .toList()
-            : [priority];
+    final priorities = PracticePriority.values
+        .where((p) => p != PracticePriority.noPreference && p != selected);
     final candidates = await Future.wait(priorities.map(_tryLoad));
     for (final candidate in candidates) {
       if (candidate != null) return candidate;
@@ -76,9 +77,14 @@ class FirstLessonService {
                       .contains(word['review_status']))) {
             continue;
           }
-          final id = row['id'] as String?;
-          final title = row['title'] as String?;
-          if (id == null || title == null) continue;
+          final id = row['id'];
+          final title = row['title'];
+          if (id is! String ||
+              id.trim().isEmpty ||
+              title is! String ||
+              title.trim().isEmpty) {
+            continue;
+          }
           return FirstLessonSuggestion(
               id: id,
               title: title,

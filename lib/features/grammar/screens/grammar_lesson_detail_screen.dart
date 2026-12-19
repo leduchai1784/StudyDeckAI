@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import '../../../shared/responsive/responsive_builder.dart';
@@ -9,6 +10,7 @@ import '../../../app/theme.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../../services/assessment_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
+import '../../../services/grammar_study_checkpoint_repository.dart';
 import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scoped_storage.dart';
 import '../data/grammar_lessons_repository.dart';
@@ -21,11 +23,15 @@ import '../../../shared/widgets/app_back_button.dart';
 class GrammarLessonDetailScreen extends StatefulWidget {
   final String lessonId;
   final int initialSubtopicIndex;
+  final String? resumeSubtopicId;
+  final int? sessionMinutes;
 
   const GrammarLessonDetailScreen({
     super.key,
     required this.lessonId,
     this.initialSubtopicIndex = 0,
+    this.resumeSubtopicId,
+    this.sessionMinutes,
   });
 
   @override
@@ -47,6 +53,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   final _expandedExamples = <String>{};
   final _contentIdentities = <String, String>{};
   final _draftStorage = UserScopedStorage();
+  late final _checkpoint = GrammarStudyCheckpointRepository(
+    storage: _draftStorage,
+  );
+  Timer? _sessionTimer;
+  int? _remainingSeconds;
+  bool _resumeUnavailable = false;
   bool _showExerciseTopics = false;
   bool _theoryOpen = true;
 
@@ -193,6 +205,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         });
         await _restoreDraft();
         if (!mounted) return;
+        _openResumedSession();
         setState(() => _isLoading = false);
         _checkInitialCompletion();
       }
@@ -204,7 +217,57 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   String get _draftKey =>
-      'grammar-draft:v1:${CloudLearningCatalog.enabled}:${widget.lessonId}';
+      GrammarStudyCheckpointRepository.draftKey(widget.lessonId);
+
+  bool _finished(GrammarSubTopic sub) =>
+      _submitted.contains(sub.id) ||
+      _serverReviews.containsKey(sub.id) ||
+      (!CloudLearningCatalog.enabled &&
+          sub.questions.isNotEmpty &&
+          _subtopicAnswers[sub.id]?.length == sub.questions.length);
+
+  void _openResumedSession() {
+    final targetId = widget.resumeSubtopicId;
+    final minutes = widget.sessionMinutes;
+    if (targetId == null || minutes == null || minutes < 1 || minutes > 30) {
+      return;
+    }
+    final index = _effectiveSubtopics.indexWhere((sub) => sub.id == targetId);
+    if (!_draftStorage.lease.isCurrent ||
+        index == -1 ||
+        _subtopicAnswers[targetId]?.isNotEmpty != true ||
+        _finished(_effectiveSubtopics[index])) {
+      _resumeUnavailable = true;
+      // Content may have changed since the last practice. Never attach old
+      // choices to the new questions or silently start the wrong section.
+      unawaited(_discardCheckpoint(targetId));
+      return;
+    }
+    _activeSubtopicIndex = index;
+    _currentQuestionIndex = _questionPositions[targetId] ?? 0;
+    _tabController.index = 1;
+    _sessionTimer?.cancel();
+    final total = minutes * 60;
+    _remainingSeconds = total;
+    _sessionTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || !_draftStorage.lease.isCurrent) {
+        timer.cancel();
+        return;
+      }
+      final remaining = (total - timer.tick).clamp(0, total).toInt();
+      if (remaining == 0) timer.cancel();
+      setState(() => _remainingSeconds = remaining);
+    });
+  }
+
+  Future<void> _discardCheckpoint(String id) async {
+    try {
+      await _checkpoint.discard(widget.lessonId, id);
+    } catch (_) {
+      // A failed private write must not block the lesson.
+    }
+  }
+
 
   // Include order and option text, so draft choices never follow changed content.
   String _contentIdentity(GrammarSubTopic sub) =>
@@ -300,12 +363,24 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             if (_attemptIds.containsKey(sub.id))
               'attemptId': _attemptIds[sub.id],
             if (_submitted.contains(sub.id)) 'submitted': true,
+            if (_finished(sub)) 'finished': true,
           },
     });
     try {
-      await _draftStorage.run(() async {
-        await (await _draftStorage.open()).setString(_draftKey, snapshot);
-      });
+      final section = _currentSubtopic;
+      await _checkpoint.saveDraft(
+        lessonId: widget.lessonId,
+        snapshot: snapshot,
+        active: section != null &&
+                _subtopicAnswers[section.id]?.isNotEmpty == true &&
+                !_finished(section)
+            ? GrammarStudyCheckpoint(
+                lessonId: widget.lessonId,
+                subtopicId: section.id,
+                title: '${_lesson?.titleVi ?? 'Ngữ pháp'} · ${section.title}',
+              )
+            : null,
+      );
     } catch (_) {
       // Keep the current session usable even when local storage fails.
     }
@@ -326,6 +401,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
   @override
   void dispose() {
+    _sessionTimer?.cancel();
     _tabController.dispose();
     _jumperScrollController.dispose();
     super.dispose();
@@ -348,6 +424,40 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         isMixedReview: false,
       ),
     ];
+  }
+
+  Widget _studySessionBanner(int remaining) {
+    final clock =
+        '${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          Text(
+            remaining > 0 ? 'Phiên học · Còn $clock' : 'Đã hết giờ phiên học',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          if (remaining == 0) ...[
+            TextButton(
+              onPressed: _submitting
+                  ? null
+                  : () async {
+                      await _saveDraft();
+                      if (mounted) Navigator.maybePop(context);
+                    },
+              child: const Text('Dừng và giữ tiến độ'),
+            ),
+            TextButton(
+              onPressed: () => setState(() => _remainingSeconds = null),
+              child: const Text('Học tiếp'),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   GrammarSubTopic? get _currentSubtopic {
@@ -607,6 +717,15 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       body: ResponsiveContent(
         child: Column(
           children: [
+            if (_resumeUnavailable)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Text(
+                  'Không mở được phần đã lưu. Bạn vẫn có thể chọn phần để học.',
+                ),
+              ),
+            if (_remainingSeconds case final int remaining)
+              _studySessionBanner(remaining),
             // Tab content area
             Expanded(
               child: TabBarView(

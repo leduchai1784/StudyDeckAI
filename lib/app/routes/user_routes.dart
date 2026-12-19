@@ -454,9 +454,13 @@ List<RouteBase> get userRoutes => [
           final extra = RouteArguments(state.extra);
           final lessonId = extra.text('lessonId')!;
           final initialSubtopicIndex = extra.index('initialSubtopicIndex');
+          final minutes = extra.value<int>('sessionMinutes');
           return GrammarLessonDetailScreen(
             lessonId: lessonId,
             initialSubtopicIndex: initialSubtopicIndex,
+            resumeSubtopicId: extra.text('resumeSubtopicId'),
+            sessionMinutes:
+                minutes != null && minutes > 0 && minutes <= 30 ? minutes : null,
           );
         },
       ),
