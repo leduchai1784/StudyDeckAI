@@ -242,7 +242,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await tester.enterText(find.byType(TextField), 'Study every day.');
     await tester.pump();
-    final submitBtn = find.byTooltip('Gửi bản dịch');
+    final submitBtn = find.byWidgetPredicate(
+      (widget) => widget is IconButton && widget.tooltip == 'Gửi bản dịch',
+    );
+    expect(submitBtn, findsOneWidget);
     final submit = tester.widget<IconButton>(submitBtn).onPressed;
     expect(submit, isNotNull);
 

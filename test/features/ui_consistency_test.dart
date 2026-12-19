@@ -198,10 +198,11 @@ void main() {
         final questionCount = CloudLearningCatalog.enabled
             ? questions.length
             : bundledQuestions.length;
-        final start =
-            find.widgetWithText(FilledButton, 'Luyện tập ($questionCount câu)');
-        await tester.tap(start);
+        final exerciseTab = find.widgetWithText(Tab, 'Bài tập');
+        expect(exerciseTab, findsOneWidget);
+        await tester.tap(exerciseTab);
         await tester.pumpAndSettle();
+        expect(find.text('CÂU 1 / $questionCount'), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'exercise');
         final options = find.byType(GrammarAnswerOption);
         final first = options.first;
@@ -214,7 +215,7 @@ void main() {
           expect(find.textContaining('Đáp án chính xác là:'), findsNothing);
           expect(assessmentSteps, isEmpty,
               reason: 'selection is not submission');
-          final next = find.widgetWithText(FilledButton, 'Câu tiếp theo');
+          final next = find.text('Câu tiếp theo');
           for (var index = 1; index < questions.length; index++) {
             await tester.tap(next);
             await tester.pumpAndSettle();
@@ -224,8 +225,7 @@ void main() {
             await tester.tap(first);
             await tester.pumpAndSettle();
           }
-          final submit =
-              find.widgetWithText(FilledButton, 'Nộp bài để kiểm tra');
+          final submit = find.text('Nộp bài để kiểm tra');
           // PostgREST can decode responses on the real event loop.
           await tester.runAsync(() => tester.tap(submit));
           for (var attempt = 0; attempt < 40; attempt++) {
@@ -250,8 +250,12 @@ void main() {
         expect(tester.widget<GrammarAnswerOption>(first).selected, isTrue,
             reason: 'checked answer must stay locked');
         expect(tester.widget<GrammarAnswerOption>(alternate).selected, isFalse);
-        final feedback = find.text(
-            questions.first['correctIndex'] == 0 ? 'Chính xác!' : 'Chưa đúng!');
+        final firstKey = questions.first;
+        expect(tester.widget<GrammarAnswerOption>(first).correct,
+            firstKey['correctIndex'] == 0);
+        expect(find.text('Chính xác!'), findsNothing);
+        expect(find.text('Chưa đúng!'), findsNothing);
+        final feedback = find.text(firstKey['explanation'] as String);
         expect(feedback, findsOneWidget);
         await tester.ensureVisible(feedback);
         await tester.pumpAndSettle();
