@@ -71,14 +71,19 @@ class GeminiAiTutorService {
       final result = await _storage.run(() async {
         _storage.lease.validate(writing: true);
         await loadHistory();
-        final grounded = modeTag == 'studydeck_materials';
+        const materialsMode = 'studydeck_materials';
+        final grounded = modeTag == materialsMode;
         final output = await _request(grounded ? 'rag_chat' : 'chat', {
           'text': userText.trim(),
           'mode': modeTag,
           'history': grounded
               ? const <Map<String, String>>[]
               : _messages
-                  .skip(_messages.length > 16 ? _messages.length - 16 : 0)
+                  .reversed
+                  .where((m) => m.modeTag != materialsMode)
+                  .take(16)
+                  .toList()
+                  .reversed
                   .map((m) =>
                       {'role': m.isUser ? 'user' : 'assistant', 'text': m.text})
                   .toList(),
