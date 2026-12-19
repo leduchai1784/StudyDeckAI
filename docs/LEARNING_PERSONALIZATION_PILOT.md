@@ -8,6 +8,13 @@
 
 ## Cổng trước khi phát hành
 
+- Ngữ pháp nội bộ hiện không có bài nguyên khối vừa quỹ 5/10/15/30 phút
+  (25 bài nền tảng có ước tính 197–672 phút). Không chia thời lượng tùy ý
+  cho tiểu mục. Tệp xuất có đáp án chỉ dùng nội bộ và không đóng gói trong
+  Flutter. Ngoại tuyến hiện chỉ gợi ý ôn khi có thẻ đến hạn.
+- Trước khi phát hành lộ trình đề xuất, cần học liệu ngắn có ID/đường dẫn
+  mở được, ước tính cấp hoạt động đã xác thực và quyền xuất bản; kiểm tra
+  danh mục Cloud và mở bài qua router thật.
 - Xác minh UI luồng mới với 5, 10, 15 và 30 phút và một tài khoản thử nghiệm có tiến độ. Đổi thiết lập không xóa lịch sử.
 - Đối với Hybrid Top-K: có tập bài thỏa quyền sử dụng, xuất bản, điều kiện mở và thời lượng; ánh xạ ID sự kiện thật. Giữ trọng số ngoại tuyến 0,30/0,25/0,20/0,15/0,10 và chuẩn hóa tín hiệu thiếu trước khi so sánh với baseline.
 - Đối với RAG: lưu ca staging gồm câu hỏi, đoạn truy xuất, phiên bản, câu trả lời, nguồn hiển thị; thêm ca ngoài kho không có trích dẫn. Chấm độ bám nguồn, không chỉ sự tồn tại của mã trích dẫn.
