@@ -42,13 +42,13 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Analyze pilot code and tests
         run: |
-          flutter analyze --no-pub lib/features/ai_tutor lib/features/home/screens/home_screen.dart lib/features/profile/screens/material_roadmap_screen.dart lib/services/entry_check_recommendation.dart lib/services/first_lesson_service.dart lib/services/recommendation_service.dart lib/services/study_plan_service.dart test/features/ai_chat_layout_test.dart test/features/study_plan_flow_test.dart test/services/study_plan_service_test.dart test/unit/recommendation_service_test.dart
+          flutter analyze --no-pub lib/features/ai_tutor lib/features/home/screens/home_screen.dart lib/features/profile/screens/material_roadmap_screen.dart lib/services/entry_check_recommendation.dart lib/services/first_lesson_service.dart lib/services/recommendation_service.dart lib/services/study_plan_service.dart lib/services/grammar_study_checkpoint_repository.dart test/services/grammar_study_checkpoint_repository_test.dart test/features/ai_chat_layout_test.dart test/features/study_plan_flow_test.dart test/services/study_plan_service_test.dart test/unit/recommendation_service_test.dart
       - name: Exercise plan, Home and tutor
         run: |
-          flutter test --no-pub test/features/study_plan_flow_test.dart test/services/study_plan_service_test.dart test/unit/recommendation_service_test.dart test/features/first_lesson_home_test.dart test/features/ai_chat_layout_test.dart
+          flutter test --no-pub test/services/grammar_study_checkpoint_repository_test.dart test/features/study_plan_flow_test.dart test/services/study_plan_service_test.dart test/unit/recommendation_service_test.dart test/features/first_lesson_home_test.dart test/features/ai_chat_layout_test.dart
       - name: Exercise local catalog and opt-in RAG UI
         run: |
-          flutter test --no-pub --dart-define=USE_CLOUD_CATALOG=false --dart-define=ENABLE_TUTOR_RAG=true test/features/study_plan_flow_test.dart test/features/ai_chat_layout_test.dart
+          flutter test --no-pub --dart-define=USE_CLOUD_CATALOG=false --dart-define=ENABLE_TUTOR_RAG=true test/services/grammar_study_checkpoint_repository_test.dart test/features/study_plan_flow_test.dart test/features/ai_chat_layout_test.dart
 
   gateway:
     name: Test gateway with mocked services
