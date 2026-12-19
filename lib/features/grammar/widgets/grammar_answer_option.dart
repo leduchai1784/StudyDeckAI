@@ -24,14 +24,14 @@ class GrammarAnswerOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final pendingSelection = selected && !answered;
     final highlighted = answered && (correct || selected);
-    final skySelected = pendingSelection && reviewPractice;
+    final skySelected = pendingSelection;
     final foreground = highlighted
-        ? (correct ? AppTheme.success : AppTheme.tintAmberText)
+        ? (correct ? AppTheme.success : const Color(0xFFAB2929))
         : skySelected
         ? AppColors.ink
         : Theme.of(context).colorScheme.onSurface;
     final background = highlighted
-        ? (correct ? AppTheme.successContainer : AppTheme.tintAmberBg)
+        ? (correct ? AppTheme.successContainer : const Color(0xFFFDE7E5))
         : skySelected
         ? AppColors.sky
         : Theme.of(context).colorScheme.surface;
@@ -83,23 +83,7 @@ class GrammarAnswerOption extends StatelessWidget {
                           .copyWith(color: foreground),
                     ),
                     const SizedBox(width: AppSpace.s16),
-                    Expanded(
-                      child: highlighted
-                          ? Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                answerText,
-                                Text(
-                                  correct ? 'Đáp án đúng' : 'Chưa đúng',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium!
-                                      .copyWith(color: foreground),
-                                ),
-                              ],
-                            )
-                          : answerText,
-                    ),
+                    Expanded(child: answerText),
                     if (highlighted) ...[
                       const SizedBox(width: AppSpace.s8),
                       Icon(
