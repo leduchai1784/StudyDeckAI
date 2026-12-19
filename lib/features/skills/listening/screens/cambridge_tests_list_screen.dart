@@ -265,7 +265,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // 2 Nút bấm hành động: [Luyện tập] & [Thi thật (30p)]
+          // The public catalog supports ungraded practice only.: [Luyện tập] & [Thi thật (30p)]
           Row(
             children: [
               // Nút 1: Luyện tập (Outlined)
@@ -306,45 +306,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
 
-              // Nút 2: Thi thật (30p)
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ListeningTestScreen(
-                          test: test,
-                          isRealTest: true,
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(
-                    Icons.access_time_rounded,
-                    size: AppDimensions.iconExtraSmall,
-                    color: Colors.white,
-                  ),
-                  label: Text(
-                    'Thi thật (30p)',
-                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.of(context).primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ],

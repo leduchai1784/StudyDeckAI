@@ -1,4 +1,4 @@
-import 'package:studydeck_ai/features/skills/writing/screens/writing_hub_screen.dart';
+import 'package:studydeck_ai/features/skills/writing/screens/writing_tests_list_screen.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -6,14 +6,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// Exercise the real scoped transaction with a failing platform write.
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_mock_data.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_translation_repository.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_translation_model.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_translation_topics_screen.dart';
-import 'package:studydeck_ai/features/skills/writing/screens/writing_tests_list_screen.dart';
+
+class _FailFirstWrite extends InMemorySharedPreferencesStore {
+  _FailFirstWrite() : super.empty();
+
+  final writes = <Object>[];
+  final retry = Completer<void>();
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    writes.add(value);
+    if (writes.length == 1) throw StateError('Storage unavailable');
+    await retry.future;
+    return super.setValue(valueType, key, value);
+  }
+}
 
 void main() {
   final boundary = GlobalKey();
@@ -41,7 +60,8 @@ void main() {
     Future<void> mount(WidgetTester t, Widget home) async {
       // Cached futures from another widget test belong to its fake clock.
       for (final step in WritingTranslationStepMeta.allSteps) {
-        rootBundle.evict('assets/data/writing_translation_buoc${step.step}.json');
+        rootBundle
+            .evict('assets/data/writing_translation_buoc${step.step}.json');
       }
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = Size(width, width == 320 ? 640 : 844);
@@ -60,7 +80,7 @@ void main() {
 
     Future<void> capture(WidgetTester t, String name) async {
       const dir = String.fromEnvironment('WRITING_PNG');
-      if (dir.isEmpty || width != 390) return;
+      if (dir.isEmpty || (width != 390 && !name.endsWith('-$width'))) return;
       await t.pump();
       await t.runAsync(() async {
         final image = await (boundary.currentContext!.findRenderObject()!
@@ -91,15 +111,163 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    Future<void> submit(WidgetTester t, String value) async {
+      final send = find.widgetWithIcon(IconButton, Icons.send_rounded);
+      await t.enterText(find.byType(TextField), value);
+      await t.pumpAndSettle();
+      await t.ensureVisible(send);
+      await t.pumpAndSettle();
+      await t.tap(send);
+      await t.tap(send);
+      await t.pumpAndSettle();
+    }
+
+    _FailFirstWrite installFailingStore() {
+      final store = _FailFirstWrite();
+      final original = SharedPreferencesStorePlatform.instance;
+      SharedPreferencesStorePlatform.instance = store;
+      addTearDown(() {
+        if (!store.retry.isCompleted) store.retry.complete();
+        SharedPreferencesStorePlatform.instance = original;
+      });
+      return store;
+    }
+
     if (!const bool.fromEnvironment('USE_CLOUD_CATALOG', defaultValue: true)) {
       testWidgets('Writing hub to translation at $width', (t) async {
-        await mount(t, const WritingHubScreen());
+        final store = installFailingStore();
+        final router =
+            GoRouter(initialLocation: '/skill/writing', routes: userRoutes);
+        addTearDown(router.dispose);
+        await mount(t, Router.withConfig(config: router));
+        await t.pumpAndSettle();
         await tap(t, 'Luyện Dịch IELTS');
         await tap(t, WritingTranslationStepMeta.allSteps.first.title);
         await tap(t, lessons.first.title);
-        expect(find.byTooltip('Gửi bản dịch'), findsOneWidget);
+        final answer = lessons.first.sentences.first.answer;
+        await submit(t, answer);
+        await t.ensureVisible(find.text('Thử lưu lại'));
+        await t.pumpAndSettle();
+        await capture(t, 'route-error-$width');
+        await tap(t, 'Thử lưu lại');
+        store.retry.complete();
+        await t.pumpAndSettle();
+        expect(store.writes, hasLength(2));
+        expect(t.widget<TextField>(find.byType(TextField)).controller!.text,
+            answer);
+        expect(find.text('Đã hoàn thành'), findsOneWidget);
+        final count = lessons.first.sentences.length;
+
+        await tap(t, '1/$count');
+        await tap(t, '$count');
+        expect(find.text(lessons.first.sentences.last.vi), findsOneWidget);
+        await submit(t, 'My own translation.');
+        await tap(t, 'Tổng kết');
+        expect(find.text('Đã trả lời 2/$count câu'), findsOneWidget);
+        expect(find.text('1/2 bản dịch khớp mẫu'), findsOneWidget);
+        await capture(t, 'route-summary-$width');
       });
     }
+
+    Future<(_FailFirstWrite, WritingTranslationExercise)> failFirstSave(
+        WidgetTester t) async {
+      final store = installFailingStore();
+      final lesson = WritingTranslationExercise.fromJson({
+        'exercise_id': 'buoc1-save',
+        'title': 'Thói quen',
+        'sentences': [
+          {'vi': 'Tôi học.', 'answer': 'I study.'},
+          {'vi': 'Tôi đi bộ.', 'answer': 'I walk.'},
+        ],
+      });
+      await mount(
+          t,
+          WritingTranslationTopicsScreen(
+            stepMeta: WritingTranslationStepMeta.allSteps.first,
+            loadExercises: (_) async => [lesson],
+          ));
+      await t.pumpAndSettle();
+      await tap(t, lesson.title);
+      final send = find.widgetWithIcon(IconButton, Icons.send_rounded);
+      await submit(t, 'I STUDY!');
+      expect(store.writes, hasLength(1));
+      expect(find.textContaining('khớp bản dịch'), findsOneWidget);
+      expect(find.text('Đã hoàn thành'), findsNothing);
+      expect(t.widget<IconButton>(send).onPressed, isNull);
+      expect(await store.getAll(), isEmpty);
+      expect(find.text('Thử lưu lại'), findsOneWidget);
+      return (store, lesson);
+    }
+
+    testWidgets('Stale Writing retry cannot save after sign-out at $width',
+        (t) async {
+      final (store, lesson) = await failFirstSave(t);
+      UserScope.instance.selectForTesting('other-writer');
+      await tap(t, 'Thử lưu lại');
+      expect(store.writes, hasLength(1));
+      expect(
+          await WritingTranslationRepository.instance
+              .getCompletedSentenceIndices(lesson.exerciseId),
+          isEmpty);
+    });
+
+    testWidgets('Retry a failed progress save without resubmitting at $width',
+        (t) async {
+      final (store, lesson) = await failFirstSave(t);
+      expect(
+          await WritingTranslationRepository.instance
+              .getCompletedSentenceIndices(lesson.exerciseId),
+          isEmpty);
+      final retry = find.text('Thử lưu lại');
+      await t.ensureVisible(retry);
+      await t.pumpAndSettle();
+      await capture(t, 'save-error-$width');
+      await t.tap(retry);
+      await t.tap(retry);
+      await t.pumpAndSettle();
+      expect(store.writes, [store.writes.first, store.writes.first]);
+      expect(find.text('Đã hoàn thành'), findsNothing);
+      expect(
+          t
+              .widget<TextButton>(
+                  find.widgetWithText(TextButton, "Thử lưu lại"))
+              .onPressed,
+          isNull);
+      await tap(t, 'Câu sau');
+      await t.enterText(find.byType(TextField), 'I walk.');
+      await t.pumpAndSettle();
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      expect(store.writes, hasLength(2));
+      expect(find.textContaining('khớp bản dịch'), findsNothing);
+      store.retry.complete();
+      await t.pumpAndSettle();
+      expect(find.text("Đã hoàn thành"), findsNothing);
+      await tap(t, "Câu trước");
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text,
+          'I STUDY!');
+      await capture(t, 'saved-$width');
+      expect(find.text('Đã hoàn thành'), findsOneWidget);
+      expect(find.text('Thử lưu lại'), findsNothing);
+      await tap(t, 'Câu sau');
+      await submit(t, 'Different translation.');
+      expect(store.writes, hasLength(2));
+      await tap(t, 'Tổng kết');
+      expect(find.text('Đã trả lời 2/2 câu'), findsOneWidget);
+      expect(find.text('1/2 bản dịch khớp mẫu'), findsOneWidget);
+      expect(find.text('I STUDY!'), findsOneWidget);
+      await capture(t, 'summary-$width');
+      await t.scrollUntilVisible(find.text('Kết thúc lượt luyện'), 150,
+          scrollable: find.byType(Scrollable).first);
+      await tap(t, 'Kết thúc lượt luyện');
+      await (await SharedPreferences.getInstance()).reload();
+      await tap(t, lesson.title);
+      expect(find.text('Đã hoàn thành'), findsOneWidget);
+      expect(
+          await WritingTranslationRepository.instance
+              .getCompletedSentenceIndices(lesson.exerciseId),
+          {0});
+    });
 
     testWidgets('Translation retry, comparison and next at $width', (t) async {
       final pending = Completer<List<WritingTranslationExercise>>();

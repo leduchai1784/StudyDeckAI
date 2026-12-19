@@ -170,7 +170,8 @@ void main() {
 
   Future<void> snapshot(WidgetTester tester, String name) async {
     final folder = Platform.environment['CEFR_PRONUNCIATION_CAPTURE_DIR'];
-    if (folder == null || tester.view.physicalSize.width != 390) return;
+    if (folder == null) return;
+    if (tester.view.physicalSize.width == 320) name = '320-$name';
     final boundary =
         shotKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
     await tester.runAsync(() async {
@@ -182,7 +183,7 @@ void main() {
   }
 
   void platformMocks(WidgetTester tester, String? Function() stopPath,
-      {String? temporaryPath}) {
+      {String? temporaryPath, bool Function()? permission}) {
     final messenger = tester.binding.defaultBinaryMessenger;
     void handle(String channel, Future<dynamic> Function(MethodCall) fn) {
       messenger.setMockMethodCallHandler(MethodChannel(channel), fn);
@@ -207,7 +208,7 @@ void main() {
         final id = (call.arguments as Map)['recorderId'];
         handle('com.llfbandit.record/events/$id', (_) async => null);
       }
-      if (call.method == 'hasPermission') return true;
+      if (call.method == 'hasPermission') return permission?.call() ?? true;
       return call.method == 'stop' ? stopPath() : null;
     });
   }
@@ -281,6 +282,48 @@ void main() {
       await tester.pumpAndSettle();
     });
   }
+
+  testWidgets('CEFR native permission denial can retry without grading',
+      (tester) async {
+    var checks = 0;
+    var requests = 0;
+    platformMocks(tester, () => null, permission: () {
+      checks++;
+      return false;
+    });
+    final service = GeminiAiTutorService.forTesting(AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (_, __) async {
+        requests++;
+        throw StateError('No audio');
+      },
+    ));
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: FlashcardPronunciationView(
+          word: EduWord.fromJson({'id': 1, 'title': 'carry', 'viword': 'mang'}),
+          cefrLayout: true,
+          evaluationService: service,
+          onAnswer: (_) => fail('Cannot grade denied recording'),
+          onSpeak: () {},
+        ),
+      ),
+    ));
+    await tester.tap(find.byIcon(Icons.mic_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Cần Quyền Microphone'), findsOneWidget);
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(checks, 2);
+    await tester.tap(find.text('Đóng'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.mic_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.stop_rounded), findsNothing);
+    expect(requests, 0);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
 
   testWidgets(
       'CEFR only shows result from validated evaluation; no speech is not graded',

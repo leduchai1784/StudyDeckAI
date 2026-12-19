@@ -159,21 +159,29 @@ class TtsService {
       await stop();
       await (() async {
         final available = await _flutterTts.isLanguageAvailable(_voice.locale);
-        if (available == false || available == 0) {
+        if (kIsWeb ? available != true : available == false || available == 0) {
           throw const TtsPlaybackException(
               'Thiết bị chưa có giọng đọc tiếng Anh đã chọn. Hãy cài giọng đọc hoặc chọn giọng khác.');
         }
         await _flutterTts.setLanguage(_voice.locale);
         await _flutterTts.setSpeechRate(_speechRate);
         await _flutterTts.setVolume(1.0);
-        await _flutterTts.awaitSpeakCompletion(true);
+        final completionEnabled = await _flutterTts.awaitSpeakCompletion(true);
+        if (kIsWeb && completionEnabled != 1) {
+          throw const TtsPlaybackException(
+              'Bộ đọc trên trình duyệt chưa sẵn sàng. Vui lòng thử lại.');
+        }
       })()
           .timeout(const Duration(seconds: 5));
       isSpeakingNotifier.value = true;
       final result = await _flutterTts
           .speak(text.trim(), focus: true)
           .timeout(const Duration(seconds: 8));
-      if (result != 1) {
+      // flutter_tts 4.2.5 Web acknowledges awaitSpeakCompletion with 1, but
+      // completes the speak future with null from the utterance's onEnd.
+      // Do not accept an unchecked null: an unsupported plugin returns null
+      // for language availability and completion setup as well.
+      if (result != 1 && !(kIsWeb && result == null)) {
         throw const TtsPlaybackException(
             'Chưa phát được âm thanh. Vui lòng thử lại.');
       }
