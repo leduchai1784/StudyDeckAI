@@ -14,7 +14,7 @@ import '../../../services/user_service.dart';
 import '../../../services/survey_service.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/entry_check_service.dart';
-import '../../../services/entry_check_recommendation.dart';
+import '../../../services/recommendation_service.dart';
 import '../../../services/learner_setup.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
@@ -93,36 +93,29 @@ class _HomeScreenState extends State<HomeScreen> {
       final entryCheck = await EntryCheckService().load().catchError(
             (_) => null,
           );
-      final entrySuggestion = active.isEmpty &&
-              due.totalDueCount == 0 &&
-              entryCheck?.isComplete == true
-          ? await EntryCheckRecommender().suggest(
-              entryCheck,
-              priority: SurveyService().practicePriority,
-              goal: LearnerSetup.instance.savedGoal,
-              studyMinutes: SurveyService().studyMinutes,
-            )
-          : null;
-      final firstLesson = entrySuggestion?.lesson ??
-          await FirstLessonService().suggest(
-            SurveyService().practicePriority,
-            hasContinuing: active.isNotEmpty,
-            dueCount: due.totalDueCount,
-          );
+      final priority = SurveyService().practicePriority;
+      final goal = LearnerSetup.instance.savedGoal;
+      final suggestion = await RecommendationService().suggest(
+        entryCheck: entryCheck,
+        priority: priority,
+        goal: goal,
+        studyMinutes: SurveyService().studyMinutes,
+        hasContinuing: active.isNotEmpty,
+        dueCount: due.totalDueCount,
+      );
       if (!mounted || !_lease.isCurrent || version != _version) return;
       setState(
         () => _data = HomeSnapshot(
           name: name,
           avatar: avatar,
-          goal: LearnerSetup.instance.savedGoal,
-          warmup: entrySuggestion == null &&
-              (SurveyService().practicePriority == null ||
-                  SurveyService().practicePriority ==
-                      PracticePriority.noPreference),
+          goal: goal,
+          warmup: entryCheck?.isComplete != true &&
+              (goal == null || goal.trim().isEmpty) &&
+              (priority == null || priority == PracticePriority.noPreference),
           streak: streak,
           roadmap: roadmap,
-          firstLesson: firstLesson,
-          entryCheckReason: entrySuggestion?.reason,
+          firstLesson: suggestion?.lesson,
+          entryCheckReason: suggestion?.reason,
           entryCheckAvailable: entryCheck != null && !entryCheck.isComplete,
           dueCount: due.totalDueCount,
           continuingDeck: active.isEmpty ? null : active.first.deckId,
