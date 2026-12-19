@@ -1,0 +1,61 @@
+name: Learning Personalization CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'assets/data/grammar_lessons.json'
+      - 'supabase/functions/ai-gateway/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
+      - '.github/workflows/personalization-pilot.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personalization-pilot-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  flutter:
+    name: Analyze and exercise personalization
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze pilot code and tests
+        run: |
+          flutter analyze --no-pub lib/features/ai_tutor lib/features/home/screens/home_screen.dart lib/features/profile/screens/material_roadmap_screen.dart lib/services/entry_check_recommendation.dart lib/services/first_lesson_service.dart lib/services/recommendation_service.dart lib/services/study_plan_service.dart test/features/ai_chat_layout_test.dart test/features/study_plan_flow_test.dart test/services/study_plan_service_test.dart test/unit/recommendation_service_test.dart
+      - name: Exercise plan, Home and tutor
+        run: |
+          flutter test --no-pub test/features/study_plan_flow_test.dart test/services/study_plan_service_test.dart test/unit/recommendation_service_test.dart test/features/first_lesson_home_test.dart test/features/ai_chat_layout_test.dart
+      - name: Exercise local catalog and opt-in RAG UI
+        run: |
+          flutter test --no-pub --dart-define=USE_CLOUD_CATALOG=false --dart-define=ENABLE_TUTOR_RAG=true test/features/study_plan_flow_test.dart test/features/ai_chat_layout_test.dart
+
+  gateway:
+    name: Test gateway with mocked services
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npx --yes --package=deno@2.5.6 -- deno test supabase/functions/ai-gateway
