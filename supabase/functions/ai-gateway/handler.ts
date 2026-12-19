@@ -82,7 +82,12 @@ export function createHandler({ fetcher = fetch, env = name => Deno.env.get(name
           ? catalog.models.filter(m => object(m) && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent')).map(m => (m as JsonMap).name).slice(0, 60) : [];
         return reply(200, { output: { connected: true, provider_http_status: 200, generation_tested: false, models } });
       }
-      if (grounded && env('ENABLE_TUTOR_RAG') !== 'true') throw new Failure(422, 'unsupported_operation');
+      if (grounded && (
+        env('ENABLE_TUTOR_RAG') !== 'true' ||
+        env('TUTOR_RAG_STAGING_URL') !== url ||
+        !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url) ||
+        url === 'https://sxrbxlsuuqidjrpgzxwb.supabase.co'
+      )) throw new Failure(422, 'unsupported_operation');
       if ((!grounded && input.operation !== 'chat') || Object.keys(input).some(k => !['operation', 'input', 'request_id'].includes(k))) throw new Failure(422, 'unsupported_operation');
       if (typeof input.request_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.request_id)) throw new Failure(422, 'invalid_request_id');
       const payload = input.input;

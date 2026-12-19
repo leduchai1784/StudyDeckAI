@@ -22,3 +22,20 @@
 Kiểm thử: `deno test supabase/functions/ai-gateway`. Các dịch vụ dùng giả lập.
 Khi có staging, thử nguồn mở được, câu ghép, câu ngoài kho, và tài khoản chưa
 đồng ý. Tắt chế độ và kiểm tra chat Gemini thông thường riêng.
+
+## Vercel Preview riêng
+
+Chỉ đặt `STUDYDECK_RAG_PREVIEW=1` theo nhánh `staging/rag-tutor-pilot`,
+môi trường Preview. Cùng phạm vi đó, cấu hình `STUDYDECK_STAGING_SUPABASE_URL`
+và `STUDYDECK_STAGING_SUPABASE_PUBLISHABLE_KEY` của project thử nghiệm riêng.
+Không đưa secret hoặc service-role key vào Flutter/Vercel. Build không bật cờ
+giữ nguyên hành vi cũ; build bật cờ sẽ từ chối production, sai nhánh hoặc thiếu
+giá trị, không quay về project mặc định. Khi build thủ công, dùng ba
+`--dart-define` tương ứng như trong `tool/rag_preview_config.sh`.
+
+Chỉ trên Edge staging, đặt `ENABLE_TUTOR_RAG=true` và
+`TUTOR_RAG_STAGING_URL` khớp `SUPABASE_URL` của project thử nghiệm. Khác
+project, thiếu cấu hình hoặc trỏ project production đều không bật RAG.
+Dùng tài khoản thử, thêm redirect Preview chính xác vào staging OAuth,
+bật đồng ý AI và đi hết các ca nghiệm thu ở trên. Không phát hành hoặc kết
+luận chạy thật dựa trên trạng thái build. DeepSeek chưa được gọi.

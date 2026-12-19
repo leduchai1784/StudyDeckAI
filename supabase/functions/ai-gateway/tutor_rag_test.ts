@@ -21,12 +21,16 @@ function fixture({
   authStatus = 200,
   quotaStatus = 200,
   enabled = true,
-} = {}) {
+  projectUrl = 'https://stagingsupabase12345.supabase.co',
+  expectedUrl,
+}: { authStatus?: number; quotaStatus?: number; enabled?: boolean;
+      projectUrl?: string; expectedUrl?: string } = {}) {
   let generated = 0;
   let reserved = 0;
   const handler = createHandler({
     env: name => ({
-      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_URL: projectUrl,
+      TUTOR_RAG_STAGING_URL: expectedUrl ?? projectUrl,
       SUPABASE_ANON_KEY: 'test-public',
       ENABLE_TUTOR_RAG: enabled ? 'true' : undefined,
     })[name],
@@ -131,4 +135,15 @@ Deno.test('RAG is disabled unless explicitly enabled server-side', async () => {
   assert(result.status === 422);
   assert((await result.json()).error === 'unsupported_operation');
   assert(f.counts().generated === 0 && f.counts().reserved === 0);
+});
+
+Deno.test('RAG cannot activate with a mismatched project or on production', async () => {
+  for (const f of [
+    fixture({ expectedUrl: 'https://differentproject1234.supabase.co' }),
+    fixture({ expectedUrl: '' }),
+    fixture({ projectUrl: 'https://sxrbxlsuuqidjrpgzxwb.supabase.co' }),
+  ]) {
+    assert((await f.run()).status === 422);
+    assert(f.counts().generated === 0 && f.counts().reserved === 0);
+  }
 });

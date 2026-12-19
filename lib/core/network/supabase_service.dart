@@ -15,6 +15,7 @@ class SupabaseService {
 
   static Future<bool> init() async {
     try {
+      SupabaseConfig.validate();
       await Supabase.initialize(
         url: SupabaseConfig.url,
         publishableKey: SupabaseConfig.anonKey,
