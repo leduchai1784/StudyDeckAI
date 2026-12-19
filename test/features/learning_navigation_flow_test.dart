@@ -227,6 +227,9 @@ void main() {
     offline = false;
     calls.clear();
     SharedPreferences.setMockInitialValues({});
+    // Resolve the shared preferences future in the real zone, before widgets
+    // and the SDK can access it from different test clocks.
+    await SharedPreferences.getInstance();
     owner = 'navigation-owner-${++testCase}';
     // No expiry timer in this local fixture; production auth is unchanged.
     final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
@@ -401,6 +404,8 @@ void main() {
       router.pop();
       await settle(tester);
       expect(router.routeInformationProvider.value.uri.path, '/');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
     });
   }
 
