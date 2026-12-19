@@ -1,6 +1,8 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../data/writing_translation_repository.dart';
 import '../models/writing_translation_model.dart';
@@ -26,6 +28,8 @@ class _WritingTranslationPracticeScreenState
       WritingTranslationRepository.instance;
   final _feedback = GlobalKey();
   final _scroll = ScrollController();
+  final _lease = UserScope.instance.capture();
+  final _failedSaves = <int>{};
   bool _saving = false;
   late int _currentIndex;
   final TextEditingController _inputController = TextEditingController();
@@ -66,7 +70,7 @@ class _WritingTranslationPracticeScreenState
     try {
       final completed = await _repository
           .getCompletedSentenceIndices(widget.exercise.exerciseId);
-      if (mounted) {
+      if (mounted && _lease.isCurrent) {
         setState(() {
           _completedSentenceIndices.addAll(completed);
         });
@@ -161,7 +165,7 @@ class _WritingTranslationPracticeScreenState
   }
 
   Future<void> _handleSubmit() async {
-    if (_saving || _isSubmitted) return;
+    if (_saving || _isSubmitted || !_lease.isCurrent) return;
     final sentenceIndex = _currentIndex;
     final input = _inputController.text.trim();
     if (input.isEmpty) return;
@@ -183,21 +187,41 @@ class _WritingTranslationPracticeScreenState
     });
 
     // Saved progress tracks reference matches. The session includes all sends.
-    if (!_matchesReference) return;
-    _saving = true;
+    _failedSaves.remove(sentenceIndex);
+    if (_matchesReference) await _saveMatch(sentenceIndex);
+  }
+
+  Future<void> _saveMatch(int sentenceIndex) async {
+    if (_saving ||
+        !_lease.isCurrent ||
+        _attempts[sentenceIndex]?.match != true) {
+      return;
+    }
+    setState(() => _saving = true);
     try {
       await _repository.markSentenceCompleted(
           widget.exercise.exerciseId, sentenceIndex);
-      if (mounted) {
-        setState(() => _completedSentenceIndices.add(sentenceIndex));
-      }
+      if (!mounted || !_lease.isCurrent) return;
+      setState(() {
+        _failedSaves.remove(sentenceIndex);
+        _completedSentenceIndices.add(sentenceIndex);
+      });
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Chưa lưu được tiến độ. Vui lòng thử lại.')));
+      // Legacy preferences cache writes before the platform confirms them.
+      // Discard an optimistic match so reopening cannot count a failed write.
+      if (_lease.isCurrent) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          if (_lease.isCurrent) await prefs.reload();
+        } catch (_) {
+          // A read failure must still leave the original attempt retryable.
+        }
+      }
+      if (mounted && _lease.isCurrent) {
+        setState(() => _failedSaves.add(sentenceIndex));
       }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted && _lease.isCurrent) setState(() => _saving = false);
     }
   }
 
@@ -605,6 +629,16 @@ class _WritingTranslationPracticeScreenState
                               ),
                             ],
                           ),
+                          if (_failedSaves.contains(_currentIndex)) ...[
+                            const SizedBox(height: 10),
+                            const Text('Chưa lưu được tiến độ.'),
+                            TextButton(
+                              onPressed: _saving
+                                  ? null
+                                  : () => _saveMatch(_currentIndex),
+                              child: const Text('Thử lưu lại'),
+                            ),
+                          ],
                           const SizedBox(height: 10),
                           Text(
                             'Bản dịch tham khảo',
