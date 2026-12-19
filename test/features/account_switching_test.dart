@@ -19,7 +19,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Supabase supabase;
   var owner = 'a';
-  Completer<void>? holdB;
+  Completer<void>? holdB, enteredB;
   Map<String, dynamic> user() => {
         'id': owner,
         'aud': 'authenticated',
@@ -40,22 +40,29 @@ void main() {
         httpClient: MockClient((request) async {
           Object body = [];
           if (request.url.path == '/auth/v1/user') body = user();
-          if (request.url.path == '/rest/v1/learner_onboarding') {
-            final requested =
-                request.url.queryParameters['user_id']!.replaceFirst('eq.', '');
-            if (requested == 'b' && holdB != null) await holdB!.future;
-            body = [
-              {
-                'user_id': requested,
-                'terms_version': 1,
-                'privacy_policy_version': 1,
-                'terms_accepted_at': '2026-01-01T00:00:00Z',
-                'privacy_accepted_at': '2026-01-01T00:00:00Z',
-                'age_declaration': LearnerSetup.ageDeclaration,
-                'age_declaration_at': '2026-01-01T00:00:00Z',
-                'legacy_learning': true,
-              }
-            ];
+          if (request.url.path == '/auth/v1/logout') {
+            return http.Response('', 204, request: request);
+          }
+          if (request.url.path == '/rest/v1/rpc/get_learner_setup') {
+            expect(request.method, 'POST');
+            final args = jsonDecode(request.body) as Map<String, dynamic>;
+            final requested = args['p_expected_user_id'] as String;
+            expect(args.keys, ['p_expected_user_id']);
+            expect(requested, owner);
+            if (requested == 'b' && holdB != null) {
+              if (!enteredB!.isCompleted) enteredB!.complete();
+              await holdB!.future;
+            }
+            body = {
+              'user_id': requested,
+              'terms_version': 1,
+              'privacy_policy_version': 1,
+              'terms_accepted_at': '2026-01-01T00:00:00Z',
+              'privacy_accepted_at': '2026-01-01T00:00:00Z',
+              'age_declaration': LearnerSetup.ageDeclaration,
+              'age_declaration_at': '2026-01-01T00:00:00Z',
+              'verified_learning_progress': true,
+            };
           }
           return http.Response(jsonEncode(body), 200,
               request: request, headers: {'content-type': 'application/json'});
@@ -65,6 +72,14 @@ void main() {
   testWidgets(
       'account change removes private route extras and branch state while B profile loads',
       (tester) async {
+    // This test observes route ownership, not Home's background catalog work.
+    // Give route animations their frames without waiting on unrelated spinners.
+    Future<void> pumpNavigation() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+    }
+
     Future<void> login(String next) async {
       owner = next;
       final payload = base64Url.encode(utf8.encode(jsonEncode({
@@ -87,12 +102,17 @@ void main() {
       }));
     }
 
-    await login('a');
-
+    await tester.runAsync(() async {
+      await login('a');
+      await LearnerSetup.instance.refresh();
+    });
     await tester.pumpWidget(const StudyDeckApp());
-
-    await tester.pumpAndSettle();
+    await pumpNavigation();
     expect(LearnerSetup.instance.status, SetupStatus.ready);
+    expect(LearnerSetup.instance.awaitingWelcomeContinue, isTrue);
+    await tester.ensureVisible(find.text('Bắt đầu ngay'));
+    await tester.tap(find.text('Bắt đầu ngay'));
+    await pumpNavigation();
     final oldRouter = tester
         .widget<MaterialApp>(find.byType(MaterialApp))
         .routerConfig! as GoRouter;
@@ -100,13 +120,13 @@ void main() {
     Future<void> tab(String label) async {
       await tester.tap(find.descendant(
           of: find.byType(NavigationBar), matching: find.text(label)));
-      await tester.pumpAndSettle();
+      await pumpNavigation();
     }
 
     await tab('Học tập');
 
     await tester.enterText(find.byType(TextField), 'Reading');
-    await tester.pumpAndSettle();
+    await pumpNavigation();
     await tab('Trang chủ');
     await tab('Học tập');
 
@@ -118,12 +138,15 @@ void main() {
     expect(find.text('Agent và đề xuất cá nhân hóa chưa khả dụng.'),
         findsOneWidget);
     await tab('Trang chủ');
-    oldRouter.go('/reading/result');
-    await tester.pumpAndSettle();
-    expect(oldRouter.routeInformationProvider.value.uri.path, '/reading');
+    // Push/pop keeps the authenticated shell mounted during this test.
+    // Navigating away with go() would test shell disposal, not account switch.
+    unawaited(oldRouter.push('/reading/result'));
+    await pumpNavigation();
+    expect(oldRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+        '/reading');
     expect(tester.takeException(), isNull);
-    oldRouter.go('/');
-    await tester.pumpAndSettle();
+    oldRouter.pop();
+    await pumpNavigation();
     unawaited(oldRouter.push('/reading/result', extra: {
       'test': const ReadingTest(
           id: 'private-attempt',
@@ -143,15 +166,22 @@ void main() {
           bandScore: 0,
           userAnswers: {1: 'A private answer'}),
     }));
-    await tester.pumpAndSettle();
+    await pumpNavigation();
     // Client-built scores/results are rejected even for the current owner.
     expect(find.text('PRIVATE_A_CARD'), findsNothing);
     expect(find.byType(CloudReadingScreen), findsOneWidget);
-    holdB = Completer<void>();
-    await login('b');
+    await tester.runAsync(() async {
+      holdB = Completer<void>();
+      enteredB = Completer<void>();
+      await login('b');
+      final refresh = LearnerSetup.instance.refresh();
+      await Future.any([enteredB!.future, refresh]);
+      expect(enteredB!.isCompleted, isTrue);
+    });
 
     await tester.pump();
     await tester.pump();
+    expect(LearnerSetup.instance.status, SetupStatus.loading);
     expect(find.text('PRIVATE_A_CARD'), findsNothing);
     expect(find.textContaining('Learner a'), findsNothing);
     final newRouter = tester
@@ -159,17 +189,20 @@ void main() {
         .routerConfig! as GoRouter;
     expect(identical(oldRouter, newRouter), isFalse);
     expect(newRouter.canPop(), isFalse);
-    holdB!.complete();
-
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.runAsync(() async {
+      holdB!.complete();
+      await LearnerSetup.instance.refresh();
+    });
+    await pumpNavigation();
     expect(find.text('PRIVATE_A_CARD'), findsNothing);
     expect(tester.takeException(), isNull);
     holdB = null;
 
-    await login('a');
-
-    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await login('a');
+      await LearnerSetup.instance.refresh();
+    });
+    await pumpNavigation();
     expect(find.text('PRIVATE_A_CARD'), findsNothing);
     await tab('Học tập');
 
@@ -177,12 +210,22 @@ void main() {
         isEmpty);
     await tab('Cá nhân');
 
-    expect(find.text('Learner a'), findsOneWidget);
+    final ownedProfile = find.text('Learner a');
+    // Profile still reads SDK/user metadata asynchronously. Yield to its
+    // mock transport as well as the widget clock, and wait for the evidence
+    // this test needs rather than for every animation in the shell to stop.
+    for (var frame = 0;
+        frame < 30 && ownedProfile.evaluate().isEmpty;
+        frame++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+    }
+    expect(ownedProfile, findsOneWidget);
     final profileRouter = tester
         .widget<MaterialApp>(find.byType(MaterialApp))
         .routerConfig! as GoRouter;
     unawaited(profileRouter.push('/settings'));
-    await tester.pumpAndSettle();
+    await pumpNavigation();
     expect(find.byType(Switch), findsNothing);
     expect(find.text('Nhắc nhở học tập'), findsOneWidget);
     await tester.ensureVisible(find.text('Trợ giúp & góp ý'));
@@ -195,11 +238,11 @@ void main() {
     expect(find.textContaining('1900'), findsNothing);
     await tester.ensureVisible(find.text('Đăng xuất'));
     await tester.tap(find.text('Đăng xuất'));
-    await tester.pumpAndSettle();
+    await pumpNavigation();
     expect(find.byType(AlertDialog), findsOneWidget);
     await tester.tap(find.widgetWithText(ElevatedButton, 'Đăng Xuất'));
 
-    await tester.pumpAndSettle();
+    await pumpNavigation();
     expect(find.byType(NavigationBar), findsNothing);
     expect(UserScope.instance.owner, isNull);
     expect(find.text('Bắt đầu ngay'), findsOneWidget);
