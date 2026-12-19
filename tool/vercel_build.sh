@@ -7,10 +7,15 @@ git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.g
 test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
 export PATH="$sdk/bin:$PATH"
 flutter pub get --enforce-lockfile
-flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run
+rag_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/rag_qa_web_define.sh")"
+flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run "$rag_define"
 for asset in index.html flutter_bootstrap.js main.dart.js canvaskit/canvaskit.wasm assets/assets/images/app_logo_full.png; do
   test -s "build/web/$asset"
 done
+rm -f build/web/rag-qa-preview.txt
+if [[ "$rag_define" == '--dart-define=ENABLE_TUTOR_RAG=true' ]]; then
+  printf '%s\n' 'StudyDeckAI Tutor QA entry enabled; access still requires the server allowlist.' > build/web/rag-qa-preview.txt
+fi
 if [[ ${VERCEL_GIT_COMMIT_SHA:-} =~ ^[a-f0-9]{40}$ ]]; then
   printf '%s\n' "$VERCEL_GIT_COMMIT_SHA" > build/web/revision.txt
 fi

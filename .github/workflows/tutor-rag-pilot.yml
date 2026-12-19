@@ -8,6 +8,8 @@ on:
       - 'lib/features/ai_tutor/**'
       - 'supabase/functions/ai-gateway/**'
       - 'test/features/ai_chat_layout_test.dart'
+      - 'tool/rag_qa_web_define*.sh'
+      - 'tool/vercel_build.sh'
       - '.github/workflows/tutor-rag-pilot.yml'
 
 permissions:
@@ -22,6 +24,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - name: Verify production and unrelated previews cannot enable RAG
+        run: bash tool/rag_qa_web_define_test.sh
       - name: Check the Edge Function and run mocked tests without network permissions
         run: |
           set -euo pipefail
@@ -50,3 +54,17 @@ jobs:
         run: flutter test --no-pub test/features/ai_chat_layout_test.dart
       - name: Tutor pilot and openable source
         run: flutter test --no-pub --dart-define=ENABLE_TUTOR_RAG=true test/features/ai_chat_layout_test.dart
+      - name: Compile the opt-in QA Web build without publishing
+        env:
+          VERCEL_ENV: preview
+          VERCEL_TARGET_ENV: preview
+          VERCEL_GIT_REPO_ID: '1355679284'
+          VERCEL_URL: studydeck-ai-qa-fixture.vercel.app
+          VERCEL_PROJECT_PRODUCTION_URL: studydeck-ai-omega.vercel.app
+          VERCEL_GIT_COMMIT_REF: feat/tutor-rag-test-accounts
+          STUDYDECK_RAG_QA_PREVIEW: '1'
+        run: |
+          rag_define="$(bash tool/rag_qa_web_define.sh)"
+          test "$rag_define" = '--dart-define=ENABLE_TUTOR_RAG=true'
+          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run "$rag_define"
+          test -s build/web/main.dart.js
