@@ -159,6 +159,30 @@ void main() {
     );
   }
 
+  testWidgets('all six CEFR levels open their own deck and return to catalog',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 1280));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final router = await build(tester, _Catalog());
+    for (final level in cefrLevels) {
+      await tester.tap(find.text(level));
+      await tester.pumpAndSettle();
+      final screen = tester.widget<FlashcardReviewScreen>(
+        find.byType(FlashcardReviewScreen),
+      );
+      expect(screen.level, level);
+      expect(screen.customWords, hasLength(2));
+      expect(
+          screen.customWords!.map((word) => word.level), everyElement(level));
+      expect(find.text('0/2 từ đã học'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(VocabularyCatalogBrowser), findsOneWidget);
+      expect(find.byType(VocabularyTopicLoader), findsNothing);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('six CEFR levels fill the 390 × 844 viewport', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
