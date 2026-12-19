@@ -506,7 +506,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
           ],
         ),
         actions: [
-          if (widget.isRealTest)
+          if (widget.isRealTest && _assessmentAvailable)
             Container(
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
