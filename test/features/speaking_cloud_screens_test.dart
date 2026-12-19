@@ -12,9 +12,10 @@ void main() {
     await tester.runAsync(() async {
       await tester
           .pumpWidget(const MaterialApp(home: SpeakingPart1TopicsScreen()));
-      try {
-        await SpeakingForecastRepository.ensureLoaded();
-      } catch (_) {}
+      await expectLater(
+          SpeakingForecastRepository.ensureLoaded(),
+          throwsA(isA<FormatException>().having((error) => error.message,
+              'message', 'Speaking release is incomplete')));
     });
     await tester.pumpAndSettle();
     expect(find.text('Không thể tải chủ đề Speaking.'), findsOneWidget);

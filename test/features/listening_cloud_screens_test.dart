@@ -325,6 +325,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('sheep / ship'), findsOneWidget);
-    expect(find.text('Nguyên âm (1 cặp)'), findsOneWidget);
+    await tester.tap(find.text('Phụ âm'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 cặp âm'), findsOneWidget);
+    expect(find.text('sheep / ship'), findsNothing);
+
+    await tester.tap(find.text('Nguyên âm'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 cặp âm'), findsOneWidget);
+    expect(find.text('sheep / ship'), findsOneWidget);
   });
 }
