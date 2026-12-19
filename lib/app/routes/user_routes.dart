@@ -348,6 +348,7 @@ List<RouteBase> get userRoutes => [
             customWords: extra.value<List<EduWord>>('customWords'),
             startIndex: extra.index('startIndex'),
             cefrPractice: extra.value<bool>('cefrPractice') == true,
+            ieltsPractice: extra.value<bool>('ieltsPractice') == true,
           );
         },
       ),
