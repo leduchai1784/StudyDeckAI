@@ -27,7 +27,10 @@ class EntryCheckRecommender {
   };
 
   Future<EntryCheckRecommendation?> suggest(EntryCheckState? state,
-      {PracticePriority? priority, String? goal, int? studyMinutes}) async {
+      {PracticePriority? priority,
+      String? goal,
+      int? studyMinutes,
+      bool allowOtherPriorities = false}) async {
     final form = state?.form;
     final score = state?.score;
     final wrong = form == null || score == null
@@ -37,9 +40,11 @@ class EntryCheckRecommender {
             .toList();
     // Several missed items are too little evidence for a narrow diagnosis.
     if (wrong.isNotEmpty && wrong.length < form!.questions.length / 2) {
-      final ordered = [...wrong]..sort((a, b) =>
-          (_matchesPriority(b.section, priority) ? 1 : 0) -
-          (_matchesPriority(a.section, priority) ? 1 : 0));
+      // Keep the assessment's canonical question order within each group.
+      final ordered = [
+        ...wrong.where((q) => _matchesPriority(q.section, priority)),
+        ...wrong.where((q) => !_matchesPriority(q.section, priority)),
+      ];
       for (final question in ordered) {
         final match = await _match(question);
         if (match != null) return match;
@@ -47,7 +52,7 @@ class EntryCheckRecommender {
     }
     final fallbackPriority =
         priority == null || priority == PracticePriority.noPreference
-            ? (goal?.toLowerCase().contains('thi') == true
+            ? (goal?.trim().toLowerCase() == 'luyện thi chứng chỉ quốc tế'
                 ? PracticePriority.grammar
                 : PracticePriority.vocabulary)
             : priority;
@@ -56,15 +61,22 @@ class EntryCheckRecommender {
       try {
         final rows =
             await _catalog('grammar').timeout(const Duration(seconds: 20));
-        final eligible = rows.where(_realLesson).toList()
-          ..sort((a, b) {
-            if (studyMinutes == null) return 0;
-            final aMinutes = a['durationMinutes'] as num?;
-            final bMinutes = b['durationMinutes'] as num?;
-            return ((aMinutes ?? studyMinutes) - studyMinutes)
-                .abs()
-                .compareTo(((bMinutes ?? studyMinutes) - studyMinutes).abs());
+        final eligible = rows.where(_realLesson).toList();
+        if (studyMinutes != null) {
+          // Unknown duration is not an exact match for the learner's time.
+          num distance(Map<String, dynamic> row) {
+            final minutes = row['durationMinutes'];
+            return minutes is num && minutes.isFinite && minutes > 0
+                ? (minutes - studyMinutes).abs()
+                : double.infinity;
+          }
+
+          eligible.sort((a, b) {
+            final byDistance = distance(a).compareTo(distance(b));
+            if (byDistance != 0) return byDistance;
+            return (a['id'] as String).compareTo(b['id'] as String);
           });
+        }
         if (eligible.isNotEmpty) {
           return EntryCheckRecommendation(
               _grammarLesson(eligible.first), _fallbackReason(score, wrong));
@@ -73,7 +85,10 @@ class EntryCheckRecommender {
         // Try the existing deterministic catalog adapter, then the real hub.
       }
     }
-    final lesson = await _firstLesson.suggest(fallbackPriority);
+    final lesson = await _firstLesson.suggest(
+      fallbackPriority,
+      allowOtherPriorities: allowOtherPriorities,
+    );
     return lesson == null
         ? null
         : EntryCheckRecommendation(lesson, _fallbackReason(score, wrong));
@@ -82,7 +97,7 @@ class EntryCheckRecommender {
   String _fallbackReason(
           EntryCheckScore? score, List<EntryCheckQuestion> wrong) =>
       score == null
-          ? 'Gợi ý từ thiết lập học của bạn; bạn chưa làm bài đầu vào.'
+          ? 'Bạn chưa làm bài đầu vào; đây là một bài để bắt đầu trong học liệu hiện có.'
           : wrong.isEmpty
               ? 'Bạn trả lời đúng toàn bộ bài ngắn. Đây là bài học tiếp theo theo thiết lập của bạn.'
               : 'Thử một bài trong học liệu hiện có; bài ngắn chưa đủ để kết luận trình độ.';
@@ -129,7 +144,8 @@ class EntryCheckRecommender {
             continue;
           }
           if (words.any((w) =>
-              w is Map && (w['title'] as String?)?.toLowerCase() == answer)) {
+              w is Map && w['title'] is String &&
+              (w['title'] as String).trim().toLowerCase() == answer)) {
             return EntryCheckRecommendation(
                 FirstLessonSuggestion(
                     id: row['id'] as String,
@@ -163,9 +179,9 @@ class EntryCheckRecommender {
       !const ['pending', 'pending_review', 'rejected']
           .contains(row['review_status']) &&
       row['id'] is String &&
-      (row['id'] as String).isNotEmpty &&
+      (row['id'] as String).trim().isNotEmpty &&
       row['title'] is String &&
-      (row['title'] as String).isNotEmpty;
+      (row['title'] as String).trim().isNotEmpty;
 
   FirstLessonSuggestion _grammarLesson(Map<String, dynamic> row,
           {String? title, int index = 0}) =>

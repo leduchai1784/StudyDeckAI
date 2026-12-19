@@ -125,6 +125,65 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Học liệu mode has a visible status and can be turned off', (
+    tester,
+  ) async {
+    await render(tester);
+    final suggestion = find.text('Hỏi theo học liệu StudyDeck');
+    if (!const bool.fromEnvironment('ENABLE_TUTOR_RAG')) {
+      expect(suggestion, findsNothing);
+      return;
+    }
+    await tester.ensureVisible(suggestion);
+    await tester.tap(suggestion);
+    await tester.pumpAndSettle();
+    expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsOneWidget);
+    await tester.tap(find.text('Tắt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsNothing);
+  });
+
+  testWidgets('Stored RAG citations open the server-provided excerpt', (
+    tester,
+  ) async {
+    const excerpt = 'I visited my aunt yesterday.';
+    final storage = UserScopedStorage();
+    await storage.run(
+      () async => (await storage.open()).setString(
+        'studydeck_ai_tutor_chat_history_v1',
+        jsonEncode([
+          {
+            'id': 'ai-grounded',
+            'text': 'Dùng Past Simple với yesterday.',
+            'isUser': false,
+            'timestamp': '2026-12-16T01:00:01Z',
+            'modeTag': 'studydeck_materials',
+            'citations': [
+              {
+                'id': 'sd-grammar-tense-01',
+                'title': 'Present Perfect và Past Simple',
+                'revision': 1,
+                'excerpt': excerpt,
+              },
+              {
+                'id': 'bad-source',
+                'title': 'Không hiển thị',
+                'revision': 1,
+                'excerpt': 'Unknown source.',
+              },
+            ],
+          },
+        ]),
+      ),
+    );
+    await render(tester);
+    expect(find.text('Không hiển thị'), findsNothing);
+    expect(find.text(excerpt), findsNothing);
+    await tester.tap(find.text('Present Perfect và Past Simple'));
+    await tester.pumpAndSettle();
+    expect(find.text(excerpt), findsOneWidget);
+  });
+
   testWidgets(
       'Vietnamese IME composition, diacritics and newlines survive rebuilds',
       (tester) async {
