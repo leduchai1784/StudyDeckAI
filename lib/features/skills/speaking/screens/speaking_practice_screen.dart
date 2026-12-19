@@ -48,7 +48,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   Timer? _recordTimer;
   Timer? _prepTimer;
   int _prepRemaining = 60;
-  final _confirmed = <int, bool>{}; // true for audio, false for text only
+  final _answers =
+      <int, ({String text, String? path, String? name, int seconds})>{};
+  bool _summary = false;
+  bool _reviewing = false;
+  static const _privacy = 'Chỉ lưu trong phiên này · Không đồng bộ';
 
   String _clock(int seconds) =>
       '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
@@ -66,27 +70,29 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   Widget _timing(SpeakingQuestion question) {
     final preparing = _prepTimer?.isActive ?? false;
     return Wrap(
-      spacing: 12,
+      spacing: 4,
       alignment: WrapAlignment.spaceEvenly,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (question.part == SpeakingPart.part2)
           TextButton.icon(
-            onPressed: _submitted ||
+            onPressed: _reviewing ||
                     _audioBusy ||
                     preparing ||
                     _userAudioPath != null ||
                     _prepRemaining == 0
                 ? null
                 : _prepare,
-            icon: const Icon(Icons.timer_outlined, size: 18),
+            style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4)),
+            icon: const Icon(Icons.timer_outlined, size: 16),
             label: Text(_prepRemaining == 0
                 ? 'Đã chuẩn bị'
                 : 'Chuẩn bị · ${_clock(_prepRemaining)}'),
           ),
         Text(
             'Nói · ${_clock(_recordSeconds)} / ${_clock(question.audioDurationSeconds)}',
-            style: Theme.of(context).textTheme.labelLarge),
+            style: Theme.of(context).textTheme.labelMedium),
       ],
     );
   }
@@ -97,10 +103,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   Duration _audioDuration = Duration.zero;
   Duration _audioPosition = Duration.zero;
   bool _isPickingAudio = false;
-  bool _submitted = false;
+
   bool get _hasAnswer =>
       _userAudioPath != null || _inputController.text.trim().isNotEmpty;
-  bool get _canSubmit => !_submitted && !_audioBusy && _hasAnswer;
+  bool get _canSubmit => !_reviewing && !_audioBusy && _hasAnswer;
 
   @override
   void initState() {
@@ -172,7 +178,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     try {
       if (_isPlayingUserAudio) await _audioPlayer.stop();
       await _flutterTts.stop();
-      if (!mounted || _audioBusy) return;
+      if (!mounted || _audioBusy || _summary) return;
       setState(() => _isSpeaking = true);
       final q = widget.topic.questions[_currentIndex];
       await _flutterTts.speak(q.questionText);
@@ -182,7 +188,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   }
 
   Future<void> _toggleRecording() async {
-    if (_submitted || _recordingTransition || _isPickingAudio) {
+    if (_reviewing || _recordingTransition || _isPickingAudio) {
       return;
     }
     final stopping = _isRecording;
@@ -253,7 +259,6 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           _userAudioFileName = null;
           _audioPosition = Duration.zero;
           _audioDuration = Duration.zero;
-          _inputController.clear();
         });
         _recordTimer?.cancel();
         _recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -275,7 +280,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   }
 
   Future<void> _pickAudioFile() async {
-    if (_submitted || _audioBusy) return;
+    if (_reviewing || _audioBusy) return;
     setState(() => _isPickingAudio = true);
     try {
       if (_isPlayingUserAudio) await _audioPlayer.stop();
@@ -305,7 +310,6 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           _recordSeconds = 0;
           _audioPosition = Duration.zero;
           _audioDuration = Duration.zero;
-          _inputController.clear();
         });
 
         if (mounted) {
@@ -346,8 +350,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       if (_isPlayingUserAudio) {
         await _audioPlayer.pause();
       } else {
-        await _flutterTts.stop();
-        if (!mounted || _userAudioPath != path || _audioBusy) return;
+        await _stopExaminer();
+        if (!mounted || _summary || _userAudioPath != path || _audioBusy) {
+          return;
+        }
         setState(() {
           _isSpeaking = false;
           _recordingError = null;
@@ -373,121 +379,127 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       _isPlayingUserAudio = false;
       _audioPosition = Duration.zero;
       _audioDuration = Duration.zero;
-      _inputController.clear();
     });
   }
 
   void _submitCurrentAnswer() {
-    if (!_canSubmit) return;
+    if (!_canSubmit || _summary) return;
     FocusScope.of(context).unfocus();
-    _prepTimer?.cancel();
-    setState(() {
-      _submitted = true;
-      _confirmed[_currentIndex] = _userAudioPath != null;
-    });
+    _answers[_currentIndex] = (
+      text: _inputController.text.trim(),
+      path: _userAudioPath,
+      name: _userAudioFileName,
+      seconds: _recordSeconds,
+    );
+    if (_currentIndex + 1 == widget.topic.questions.length) {
+      _showSummary();
+    } else {
+      _openQuestion(_currentIndex + 1);
+    }
   }
 
-  void _goToQuestion(int newIndex) {
-    if (newIndex < 0 || newIndex >= widget.topic.questions.length) return;
-    if (!_submitted || newIndex != _currentIndex + 1 || _audioBusy) {
-      return;
-    }
-
+  void _stopMedia() {
     _prepTimer?.cancel();
     _recordTimer?.cancel();
-    _audioPlayer.stop();
+    unawaited(_audioPlayer.stop());
+    unawaited(_stopExaminer());
+    _isSpeaking = false;
+    _isPlayingUserAudio = false;
+  }
 
+  void _openQuestion(int index) {
+    _stopMedia();
+    final answer = _answers[index];
     setState(() {
-      _isSpeaking = false;
+      _summary = false;
+      _reviewing = answer != null;
       _prepRemaining = 60;
-      _currentIndex = newIndex;
+      _currentIndex = index;
       _showInlineHint = false;
-      _submitted = false;
       _recordingError = null;
-      _isRecording = false;
-      _recordSeconds = 0;
-      _userAudioPath = null;
-      _userAudioFileName = null;
-      _isPlayingUserAudio = false;
+      _recordSeconds = answer?.seconds ?? 0;
+      _userAudioPath = answer?.path;
+      _userAudioFileName = answer?.name;
       _audioPosition = Duration.zero;
       _audioDuration = Duration.zero;
-      _inputController.clear();
+      _inputController.text = answer?.text ?? '';
     });
-
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
-    _playExaminerQuestion();
+    if (!_reviewing) _playExaminerQuestion();
   }
 
-  void _nextQuestion() {
-    if (!_submitted || _audioBusy) return;
-    if (_currentIndex < widget.topic.questions.length - 1) {
-      _goToQuestion(_currentIndex + 1);
-    } else {
-      unawaited(_audioPlayer.stop());
-      unawaited(_stopExaminer());
-      setState(() => _isSpeaking = false);
-      Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (summaryContext) => Scaffold(
-          appBar: AppBar(title: const Text('Tổng kết phiên nói')),
-          body: SafeArea(
-              child: ListView(padding: const EdgeInsets.all(16), children: [
-            Text(
-                'Đã xác nhận ${_confirmed.length}/${widget.topic.questions.length - widget.initialQuestionIndex} câu',
-                style: Theme.of(summaryContext).textTheme.titleLarge),
-            const Text('Chỉ trong phiên này. Câu trả lời không được đồng bộ.'),
-            for (final entry in _confirmed.entries)
-              ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                      entry.value ? Icons.mic_rounded : Icons.edit_outlined),
-                  title: Text(widget.topic.questions[entry.key].questionText),
-                  subtitle: Text(
-                      'Câu ${entry.key + 1} · ${entry.value ? "Có âm thanh" : "Văn bản"}')),
-            FilledButton(
-                onPressed: () {
-                  final nav = Navigator.of(summaryContext);
-                  nav.pop();
-                  nav.pop();
-                },
-                child: const Text('Về danh sách chủ đề')),
-            TextButton(
-                onPressed: () => Navigator.pop(summaryContext),
-                child: const Text('Xem lại câu cuối')),
-          ])),
-        ),
-      ));
-    }
-  }
-
-  void _retryCurrentQuestion() {
-    if (_audioBusy) return;
-    if (_isPlayingUserAudio) unawaited(_audioPlayer.stop());
-    unawaited(_stopExaminer());
+  void _showSummary() {
+    _stopMedia();
     setState(() {
-      _isSpeaking = false;
-      _confirmed.remove(_currentIndex);
-      _prepRemaining = 60;
-      _submitted = false;
+      _summary = true;
+      _reviewing = false;
     });
+  }
+
+  Widget _buildSummary() {
+    final total = widget.topic.questions.length - widget.initialQuestionIndex;
+    final audio = _answers.values.where((a) => a.path != null).length;
+    final typed = _answers.values.where((a) => a.text.isNotEmpty).length;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Tổng kết phiên nói')),
+      bottomNavigationBar: SafeArea(
+          child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Về danh sách chủ đề')),
+      )),
+      body: SafeArea(
+          child: ResponsiveContent(
+              child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text('Đã lưu ${_answers.length}/$total câu',
+              style: Theme.of(context).textTheme.titleLarge),
+          Text('$audio câu có âm thanh · $typed câu có văn bản'),
+          const SizedBox(height: 8),
+          const Text(_privacy),
+          const Divider(height: 28),
+          for (final entry in _answers.entries)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(widget.topic.questions[entry.key].questionText),
+              subtitle: Text('Câu ${entry.key + 1} · ${[
+                if (entry.value.path != null) 'Âm thanh',
+                if (entry.value.text.isNotEmpty) 'Văn bản',
+              ].join(' + ')}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openQuestion(entry.key),
+            ),
+        ],
+      ))),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_summary) return _buildSummary();
     final currentQ = widget.topic.questions[_currentIndex];
     final totalQ = widget.topic.questions.length;
-    final nextButton = FilledButton(
-      onPressed: _audioBusy ? null : _nextQuestion,
-      child: Text(_currentIndex < totalQ - 1
-          ? 'Câu tiếp theo'
-          : 'Hoàn thành bài luyện nói'),
+    return PopScope(
+      canPop: !_reviewing,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _reviewing) _showSummary();
+      },
+      child: _buildPractice(currentQ, totalQ),
     );
+  }
 
+  Widget _buildPractice(SpeakingQuestion currentQ, int totalQ) {
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
-        leading: const AppBackButton(),
+        leading: _reviewing
+            ? BackButton(onPressed: _showSummary)
+            : const AppBackButton(),
+        toolbarHeight: 16 + MediaQuery.textScalerOf(context).scale(42),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -523,23 +535,23 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             _buildExaminerCard(currentQ),
             const SizedBox(height: 14),
 
-            // 2. Recording & Answering Controls
-            _timing(currentQ),
-            const SizedBox(height: 8),
-            _buildRecordingSection(),
-            const SizedBox(height: 14),
-
-            if (!_submitted)
+            if (!_reviewing) ...[
+              _timing(currentQ),
+              const SizedBox(height: 8),
+              _buildRecordingSection(),
+              const SizedBox(height: 14),
+              const Text(_privacy, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
               FilledButton(
                 onPressed: _canSubmit ? _submitCurrentAnswer : null,
-                child: const Text('Xác nhận trong phiên'),
+                child: const Text('Lưu câu và tiếp tục'),
               )
-            else ...[
-              Semantics(
-                liveRegion: true,
-                child: Text('Đã xác nhận trong phiên · Không đồng bộ',
-                    style: Theme.of(context).textTheme.titleSmall),
-              ),
+            ] else ...[
+              Text('Câu trả lời của bạn',
+                  style: Theme.of(context).textTheme.titleMedium),
+              if (_inputController.text.isNotEmpty) Text(_inputController.text),
+              _buildUserAudioPlayer(),
+              if (_recordingError != null) Text(_recordingError!),
               if (currentQ.sampleAnswerBand8.trim().isNotEmpty) ...[
                 const SizedBox(height: AppSpace.s8),
                 Text('Câu trả lời tham khảo',
@@ -547,11 +559,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 Text(currentQ.sampleAnswerBand8.trim()),
               ],
               const SizedBox(height: AppSpace.s12),
-              nextButton,
-              TextButton(
-                onPressed: _audioBusy ? null : _retryCurrentQuestion,
-                child: const Text('Sửa câu trả lời'),
-              ),
+              FilledButton(
+                  onPressed: _showSummary, child: const Text('Về tổng kết')),
             ],
             const SizedBox(height: AppSpace.s40),
           ],
@@ -562,8 +571,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
 
   Widget _buildQuestionNavigationBar(int totalQ) {
     final sessionTotal = totalQ - widget.initialQuestionIndex;
-    final submittedCount =
-        _currentIndex - widget.initialQuestionIndex + (_submitted ? 1 : 0);
+    final submittedCount = _answers.length;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ClipRRect(
@@ -572,7 +580,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           minHeight: 6,
           value: submittedCount / sessionTotal,
           semanticsLabel:
-              'Tiến độ luyện nói: $submittedCount/$sessionTotal câu đã xác nhận',
+              'Tiến độ luyện nói: $submittedCount/$sessionTotal câu đã lưu',
           backgroundColor: AppColors.of(context).surfaceContainerHighest,
           color: AppColors.of(context).primary,
         ),
@@ -754,7 +762,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             children: [
               OutlinedButton.icon(
                 onPressed: kIsWeb ||
-                        _submitted ||
+                        _reviewing ||
                         _recordingTransition ||
                         _isPickingAudio
                     ? null
@@ -779,7 +787,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               ),
               OutlinedButton.icon(
                 onPressed:
-                    kIsWeb || _submitted || _audioBusy ? null : _pickAudioFile,
+                    kIsWeb || _reviewing || _audioBusy ? null : _pickAudioFile,
                 icon: const Icon(Icons.file_upload_outlined,
                     size: AppDimensions.iconSmall),
                 label: const Text('Tải tệp âm thanh'),
@@ -811,11 +819,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             onChanged: (answer) => setState(() {
               if (answer.trim().isNotEmpty) _recordingError = null;
             }),
-            readOnly: _submitted || _audioBusy,
+            readOnly: _reviewing || _audioBusy,
             minLines: 2,
             maxLines: 4,
             decoration: InputDecoration(
-              labelText: 'Câu trả lời (tùy chọn nhập)',
+              labelText: 'Câu trả lời dạng chữ',
               alignLabelWithHint: true,
               hintText: 'Nhập câu trả lời tiếng Anh',
               border: OutlineInputBorder(
@@ -862,15 +870,16 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                       ),
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.close_rounded,
-                    size: AppDimensions.iconExtraSmall,
-                    color: Color(0xFFEF4444)),
-                tooltip: 'Xóa bản ghi âm',
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                onPressed: _submitted || _audioBusy ? null : _removeUserAudio,
-              ),
+              if (!_reviewing)
+                IconButton(
+                  icon: const Icon(Icons.close_rounded,
+                      size: AppDimensions.iconExtraSmall,
+                      color: Color(0xFFEF4444)),
+                  tooltip: 'Xóa bản ghi âm',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: _reviewing || _audioBusy ? null : _removeUserAudio,
+                ),
             ],
           ),
           const SizedBox(height: AppSpace.s4),

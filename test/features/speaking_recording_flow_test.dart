@@ -21,7 +21,7 @@ void main() {
   testWidgets(
       'Speaking at 320 and 390 dp: routes, audio retry, playback, timers and summary',
       (tester) async {
-    for (final width in [320.0, 390.0]) {
+    for (final (width, scale) in [(320.0, 1.0), (390.0, 1.0), (320.0, 1.5)]) {
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -111,23 +111,39 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme,
         home: const SpeakingHubScreen(),
-        builder: (_, child) => RepaintBoundary(key: shotKey, child: child),
+        builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: RepaintBoundary(key: shotKey, child: child)),
       ));
       await tester.pumpAndSettle();
 
       Future<void> frame(String number) async {
-        if (capture == null || width != 390) return;
+        if (capture == null || scale != 1) return;
         final layer =
             shotKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
         await tester.runAsync(() async {
           final img = await layer.toImage(pixelRatio: 2);
           final png = await img.toByteData(format: ui.ImageByteFormat.png);
-          File('$capture/$number.png')
+          File('$capture/${width.toInt()}-$number.png')
               .writeAsBytesSync(png!.buffer.asUint8List());
           img.dispose();
         });
       }
 
+      final cards = find.byType(CircleAvatar);
+      expect(cards, findsNWidgets(6));
+      final heights = [
+        for (final card in cards.evaluate())
+          tester
+              .getSize(find
+                  .ancestor(
+                      of: find.byWidget(card.widget),
+                      matching: find.byType(InkWell))
+                  .first)
+              .height
+      ];
+      expect(heights.toSet(), hasLength(1));
       await frame('01-hub');
       final open = find.text('Part 1 · Luyện theo chủ đề');
       expect(open, findsOneWidget);
@@ -154,7 +170,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Câu 2/'), findsOneWidget);
       expect(secondQuestion, findsOneWidget);
-      await frame('03b-direct-question');
+      await frame('02c-direct-question');
       Navigator.of(tester.element(find.byType(SpeakingPracticeScreen))).pop();
       await tester.pumpAndSettle();
       final practice = find.text('Luyện tập').first;
@@ -226,7 +242,7 @@ void main() {
       await startRecording();
       expect(find.textContaining('Đang ghi âm'), findsOneWidget);
       expect(starts, 1);
-      final submit = find.widgetWithText(FilledButton, 'Xác nhận trong phiên');
+      final submit = find.widgetWithText(FilledButton, 'Lưu câu và tiếp tục');
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       expect(find.text('Nhận phản hồi AI'), findsNothing);
       await frame('05-recording');
@@ -273,18 +289,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Nhận phản hồi AI'), findsNothing);
       expectMatchingAudioButtons(submitted: false);
+      await tester.ensureVisible(submit);
+      await tester.pumpAndSettle();
       await frame('07-answer');
-      await press('Xác nhận trong phiên');
+
+      Future<void> deleteAudio() async {
+        final remove = find.byTooltip('Xóa bản ghi âm');
+        await tester.ensureVisible(remove);
+        await tester.tap(remove);
+        await tester.pumpAndSettle();
+        expect(remove, findsNothing);
+        await tester.ensureVisible(submit);
+        await tester.pumpAndSettle();
+      }
+
+      await startRecording();
+      await tester.pump(const Duration(seconds: 4));
+      await press('Dừng ghi âm');
+      await tester.ensureVisible(submit);
+      await tester.pumpAndSettle();
+      await frame('08-recorded-with-text');
+      await deleteAudio();
       expect(
-          find.text('Đã xác nhận trong phiên · Không đồng bộ'), findsOneWidget);
-      expect(find.text('Câu trả lời tham khảo'), findsNothing);
-      expect(find.text('Nhận phản hồi AI'), findsNothing);
-      expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
+          find.text(
+              'I use a computer when I need to write reports for school.'),
+          findsOneWidget);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+      await frame('08b-text-preserved');
+      await press('Lưu câu và tiếp tục');
       expect(tester.widget<LinearProgressIndicator>(progress).value,
           greaterThan(0));
-      expectMatchingAudioButtons(submitted: true);
-      await frame('08-submitted');
-      await press('Câu tiếp theo');
       expect(find.textContaining('Câu 2/'), findsOneWidget);
       expect(hint, findsNothing);
       expect(find.byTooltip('Gợi ý'), findsOneWidget);
@@ -308,32 +342,67 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await back();
+      for (var i = 1; i < topic.questions.length; i++) {
+        await tester.enterText(find.byType(TextField), 'Example ${i + 1}.');
+        tester.testTextInput.hide();
+        await tester.pumpAndSettle();
+        await press('Lưu câu và tiếp tục');
+      }
+      expect(
+          find.text(
+              '0 câu có âm thanh · ${topic.questions.length} câu có văn bản'),
+          findsOneWidget);
+      await press(topic.questions.first.questionText);
+      expect(
+          find.text(
+              'I use a computer when I need to write reports for school.'),
+          findsOneWidget);
+      await frame('09a-review-preserved');
+      await press('Về tổng kết');
+      await press('Về danh sách chủ đề');
       await back();
       await press('Part 1 · Chủ đề cơ bản');
+      await frame('09b-basic-catalog');
       await first('Luyện tập');
       expect(find.byType(SpeakingPracticeScreen), findsOneWidget);
-      await frame('09b-basic');
+      await frame('09c-basic');
+      await tester.tap(find.byTooltip('Gợi ý'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gợi ý dàn ý A.R.E.A'), findsOneWidget);
+      await frame('09d-basic-hint');
+      await tester.tap(find.byTooltip('Ẩn gợi ý'));
+      await tester.pumpAndSettle();
       await startRecording();
       await tester.pump(const Duration(seconds: 3));
       await press('Dừng ghi âm');
       expect(find.textContaining('Đã có bản ghi âm'), findsOneWidget);
       await frame('10-basic-audio');
+      await tester.ensureVisible(find.byIcon(Icons.play_arrow_rounded));
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(plays, 1);
       await tester.tap(find.byIcon(Icons.pause_rounded));
       await tester.pumpAndSettle();
-      await press('Xác nhận trong phiên');
-      expect(find.text('Nhận phản hồi AI'), findsNothing);
-      await press('Sửa câu trả lời');
-      await tester.tap(find.byTooltip('Xóa bản ghi âm'));
-      await tester.pumpAndSettle();
+      await deleteAudio();
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      await frame('10b-audio-only-deleted');
+      await startRecording();
+      await tester.pump(const Duration(seconds: 4));
+      await press('Dừng ghi âm');
+      await tester.enterText(find.byType(TextField), 'I live near a park.');
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await deleteAudio();
+      expect(find.text('I live near a park.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+      await frame('10c-typed-after-recording');
+      await press('Lưu câu và tiếp tục');
+      expect(find.textContaining('Câu 2/'), findsOneWidget);
       await back();
       await back();
       await press('Part 2–3 · Cue Card và thảo luận');
+      expect(find.byTooltip('Sao chép chủ đề'), findsWidgets);
       await frame('11-cue-list');
       await first('Luyện tập');
       expect(find.text('You should say:'), findsOneWidget);
@@ -361,24 +430,55 @@ void main() {
       expect(find.textContaining('Đã có bản ghi âm'), findsOneWidget);
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      await press('Xác nhận trong phiên');
-      await press('Câu tiếp theo');
+      await press('Lưu câu và tiếp tục');
       expect(find.text('Nói · 00:00 / 00:45'), findsOneWidget);
       expect(find.byTooltip('Gợi ý'), findsOneWidget);
       expect(find.text('You should say:'), findsNothing);
       await frame('14-discussion');
+      await tester.tap(find.byTooltip('Gợi ý'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gợi ý trả lời'), findsOneWidget);
+      await frame('14a-discussion-hint');
       await tester.enterText(
           find.byType(TextField), 'An example for discussion.');
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      await press('Xác nhận trong phiên');
-      await press('Câu tiếp theo');
+      await press('Lưu câu và tiếp tục');
       expect(find.textContaining('Câu 3/'), findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
           isEmpty);
       expect(find.text('Nói · 00:00 / 00:45'), findsOneWidget);
       await frame('14b-next-discussion');
-      await back();
+      final questions = SpeakingForecastRepository.getAllTopics()
+          .firstWhere((t) => t.partNumber == 2)
+          .questions;
+      for (var i = 2; i < questions.length; i++) {
+        await tester.enterText(
+            find.byType(TextField), 'Discussion example ${i + 1}.');
+        tester.testTextInput.hide();
+        await tester.pumpAndSettle();
+        await press('Lưu câu và tiếp tục');
+      }
+      expect(find.text('Đã lưu ${questions.length}/${questions.length} câu'),
+          findsOneWidget);
+      expect(
+          find.text(
+              '1 câu có âm thanh · ${questions.length - 1} câu có văn bản'),
+          findsOneWidget);
+      await frame('14c-full-summary');
+      await press(questions.first.questionText);
+      await frame('14d-review-audio');
+      await tester.ensureVisible(find.byIcon(Icons.play_arrow_rounded));
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      expect(plays, 2);
+      await press('Về tổng kết');
+      await press(questions[1].questionText);
+      expect(find.text('An example for discussion.'), findsOneWidget);
+      await frame('14e-review-text');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await press('Về danh sách chủ đề');
       await first('Chi tiết');
       final last = SpeakingForecastRepository.getAllTopics()
           .firstWhere((t) => t.partNumber == 2)
@@ -389,14 +489,13 @@ void main() {
       await tester.enterText(find.byType(TextField), 'One example.');
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      await press('Xác nhận trong phiên');
-      await frame('15-last');
-      await press('Hoàn thành bài luyện nói');
-      expect(find.text('Đã xác nhận 1/1 câu'), findsOneWidget);
+      await press('Lưu câu và tiếp tục');
+      expect(find.text('Đã lưu 1/1 câu'), findsOneWidget);
       expect(find.text(last.questionText), findsOneWidget);
       await frame('16-summary');
-      await press('Xem lại câu cuối');
-      await press('Hoàn thành bài luyện nói');
+      await press(last.questionText);
+      expect(find.text('One example.'), findsOneWidget);
+      await press('Về tổng kết');
       await press('Về danh sách chủ đề');
       expect(find.byType(SpeakingPracticeScreen), findsNothing);
 

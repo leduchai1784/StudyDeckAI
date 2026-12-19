@@ -435,6 +435,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
 
                     // Tầng 3: Action Buttons Bar
                     Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       runSpacing: AppSpace.s8,
                       children: [
                         ElevatedButton.icon(
@@ -478,34 +479,10 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                           ),
                         ),
                         const SizedBox(width: AppSpace.s8),
-                        OutlinedButton.icon(
+                        IconButton(
+                          tooltip: 'Sao chép chủ đề',
                           onPressed: () => _copyTopicData(topic),
-                          icon: Icon(Icons.copy_rounded,
-                              size: AppDimensions.iconExtraSmall,
-                              color: AppColors.of(context).onSurfaceVariant),
-                          label: Text(
-                            'Sao chép',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.of(context).onSurfaceVariant,
-                                ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 9, vertical: 6),
-                            minimumSize: const Size(AppDimensions.touchTarget,
-                                AppDimensions.buttonMinHeight),
-                            tapTargetSize: MaterialTapTargetSize.padded,
-                            side: BorderSide(
-                                color: AppColors.of(context).outlineVariant),
-                            shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.button),
-                            ),
-                          ),
+                          icon: const Icon(Icons.copy_rounded, size: 18),
                         ),
                         Wrap(
                           runSpacing: AppSpace.s8,

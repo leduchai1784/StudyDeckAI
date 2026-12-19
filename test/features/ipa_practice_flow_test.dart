@@ -174,52 +174,93 @@ void main() {
     });
   }
 
-  testWidgets('catalog to feedback, result and separate wrong-only retry',
+  Finder choice(String text) => find.descendant(
+      of: find.byWidgetPredicate((w) => w is Visibility && w.visible),
+      matching: find.text(text));
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets(
+        'catalog to feedback, result and separate wrong-only retry at $width',
+        (tester) async {
+      await pump(tester,
+          fromHub: true, width: width, height: width == 320 ? 720 : 844);
+      final prefix = width.toInt();
+      await tap(tester, find.text('Phân biệt âm IPA'));
+      await tap(tester, find.text('Nguyên âm'));
+      expect(
+          ['Tất cả', 'Nguyên âm', 'Phụ âm']
+              .map((name) => tester.getCenter(find.text(name)).dy)
+              .toSet(),
+          hasLength(1));
+      await capture(tester, '$prefix-01-catalog');
+      await tap(tester, find.text(pair.wordPairLabel));
+      final q = pair.questions.first;
+      expect(progress.attempts.single.cursor, 0);
+      expect(find.byTooltip('Nghe từ cần chọn'), findsOneWidget);
+      expect(find.byTooltip('Nghe từ bad'), findsNothing);
+      final speaker = find.byIcon(Icons.volume_up_rounded);
+      List<Rect> geometry() {
+        expect(speaker, findsOneWidget);
+        expect(find.byIcon(Icons.volume_up_outlined), findsNothing);
+        return [
+          tester.getRect(
+              find.ancestor(of: speaker, matching: find.byType(FilledButton))),
+          for (final word in ['bad', 'bed'])
+            tester.getRect(
+                find.ancestor(of: choice(word), matching: find.byType(Card))),
+        ];
+      }
+
+      final initial = geometry();
+      expect(initial[1].size, initial[2].size);
+      await capture(tester, '$prefix-02-question');
+      await tap(tester, choice('bad'));
+      expect(progress.attempts.single.answers, isEmpty);
+      await tap(tester, find.byIcon(Icons.volume_up_rounded));
+      expect(spoken.last, q.targetWord);
+      expect(find.byIcon(Icons.check_circle), findsNothing);
+      expect(choice(q.ipaA), findsOneWidget);
+      expect(find.text('Chính xác!'), findsNothing);
+      await tap(tester, choice('bed'));
+      expect(progress.attempts.single.answers, {'q1': 'bed'});
+      expect(find.textContaining('Chưa đúng.'), findsOneWidget);
+      expect(geometry(), initial);
+      await capture(tester, '$prefix-03-wrong');
+      await tap(tester, find.byTooltip('Nghe lại đề'));
+      expect(spoken.last, q.targetWord);
+      await tap(tester, choice('bad'));
+      expect(progress.attempts.single.answers, {'q1': 'bed'});
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, find.byIcon(Icons.volume_up_rounded));
+      await tap(tester, choice('bed'));
+      expect(find.text('Chính xác!'), findsOneWidget);
+      expect(geometry(), initial);
+      await capture(tester, '$prefix-04-correct');
+      await tap(tester, find.text('Xem kết quả'));
+      expect(find.text('1/2'), findsOneWidget);
+      expect(progress.attempts.single.completed, isTrue);
+      await capture(tester, '$prefix-05-summary');
+      await tap(tester, find.text('Luyện lại 1 câu sai'));
+      expect(progress.attempts.length, 2);
+      final retry = progress.attempts.first;
+      expect(retry.questionIds, ['q1']);
+      expect(retry.parentId, isNotNull);
+      expect(progress.attempts.last.correct(pair), 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('optional samples keep history accessible without starting',
       (tester) async {
-    await pump(tester, fromHub: true);
-    await tap(tester, find.text('Phân biệt âm IPA'));
-    await tap(tester, find.text('Nguyên âm (1 cặp)'));
-    await capture(tester, '01-catalog');
-    await tap(tester, find.text(pair.wordPairLabel));
-    expect(find.text(pair.description), findsOneWidget);
-    expect(find.text(pair.soundPairTitle), findsWidgets);
-    await capture(tester, '02-detail');
+    await pump(tester);
+    await tap(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
     final q = pair.questions.first;
     await tap(tester, find.text('${q.wordA}  ${q.ipaA}'));
     await tap(tester, find.text('${q.wordB}  ${q.ipaB}'));
     expect(spoken, [q.wordA, q.wordB]);
     expect(progress.attempts, isEmpty);
     await tap(tester, find.text('Bắt đầu luyện'));
-    await capture(tester, '03-practice');
-    await tap(tester, find.text('bad'));
-    expect(progress.attempts.single.answers, isEmpty);
-    await tap(tester, find.byIcon(Icons.volume_up_rounded));
-    expect(spoken.last, q.targetWord);
-    expect(find.text('Đáp án đúng'), findsNothing);
-    expect(find.text(q.ipaA), findsNothing);
-    expect(find.text('Chính xác!'), findsNothing);
-    await tap(tester, find.text('bed'));
-    expect(progress.attempts.single.answers, {'q1': 'bed'});
-    expect(find.textContaining('Chưa đúng.'), findsOneWidget);
-    await capture(tester, '04-feedback');
-    await tap(tester, find.text('bad'));
-    expect(progress.attempts.single.answers, {'q1': 'bed'});
-    await tap(tester, find.text('Câu tiếp theo'));
-    await tap(tester, find.byIcon(Icons.volume_up_rounded));
-    await tap(tester, find.text('bed'));
-    expect(find.text('Chính xác!'), findsOneWidget);
-    await capture(tester, '05-correct');
-    await tap(tester, find.text('Xem kết quả'));
-    expect(find.text('1/2'), findsOneWidget);
-    expect(progress.attempts.single.completed, isTrue);
-    await capture(tester, '06-result');
-    await tap(tester, find.text('Luyện lại 1 câu sai'));
-    expect(progress.attempts.length, 2);
-    final retry = progress.attempts.first;
-    expect(retry.questionIds, ['q1']);
-    expect(retry.parentId, isNotNull);
-    expect(progress.attempts.last.correct(pair), 1);
-    expect(tester.takeException(), isNull);
+    await tap(tester, find.byTooltip('Quay lại'));
+    expect(find.text('Tiếp tục bài dở'), findsOneWidget);
   });
 
   testWidgets('fresh device resumes feedback at 320px, 2x text in dark mode',
@@ -263,10 +304,9 @@ void main() {
     audioAvailable = false;
     await pump(tester);
     await tap(tester, find.text(pair.wordPairLabel));
-    await tap(tester, find.text('Bắt đầu luyện'));
     await tap(tester, find.byIcon(Icons.volume_up_rounded));
     expect(find.textContaining('Chưa phát được âm thanh'), findsOneWidget);
-    await tap(tester, find.text('bad'));
+    await tap(tester, choice('bad'));
     expect(progress.attempts.single.answers, isEmpty);
     expect(tester.takeException(), isNull);
   });
@@ -292,25 +332,27 @@ void main() {
   testWidgets('missing voice, retry and Back at 320 dp', (tester) async {
     voiceAvailable = false;
     await pump(tester, width: 320, height: 640, scale: 1.4);
-    await tap(tester, find.text('Phụ âm (0 cặp)'));
+    await tap(tester, find.text('Phụ âm'));
     expect(find.text('Chưa có cặp âm trong nhóm này'), findsOneWidget);
-    await tap(tester, find.text('Nguyên âm (1 cặp)'));
+    await tap(tester, find.text('Nguyên âm'));
     await tap(tester, find.text(pair.wordPairLabel));
-    await tap(tester, find.textContaining(pair.questions.first.ipaA));
-    expect(find.textContaining('Thiết bị chưa có'), findsOneWidget);
-    await tap(tester, find.text('Bắt đầu luyện'));
     await tap(tester, find.byIcon(Icons.volume_up_rounded));
     expect(find.textContaining('Thiết bị chưa có'), findsOneWidget);
     expect(spoken, isEmpty);
     voiceAvailable = true;
     await tap(tester, find.byIcon(Icons.volume_up_rounded));
     expect(spoken.single, pair.questions.first.targetWord);
-    await tap(tester, find.text('bad'));
+    await tap(tester, choice('bad'));
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Tiếp tục bài dở'), findsOneWidget);
-    await tap(tester, find.byTooltip('Quay lại'));
     expect(find.text('Chọn nhóm âm'), findsOneWidget);
+    await tap(tester, find.text(pair.wordPairLabel));
+    expect(find.text('Chính xác!'), findsOneWidget);
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.byTooltip('Quay lại'));
+    await tap(tester, find.text(pair.wordPairLabel));
+    expect(find.text('Đang xem 2/2'), findsOneWidget);
+    expect(progress.attempts.single.cursor, 1);
     expect(progress.attempts.single.answers, {'q1': 'bad'});
     expect(tester.takeException(), isNull);
   });

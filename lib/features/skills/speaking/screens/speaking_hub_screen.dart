@@ -1,5 +1,4 @@
 import '../../../../shared/responsive/responsive_builder.dart';
-import '../../../../shared/widgets/stitch_bento_card.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -50,12 +49,12 @@ class SpeakingHubScreen extends StatelessWidget {
 
             // 1. Part 1 Bắt Buộc Tile
             _buildActionTile(
+              context,
               icon: Icons.push_pin_rounded,
               iconBgColor: LearnHub.peach,
               iconColor: AppTheme.tintAmberText,
               title: 'Part 1 · Chủ đề cơ bản',
-              subtitle: 'Nơi ở, công việc và học tập',
-              tagText: 'Khởi động',
+              subtitle: 'Nhà ở, học tập',
               onTap: () {
                 Navigator.push(
                   context,
@@ -69,12 +68,12 @@ class SpeakingHubScreen extends StatelessWidget {
 
             // 2. Part 2 Chủ Đề Tile
             _buildActionTile(
+              context,
               icon: Icons.record_voice_over_rounded,
               iconBgColor: LearnHub.sky,
               iconColor: AppColors.of(context).primary,
               title: 'Part 1 · Luyện theo chủ đề',
-              subtitle: 'Tập trả lời câu hỏi ngắn theo chủ đề',
-              tagText: 'Câu hỏi ngắn',
+              subtitle: 'Hỏi đáp ngắn',
               onTap: () {
                 Navigator.push(
                   context,
@@ -87,12 +86,12 @@ class SpeakingHubScreen extends StatelessWidget {
 
             // 3. Part 3 Tile
             _buildActionTile(
+              context,
               icon: Icons.timer_outlined,
               iconBgColor: AppColors.of(context).primaryContainer,
               iconColor: AppTheme.tintPurpleText,
               title: 'Part 2–3 · Cue Card và thảo luận',
-              subtitle: 'Luyện nói theo đề và trả lời câu hỏi mở rộng',
-              tagText: 'Luyện nói dài',
+              subtitle: 'Nói và thảo luận',
               onTap: () {
                 Navigator.push(
                   context,
@@ -116,12 +115,12 @@ class SpeakingHubScreen extends StatelessWidget {
 
             // Action Tiles List
             _buildActionTile(
+              context,
               icon: Icons.casino_rounded,
               iconBgColor: AppColors.of(context).primaryContainer,
               iconColor: AppColors.of(context).primary,
               title: 'Vòng quay chủ đề',
-              subtitle: 'Rút thẻ ngẫu nhiên, phản xạ tức thì',
-              tagText: 'Phản xạ',
+              subtitle: 'Rút thẻ ngẫu nhiên',
               onTap: () {
                 Navigator.push(
                   context,
@@ -133,12 +132,12 @@ class SpeakingHubScreen extends StatelessWidget {
             const SizedBox(height: AppSpace.s12),
 
             _buildActionTile(
+              context,
               icon: Icons.psychology_rounded,
               iconBgColor: const Color(0xFFECFDF5),
               iconColor: AppTheme.tintGreenText,
-              title: 'Phản hồi Speaking AI',
-              subtitle: 'Chưa mở từ màn này · Có thể luyện các chủ đề bên trên',
-              tagText: 'Chưa mở',
+              title: 'Chấm Speaking AI',
+              subtitle: 'Chưa khả dụng',
               onTap: () {
                 context.push('/ai/tools/speaking');
               },
@@ -146,12 +145,12 @@ class SpeakingHubScreen extends StatelessWidget {
             const SizedBox(height: AppSpace.s12),
 
             _buildActionTile(
+              context,
               icon: Icons.graphic_eq_rounded,
               iconBgColor: AppTheme.tintAmberBg,
               iconColor: AppTheme.tintAmberText,
               title: 'Luyện Shadowing',
-              subtitle: 'Nghe mẫu rồi nói theo để luyện nhịp và ngữ điệu',
-              tagText: 'Ngữ điệu',
+              subtitle: 'Nghe và nói theo',
               onTap: () {
                 Navigator.push(
                   context,
@@ -168,24 +167,58 @@ class SpeakingHubScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildActionTile({
+  Widget _buildActionTile(
+    BuildContext context, {
     required IconData icon,
     required Color iconBgColor,
     required Color iconColor,
     required String title,
     required String subtitle,
-    required String tagText,
     required VoidCallback onTap,
   }) {
-    return StitchBentoCard(
-      icon: icon,
-      title: title,
-      description: subtitle,
-      iconBackgroundColor: iconBgColor,
-      iconColor: iconColor,
-      status: tagText,
-      showArrow: true,
-      onTap: onTap,
+    final theme = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    return Semantics(
+      button: true,
+      child: Container(
+        decoration: LearnHub.surface(context, radius: AppRadius.card),
+        height: 28 + scaler.scale(16) * 2.8 + scaler.scale(13) * 1.4,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(children: [
+                CircleAvatar(
+                    backgroundColor: iconBgColor,
+                    child: Icon(icon, color: iconColor)),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.titleMedium!
+                            .copyWith(fontSize: 16, height: 1.4)),
+                    const SizedBox(height: 4),
+                    Text(subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.bodyMedium!
+                            .copyWith(fontSize: 13, height: 1.4)),
+                  ],
+                )),
+                const Icon(Icons.chevron_right, size: 18),
+              ]),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
