@@ -276,7 +276,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _showHint = false;
       _lastAccuracy = 0.0;
       _inputController.clear();
-      _userAnswers[_currentIndex] = '';
+      _userAnswers.remove(_currentIndex);
+      _completedMap.remove(_currentIndex);
     });
     _playCurrentSentence(isSlow: false);
     _unfocus();
@@ -946,6 +947,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   // Rebuild to update button enable state and clear icon
                   setState(() {
                     if (_isChecked && !_isRevealed) {
+                      _completedMap.remove(_currentIndex);
                       _isChecked = false;
                     }
                   });
@@ -969,6 +971,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           onPressed: () {
                             _inputController.clear();
                             setState(() {
+                              _completedMap.remove(_currentIndex);
                               _isChecked = false;
                               _isRevealed = false;
                             });

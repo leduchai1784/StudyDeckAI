@@ -23,7 +23,8 @@ void main() {
         httpClient: MockClient((request) async {
       final rows = request.url.path.endsWith('/dictation_sentences')
           ? [
-              {'sentence_number': 1, 'target_text': 'Real practice sentence.'}
+              {'sentence_number': 1, 'target_text': 'Real practice sentence.'},
+              {'sentence_number': 2, 'target_text': 'Another sentence.'},
             ]
           : [
               {
@@ -61,8 +62,9 @@ void main() {
         durationMinutes: 1,
         sentences: []);
     final detail = await service.fetchDictationDetail(summary);
-    expect(detail.sentences.single.targetText, 'Real practice sentence.');
-    expect(detail.sentences.single.audioUrl, isNull);
+    expect(detail.sentences.map((sentence) => sentence.targetText),
+        ['Real practice sentence.', 'Another sentence.']);
+    expect(detail.sentences.first.audioUrl, isNull);
   });
 
   testWidgets('band choices come from downloaded rows and filter real items',
@@ -218,6 +220,17 @@ void main() {
       expect(decoration().enabledBorder!.borderSide.color,
           const Color(0xFF10B981));
       expect(find.text('Độ chính xác: 100%'), findsOneWidget);
+      expect(find.text('Đã làm: 1/2'), findsOneWidget);
+
+      // Retrying clears only this sentence's work in the current attempt.
+      await tap(find.text('Làm lại'));
+      expect(find.text('Đã làm: 0/2'), findsOneWidget);
+      await tap(find.text('Sau'));
+      await tap(find.text('Trước'));
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      expect(check, findsOneWidget);
+      expect(button().enabled, isFalse);
+      expect(find.textContaining('Độ chính xác:'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
