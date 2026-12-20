@@ -26,6 +26,14 @@ extension type _Voice(JSObject _) implements JSObject {
   external bool get localService;
 }
 
+extension type _SpeechError(JSObject _) implements JSObject {
+  external JSString? get error;
+}
+
+const _unavailableEnglishVoice = TtsPlaybackException(
+    'Trình duyệt chưa phát được giọng tiếng Anh. Hãy đổi giọng đọc, '
+    'hoặc thử trình duyệt hay thiết bị khác.');
+
 @JS('SpeechSynthesisUtterance')
 extension type _Utterance._(JSObject _) implements JSObject {
   external _Utterance(String text);
@@ -63,8 +71,7 @@ class IpaBrowserPlayback {
         voices.map((v) => (lang: v.lang, local: v.localService)).toList(),
         locale);
     if (order.isEmpty && voices.isNotEmpty) {
-      throw const TtsPlaybackException(
-          'Thiết bị chưa có giọng tiếng Anh. Hãy cài giọng rồi thử lại.');
+      throw _unavailableEnglishVoice;
     }
     // An empty list can mean Chrome is still discovering voices. Preserve
     // click activation by immediately requesting the selected English locale.
@@ -132,9 +139,17 @@ class IpaBrowserPlayback {
           : const TtsPlaybackException(
               'Chưa phát được âm thanh. Vui lòng thử lại.'));
     }).toJS;
-    utterance.onerror = (() {
-      finish(const TtsPlaybackException(
-          'Chưa phát được âm thanh. Vui lòng thử lại.'));
+    utterance.onerror = ((JSObject event) {
+      switch (_SpeechError(event).error?.toDart) {
+        case 'language-unavailable':
+        case 'voice-unavailable':
+        case 'synthesis-unavailable':
+          finish(_unavailableEnglishVoice);
+          break;
+        default:
+          finish(const TtsPlaybackException(
+              'Chưa phát được âm thanh. Vui lòng thử lại.'));
+      }
     }).toJS;
 
     try {

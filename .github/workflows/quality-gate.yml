@@ -41,6 +41,9 @@ jobs:
       - name: Run Flutter tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: flutter test --no-pub
+      - name: Run IPA playback tests in Chrome
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: flutter test --no-pub --platform chrome tool/ipa_browser_playback_test.dart
       - name: Build release web (no deployment)
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
