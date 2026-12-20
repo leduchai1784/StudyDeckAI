@@ -20,6 +20,7 @@ import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/entry_check_shortcut.dart';
+import '../../release_pilot/screens/release_pilot_hub.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -262,6 +263,7 @@ class HomeFoundation extends StatelessWidget {
             ),
           ),
         ),
+        const ReleasePilotShortcut(),
         const SizedBox(height: AppSpace.s20),
         DecoratedBox(
           decoration: LearnHub.surface(context, depth: 5, radius: 20),
