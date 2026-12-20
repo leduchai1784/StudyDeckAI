@@ -1,0 +1,31 @@
+name: Verify LearnHub CEFR and IELTS Writing visuals
+
+on:
+  push:
+    branches: [verify/learnhub-cefr-writing-visual]
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze changed files
+        run: flutter analyze --no-pub lib/features/skills/writing/screens/writing_tests_list_screen.dart lib/features/learning/widgets/learning_overview.dart lib/features/learning/widgets/vocabulary_catalog_browser.dart lib/features/learning/widgets/learning_module_icons.dart test/features/writing_catalog_screen_test.dart test/features/expanded_cefr_preview_test.dart
+      - name: Exercise Writing and CEFR
+        run: flutter test --no-pub test/features/writing_catalog_screen_test.dart test/features/expanded_cefr_preview_test.dart
