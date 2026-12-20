@@ -31,321 +31,387 @@ void main() {
   });
   tearDown(() async {
     f.setup.dispose();
+    f.survey.dispose();
     await f.client.dispose();
   });
 
-  Future<void> settleSetup(WidgetTester tester) async {
-    await tester.runAsync(() async {
-      for (var i = 0; i < 2000 && f.setup.status == SetupStatus.loading; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 1));
+  Future<void> waitForSetup(SetupStatus status) async {
+    if (f.setup.status == status) return;
+    final reached = Completer<void>();
+    void listener() {
+      if (reached.isCompleted) return;
+      if (f.setup.status == status) reached.complete();
+      if (f.setup.status == SetupStatus.error) {
+        reached.completeError(TestFailure('Unexpected setup error'));
       }
-    });
-    await tester.pumpAndSettle();
-    expect(f.setup.status, isNot(SetupStatus.loading));
+    }
+
+    f.setup.addListener(listener);
+    try {
+      listener();
+      await reached.future;
+    } finally {
+      f.setup.removeListener(listener);
+    }
   }
 
-  GoRouter summaryRouter() => GoRouter(
-        initialLocation: '/setup-conflict',
+  GoRouter summaryRouter({String initial = '/setup-conflict'}) => GoRouter(
+        initialLocation: initial,
         refreshListenable: f.setup,
         redirect: (context, state) => AppRouter.redirectFor(
-            f.setup, state.matchedLocation,
-            editing: state.uri.queryParameters['edit'] == 'true'),
+          f.setup,
+          state.matchedLocation,
+          editing: state.uri.queryParameters['edit'] == 'true',
+        ),
         routes: [
           GoRoute(
-              path: SurveyStep.resultPath,
-              builder: (_, __) => SurveySummaryScreen(setup: f.setup)),
+            path: SurveyStep.resultPath,
+            builder: (_, __) => SurveySummaryScreen(setup: f.setup),
+          ),
           for (final path in [
             '/setup-conflict',
             '/setup-loading',
             '/setup-error',
             '/consent',
+            '/onboarding',
             '/entry-check',
             '/',
             ...SurveyStep.values.map((step) => step.path),
           ])
             GoRoute(
-                path: path,
-                builder: (_, state) => Scaffold(
-                    body: Text(
-                        'route:$path${state.uri.queryParameters['edit'] == 'true' ? '?edit=true' : ''}'))),
+              path: path,
+              builder: (_, state) => Scaffold(
+                body: Text(
+                  'route:$path${state.uri.queryParameters['edit'] == 'true' ? '?edit=true' : ''}',
+                ),
+              ),
+            ),
         ],
       );
 
-  testWidgets('restored guest routes to summary details without old claim UI',
-      (tester) async {
+  // The Google-first contract intentionally does not import or show guest
+  // answers. Exercise legacy claim separately in SurveyService, and exercise
+  // the real Summary routing with an authenticated account draft.
+  Future<OnboardingDraft> openAccountDraft({bool partial = false}) async {
+    await f.login(_a, consent: true);
+    await _answers(f.survey);
+    if (partial) await f.survey.setAnswer(SurveyStep.priority, '', '');
+    return f.survey.draft!;
+  }
+
+  Future<void> closeRouter(WidgetTester tester, GoRouter router) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    router.dispose();
+    await tester.runAsync(
+      () => f.client.auth.signOut(scope: SignOutScope.local),
+    );
+    await tester.pump();
+  }
+
+  testWidgets('Google account never sees a previously prepared guest summary', (
+    tester,
+  ) async {
+    final guest = f.survey.guestDraft!;
     await tester.runAsync(() async {
       await f.survey.prepareGoogle(fromSurvey: true);
       await f.login(_a, consent: true);
     });
-    final guest = f.survey.guestDraft!;
-    expect(f.setup.status, SetupStatus.claimDraft);
-    expect(AppRouter.redirectFor(f.setup, '/setup-conflict'),
-        SurveyStep.resultPath);
-    expect(AppRouter.redirectFor(f.setup, SurveyStep.resultPath), isNull);
-    final router = summaryRouter();
+    expect(f.setup.status, SetupStatus.survey);
+    expect(
+      AppRouter.redirectFor(f.setup, SurveyStep.resultPath),
+      SurveyStep.goal.path,
+    );
+    final router = summaryRouter(initial: SurveyStep.resultPath);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
-    expect(find.byType(SurveySummaryScreen), findsOneWidget);
-    expect(find.text('Kết quả khảo sát của bạn'), findsOneWidget);
-    for (final step in SurveyStep.values) {
-      expect(find.text(guest.displayAnswer(step)!), findsOneWidget);
-    }
-    expect(find.textContaining('Lưu kết quả khảo sát'), findsNothing);
-    expect(find.text('Lưu kết quả khảo sát?'), findsNothing);
-    expect(find.text('Tiếp tục với kết quả này'), findsNothing);
-    expect(find.text('Để kết quả trên thiết bị'), findsNothing);
+    expect(find.byType(SurveySummaryScreen), findsNothing);
+    expect(find.text('route:${SurveyStep.goal.path}'), findsOneWidget);
+    expect(find.text(guest.displayAnswer(SurveyStep.goal)!), findsNothing);
+    expect(f.survey.draft, isNull);
     expect(f.saves, isEmpty);
-    await tester.pumpWidget(const SizedBox());
-    router.dispose();
-    await f.client.auth.signOut(scope: SignOutScope.local);
-    await tester.pump();
+    await closeRouter(tester, router);
   });
 
-  testWidgets('restored summary edit does not save until explicit completion',
-      (tester) async {
-    await tester.runAsync(() async {
-      await f.survey.prepareGoogle(fromSurvey: true);
-      await f.login(_a, consent: true);
-    });
-    final guest = f.survey.guestDraft!;
-    final router = summaryRouter();
+  testWidgets('account summary edit does not save until explicit completion', (
+    tester,
+  ) async {
+    final draft = (await tester.runAsync(openAccountDraft))!;
+    final router = summaryRouter(initial: SurveyStep.resultPath);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
-    await tester.runAsync(() => tester.tap(find.text('Mục tiêu học tập')));
-    await settleSetup(tester);
-    expect(f.setup.status, SetupStatus.survey);
-    expect(f.survey.draft?.id, guest.id);
-    expect(f.survey.draft?.status, DraftStatus.completed);
-    expect(f.saves, isEmpty);
-    expect(router.routerDelegate.currentConfiguration.last.matchedLocation,
-        SurveyStep.goal.path);
+    await tester.tap(find.text('Mục tiêu học tập'));
+    await tester.pumpAndSettle();
+    expect(f.survey.draft?.id, draft.id);
     expect(
-        find.text('route:${SurveyStep.goal.path}?edit=true'), findsOneWidget);
+      find.text('route:${SurveyStep.goal.path}?edit=true'),
+      findsOneWidget,
+    );
+    expect(f.saves, isEmpty);
     router.go(SurveyStep.resultPath);
     await tester.pumpAndSettle();
-    expect(f.saves, isEmpty);
-    final complete = find.text('Hoàn thành khảo sát');
+    final complete = find.text('Hoàn tất khảo sát');
     await tester.ensureVisible(complete);
-    await tester.runAsync(() => tester.tap(complete));
-    await settleSetup(tester);
-    expect(f.setup.status, SetupStatus.ready);
+    await tester.runAsync(() async {
+      await tester.tap(complete);
+      await waitForSetup(SetupStatus.ready);
+    });
+    await tester.pumpAndSettle();
     expect(f.saves, hasLength(1));
-    expect(f.saves.single['p_draft_id'], guest.id);
-    await tester.pumpWidget(const SizedBox());
-    router.dispose();
-    await f.client.auth.signOut(scope: SignOutScope.local);
-    await tester.pump();
+    expect(f.saves.single['p_draft_id'], draft.id);
+    expect(f.saves.single['p_expected_user_id'], _a);
+    await closeRouter(tester, router);
   });
 
   testWidgets(
-      'restored edit survives loading route during delayed profile read',
-      (tester) async {
-    await tester.runAsync(() async {
-      await f.survey.prepareGoogle(fromSurvey: true);
-      await f.login(_a, consent: true);
-    });
-    final router = summaryRouter();
+    'account draft survives a delayed profile refresh with stale answers',
+    (tester) async {
+      final draft = (await tester.runAsync(openAccountDraft))!;
+      final router = summaryRouter(initial: SurveyStep.resultPath);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      late Future<void> refresh;
+      await tester.runAsync(() async {
+        f.rows[_a]!['responses'] = {'goal': 'Older server answer'};
+        f.readGate = Completer<void>();
+        f.readEntered = Completer<void>();
+        refresh = f.setup.refresh();
+        await Future.any([f.readEntered!.future, refresh]);
+        expect(f.readEntered!.isCompleted, isTrue);
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('route:/setup-loading'), findsOneWidget);
+      await tester.runAsync(() async {
+        f.readGate!.complete();
+        await refresh;
+      });
+      await tester.pumpAndSettle();
+      expect(find.byType(SurveySummaryScreen), findsOneWidget);
+      expect(f.survey.draft?.id, draft.id);
+      expect(f.survey.draft?.responses, draft.responses);
+      expect(f.saves, isEmpty);
+      await closeRouter(tester, router);
+    },
+  );
+
+  testWidgets('partial account resume survives a delayed profile read', (
+    tester,
+  ) async {
+    final draft = (await tester.runAsync(
+      () => openAccountDraft(partial: true),
+    ))!;
+    final router = summaryRouter(initial: SurveyStep.resultPath);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
+    expect(find.text('route:${SurveyStep.priority.path}'), findsOneWidget);
+    late Future<void> refresh;
     await tester.runAsync(() async {
       f.readGate = Completer<void>();
       f.readEntered = Completer<void>();
-      await tester.tap(find.text('Mục tiêu học tập'));
-      await f.readEntered!.future;
+      refresh = f.setup.refresh();
+      await Future.any([f.readEntered!.future, refresh]);
+      expect(f.readEntered!.isCompleted, isTrue);
     });
     await tester.pumpAndSettle();
     expect(find.text('route:/setup-loading'), findsOneWidget);
-    f.readGate!.complete();
-    await settleSetup(tester);
+    await tester.runAsync(() async {
+      f.readGate!.complete();
+      await refresh;
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('route:${SurveyStep.priority.path}'), findsOneWidget);
+    expect(f.survey.draft?.id, draft.id);
+    expect(f.saves, isEmpty);
+    await closeRouter(tester, router);
+  });
+
+  testWidgets(
+    'account summary CTA saves only the explicit confirmed account draft',
+    (tester) async {
+      final guest = f.survey.guestDraft!;
+      final draft = (await tester.runAsync(() async {
+        await openAccountDraft();
+        await f.survey.answer(
+          SurveyStep.time,
+          OnboardingQuestion.forStep(SurveyStep.time).options.last,
+          '',
+        );
+        return f.survey.draft!;
+      }))!;
+      final router = summaryRouter(initial: SurveyStep.resultPath);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(f.saves, isEmpty);
+      final complete = find.text('Hoàn tất khảo sát');
+      await tester.ensureVisible(complete);
+      await tester.runAsync(() async {
+        await tester.tap(complete);
+        await waitForSetup(SetupStatus.ready);
+      });
+      await tester.pumpAndSettle();
+      expect(f.saves, hasLength(1));
+      expect(f.saves.single['p_draft_id'], draft.id);
+      expect(f.saves.single['p_draft_id'], isNot(guest.id));
+      expect(f.saves.single['p_responses'], draft.responses);
+      expect(f.survey.guestDraft, isNull);
+      expect(router.routeInformationProvider.value.uri.path, '/');
+      await closeRouter(tester, router);
+    },
+  );
+
+  test(
+    'explicit same-session claim moves the exact guest snapshot once locally',
+    () async {
+      await f.survey.prepareGoogle(fromSurvey: true);
+      final guest = f.survey.guestDraft!;
+      expect(f.survey.draft?.id, guest.id);
+      expect(f.client.auth.currentUser, isNull);
+      expect(f.saves, isEmpty);
+      // Service-level legacy operation, not an implicit sign-in/route action.
+      f.survey.selectAccount(_a);
+      for (var i = 0; i < 2; i++) {
+        await f.survey.claimGuestDraft(
+          _a,
+          expectedDraft: guest,
+          isCurrent: () => f.survey.selectedAccountId == _a,
+        );
+      }
+      expect(f.survey.draft?.id, guest.id);
+      expect(f.survey.draft?.responses, guest.responses);
+      expect(f.survey.draft?.status, DraftStatus.pendingSync);
+      expect(f.survey.guestDraft, isNull);
+      expect(f.saves, isEmpty);
+    },
+  );
+
+  test(
+    'explicit partial guest claim resumes the missing step locally',
+    () async {
+      await f.survey.setAnswer(SurveyStep.priority, '', '');
+      final guest = f.survey.guestDraft!;
+      expect(guest.complete, isFalse);
+      f.survey.selectAccount(_a);
+      await f.survey.claimGuestDraft(_a);
+      expect(f.survey.draft?.id, guest.id);
+      expect(f.survey.draft?.responses, guest.responses);
+      expect(f.survey.resumePath, SurveyStep.priority.path);
+      expect(f.survey.guestDraft, isNull);
+      expect(f.saves, isEmpty);
+    },
+  );
+
+  testWidgets('summary back keeps the account draft and does not submit', (
+    tester,
+  ) async {
+    final draft = (await tester.runAsync(openAccountDraft))!;
+    final router = summaryRouter(initial: SurveyStep.resultPath);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(AppBackButton));
+    await tester.pumpAndSettle();
+    expect(f.setup.status, SetupStatus.survey);
+    expect(f.survey.draft?.id, draft.id);
+    expect(f.survey.draft?.responses, draft.responses);
     expect(f.saves, isEmpty);
     expect(
-        find.text('route:${SurveyStep.goal.path}?edit=true'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    router.dispose();
-    await f.client.auth.signOut(scope: SignOutScope.local);
-    await tester.pump();
+      router.routeInformationProvider.value.uri.path,
+      SurveyStep.priority.path,
+    );
+    expect(find.byType(SurveySummaryScreen), findsNothing);
+    await closeRouter(tester, router);
   });
 
   testWidgets(
-      'partial resume survives loading route during delayed profile read',
-      (tester) async {
-    await tester.runAsync(() async {
-      await f.survey.setAnswer(SurveyStep.priority, '', '');
-      await f.login(_a, consent: true);
-    });
-    final guest = f.survey.guestDraft!;
-    final router = summaryRouter();
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
-    final resume = find.text('Tiếp tục khảo sát');
-    await tester.ensureVisible(resume);
-    await tester.runAsync(() async {
-      f.readGate = Completer<void>();
-      f.readEntered = Completer<void>();
-      await tester.tap(resume);
-      await f.readEntered!.future;
-    });
-    await tester.pumpAndSettle();
-    expect(find.text('route:/setup-loading'), findsOneWidget);
-    f.readGate!.complete();
-    await settleSetup(tester);
-    expect(f.saves, isEmpty);
-    expect(f.survey.draft?.id, guest.id);
-    expect(find.text('route:${SurveyStep.priority.path}'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    router.dispose();
-    await f.client.auth.signOut(scope: SignOutScope.local);
-    await tester.pump();
-  });
+    'existing account draft recovers its answers without guest overwrite',
+    (tester) async {
+      late OnboardingDraft account;
+      late OnboardingDraft guest;
+      await tester.runAsync(() async {
+        guest = f.survey.guestDraft!;
+        final saved = SurveyService.isolated()..selectAccount(_a);
+        await _answers(saved);
+        await saved.answer(
+          SurveyStep.time,
+          OnboardingQuestion.forStep(SurveyStep.time).options.last,
+          '',
+        );
+        account = saved.draft!;
+        f.seedServerDraft(account);
+        await f.survey.prepareGoogle(fromSurvey: true);
+        await f.login(_a, consent: true);
+        saved.dispose();
+      });
+      final router = summaryRouter(initial: SurveyStep.resultPath);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(f.setup.status, SetupStatus.survey);
+      expect(f.survey.draft?.id, account.id);
+      expect(f.survey.draft?.responses, account.responses);
+      expect(f.survey.draft?.id, isNot(guest.id));
+      expect(
+        find.text(account.displayAnswer(SurveyStep.time)!),
+        findsOneWidget,
+      );
+      expect(f.saves, isEmpty);
+      await closeRouter(tester, router);
+    },
+  );
 
-  testWidgets('summary complete CTA explicitly claims and saves restored guest',
-      (tester) async {
-    await tester.runAsync(() async {
-      await f.survey.prepareGoogle(fromSurvey: true);
-      await f.login(_a, consent: true);
-    });
-    final guest = f.survey.guestDraft!;
-    final router = summaryRouter();
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
-    expect(f.saves, isEmpty);
-    final complete = find.text('Hoàn thành khảo sát');
-    await tester.ensureVisible(complete);
-    await tester.runAsync(() => tester.tap(complete));
-    await settleSetup(tester);
-    expect(f.setup.status, SetupStatus.ready);
-    expect(f.saves, hasLength(1));
-    expect(f.saves.single['p_draft_id'], guest.id);
-    expect(f.saves.single['p_responses'], guest.responses);
-    expect(f.survey.guestDraft, isNull);
-    expect(router.routeInformationProvider.value.uri.path, '/entry-check');
-    await tester.pumpWidget(const SizedBox());
-    router.dispose();
-    await f.client.auth.signOut(scope: SignOutScope.local);
-    await tester.pump();
-  });
-
-  testWidgets('summary partial CTA claims guest and resumes missing question',
-      (tester) async {
-    await tester.runAsync(() async {
-      await f.survey.setAnswer(SurveyStep.priority, '', '');
-      await f.login(_a, consent: true);
-    });
-    final guest = f.survey.guestDraft!;
-    final router = summaryRouter();
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
-    expect(find.text('Lưu kết quả khảo sát'), findsNothing);
-    final resume = find.text('Tiếp tục khảo sát');
-    await tester.ensureVisible(resume);
-    await tester.runAsync(() => tester.tap(resume));
-    await settleSetup(tester);
-    expect(f.setup.status, SetupStatus.survey);
-    expect(f.survey.draft?.id, guest.id);
-    expect(f.survey.draft?.responses, guest.responses);
-    expect(f.survey.guestDraft, isNull);
-    expect(f.saves, isEmpty);
-    expect(router.routeInformationProvider.value.uri.path,
-        SurveyStep.priority.path);
-    await tester.pumpWidget(const SizedBox());
-    router.dispose();
-    await f.client.auth.signOut(scope: SignOutScope.local);
-    await tester.pump();
-  });
-
-  testWidgets('summary back keeps guest on device and resumes account',
-      (tester) async {
-    await tester.runAsync(() async {
-      await f.survey.prepareGoogle(fromSurvey: true);
-      await f.login(_a, consent: true);
-    });
-    final guest = f.survey.guestDraft!;
-    final router = summaryRouter();
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
-    await tester.runAsync(() => tester.tap(find.byType(AppBackButton)));
-    await settleSetup(tester);
-    expect(f.setup.status, SetupStatus.survey);
-    expect(f.survey.guestDraft?.id, guest.id);
-    expect(f.survey.guestDraft?.responses, guest.responses);
-    expect(f.saves, isEmpty);
-    expect(router.routeInformationProvider.value.uri.path,
-        isNot('/setup-conflict'));
-    expect(find.byType(SurveySummaryScreen), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-    router.dispose();
-    await f.client.auth.signOut(scope: SignOutScope.local);
-    await tester.pump();
-  });
-
-  testWidgets('existing account draft recovers its answers and keeps guest',
-      (tester) async {
-    late OnboardingDraft account;
-    late OnboardingDraft guest;
-    await tester.runAsync(() async {
-      guest = f.survey.guestDraft!;
-      f.survey.selectAccount(_a);
+  test(
+    'live Google records consent before explicit account survey submission',
+    () async {
+      final guest = f.survey.guestDraft!;
+      await f.begin();
+      await f.login(_a);
+      expect(f.setup.status, SetupStatus.survey);
+      expect(f.consentWrites, 1);
+      expect(f.saves, isEmpty);
+      expect(f.survey.draft, isNull);
       await _answers(f.survey);
-      await f.survey.answer(SurveyStep.time,
-          OnboardingQuestion.forStep(SurveyStep.time).options.last, '');
-      account = f.survey.draft!;
-      f.survey.selectAccount(null);
+      final draft = f.survey.draft!;
+      await f.setup.submitSurvey();
+      expect(f.setup.status, SetupStatus.ready);
+      expect(f.saves.single['p_draft_id'], draft.id);
+      expect(draft.id, isNot(guest.id));
+      expect(f.saves.single['p_responses'], draft.responses);
+      expect(f.saves.single['p_expected_user_id'], _a);
+      expect(f.saves.single['p_replace'], false);
+      expect(f.events.indexOf('consent'), lessThan(f.events.indexOf('save')));
+      await Future.wait([f.setup.refresh(), f.setup.refresh()]);
+      expect(f.saves, hasLength(1));
+    },
+  );
+
+  test(
+    'queued guest edit invalidates exact draft claim inside mutation',
+    () async {
       await f.survey.prepareGoogle(fromSurvey: true);
-      await f.login(_a, consent: true);
-    });
-    final router = summaryRouter();
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
-    expect(f.setup.status, SetupStatus.survey);
-    expect(f.survey.draft?.id, account.id);
-    expect(f.survey.draft?.responses, account.responses);
-    expect(f.survey.guestDraft?.id, guest.id);
-    expect(find.text(account.displayAnswer(SurveyStep.time)!), findsOneWidget);
-    expect(find.text('Lưu kết quả khảo sát'), findsNothing);
-    expect(f.saves, isEmpty);
-    await tester.pumpWidget(const SizedBox());
-    router.dispose();
-    await f.client.auth.signOut(scope: SignOutScope.local);
-    await tester.pump();
-  });
-
-  test('live survey Google saves exact draft once after server consent',
-      () async {
-    final draft = f.survey.guestDraft!;
-    await f.begin();
-    await f.login(_a);
-    expect(f.setup.status, SetupStatus.ready);
-    expect(f.consentWrites, 1);
-    expect(f.saves.single['p_draft_id'], draft.id);
-    expect(f.saves.single['p_responses'], draft.responses);
-    expect(f.saves.single['p_expected_user_id'], _a);
-    expect(f.saves.single['p_replace'], false);
-    expect(f.events.indexOf('consent'), lessThan(f.events.indexOf('save')));
-    expect(f.survey.guestDraft, isNull);
-    await Future.wait([f.setup.refresh(), f.setup.refresh()]);
-    expect(f.saves, hasLength(1));
-  });
-
-  test('queued guest edit invalidates exact draft claim inside mutation',
-      () async {
-    await f.survey.prepareGoogle(fromSurvey: true);
-    final expected = f.survey.guestDraft!;
-    final edit = f.survey.answer(SurveyStep.time,
-        OnboardingQuestion.forStep(SurveyStep.time).options.last, '');
-    final claim = f.survey
-        .claimGuestDraft(_a, expectedDraft: expected, isCurrent: () => true);
-    await Future.wait([edit, claim]);
-    expect(f.survey.guestDraft!.id, isNot(expected.id));
-    f.survey.selectAccount(_a);
-    expect(f.survey.draft, isNull);
-  });
+      final expected = f.survey.guestDraft!;
+      final edit = f.survey.answer(
+        SurveyStep.time,
+        OnboardingQuestion.forStep(SurveyStep.time).options.last,
+        '',
+      );
+      final claim = f.survey.claimGuestDraft(
+        _a,
+        expectedDraft: expected,
+        isCurrent: () => true,
+      );
+      await Future.wait([edit, claim]);
+      expect(f.survey.guestDraft!.id, isNot(expected.id));
+      f.survey.selectAccount(_a);
+      expect(f.survey.draft, isNull);
+    },
+  );
 
   test('queued claim checks current owner at mutation execution', () async {
     await f.survey.prepareGoogle(fromSurvey: true);
     final expected = f.survey.guestDraft!;
     var current = true;
-    final claim = f.survey
-        .claimGuestDraft(_a, expectedDraft: expected, isCurrent: () => current);
+    final claim = f.survey.claimGuestDraft(
+      _a,
+      expectedDraft: expected,
+      isCurrent: () => current,
+    );
     current = false;
     await claim;
     expect(f.survey.guestDraft?.id, expected.id);
@@ -353,189 +419,289 @@ void main() {
     expect(f.survey.draft, isNull);
   });
 
-  test('existing unfinished server answers require explicit guest choice',
-      () async {
-    f.rows[_a] = _row(_a, consent: true)
-      ..['responses'] = {'goal': 'Existing answer'};
-    await f.begin();
-    await f.login(_a);
-    expect(f.setup.status, SetupStatus.claimDraft);
+  test('explicit claim cannot replace an existing same-owner draft', () async {
+    await f.survey.prepareGoogle(fromSurvey: true);
+    final guest = f.survey.guestDraft!;
+    f.survey.selectAccount(_a);
+    await f.survey.answer(
+      SurveyStep.goal,
+      OnboardingQuestion.forStep(SurveyStep.goal).options.last,
+      '',
+    );
+    final account = f.survey.draft!;
+    await f.survey.claimGuestDraft(
+      _a,
+      expectedDraft: guest,
+      isCurrent: () => f.survey.selectedAccountId == _a,
+    );
+    expect(f.survey.draft?.id, account.id);
+    expect(f.survey.draft?.responses, account.responses);
+    expect(f.survey.guestDraft?.id, guest.id);
     expect(f.saves, isEmpty);
-    expect(f.rows[_a]!['responses'], {'goal': 'Existing answer'});
-    expect(f.survey.guestDraft, isNotNull);
   });
 
-  test('persisted pendingAuthentication without live attempt asks claim',
-      () async {
+  test(
+    'existing unfinished server answers remain authoritative after Google',
+    () async {
+      final goal = OnboardingQuestion.forStep(SurveyStep.goal).options.last;
+      f.rows[_a] = _row(_a, consent: true)
+        ..addAll({
+          'survey_draft_id': 'existing',
+          'survey_draft_responses': {'goal': goal},
+          'onboarding_status': 'in_progress',
+          'survey_revision': 3,
+        });
+      final before = jsonEncode(f.rows[_a]);
+      await f.begin();
+      await f.login(_a);
+      expect(f.setup.status, SetupStatus.survey);
+      expect(f.survey.draft?.id, 'existing');
+      expect(f.survey.draft?.responses, {'goal': goal});
+      expect(f.survey.resumePath, SurveyStep.level.path);
+      expect(f.saves, isEmpty);
+      expect(jsonEncode(f.rows[_a]), before);
+    },
+  );
+
+  test('a new process cannot recover a pending guest draft', () async {
     await f.survey.prepareGoogle(fromSurvey: true);
-    f.setup.dispose();
-    f.survey = SurveyService.isolated();
-    f.setup = LearnerSetup(f.client, f.survey, f.auth);
+    expect(f.survey.guestDraft?.status, DraftStatus.pendingAuthentication);
+    f.replaceSurvey(SurveyService.isolated());
     await f.setup.refresh();
     await f.login(_a, consent: true);
-    expect(f.setup.status, SetupStatus.claimDraft);
+    expect(f.setup.status, SetupStatus.survey);
     expect(f.saves, isEmpty);
-    expect(f.survey.guestDraft, isNotNull);
+    expect(f.survey.guestDraft, isNull);
+    expect(f.survey.draft, isNull);
   });
 
   test('welcome login does not authorize completed guest adoption', () async {
-    final id = f.survey.guestDraft!.id;
     await f.setup.beginGoogle(AuthEntryPoint.welcomeLogin);
+    expect(f.survey.guestDraft?.complete, isTrue);
     await f.login(_a, consent: true);
+    expect(f.setup.status, SetupStatus.survey);
+    expect(f.setup.awaitingWelcomeContinue, isTrue);
     expect(f.saves, isEmpty);
-    expect(f.survey.guestDraft?.id, id);
+    expect(f.survey.draft, isNull);
   });
 
-  test('cancelled attempt leaves delayed callback behind claim gate', () async {
+  test(
+    'cancelled attempt preserves guest until callback but cannot import it',
+    () async {
+      final id = f.survey.guestDraft!.id;
+      await f.begin();
+      f.setup.returnedWithoutAuthentication();
+      expect(f.survey.guestDraft?.id, id);
+      await f.login(_a, consent: true);
+      expect(f.setup.status, SetupStatus.survey);
+      expect(f.survey.draft, isNull);
+      expect(f.saves, isEmpty);
+    },
+  );
+
+  test(
+    'late Google callback after cancellation cannot accept consent',
+    () async {
+      await f.begin();
+      f.setup.returnedWithoutAuthentication();
+      await f.login(_a);
+      expect(f.setup.status, SetupStatus.consent);
+      expect(f.consentWrites, 0);
+      expect(f.saves, isEmpty);
+      expect(f.survey.draft, isNull);
+    },
+  );
+
+  test(
+    'cancellation during draft preparation cannot recreate live intent',
+    () async {
+      final gated = _PreparingSurvey();
+      f.replaceSurvey(gated);
+      await f.setup.refresh();
+      await _answers(gated);
+      final launch = f.begin();
+      await Future.any([gated.entered.future, launch]);
+      expect(gated.entered.isCompleted, isTrue);
+      f.setup.returnedWithoutAuthentication();
+      gated.release.complete();
+      await launch;
+      expect(f.auth.launches, 0);
+      expect(gated.guestDraft?.complete, isTrue);
+      await f.login(_a, consent: true);
+      expect(f.setup.status, SetupStatus.survey);
+      expect(f.survey.draft, isNull);
+      expect(f.saves, isEmpty);
+    },
+  );
+
+  test(
+    'failed launcher invalidates intent but preserves answers until login',
+    () async {
+      f.auth.success = false;
+      final id = f.survey.guestDraft!.id;
+      await f.begin();
+      expect(f.survey.guestDraft?.id, id);
+      expect(f.setup.oauthBusy, isFalse);
+      await f.login(_a, consent: true);
+      expect(f.setup.status, SetupStatus.survey);
+      expect(f.saves, isEmpty);
+      expect(f.survey.draft, isNull);
+    },
+  );
+
+  test('different complete draft during OAuth is not imported', () async {
     await f.begin();
-    f.setup.returnedWithoutAuthentication();
-    await f.login(_a, consent: true);
-    expect(f.setup.status, SetupStatus.claimDraft);
-    expect(f.saves, isEmpty);
-  });
-
-  test('cancellation during draft preparation cannot recreate live intent',
-      () async {
-    f.setup.dispose();
-    final gated = _PreparingSurvey();
-    f.survey = gated;
-    f.setup = LearnerSetup(f.client, gated, f.auth);
-    await f.setup.refresh();
-    final launch = f.begin();
-    await gated.entered.future;
-    f.setup.returnedWithoutAuthentication();
-    gated.release.complete();
-    await launch;
-    await f.login(_a, consent: true);
-    expect(f.setup.status, SetupStatus.claimDraft);
-    expect(f.saves, isEmpty);
-  });
-
-  test('failed launcher invalidates intent but preserves answers', () async {
-    f.auth.success = false;
     final id = f.survey.guestDraft!.id;
-    await f.begin();
-    await f.login(_a, consent: true);
-    expect(f.saves, isEmpty);
-    expect(f.survey.guestDraft?.id, id);
-  });
-
-  test('different complete draft during OAuth still requires claim', () async {
-    await f.begin();
-    final id = f.survey.guestDraft!.id;
-    await f.survey.answer(SurveyStep.time,
-        OnboardingQuestion.forStep(SurveyStep.time).options.last, '');
+    await f.survey.answer(
+      SurveyStep.time,
+      OnboardingQuestion.forStep(SurveyStep.time).options.last,
+      '',
+    );
     await f.survey.prepareGoogle(fromSurvey: true);
     expect(f.survey.guestDraft!.id, isNot(id));
     await f.login(_a, consent: true);
-    expect(f.setup.status, SetupStatus.claimDraft);
+    expect(f.setup.status, SetupStatus.survey);
+    expect(f.survey.draft, isNull);
     expect(f.saves, isEmpty);
   });
 
-  test('incomplete draft cannot gain automatic claim authority', () async {
-    await f.survey.setAnswer(SurveyStep.priority, '', '');
-    await f.begin();
-    await f.login(_a, consent: true);
-    expect(f.setup.status, SetupStatus.claimDraft);
-    expect(f.saves, isEmpty);
-    expect(f.survey.guestDraft?.complete, false);
-  });
+  test(
+    'incomplete guest draft cannot gain automatic claim authority',
+    () async {
+      await f.survey.setAnswer(SurveyStep.priority, '', '');
+      await f.begin();
+      expect(f.survey.guestDraft?.complete, false);
+      await f.login(_a, consent: true);
+      expect(f.setup.status, SetupStatus.survey);
+      expect(f.saves, isEmpty);
+      expect(f.survey.draft, isNull);
+    },
+  );
 
-  test('completed account keeps server profile and guest draft', () async {
-    f.rows[_a] = _row(_a, consent: true)
-      ..addAll({
-        'onboarding_completed_at': '2026-01-01T00:00:00Z',
-        'completed_draft_id': 'established',
-        'responses': {'goal': 'existing'}
-      });
+  test(
+    'completed account keeps its server profile and is not overwritten',
+    () async {
+      f.rows[_a] = _row(_a, consent: true)
+        ..addAll({
+          'onboarding_completed_at': '2026-01-01T00:00:00Z',
+          'completed_draft_id': 'established',
+          'responses': {'goal': 'existing'},
+        });
+      final before = jsonEncode(f.rows[_a]);
+      await f.begin();
+      await f.login(_a);
+      expect(f.setup.status, SetupStatus.ready);
+      expect(f.saves, isEmpty);
+      expect(jsonEncode(f.rows[_a]), before);
+      expect(f.survey.draft, isNull);
+    },
+  );
+
+  test('server-verified prior learning never auto overwrites setup', () async {
+    f.rows[_a] = _row(_a, consent: true)..['verified_learning_progress'] = true;
     final before = jsonEncode(f.rows[_a]);
-    final guest = f.survey.guestDraft!.id;
     await f.begin();
     await f.login(_a);
     expect(f.setup.status, SetupStatus.ready);
     expect(f.saves, isEmpty);
     expect(jsonEncode(f.rows[_a]), before);
-    expect(f.survey.guestDraft?.id, guest);
-  });
-
-  test('legacy completed account never auto overwrites setup', () async {
-    f.rows[_a] = _row(_a, consent: true)..['legacy_learning'] = true;
-    await f.begin();
-    await f.login(_a);
-    expect(f.setup.status, SetupStatus.ready);
-    expect(f.saves, isEmpty);
-    expect(f.survey.guestDraft, isNotNull);
+    expect(f.survey.draft, isNull);
   });
 
   test(
-      'established account local draft takes precedence without guest overwrite',
-      () async {
-    f.survey.selectAccount(_a);
-    await _answers(f.survey);
-    final existing = f.survey.draft!.id;
-    f.survey.selectAccount(null);
-    await f.begin();
-    await f.login(_a, consent: true);
-    expect(f.setup.status, SetupStatus.survey);
-    expect(f.survey.draft?.id, existing);
-    expect(f.survey.guestDraft, isNotNull);
-    expect(f.saves, isEmpty);
-  });
+    'established same-account draft takes precedence without guest overwrite',
+    () async {
+      final goal = OnboardingQuestion.forStep(SurveyStep.goal).options.last;
+      await f.login(_a, consent: true);
+      await _answers(f.survey);
+      await f.survey.answer(SurveyStep.goal, goal, '');
+      final existing = f.survey.draft!;
+      f.rows[_a]!['responses'] = {'goal': 'Stale and different'};
+      await f.setup.refresh();
+      expect(f.setup.status, SetupStatus.survey);
+      expect(f.survey.draft?.id, existing.id);
+      expect(f.survey.draft?.responses, existing.responses);
+      expect(f.saves, isEmpty);
+    },
+  );
 
   test('unconfirmed consent acknowledgement cannot claim or save', () async {
     f.persistConsent = false;
     await f.begin();
     await f.login(_a);
     expect(f.saves, isEmpty);
+    expect(f.consentWrites, 1);
     expect(f.survey.guestDraft, isNotNull);
     expect(f.survey.draft, isNull);
     expect(f.setup.status, SetupStatus.consent);
   });
 
-  test('failed save retries the already claimed same-owner draft', () async {
-    f.failSave = true;
-    final draft = f.survey.guestDraft!.id;
+  test(
+      'failed save retries the same-owner account draft without creating a second draft',
+      () async {
+    final guest = f.survey.guestDraft!.id;
     await f.begin();
     await f.login(_a, consent: true);
+    await _answers(f.survey);
+    final draft = f.survey.draft!.id;
+    expect(draft, isNot(guest));
+    f.failSave = true;
+    await f.setup.submitSurvey();
     expect(f.setup.status, SetupStatus.error);
     expect(f.survey.draft?.id, draft);
     expect(f.survey.draft?.status, DraftStatus.pendingSync);
+    expect(f.rows[_a]!['onboarding_completed_at'], isNull);
     final failedAttempts = f.saves.length;
     f.failSave = false;
     await f.setup.retry();
     expect(f.setup.status, SetupStatus.ready);
     expect(f.saves, hasLength(failedAttempts + 1));
     expect(f.saves.map((args) => args['p_draft_id']).toSet(), {draft});
+    expect(f.saves.map((args) => args['p_expected_user_id']).toSet(), {_a});
+    expect(f.rows[_a]!['survey_revision'], 1);
   });
 
   test('account switch while A profile pending cannot claim for B', () async {
     await f.begin();
     f.rows[_a] = _row(_a, consent: true);
     f.rows[_b] = _row(_b, consent: true);
-    final gate = Completer<void>();
-    final entered = Completer<void>();
-    f.readGate = gate;
-    f.readEntered = entered;
+    final beforeA = Map.of(f.rows[_a]!);
+    final beforeB = Map.of(f.rows[_b]!);
+    final gate = f.readGate = Completer<void>();
+    final entered = f.readEntered = Completer<void>();
     final a = f.login(_a);
-    await entered.future;
-    await f.login(_b);
-    gate.complete();
-    await a;
-    expect(f.setup.status, SetupStatus.claimDraft);
+    try {
+      // If the route changes or fails before making the expected RPC, fail
+      // here instead of waiting for an uncompleted mock gate until timeout.
+      await Future.any([entered.future, a]);
+      expect(entered.isCompleted, isTrue);
+      await f.login(_b);
+      expect(f.setup.accountId, _b);
+      expect(f.setup.status, SetupStatus.survey);
+    } finally {
+      gate.complete();
+      await a;
+    }
+    expect(f.setup.accountId, _b);
+    expect(f.setup.status, SetupStatus.survey);
     expect(f.saves, isEmpty);
-    expect(f.survey.guestDraft, isNotNull);
+    expect(f.survey.draft, isNull);
+    expect(f.survey.guestDraft, isNull);
+    expect(f.rows[_a], beforeA);
+    expect(f.rows[_b], beforeB);
   });
 }
 
 Future<void> _answers(SurveyService survey) async {
   for (final step in SurveyStep.values) {
     await survey.answer(
+      step,
+      OnboardingQuestion.forStep(
         step,
-        OnboardingQuestion.forStep(step,
-                goal: OnboardingQuestion.forStep(SurveyStep.goal).options.first)
-            .options
-            .first,
-        '');
+        goal: OnboardingQuestion.forStep(SurveyStep.goal).options.first,
+      ).options.first,
+      '',
+    );
   }
   expect(survey.draft!.complete, true);
 }
@@ -569,16 +735,22 @@ class _PreparingSurvey extends SurveyService {
 class _LaunchAuth extends AuthService {
   _LaunchAuth(SupabaseClient client) : super(client: client);
   bool success = true;
+  int launches = 0;
   @override
-  Future<Map<String, dynamic>> signInWithGoogle() async =>
-      {'success': success, 'message': 'Cancelled'};
+  Future<Map<String, dynamic>> signInWithGoogle() async {
+    launches++;
+    return {'success': success, 'message': 'Cancelled'};
+  }
 }
 
 class _Fixture {
   _Fixture() {
-    client = SupabaseClient('http://localhost:54321', 'test-key',
-        authOptions: const AuthClientOptions(autoRefreshToken: false),
-        httpClient: MockClient(_request));
+    client = SupabaseClient(
+      'http://localhost:54321',
+      'test-key',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+      httpClient: MockClient(_request),
+    );
     auth = _LaunchAuth(client);
     setup = LearnerSetup(client, survey, auth);
   }
@@ -593,8 +765,27 @@ class _Fixture {
   bool persistConsent = true, failSave = false;
   Completer<void>? readGate, readEntered;
 
-  Future<void> begin() => setup.beginGoogle(AuthEntryPoint.onboardingCompleted,
-      acceptedConsent: true);
+  void replaceSurvey(SurveyService next) {
+    setup.dispose();
+    survey.dispose();
+    survey = next;
+    setup = LearnerSetup(client, survey, auth);
+  }
+
+  void seedServerDraft(OnboardingDraft draft) {
+    rows[_a] = _row(_a, consent: true)
+      ..addAll({
+        'survey_draft_id': draft.id,
+        'survey_draft_responses': draft.responses,
+        'onboarding_status': 'in_progress',
+        'survey_revision': 1,
+      });
+  }
+
+  Future<void> begin() => setup.beginGoogle(
+        AuthEntryPoint.onboardingCompleted,
+        acceptedConsent: true,
+      );
 
   Future<void> login(String id, {bool consent = false}) async {
     rows.putIfAbsent(id, () => _row(id, consent: consent));
@@ -603,69 +794,122 @@ class _Fixture {
             1000;
     String part(Object value) =>
         base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
-    await client.auth.setInitialSession(jsonEncode({
-      'access_token': '${part({'alg': 'HS256', 'typ': 'JWT'})}.${part({
-            'sub': id,
-            'exp': exp
-          })}.signature',
-      'refresh_token': 'test-refresh-$id',
-      'token_type': 'bearer',
-      'expires_at': exp,
-      'expires_in': 3600,
-      'user': {
-        'id': id,
-        'email': 'learner@example.test',
-        'created_at': '2026-01-01T00:00:00Z',
-        'app_metadata': {'provider': 'google'},
-        'user_metadata': {}
-      },
-    }));
+    await client.auth.setInitialSession(
+      jsonEncode({
+        'access_token': '${part({'alg': 'HS256', 'typ': 'JWT'})}.${part({
+              'sub': id,
+              'exp': exp
+            })}.signature',
+        'refresh_token': 'test-refresh-$id',
+        'token_type': 'bearer',
+        'expires_at': exp,
+        'expires_in': 3600,
+        'user': {
+          'id': id,
+          'email': 'learner@example.test',
+          'created_at': '2026-01-01T00:00:00Z',
+          'app_metadata': {'provider': 'google'},
+          'user_metadata': {},
+        },
+      }),
+    );
     await Future<void>.delayed(Duration.zero);
     await setup.refresh();
   }
 
   Future<http.Response> _request(http.Request request) async {
-    http.Response json(Object value, [int status = 200]) =>
-        http.Response(jsonEncode(value), status,
-            headers: {'content-type': 'application/json'}, request: request);
+    http.Response json(Object value, [int status = 200]) => http.Response(
+          jsonEncode(value),
+          status,
+          headers: {'content-type': 'application/json'},
+          request: request,
+        );
     switch (request.url.path) {
-      case '/rest/v1/learner_onboarding':
-        final id =
-            request.url.queryParameters['user_id']!.replaceFirst('eq.', '');
-        final snapshot = rows[id] == null ? null : Map.of(rows[id]!);
+      case '/rest/v1/rpc/get_learner_setup':
+        expect(request.method, 'POST');
+        final args = jsonDecode(request.body) as Map<String, dynamic>;
+        final id = args['p_expected_user_id'] as String;
+        expect(args.keys, ['p_expected_user_id']);
+        expect(id, client.auth.currentUser?.id);
+        final snapshot = {'user_id': id, ...?rows[id]};
         if (id == _a && readGate != null) {
           if (!readEntered!.isCompleted) readEntered!.complete();
           await readGate!.future;
         }
-        return json([if (snapshot != null) snapshot]);
+        return json(snapshot);
       case '/rest/v1/rpc/accept_learner_consent':
         consentWrites++;
         events.add('consent');
         final args = jsonDecode(request.body) as Map<String, dynamic>;
         final id = args['p_expected_user_id'] as String;
+        expect(request.method, 'POST');
+        expect(id, client.auth.currentUser?.id);
+        expect(args, {
+          'p_expected_user_id': id,
+          'p_terms_version': LearnerSetup.termsVersion,
+          'p_privacy_version': LearnerSetup.privacyVersion,
+          'p_age_declaration': LearnerSetup.ageDeclaration,
+        });
         if (persistConsent) {
           rows[id] = {...?rows[id], ..._row(id, consent: true)};
         }
         return http.Response('', 204, request: request);
-      case '/rest/v1/rpc/complete_learner_onboarding_priority':
+      case '/rest/v1/rpc/save_learner_setup':
+        expect(request.method, 'POST');
         events.add('save');
         final args = jsonDecode(request.body) as Map<String, dynamic>;
+        final id = args['p_expected_user_id'] as String;
+        expect(id, client.auth.currentUser?.id);
         saves.add(args);
         if (failSave) {
           return json({'message': 'unavailable', 'code': '503'}, 503);
         }
-        final id = args['p_expected_user_id'] as String;
-        final priority = (args['p_responses'] as Map)['practice_priority'];
-        rows[id]!.addAll({
-          'completed_draft_id': args['p_draft_id'],
-          'responses': args['p_responses'],
-          'study_minutes': args['p_study_minutes'],
-          'preferred_skills': priority == 'no_preference' ? [] : [priority],
-          'onboarding_completed_at': '2026-01-01T00:00:00Z',
+        final row = rows[id]!;
+        final action = args['p_action'] as String;
+        final draftId = args['p_draft_id'] as String;
+        final operation = '$draftId:$action';
+        if (row['survey_operation_id'] == operation) {
+          return http.Response('', 204, request: request);
+        }
+        if ((row['survey_revision'] ?? 0) != args['p_expected_revision']) {
+          return json({'message': 'stale revision', 'code': '40001'}, 409);
+        }
+        final responses = args['p_responses'] as Map<String, dynamic>;
+        final priority = responses['practice_priority'];
+        final time = responses['time'] as String?;
+        row.addAll({
+          'survey_draft_id': draftId,
+          'survey_draft_responses': responses,
+          'survey_skipped_questions': args['p_skipped_questions'],
+          'survey_revision': (row['survey_revision'] as int? ?? 0) + 1,
+          'survey_operation_id': operation,
+          'survey_last_action': action,
+          'onboarding_status': action == 'draft'
+              ? 'in_progress'
+              : action == 'skip'
+                  ? 'skipped'
+                  : 'completed',
+          if (action != 'draft') ...{
+            'completed_draft_id': draftId,
+            'responses': responses,
+            'study_minutes':
+                time == null ? null : int.parse(time.split(' ').first),
+            'preferred_skills': priority == null
+                ? null
+                : priority == 'no_preference'
+                    ? []
+                    : [priority],
+            'onboarding_completed_at': '2026-01-01T00:00:00Z',
+          },
         });
         return http.Response('', 204, request: request);
+      case '/auth/v1/logout':
+        return http.Response('', 204, request: request);
       default:
-        return json([]);
+        return json({
+          'message': 'Unmocked test endpoint',
+          'code': 'PGRST202',
+        }, 404);
     }
   }
 }

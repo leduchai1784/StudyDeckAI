@@ -237,22 +237,25 @@ void main() {
     expect(find.text('Học mỗi ngày.'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // Restore clean storage, type A's answer, switch A -> B before tapping submit
+    // Capture a queued submission while A owns the route. Switching to B
+    // must reject that submission before feedback or a persistence attempt.
     SharedPreferences.setMockInitialValues({});
     await tester.enterText(find.byType(TextField), 'Study every day.');
+    await tester.pump();
+    final submitBtn = find.byWidgetPredicate(
+      (widget) => widget is IconButton && widget.tooltip == 'Gửi bản dịch',
+    );
+    expect(submitBtn, findsOneWidget);
+    final submit = tester.widget<IconButton>(submitBtn).onPressed;
+    expect(submit, isNotNull);
 
     UserScope.instance.selectForTesting('hub-audit-user-b');
     await tester.pump();
-
-    final submitBtn = find.byTooltip('Gửi bản dịch');
-    await tester.ensureVisible(submitBtn);
-    await tester.tap(submitBtn);
+    submit!();
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Chưa lưu được tiến độ. Vui lòng thử lại.'),
-      findsOneWidget,
-    );
+    expect(find.text('Bản dịch tham khảo'), findsNothing);
+    expect(find.text('Thử lưu lại'), findsNothing);
     final completedForB = await WritingTranslationRepository.instance
         .getCompletedSentenceIndices('buoc1-audit');
     expect(completedForB, isEmpty);

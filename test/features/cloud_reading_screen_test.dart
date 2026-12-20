@@ -7,6 +7,7 @@ import 'package:studydeck_ai/services/reading_catalog_service.dart';
 
 class FixtureReadingService extends ReadingCatalogService {
   bool fail = false, empty = false;
+  String? alternatives;
   int detailCalls = 0;
   static const item = ReadingCatalogItem(
       id: 'synthetic',
@@ -51,7 +52,8 @@ class FixtureReadingService extends ReadingCatalogService {
               : [
                   {
                     'question_number': i + 1,
-                    'question_type': 'ynng',
+                    'question_type': alternatives == null ? 'ynng' : 'multiple-choice',
+                    'question_html': alternatives,
                     'group_html': i == 2
                         ? '<p>YES if supported<br/>NO if contradicted<br/>NOT GIVEN if unclear</p>'
                         : '<p>YES if supported<br/>NO if contradicted</p>',
@@ -64,6 +66,44 @@ class FixtureReadingService extends ReadingCatalogService {
 }
 
 void main() {
+  for (final width in [320, 390]) {
+    for (final complete in [false, true]) {
+      testWidgets('Public alternatives complete=$complete at $width dp',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width.toDouble(), 700);
+        addTearDown(tester.view.reset);
+        final service = FixtureReadingService()
+          ..alternatives = 'A. Red<br/>B. Blue<br/>C. Green'
+              '${complete ? "<br/>D. Orange" : ""}';
+        await tester.pumpWidget(MaterialApp(home: CloudReadingScreen(service: service)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cambridge 10 · Test 1'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Câu hỏi'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Nộp'), findsNothing);
+        expect(find.textContaining('0/0'), findsNothing);
+        expect(find.text('Xem tổng kết'), findsNothing);
+        if (complete) {
+          final option = find.widgetWithText(ChoiceChip, 'B').first;
+          await tester.ensureVisible(option);
+          await tester.pumpAndSettle();
+          await tester.tap(option);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Xem lại lựa chọn'));
+          await tester.pumpAndSettle();
+          expect(find.text('B'), findsOneWidget);
+          expect(find.text('Không chấm điểm hoặc lưu tiến độ.'), findsOneWidget);
+        } else {
+          expect(find.byType(ChoiceChip), findsNothing);
+          expect(find.text('Xem lại lựa chọn'), findsNothing);
+          expect(find.textContaining('Đề chỉ xem'), findsOneWidget);
+        }
+      });
+    }
+  }
+
   testWidgets('Only complete public YES / NO instructions enable selection',
       (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -80,7 +120,7 @@ void main() {
     expect(find.text('Chỉ xem'), findsNWidgets(3));
     await tester.tap(find.text('YES'));
     await tester.pumpAndSettle();
-    expect(find.text('Xem tổng kết'), findsOneWidget);
+    expect(find.text('Xem lại lựa chọn'), findsOneWidget);
   });
 
   testWidgets('Home suggestion opens the selected real catalog item',

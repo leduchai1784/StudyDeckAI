@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,12 +8,16 @@ import 'package:studydeck_ai/services/tts_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  var languageAvailable = true;
+  Object? languageAvailable = true;
+  Object? completionEnabled = 1;
+  Object? speakResult = 1;
   Completer<Object?>? stalled;
   final calls = <MethodCall>[];
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     languageAvailable = true;
+    completionEnabled = 1;
+    speakResult = 1;
     stalled = null;
     calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -20,7 +25,11 @@ void main() {
             (call) async {
       calls.add(call);
       if (call.method == 'isLanguageAvailable') return languageAvailable;
-      if (call.method == 'speak' && stalled != null) return stalled!.future;
+      if (call.method == 'awaitSpeakCompletion') return completionEnabled;
+      if (call.method == 'speak') {
+        if (stalled != null) return stalled!.future;
+        return speakResult;
+      }
       return 1;
     });
   });
@@ -47,7 +56,32 @@ void main() {
     expect(calls.where((c) => c.method == 'speak'), isEmpty);
   });
 
-  testWidgets('native engine which never completes is bounded and retryable',
+  test('completed browser utterance is not mistaken for a playback error',
+      () async {
+    speakResult = null;
+    if (kIsWeb) {
+      await TtsService().speakAndWait('wet');
+    } else {
+      await expectLater(
+          TtsService().speakAndWait('wet'), throwsA(isA<TtsPlaybackException>()));
+    }
+    expect(TtsService().isSpeaking, isFalse);
+  });
+
+  test('browser cannot bypass missing voice or completion acknowledgement',
+      () async {
+    for (final configured in [false, true]) {
+      calls.clear();
+      languageAvailable = configured ? true : null;
+      completionEnabled = configured ? null : 1;
+      speakResult = null;
+      await expectLater(
+          TtsService().speakAndWait('wet'), throwsA(isA<TtsPlaybackException>()));
+      if (kIsWeb) expect(calls.where((c) => c.method == 'speak'), isEmpty);
+    }
+  });
+
+  testWidgets('engine which never completes is bounded and retryable',
       (tester) async {
     stalled = Completer<Object?>();
     final result = expectLater(

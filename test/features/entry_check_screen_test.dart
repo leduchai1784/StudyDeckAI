@@ -122,19 +122,23 @@ void main() {
     store = EntryCheckService(scope: scope, remote: remote);
     await store.synchronize();
     final setup = _PausedSetup();
+    final catalogRequests = <String>[];
     addTearDown(() {
       if (!setup.gate.isCompleted) setup.gate.complete();
     });
     await open(tester,
         setup: setup,
         recommender: EntryCheckRecommender(
-            catalog: (_) async => [
-                  {
-                    'id': 'existing-review',
-                    'title': 'Bài ôn đang có',
-                    'durationMinutes': 15
-                  }
-                ]));
+            catalog: (namespace) async {
+              catalogRequests.add(namespace);
+              return [
+                {
+                  'id': 'existing-review',
+                  'title': 'Bài ôn đang có',
+                  'durationMinutes': 15,
+                }
+              ];
+            }));
     await store.synchronize();
     await tester.pumpAndSettle();
     setup.pauseNext = true;
@@ -164,6 +168,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('Mở bài Bài ôn đang có'), findsOneWidget);
+    expect(catalogRequests, ['grammar']);
     expect(setup.gate.isCompleted, isFalse);
     setup.gate.complete();
     await tester.pumpAndSettle();
@@ -280,7 +285,7 @@ class _PausedSetup implements LearnerSetup {
   @override
   final survey = SurveyService.isolated();
   @override
-  String? get savedGoal => 'Luyện thi';
+  String? get savedGoal => 'Luyện thi chứng chỉ quốc tế';
   @override
   Future<void> reloadEntryCheck({bool synchronize = true}) async {
     if (pauseNext) {

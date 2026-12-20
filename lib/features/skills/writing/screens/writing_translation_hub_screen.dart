@@ -9,10 +9,12 @@ import 'writing_translation_topics_screen.dart';
 
 class WritingTranslationHubScreen extends StatefulWidget {
   final int initialStep;
+  final WritingTranslationRepository? repository;
 
   const WritingTranslationHubScreen({
     super.key,
     this.initialStep = 1,
+    this.repository,
   });
 
   @override
@@ -41,14 +43,15 @@ class _WritingTranslationHubScreenState
     final comp = <int, int>{};
     final tot = <int, int>{};
     try {
+      final repository =
+          widget.repository ?? WritingTranslationRepository.instance;
       for (final meta in WritingTranslationStepMeta.allSteps) {
-        final list = await WritingTranslationRepository.instance
-            .getExercisesByStep(meta.step);
+        final list = await repository.getExercisesByStep(meta.step);
         int done = 0;
         int total = 0;
         for (final ex in list) {
           total += ex.sentences.length;
-          final c = await WritingTranslationRepository.instance
+          final c = await repository
               .getCompletedCountForExercise(ex.exerciseId);
           done += c;
         }

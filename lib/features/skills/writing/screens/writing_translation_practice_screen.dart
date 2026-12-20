@@ -1,6 +1,8 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../data/writing_translation_repository.dart';
 import '../models/writing_translation_model.dart';
@@ -26,6 +28,8 @@ class _WritingTranslationPracticeScreenState
       WritingTranslationRepository.instance;
   final _feedback = GlobalKey();
   final _scroll = ScrollController();
+  final _lease = UserScope.instance.capture();
+  final _failedSaves = <int>{};
   bool _saving = false;
   late int _currentIndex;
   final TextEditingController _inputController = TextEditingController();
@@ -37,9 +41,11 @@ class _WritingTranslationPracticeScreenState
 
   // Submission state
   bool _isSubmitted = false;
-  bool _isCorrect = false;
-  String _lastSubmittedText = '';
-  Set<int> _completedSentenceIndices = {};
+  final _attempts = <int, ({String text, bool? match})>{};
+  final _drafts = <int, String>{};
+  bool get _isCorrect => _attempts[_currentIndex]?.match == true;
+  String get _lastSubmittedText => _attempts[_currentIndex]?.text ?? '';
+  final _completedSentenceIndices = <int>{};
 
   @override
   void initState() {
@@ -65,18 +71,87 @@ class _WritingTranslationPracticeScreenState
     try {
       final completed = await _repository
           .getCompletedSentenceIndices(widget.exercise.exerciseId);
-      if (mounted) {
-        setState(() {
-          _completedSentenceIndices = completed;
-        });
+      if (mounted && _lease.isCurrent) {
+        setState(() => _completedSentenceIndices.addAll(completed));
       }
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _completedSentenceIndices = {};
-        });
-      }
+      // Keep any matches already saved during this session.
     }
+  }
+
+  Future<void> _showSummary() async {
+    final total = widget.exercise.sentences.length;
+    final unit = widget.exercise.step == 5 ? 'đoạn' : 'câu';
+    final indices = _attempts.keys.toList()..sort();
+    final matches = _attempts.values.where((a) => a.match == true).length;
+    final compared = _attempts.values.where((a) => a.match != null).length;
+    final finish = await Navigator.push(
+      context,
+      MaterialPageRoute<bool>(
+        builder: (ctx) => Scaffold(
+          appBar: AppBar(title: const Text('Tổng kết')),
+          body: ResponsiveContent(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  widget.exercise.title,
+                  style: Theme.of(ctx).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Đã trả lời ${indices.length}/$total $unit',
+                  style: Theme.of(ctx).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                if (compared > 0) Text('$matches/$compared bản dịch khớp mẫu'),
+                Text(
+                  'Chỉ tính lần gửi gần nhất của mỗi $unit trong lượt này. Đây là đối chiếu, không phải điểm số.',
+                ),
+                const SizedBox(height: 12),
+                for (final i in indices)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${i + 1}. ${widget.exercise.sentences[i].vi}',
+                            style: Theme.of(ctx).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Bạn đã gửi',
+                            style: Theme.of(ctx).textTheme.labelMedium,
+                          ),
+                          Text(_attempts[i]!.text),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Bản dịch tham khảo',
+                            style: Theme.of(ctx).textTheme.labelMedium,
+                          ),
+                          Text(
+                            widget.exercise.sentences[i].answer.trim().isEmpty
+                                ? 'Chưa có bản dịch tham khảo.'
+                                : widget.exercise.sentences[i].answer,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Kết thúc lượt luyện'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted && finish == true) Navigator.of(context).maybePop();
   }
 
   WritingTranslationSentence get _currentSentence =>
@@ -128,7 +203,7 @@ class _WritingTranslationPracticeScreenState
   }
 
   Future<void> _handleSubmit() async {
-    if (_saving) return;
+    if (_saving || _isSubmitted || !_lease.isCurrent) return;
     final sentenceIndex = _currentIndex;
     final input = _inputController.text.trim();
     if (input.isEmpty) return;
@@ -137,35 +212,55 @@ class _WritingTranslationPracticeScreenState
     final normInput = _normalizeText(input);
     final normAnswer = _normalizeText(_currentSentence.answer);
 
-    final correct = normInput == normAnswer;
+    _attempts[sentenceIndex] = (
+      text: input,
+      match: normAnswer.isEmpty ? null : normInput == normAnswer,
+    );
 
-    setState(() {
-      _isSubmitted = true;
-      _isCorrect = correct;
-      _lastSubmittedText = input;
-    });
+    setState(() => _isSubmitted = true);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final feedback = _feedback.currentContext;
       if (feedback != null) Scrollable.ensureVisible(feedback);
     });
 
-    if (correct) {
-      _saving = true;
-      try {
-        await _repository.markSentenceCompleted(
-            widget.exercise.exerciseId, sentenceIndex);
-        if (mounted) {
-          setState(() => _completedSentenceIndices.add(sentenceIndex));
+    // Saved progress tracks reference matches. The session includes all sends.
+    _failedSaves.remove(sentenceIndex);
+    if (_isCorrect) await _saveMatch(sentenceIndex);
+  }
+
+  Future<void> _saveMatch(int sentenceIndex) async {
+    if (_saving ||
+        _completedSentenceIndices.contains(sentenceIndex) ||
+        !_lease.isCurrent ||
+        _attempts[sentenceIndex]?.match != true) {
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await _repository.markSentenceCompleted(
+          widget.exercise.exerciseId, sentenceIndex);
+      if (!mounted || !_lease.isCurrent) return;
+      setState(() {
+        _failedSaves.remove(sentenceIndex);
+        _completedSentenceIndices.add(sentenceIndex);
+      });
+    } catch (_) {
+      // Legacy preferences cache writes before the platform confirms them.
+      // Discard an optimistic match so reopening cannot count a failed write.
+      if (_lease.isCurrent) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          if (_lease.isCurrent) await prefs.reload();
+        } catch (_) {
+          // A read failure must still leave the original attempt retryable.
         }
-      } catch (_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Chưa lưu được tiến độ. Vui lòng thử lại.')));
-        }
-      } finally {
-        if (mounted) setState(() => _saving = false);
       }
+      if (mounted && _lease.isCurrent) {
+        setState(() => _failedSaves.add(sentenceIndex));
+      }
+    } finally {
+      if (mounted && _lease.isCurrent) setState(() => _saving = false);
     }
   }
 
@@ -182,11 +277,12 @@ class _WritingTranslationPracticeScreenState
     setState(() {
       _focusNode.unfocus();
       _scroll.jumpTo(0);
+      _drafts[_currentIndex] = _inputController.text;
       _currentIndex = newIndex;
-      _inputController.clear();
-      _isSubmitted = false;
-      _isCorrect = false;
-      _lastSubmittedText = '';
+      final attempt = _attempts[newIndex];
+      _inputController.text = _drafts[newIndex] ?? '';
+      _isSubmitted =
+          attempt != null && attempt.text == _inputController.text.trim();
     });
   }
 
@@ -563,6 +659,7 @@ class _WritingTranslationPracticeScreenState
                             suffixIcon: IconButton(
                               tooltip: 'Gửi bản dịch',
                               onPressed: _saving ||
+                                      _isSubmitted ||
                                       _inputController.text.trim().isEmpty
                                   ? null
                                   : _handleSubmit,
@@ -667,6 +764,16 @@ class _WritingTranslationPracticeScreenState
                               ),
                             ],
                           ),
+                          if (_failedSaves.contains(_currentIndex)) ...[
+                            const SizedBox(height: 10),
+                            const Text('Chưa lưu được tiến độ.'),
+                            TextButton(
+                              onPressed: _saving
+                                  ? null
+                                  : () => _saveMatch(_currentIndex),
+                              child: const Text('Thử lưu lại'),
+                            ),
+                          ],
                           const SizedBox(height: 10),
                           Text(
                             'Bản dịch tham khảo',
@@ -759,11 +866,16 @@ class _WritingTranslationPracticeScreenState
                       iconAlignment: IconAlignment.end,
                       onPressed: _currentIndex < total - 1
                           ? () => _goToSentence(_currentIndex + 1)
-                          : null,
+                          : _isSubmitted && !_saving
+                              ? _showSummary
+                              : null,
                       icon: const Icon(AppIcons.next,
                           size: AppDimensions.navigationIcon),
-                      label: Text(
-                          widget.exercise.step == 5 ? 'Đoạn sau' : 'Câu sau'),
+                      label: Text(_currentIndex == total - 1
+                          ? 'Tổng kết'
+                          : widget.exercise.step == 5
+                              ? 'Đoạn sau'
+                              : 'Câu sau'),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 10),

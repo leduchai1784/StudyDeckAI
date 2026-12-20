@@ -119,8 +119,9 @@ class WritingTranslationRepository {
     var count = 0;
     for (final key in prefs.getKeys()) {
       if (!key.startsWith(_progressKeyPrefix) ||
-          key.length == _progressKeyPrefix.length)
+          key.length == _progressKeyPrefix.length) {
         continue;
+      }
       final indices = prefs.getStringList(key) ?? const <String>[];
       count += indices
           .map(int.tryParse)
