@@ -2,7 +2,7 @@ name: Reading server scoring formats
 
 on:
   pull_request:
-    branches: [main, feat/reading-ynng-scoring-opt-in]
+    branches: [main, feat/reading-ynng-scoring-opt-in, feat/reading-matching-info-opt-in]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'supabase/migrations/**'

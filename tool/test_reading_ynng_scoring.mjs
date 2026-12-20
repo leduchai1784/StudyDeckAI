@@ -34,12 +34,12 @@ const statements = [
 const prompt = 'Consider these claims made by the author of the notice.';
 let passed = 0;
 
-async function withRole(owner, sql, params = [], role = owner ? 'authenticated' : 'anon') {
+async function withRole(owner, sql, params = [], role = owner ? 'authenticated' : 'anon', extraClaims = {}) {
   await db.exec('begin');
   try {
     await db.exec(`set local role ${role}`);
     await db.query("select set_config('request.jwt.claims',$1,true)", [
-      JSON.stringify({ sub: owner, role }),
+      JSON.stringify({ sub: owner, role, ...extraClaims }),
     ]);
     const rows = (await db.query(sql, params)).rows;
     await db.exec('commit');
@@ -126,6 +126,7 @@ try {
         ['q3','Which section describes the recording of wind speed?','A']]});
   await deny(start(learnerA,matchingId),'55000');
   assert(files.includes(matchingExtension));
+  assert(files.includes('20261220091500_reading_qa_audience.sql'));
   for (const f of files.filter(f => f > extension)) await db.exec(readMigration(f));
 
   const [yesId,noId,missingId] = statements.map(([qid]) => testId+'-'+qid);
@@ -275,6 +276,88 @@ try {
     await matchFlag(false);
     await deny(submit(learnerA,attempt,{[toolsId]:'C'}),'55000');
     await deny(start(learnerA,matchingId),'55000');
+  });
+
+  const qaId='studydeck-synthetic-qa-audience-v1';
+  const qaQ=qaId+'-q1';
+  const payload={[qaQ]:'TRUE'};
+  const key='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const sameAttempt=()=>one(learnerA,'select public.begin_reading_attempt($1,$2::uuid) value',[qaId,key]);
+  const list=async (owner, claims={})=>
+    (await withRole(owner,"select public.list_server_assessments('reading') value",[],undefined,claims))[0].value.map(row=>row.id);
+  const member=()=>db.query('insert into studydeck_private.reading_qa_members(test_id,learner_id) values($1,$2)',[qaId,learnerA]);
+  await fixture({id:qaId,type:'tfng',choices:['TRUE','FALSE','NOT GIVEN'],
+    qs:[['q1','The exchange operates in the evening.','true']]});
+  await db.query('insert into studydeck_private.reading_qa_tests(test_id) values($1)',[qaId]);
+
+  await check('enabled QA test without members stays out of the public catalog',async()=>{
+    for(const owner of [null,learnerA,learnerB]) {
+      const ids=await list(owner);
+      assert(ids.includes(regressionId) && !ids.includes(qaId));
+      assert.equal((await getDto(owner,regressionId)).questions.length,1);
+      await deny(getDto(owner,qaId),'55000');
+    }
+    await deny(start(learnerB,qaId),'55000');
+  });
+  await check('membership permits only scoped RPCs and never exposes raw catalog or keys',async()=>{
+    await member();
+    assert((await list(learnerA)).includes(qaId));
+    assert(!(await list(learnerB)).includes(qaId));
+    assert(!(await list(learnerA,{is_anonymous:true})).includes(qaId));
+    const dto=await getDto(learnerA,qaId);
+    assert.equal(dto.questions.length,1);
+    assert(!/correct_answer|editorial commentary|"answer"/i.test(JSON.stringify(dto)));
+    await deny(getDto(learnerB,qaId),'55000');
+    await deny(withRole(learnerA,"select public.get_server_assessment('reading',$1)",[qaId],
+      'authenticated',{is_anonymous:true}),'55000');
+    await deny(withRole(learnerA,'select public.begin_reading_attempt($1,gen_random_uuid())',[qaId],
+      'authenticated',{is_anonymous:true}),'42501');
+    for(const owner of [null,learnerA,learnerB]) {
+      for(const [table,id] of [['reading_tests',qaId],['reading_passages',qaId+'-notice'],['reading_questions',qaQ]]) {
+        assert.deepEqual(await withRole(owner,'select id from public.'+table+' where id=$1',[id]),[]);
+      }
+      await deny(withRole(owner,'select learner_id from studydeck_private.reading_qa_members'),'42501');
+      await deny(withRole(owner,'select test_id from studydeck_private.reading_qa_tests'),'42501');
+      await deny(withRole(owner,'select correct_answer from studydeck_private.reading_answer_keys'),'42501');
+    }
+  });
+  let attempt,pending,outcome;
+  const result=(owner)=>withRole(owner,'select score::int from public.reading_results where id=$1',[outcome.result_id]);
+  await check('member scores and reads only their own submitted attempt',async()=>{
+    attempt=await sameAttempt();
+    assert.equal(await sameAttempt(),attempt);
+    await deny(review(learnerA,attempt),'42501');
+    await deny(submit(learnerB,attempt,payload),'42501');
+    outcome=await submit(learnerA,attempt,payload);
+    assert.equal(outcome.score,1);
+    assert.equal(outcome.band_score,null);
+    assert.deepEqual(await result(learnerA),[{score:1}]);
+    assert.deepEqual(await result(learnerB),[]);
+    assert.equal((await review(learnerA,attempt)).questions[qaQ].answer,'true');
+    await deny(review(learnerB,attempt),'42501');
+    pending=await start(learnerA,qaId);
+  });
+  const blocked=async()=>{
+    assert(!(await list(learnerA)).includes(qaId));
+    await deny(getDto(learnerA,qaId),'55000');
+    await deny(start(learnerA,qaId),'55000');
+    await deny(sameAttempt(),'55000');
+    await deny(submit(learnerA,pending,payload),'55000');
+    await deny(submit(learnerA,attempt,payload),'55000');
+    await deny(review(learnerA,attempt),'42501');
+    assert.deepEqual(await result(learnerA),[]);
+    assert.equal((await db.query('select count(*)::int as n from public.reading_results where id=$1',
+      [outcome.result_id])).rows[0].n,1);
+  };
+  await check('membership removal hides result, blocks review/replay and stops an outstanding attempt',async()=>{
+    await db.query('delete from studydeck_private.reading_qa_members where test_id=$1 and learner_id=$2',[qaId,learnerA]);
+    await blocked();
+  });
+  await check('whole-test off also revokes QA output and never restores raw browsing',async()=>{
+    await member();
+    await db.query('update studydeck_private.reading_scoring_tests set enabled=false where test_id=$1',[qaId]);
+    await blocked();
+    assert.deepEqual(await withRole(null,'select id from public.reading_tests where id=$1',[qaId]),[]);
   });
   console.log(`${passed} PostgreSQL WASM Reading scoring groups passed (synthetic only)`);
 } finally {
