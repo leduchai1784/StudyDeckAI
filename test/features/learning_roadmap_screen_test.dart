@@ -75,9 +75,29 @@ void main() {
           }),
     ]);
     addTearDown(router.dispose);
+    final tileTitle = find.text('Education & Learning');
+    final loadingProgress = find.text('Đang tải tiến độ…', skipOffstage: false);
+
+    // A route transition can settle before the real SDK decode isolate has
+    // returned every mounted card's result. Wait for the rendered state, not
+    // an arbitrary sleep or the production timeout, then verify the cards.
+    Future<void> waitForCatalogCards() async {
+      final elapsed = Stopwatch()..start();
+      do {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await tester.pump();
+        if (tileTitle.evaluate().length == 1 &&
+            loadingProgress.evaluate().isEmpty) {
+          return;
+        }
+      } while (elapsed.elapsed < const Duration(seconds: 6));
+      expect(tileTitle, findsOneWidget);
+      expect(loadingProgress, findsNothing);
+    }
+
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester
-        .runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
+    await waitForCatalogCards();
     await tester.pumpAndSettle();
     expect(find.byType(SegmentedButton<int>), findsNothing);
     expect(find.text('IELTS Open · Chờ duyệt'), findsNothing);
@@ -105,7 +125,8 @@ void main() {
       expect(find.text('Học bộ thẻ'), findsNothing);
       router.pop();
       await tester.pumpAndSettle();
-      expect(find.text('Education & Learning'), findsOneWidget);
+      await waitForCatalogCards();
+      expect(tileTitle, findsOneWidget);
       return;
     }
     await tester
