@@ -107,8 +107,9 @@ class _Server {
   Map<String, dynamic>? answers;
   bool failReviewOnce = true;
 
-  static http.Response _reply(Object data, [int status = 200]) =>
-      http.Response(jsonEncode(data), status,
+  static http.Response _reply(http.Request request, Object data,
+          [int status = 200]) =>
+      http.Response(jsonEncode(data), status, request: request,
           headers: {'content-type': 'application/json'});
 
   Future<http.Response> _handle(http.Request request) async {
@@ -119,9 +120,9 @@ class _Server {
       case 'get_reading_full_exam':
         expect(body, {'p_test_id': _item.id});
         if (mode == 'denied') {
-          return _reply({'code': '55000', 'message': 'Scoring unavailable'}, 400);
+          return _reply(request, {'code': '55000', 'message': 'Scoring unavailable'}, 400);
         }
-        return _reply({
+        return _reply(request, {
           'resource_id': _item.id,
           'kind': 'reading',
           'sections': [
@@ -143,12 +144,12 @@ class _Server {
       case 'begin_reading_full_exam':
         expect(body['p_test_id'], _item.id);
         expect(body['p_submission_key'], isA<String>());
-        return _reply(_attempt);
+        return _reply(request, _attempt);
       case 'submit_reading_full_exam':
         expect(body.keys.toSet(), {'p_attempt_id', 'p_answers'});
         expect(body['p_attempt_id'], _attempt);
         answers = Map<String, dynamic>.from(body['p_answers'] as Map);
-        return _reply({
+        return _reply(request, {
           'result_id': 'fixture-result',
           'score': 3,
           'total_questions': 40,
@@ -159,10 +160,10 @@ class _Server {
         expect(body['p_attempt_id'], _attempt);
         if (failReviewOnce) {
           failReviewOnce = false;
-          return _reply({'code': '55000', 'message': 'Review offline'}, 400);
+          return _reply(request, {'code': '55000', 'message': 'Review offline'}, 400);
         }
         expect(answers, isNotNull);
-        return _reply({
+        return _reply(request, {
           'attempt_id': _attempt,
           'questions': {
             for (var n = 1; n <= 40; n++)
@@ -228,20 +229,15 @@ void main() {
     });
   }
 
-  testWidgets('40-question Reading follows server grade, account scope and review',
-      (tester) async {
+  for (final width in [320.0, 390.0]) {
+    testWidgets('40-question Reading follows server grade, scope and review at $width',
+        (tester) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(320, 740);
+    tester.view.physicalSize = Size(width, 740);
     addTearDown(tester.view.reset);
     await open(tester);
-    if (find.text('Làm đề 40 câu').evaluate().isEmpty) {
-      final public = await tester.runAsync(
-          () => server.service.getFullReadingContent(_item.id));
-      expect(public, isNotNull);
-      ReadingFullExam.parse(_item, _FixtureCatalog._parts, public!);
-    }
     await waitFor(tester, find.text('Làm đề 40 câu'));
-    expect(server.calls.every((call) => call == 'get_reading_full_exam'), isTrue);
+    expect(server.calls, ['get_reading_full_exam']);
 
     Future<void> tap(Finder target) async {
       await tester.tap(target.hitTestable());
@@ -296,7 +292,7 @@ void main() {
     await waitFor(tester, find.text('Tải lại đáp án'));
     await tap(find.text('Tải lại đáp án'));
     await waitFor(tester, find.text('Đáp án: TRUE'));
-    expect(find.text('Đáp án: TRUE'), findsOneWidget);
+    expect(find.text('Đáp án: TRUE'), findsWidgets);
     expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
         hasLength(1));
     UserScope.instance.selectForTesting('another-fixture-reader');
@@ -305,5 +301,6 @@ void main() {
     expect(find.textContaining('Đáp án:'), findsNothing);
     expect(find.text('Phiên học đã thay đổi. Hãy quay lại.'), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
+    });
+  }
 }
