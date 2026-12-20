@@ -45,7 +45,7 @@ const _content = {
 };
 
 class _Harness {
-  _Harness({this.allowContent = true}) {
+  _Harness() {
     scope = UserScope.forTesting()..selectForTesting('learner-a');
     client = SupabaseClient(
       'https://synthetic.invalid',
@@ -75,7 +75,7 @@ class _Harness {
     );
   }
 
-  final bool allowContent;
+  bool allowContent = true;
   final calls = <(String, Map<String, dynamic>)>[];
   late final UserScope scope;
   late final SupabaseClient client;
@@ -139,14 +139,18 @@ class _Harness {
 }
 
 void main() {
+  late _Harness h;
+  // Supabase initializes a real JSON isolate. Keep its lifecycle outside the
+  // widget FakeAsync zone; only our small mock responses run inside the test.
+  setUp(() => h = _Harness());
+  tearDown(() => h.dispose());
+
   for (final width in [320.0, 390.0]) {
     testWidgets('one-passage Reading: answer, submit blank, server result ($width dp)',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 844);
       addTearDown(tester.view.reset);
-      final h = _Harness();
-      addTearDown(h.dispose);
       await tester.pumpWidget(MaterialApp.router(routerConfig: h.router));
       await tester.pumpAndSettle();
 
@@ -213,8 +217,7 @@ void main() {
 
   testWidgets('catalog listing alone cannot start a server-disabled exercise',
       (tester) async {
-    final h = _Harness(allowContent: false);
-    addTearDown(h.dispose);
+    h.allowContent = false;
     await tester.pumpWidget(MaterialApp.router(routerConfig: h.router));
     await tester.tap(find.text('Bài luyện StudyDeck'));
     await tester.pumpAndSettle();
