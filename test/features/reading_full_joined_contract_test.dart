@@ -146,8 +146,24 @@ void main() {
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
       await tap(find.text('Phần 3'));
+      expect(find.text('Câu 27'), findsOneWidget);
       final multiple = find.byKey(const ValueKey('reading-full-answer-33-A'));
-      await tester.scrollUntilVisible(multiple, 230, scrollable: scroll);
+      final vertical = find.descendant(
+        of: find.byType(ListView),
+        matching: find.byWidgetPredicate(
+            (widget) => widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down),
+      ).first;
+      for (var step = 0; step < 24 && multiple.evaluate().isEmpty; step++) {
+        final viewport = tester.getRect(vertical);
+        await tester.dragFrom(
+          Offset(viewport.left + 8, viewport.center.dy),
+          const Offset(0, -250),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(multiple, findsOneWidget);
+      await tester.ensureVisible(multiple);
       await tester.pumpAndSettle();
       await tap(multiple);
       expect(find.text('Đã trả lời 3/40 câu'), findsOneWidget);
