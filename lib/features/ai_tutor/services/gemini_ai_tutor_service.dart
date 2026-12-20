@@ -71,14 +71,22 @@ class GeminiAiTutorService {
       final result = await _storage.run(() async {
         _storage.lease.validate(writing: true);
         await loadHistory();
-        final output = await _request('chat', {
+        const materialsMode = 'studydeck_materials';
+        final grounded = modeTag == materialsMode;
+        final output = await _request(grounded ? 'rag_chat' : 'chat', {
           'text': userText.trim(),
           'mode': modeTag,
-          'history': _messages
-              .skip(_messages.length > 16 ? _messages.length - 16 : 0)
-              .map((m) =>
-                  {'role': m.isUser ? 'user' : 'assistant', 'text': m.text})
-              .toList(),
+          'history': grounded
+              ? const <Map<String, String>>[]
+              : _messages
+                  .reversed
+                  .where((m) => m.modeTag != materialsMode)
+                  .take(16)
+                  .toList()
+                  .reversed
+                  .map((m) =>
+                      {'role': m.isUser ? 'user' : 'assistant', 'text': m.text})
+                  .toList(),
         });
         _storage.lease.validate(writing: true);
         if (version != _requestVersion) {
@@ -97,6 +105,9 @@ class GeminiAiTutorService {
           ChatMessageModel(
               id: 'ai_${now.microsecondsSinceEpoch}',
               text: reply,
+              citations: grounded && output['grounding'] == 'reference_used'
+                  ? TutorCitation.readList(output['citations'])
+                  : const [],
               isUser: false,
               timestamp: now,
               modeTag: modeTag),

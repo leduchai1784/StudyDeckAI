@@ -7,6 +7,8 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
 
 void main() {
   setUp(() {
@@ -123,6 +125,96 @@ void main() {
         'Hướng dẫn tôi học từ vựng IELTS theo chủ đề.');
     expect(find.text('Present simple'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('RAG history stays local when ordinary chat is reopened', () async {
+    final calls = <(String, Map<String, dynamic>)>[];
+    final gateway = AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (operation, input) async {
+        calls.add((operation, input));
+        return const AiGatewayReply(200, {'output': {'text': 'Reply'}});
+      },
+    );
+    final tutor = GeminiAiTutorService.forTesting(gateway);
+    await tutor.sendMessage(userText: 'Ordinary first');
+    await tutor.sendMessage(
+      userText: 'Materials question',
+      modeTag: 'studydeck_materials',
+    );
+    expect(calls[1].$1, 'rag_chat');
+    expect(calls[1].$2['history'], isEmpty);
+
+    final reopened = GeminiAiTutorService.forTesting(gateway);
+    await reopened.sendMessage(userText: 'Ordinary next');
+    expect(calls[2].$1, 'chat');
+    expect(calls[2].$2['history'], [
+      {'role': 'user', 'text': 'Ordinary first'},
+      {'role': 'assistant', 'text': 'Reply'},
+    ]);
+    expect(reopened.messages.map((m) => m.text), contains('Materials question'));
+  });
+
+  testWidgets('Học liệu mode has a visible status and can be turned off', (
+    tester,
+  ) async {
+    await render(tester);
+    final suggestion = find.text('Hỏi theo học liệu StudyDeck');
+    if (!const bool.fromEnvironment('ENABLE_TUTOR_RAG')) {
+      expect(suggestion, findsNothing);
+      return;
+    }
+    final preferences = await SharedPreferences.getInstance();
+    final keysBefore = preferences.getKeys().toSet();
+    await tester.ensureVisible(suggestion);
+    await tester.tap(suggestion);
+    await tester.pumpAndSettle();
+    expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsOneWidget);
+    await tester.tap(find.text('Tắt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsNothing);
+    expect(preferences.getKeys(), unorderedEquals(keysBefore));
+  });
+
+  testWidgets('Stored RAG citations open the server-provided excerpt', (
+    tester,
+  ) async {
+    const excerpt = 'I visited my aunt yesterday.';
+    final storage = UserScopedStorage();
+    await storage.run(
+      () async => (await storage.open()).setString(
+        'studydeck_ai_tutor_chat_history_v1',
+        jsonEncode([
+          {
+            'id': 'ai-grounded',
+            'text': 'Dùng Past Simple với yesterday.',
+            'isUser': false,
+            'timestamp': '2026-12-16T01:00:01Z',
+            'modeTag': 'studydeck_materials',
+            'citations': [
+              {
+                'id': 'sd-grammar-tense-01',
+                'title': 'Present Perfect và Past Simple',
+                'revision': 1,
+                'excerpt': excerpt,
+              },
+              {
+                'id': 'bad-source',
+                'title': 'Không hiển thị',
+                'revision': 1,
+                'excerpt': 'Unknown source.',
+              },
+            ],
+          },
+        ]),
+      ),
+    );
+    await render(tester);
+    expect(find.text('Không hiển thị'), findsNothing);
+    expect(find.text(excerpt), findsNothing);
+    await tester.tap(find.text('Present Perfect và Past Simple'));
+    await tester.pumpAndSettle();
+    expect(find.text(excerpt), findsOneWidget);
   });
 
   testWidgets(
