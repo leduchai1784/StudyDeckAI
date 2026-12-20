@@ -285,6 +285,8 @@ try {
   const sameAttempt=()=>one(learnerA,'select public.begin_reading_attempt($1,$2::uuid) value',[qaId,key]);
   const list=async (owner, claims={})=>
     (await withRole(owner,"select public.list_server_assessments('reading') value",[],undefined,claims))[0].value.map(row=>row.id);
+  const qaList=async (owner, claims={})=>
+    (await withRole(owner,'select public.list_reading_qa_assessments() value',[],undefined,claims))[0].value;
   const member=()=>db.query('insert into studydeck_private.reading_qa_members(test_id,learner_id) values($1,$2)',[qaId,learnerA]);
   await fixture({id:qaId,type:'tfng',choices:['TRUE','FALSE','NOT GIVEN'],
     qs:[['q1','The exchange operates in the evening.','true']]});
@@ -304,6 +306,12 @@ try {
     assert((await list(learnerA)).includes(qaId));
     assert(!(await list(learnerB)).includes(qaId));
     assert(!(await list(learnerA,{is_anonymous:true})).includes(qaId));
+    await deny(qaList(null),'42501');
+    assert.deepEqual(await qaList(learnerB),[]);
+    assert.deepEqual(await qaList(learnerA,{is_anonymous:true}),[]);
+    const qaRows=await qaList(learnerA);
+    assert.deepEqual(qaRows.map(row=>row.id),[qaId]);
+    assert.deepEqual(Object.keys(qaRows[0]).sort(),['id','title','total_questions']);
     const dto=await getDto(learnerA,qaId);
     assert.equal(dto.questions.length,1);
     assert(!/correct_answer|editorial commentary|"answer"/i.test(JSON.stringify(dto)));
@@ -339,6 +347,7 @@ try {
   });
   const blocked=async()=>{
     assert(!(await list(learnerA)).includes(qaId));
+    assert.deepEqual(await qaList(learnerA),[]);
     await deny(getDto(learnerA,qaId),'55000');
     await deny(start(learnerA,qaId),'55000');
     await deny(sameAttempt(),'55000');
