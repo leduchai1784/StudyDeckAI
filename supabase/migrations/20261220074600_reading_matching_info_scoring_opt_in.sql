@@ -10,7 +10,7 @@ comment on column studydeck_private.reading_scoring_tests.matching_info_enabled 
 -- Strict reviewed contract: a full ordered A..N list of section labels and
 -- one private answer in that list. Legacy nested/editor defaults aren't input.
 create function studydeck_private.valid_matching_info(p_options jsonb,p_answer text)
-returns boolean language plpgsql immutable set search_path='' as $
+returns boolean language plpgsql immutable set search_path='' as $$
 declare n integer;
 begin
   if jsonb_typeof(p_options) is distinct from 'array' then return false; end if;
@@ -19,7 +19,7 @@ begin
     and not exists(select 1 from jsonb_array_elements(p_options) with ordinality x(value,i)
       where x.value is distinct from to_jsonb(chr(64+i::int)))
     and coalesce(p_options ? upper(btrim(p_answer)),false);
-end $;
+end $$;
 revoke all on function studydeck_private.valid_matching_info(jsonb,text) from public,anon,authenticated;
 
 create or replace function studydeck_private.assessment_source(p_kind text,p_id text,p_unit text default null)
