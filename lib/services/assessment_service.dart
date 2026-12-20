@@ -49,14 +49,23 @@ class AssessmentService {
     return response.map((row) => Map<String, dynamic>.from(row as Map)).toList();
   }
 
-  Future<Map<String, dynamic>> getContent(
-      String kind, String resourceId) async {
-    _lease.validate();
-    final response = await _client.rpc('get_server_assessment', params: {
-      'p_kind': kind,
-      'p_resource_id': resourceId,
-    });
-    _lease.validate();
+  Future<Map<String, dynamic>> getContent(String kind, String resourceId) =>
+      _loadContent('get_server_assessment', kind, resourceId, {
+        'p_kind': kind,
+        'p_resource_id': resourceId,
+      });
+
+  Future<Map<String, dynamic>> getFullReadingContent(String testId) =>
+      _loadContent('get_reading_full_exam', 'reading', testId, {
+        'p_test_id': testId,
+      }, writing: true);
+
+  Future<Map<String, dynamic>> _loadContent(
+      String rpc, String kind, String resourceId, Map<String, dynamic> params,
+      {bool writing = false}) async {
+    _lease.validate(writing: writing);
+    final response = await _client.rpc(rpc, params: params);
+    _lease.validate(writing: writing);
     if (response is! Map ||
         response['resource_id'] != resourceId ||
         response['kind'] != kind ||
@@ -110,14 +119,23 @@ class AssessmentService {
   }
 
   Future<String> beginAttempt(String kind, String resourceId, String key,
-      {String? unitId}) async {
+          {String? unitId}) =>
+      _begin('begin_assessment_attempt', {
+        'p_kind': kind,
+        'p_resource_id': resourceId,
+        'p_submission_key': key,
+        'p_unit_id': unitId,
+      });
+
+  Future<String> beginFullReading(String testId, String key) =>
+      _begin('begin_reading_full_exam', {
+        'p_test_id': testId,
+        'p_submission_key': key,
+      });
+
+  Future<String> _begin(String rpc, Map<String, dynamic> params) async {
     _lease.validate(writing: true);
-    final response = await _client.rpc('begin_assessment_attempt', params: {
-      'p_kind': kind,
-      'p_resource_id': resourceId,
-      'p_submission_key': key,
-      'p_unit_id': unitId,
-    });
+    final response = await _client.rpc(rpc, params: params);
     _lease.validate();
     if (response is! String || response.isEmpty) {
       throw const FormatException('Invalid assessment attempt');
@@ -126,9 +144,17 @@ class AssessmentService {
   }
 
   Future<Map<String, dynamic>> submitAnswers(
-      String attemptId, Map<String, String> answers) async {
+          String attemptId, Map<String, String> answers) =>
+      _submit('submit_assessment_answers', attemptId, answers);
+
+  Future<Map<String, dynamic>> submitFullReading(
+          String attemptId, Map<String, String> answers) =>
+      _submit('submit_reading_full_exam', attemptId, answers);
+
+  Future<Map<String, dynamic>> _submit(String rpc, String attemptId,
+      Map<String, String> answers) async {
     _lease.validate(writing: true);
-    final response = await _client.rpc('submit_assessment_answers', params: {
+    final response = await _client.rpc(rpc, params: {
       'p_attempt_id': attemptId,
       'p_answers': answers,
     });
@@ -163,9 +189,15 @@ class AssessmentService {
     return data;
   }
 
-  Future<Map<String, dynamic>> getReview(String attemptId) async {
+  Future<Map<String, dynamic>> getReview(String attemptId) =>
+      _review('get_assessment_review', attemptId);
+
+  Future<Map<String, dynamic>> getFullReadingReview(String attemptId) =>
+      _review('get_reading_full_exam_review', attemptId);
+
+  Future<Map<String, dynamic>> _review(String rpc, String attemptId) async {
     _lease.validate(writing: true);
-    final response = await _client.rpc('get_assessment_review', params: {
+    final response = await _client.rpc(rpc, params: {
       'p_attempt_id': attemptId,
     });
     _lease.validate();

@@ -59,7 +59,7 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
     try {
       widget.lease.validate(writing: true);
       final attempt = await widget.service
-          .beginAttempt('reading', widget.exam.id, _submissionKey)
+          .beginFullReading(widget.exam.id, _submissionKey)
           .timeout(const Duration(seconds: 15));
       widget.lease.validate(writing: true);
       if (mounted) setState(() => _attempt = attempt);
@@ -126,7 +126,7 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
         _error = null;
       });
       final outcome = await widget.service
-          .submitAnswers(attempt, answers)
+          .submitFullReading(attempt, answers)
           .timeout(const Duration(seconds: 20));
       widget.lease.validate(writing: true);
       if (outcome['total_questions'] != ReadingFullExam.length ||
@@ -374,7 +374,7 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
     try {
       widget.lease.validate(writing: true);
       final response = await widget.service
-          .getReview(widget.attempt)
+          .getFullReadingReview(widget.attempt)
           .timeout(const Duration(seconds: 15));
       widget.lease.validate(writing: true);
       final rows = response['questions'] as Map;

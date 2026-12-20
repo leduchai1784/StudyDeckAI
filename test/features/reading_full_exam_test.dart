@@ -73,13 +73,13 @@ class _FixtureCatalog extends ReadingCatalogService {
 }
 
 class _Server {
-  _Server({this.mode = 'ready'}) {
+  _Server() {
     client = SupabaseClient('https://reading.invalid', 'fixture-public-key',
         httpClient: MockClient(_handle));
     service = AssessmentService(client);
   }
 
-  final String mode;
+  String mode = 'ready';
   late final SupabaseClient client;
   late final AssessmentService service;
   final calls = <String>[];
@@ -95,8 +95,8 @@ class _Server {
     calls.add(method);
     final body = jsonDecode(request.body) as Map<String, dynamic>;
     switch (method) {
-      case 'get_server_assessment':
-        expect(body, {'p_kind': 'reading', 'p_resource_id': _item.id});
+      case 'get_reading_full_exam':
+        expect(body, {'p_test_id': _item.id});
         if (mode == 'denied') {
           return _reply({'code': '55000', 'message': 'Scoring unavailable'}, 400);
         }
@@ -119,12 +119,11 @@ class _Server {
               },
           ],
         });
-      case 'begin_assessment_attempt':
-        expect(body['p_kind'], 'reading');
-        expect(body['p_resource_id'], _item.id);
+      case 'begin_reading_full_exam':
+        expect(body['p_test_id'], _item.id);
         expect(body['p_submission_key'], isA<String>());
         return _reply(_attempt);
-      case 'submit_assessment_answers':
+      case 'submit_reading_full_exam':
         expect(body.keys.toSet(), {'p_attempt_id', 'p_answers'});
         expect(body['p_attempt_id'], _attempt);
         answers = Map<String, dynamic>.from(body['p_answers'] as Map);
@@ -135,7 +134,7 @@ class _Server {
           'band_score': null,
           'score_origin': 'server_exact_v1',
         });
-      case 'get_assessment_review':
+      case 'get_reading_full_exam_review':
         expect(body['p_attempt_id'], _attempt);
         if (failReviewOnce) {
           failReviewOnce = false;
@@ -158,11 +157,30 @@ class _Server {
 }
 
 void main() {
-  setUp(() => UserScope.instance.selectForTesting('fixture-reader'));
-  tearDown(() => UserScope.instance.selectForTesting(null));
+  late _Server server;
+  // The client owns a real decode isolate. Do not create/dispose it in the
+  // widget FakeAsync zone; transport still uses a deterministic MockClient.
+  setUp(() {
+    UserScope.instance.selectForTesting('fixture-reader');
+    server = _Server();
+  });
+  tearDown(() async {
+    await server.client.dispose();
+    UserScope.instance.selectForTesting(null);
+  });
 
-  Future<void> open(WidgetTester tester, _Server server) async {
-    addTearDown(server.client.dispose);
+  Future<void> waitFor(WidgetTester tester, Finder finder) async {
+    final stopwatch = Stopwatch()..start();
+    while (finder.evaluate().isEmpty &&
+        stopwatch.elapsed < const Duration(seconds: 6)) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(finder, findsWidgets);
+  }
+
+  Future<void> open(WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(
         home: CloudReadingScreen(
             service: _FixtureCatalog(), assessmentService: server.service)));
@@ -173,11 +191,11 @@ void main() {
 
   for (final mode in ['denied', 'partial', 'leak']) {
     testWidgets('full Reading stays view-only for $mode', (tester) async {
-      final server = _Server(mode: mode);
-      await open(tester, server);
-      expect(find.textContaining('Đề chỉ xem'), findsWidgets);
+      server.mode = mode;
+      await open(tester);
+      await waitFor(tester, find.textContaining('Đề chỉ xem'));
       expect(find.text('Làm đề 40 câu'), findsNothing);
-      expect(server.calls, ['get_server_assessment']);
+      expect(server.calls, ['get_reading_full_exam']);
     });
   }
 
@@ -186,13 +204,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 740);
     addTearDown(tester.view.reset);
-    final server = _Server();
-    await open(tester, server);
-    expect(server.calls, ['get_server_assessment']);
+    await open(tester);
+    await waitFor(tester, find.text('Làm đề 40 câu'));
+    expect(server.calls, ['get_reading_full_exam']);
 
     Future<void> tap(Finder target) async {
       await tester.tap(target.hitTestable());
-      await tester.pumpAndSettle();
+      await tester.pump();
+      // Advance transitions without making the fake clock race real RPC decode.
+      await tester.pump(const Duration(milliseconds: 350));
     }
 
     final list = find.descendant(
@@ -201,6 +221,7 @@ void main() {
         find.byKey(ValueKey('reading-full-answer-$n-$value'));
 
     await tap(find.text('Làm đề 40 câu'));
+    await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
     await tap(find.text('Câu hỏi'));
     expect(find.textContaining('Đáp án:'), findsNothing);
     await tap(option(1, 'TRUE'));
@@ -229,6 +250,7 @@ void main() {
     await tap(find.text('Nộp đề'));
     await tap(find.descendant(
         of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
+    await waitFor(tester, find.text('Tổng kết Reading'));
     expect(server.answers, {
       _id(1): 'TRUE', _id(2): 'river', _id(14): 'YES',
       _id(15): 'A', _id(27): 'A, D',
@@ -236,9 +258,11 @@ void main() {
     expect(find.text('Tổng kết Reading'), findsOneWidget);
     expect(find.text('Đúng 3/40 câu'), findsOneWidget);
     expect(find.text('Sai 2 • Bỏ trống 35'), findsOneWidget);
+    await waitFor(tester, find.text('Tải lại đáp án'));
     await tap(find.text('Tải lại đáp án'));
+    await waitFor(tester, find.text('Đáp án: TRUE'));
     expect(find.text('Đáp án: TRUE'), findsOneWidget);
-    expect(server.calls.where((name) => name == 'submit_assessment_answers'),
+    expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
         hasLength(1));
     UserScope.instance.selectForTesting('another-fixture-reader');
     await tester.pumpAndSettle();

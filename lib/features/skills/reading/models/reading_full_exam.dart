@@ -105,7 +105,7 @@ class ReadingFullExam {
         final more = plain(row['question_html']);
         final instructions = plain(row['group_html']);
         final numberedContext = RegExp(
-                r'(^|[\n|])\s*' + '$next' + r'\s*[.):]\s*\S')
+                r'(^|[\n|])\s*' '$next' r'\s*[.):]\s*\S')
             .hasMatch(instructions);
         if (prompt.isEmpty && more.isEmpty && !numberedContext) {
           throw malformed;

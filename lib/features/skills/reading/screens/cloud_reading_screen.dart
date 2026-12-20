@@ -169,7 +169,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
       final service = widget.assessmentService ??
           AssessmentService(SupabaseService.instance.client);
       final payload = await service
-          .getContent('reading', item.id)
+          .getFullReadingContent(item.id)
           .timeout(const Duration(seconds: 8));
       final exam = ReadingFullExam.parse(item, passages, payload);
       if (mounted && revision == _readinessRevision && lease.isCurrent) {
