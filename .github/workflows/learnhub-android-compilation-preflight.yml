@@ -78,10 +78,23 @@ jobs:
           sdkmanager --install 'emulator' "$image"
           emulator -accel-check
           echo no | avdmanager create avd --force --name studydeck_smoke --package "$image"
-          emulator -avd studydeck_smoke -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/studydeck-emulator.log" 2>&1 &
-          trap 'adb -s emulator-5554 emu kill >/dev/null 2>&1 || true' EXIT
-          export ANDROID_SERIAL=emulator-5554
-          timeout 120 adb wait-for-device
+          adb start-server
+          emulator -avd studydeck_smoke -port 5556 -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on -no-metrics >"$RUNNER_TEMP/studydeck-emulator.log" 2>&1 &
+          emulator_pid=$!
+          export ANDROID_SERIAL=emulator-5556
+          cleanup() {
+            status=$?
+            if [ "$status" -ne 0 ]; then
+              adb devices -l || true
+              tail -n 50 "$RUNNER_TEMP/studydeck-emulator.log" || true
+            fi
+            adb emu kill >/dev/null 2>&1 || true
+            kill "$emulator_pid" >/dev/null 2>&1 || true
+            exit "$status"
+          }
+          trap cleanup EXIT
+          export emulator_pid
+          timeout 120 bash -c 'until adb get-state 2>/dev/null | grep -qx device; do kill -0 "$emulator_pid" || exit 1; sleep 2; done'
           timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           adb shell input keyevent 82
           adb shell cmd connectivity airplane-mode enable
@@ -108,7 +121,8 @@ jobs:
           done
           test "$ready" = true
           adb shell pidof "$package" >/dev/null
-          adb shell dumpsys activity activities | grep -F "$package/.MainActivity" | grep -Eq 'mResumedActivity|topResumedActivity'
+          adb shell dumpsys activity activities >"$RUNNER_TEMP/studydeck-activity.txt"
+          grep -E 'mResumedActivity|topResumedActivity' "$RUNNER_TEMP/studydeck-activity.txt" | grep -F "$package/.MainActivity"
           adb logcat -b crash -d >"$RUNNER_TEMP/studydeck-crash.txt"
           if grep -Fq "Process: $package" "$RUNNER_TEMP/studydeck-crash.txt"; then
             echo 'App crash recorded during offline smoke' >&2
