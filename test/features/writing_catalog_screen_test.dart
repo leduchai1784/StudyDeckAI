@@ -35,10 +35,28 @@ void main() {
       expect(find.text('Luyện viết IELTS'), findsOneWidget);
       final duration = find.text('40 phút');
       final action = find.text('Vào viết bài');
-      expect(tester.getCenter(duration).dy,
-          closeTo(tester.getCenter(action).dy, 1));
-      expect(tester.getTopRight(duration).dx,
-          lessThan(tester.getTopLeft(action).dx));
+      final footer =
+          find.ancestor(of: action, matching: find.byType(OverflowBar));
+      final durationRow =
+          find.ancestor(of: duration, matching: find.byType(Row)).first;
+      final actionButton = find.ancestor(
+          of: action, matching: find.byWidgetPredicate((w) => w is ElevatedButton));
+      void expectFooterLayout() {
+        final footerRect = tester.getRect(footer);
+        final timerRect = tester.getRect(durationRow);
+        final actionRect = tester.getRect(actionButton);
+        final spacing = tester.widget<OverflowBar>(footer).spacing;
+        expect(timerRect.overlaps(actionRect), isFalse);
+        expect(actionRect.right, closeTo(footerRect.right, 1));
+        if (timerRect.width + actionRect.width + spacing <= footerRect.width) {
+          expect(timerRect.center.dy, closeTo(actionRect.center.dy, 1));
+          expect(timerRect.left, closeTo(footerRect.left, 1));
+        } else {
+          expect(timerRect.bottom, lessThan(actionRect.top));
+        }
+      }
+
+      expectFooterLayout();
 
       await tester.pumpWidget(writingApp(
         builder: (context, child) => MediaQuery(
@@ -50,6 +68,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(duration, findsOneWidget);
       expect(action, findsOneWidget);
+      expectFooterLayout();
       expect(tester.takeException(), isNull);
     });
   }
