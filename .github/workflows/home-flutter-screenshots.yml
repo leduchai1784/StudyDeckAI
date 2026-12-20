@@ -1,0 +1,35 @@
+name: QA Home Flutter screenshots
+on:
+  push:
+    branches: [qa/home-flutter-screenshots]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Use pinned Flutter
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Render synthetic Home states with the actual Flutter widget
+        run: |
+          mkdir -p /tmp/studydeck-home-fixture
+          flutter test --no-pub --reporter expanded test/home_fixture_local_test.dart
+          test -s /tmp/studydeck-home-fixture/home-fixture-320.png
+          test -s /tmp/studydeck-home-fixture/home-fixture-390.png
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: home-flutter-fixture-320-390
+          path: /tmp/studydeck-home-fixture/*.png
+          retention-days: 3
