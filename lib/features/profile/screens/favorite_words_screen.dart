@@ -118,6 +118,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
         setState(() {
           _ids.remove(word.id);
           _words = _words.where((w) => w.id != word.id).toList();
+          if (_words.isEmpty) _query = '';
         });
       }
     } catch (_) {
