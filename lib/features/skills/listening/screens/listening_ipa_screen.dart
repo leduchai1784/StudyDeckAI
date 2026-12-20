@@ -1,6 +1,7 @@
 import '../../../../core/widgets/custom_loading.dart';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme.dart';
@@ -12,6 +13,7 @@ import '../../../../shared/widgets/app_states.dart';
 import '../../../../shared/widgets/foundation_buttons.dart';
 import '../../../../shared/widgets/learning_ui.dart';
 import '../../../../shared/widgets/material_progress_widgets.dart';
+import '../data/ipa_browser_playback.dart';
 import '../models/dictation_model.dart';
 import '../models/ipa_practice_attempt.dart';
 
@@ -34,6 +36,7 @@ class ListeningIpaScreen extends StatefulWidget {
 class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   late final IpaProgressService _progress;
   final TtsService _tts = TtsService();
+  final IpaBrowserPlayback _browserPlayback = IpaBrowserPlayback();
   List<IpaMinimalPairCategory> _categories = const [];
   _IpaPage _page = _IpaPage.catalog;
   IpaMinimalPairCategory? _pair;
@@ -124,12 +127,14 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     _progress.lease.scope.removeListener(_accountChanged);
     if (widget.progress == null) _progress.dispose();
     ++_audioGeneration;
+    _browserPlayback.stop();
     _tts.stop();
     super.dispose();
   }
 
   Future<void> _stopAudio() async {
     ++_audioGeneration;
+    _browserPlayback.stop();
     await _tts.stop();
     if (mounted) setState(() => _playing = false);
   }
@@ -142,7 +147,12 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     });
     try {
       _voice = _tts.voice;
-      await _tts.speakAndWait(word);
+      if (kIsWeb) {
+        await _browserPlayback.play(word,
+            locale: _voice.locale, rate: _tts.speechRate);
+      } else {
+        await _tts.speakAndWait(word);
+      }
       if (mounted && generation == _audioGeneration && target) {
         setState(() => _heard = true);
       }
@@ -456,12 +466,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                 a.matches(p) && _canPractice(p) && _resume(p)?.id == a.id))
         .firstOrNull;
     return _scroll([
-      const LearningPageHeader(
-          title: 'Nghe rõ từng cặp âm',
-          description:
-              'Chọn cặp âm, nhấn loa rồi chọn từ bạn nghe được. Bạn có thể nghe lại.'),
-      _note('Nội dung tham khảo · Kết quả luyện nghe, không phải điểm IELTS.'),
-      _syncNote(),
+      const LearningPageHeader(title: 'Nghe rõ từng cặp âm'),
+      if (_progress.status != IpaSyncStatus.saved) _syncNote(),
       if (_actionError != null) _note(_actionError!, error: true),
       if (resumable != null) ...[
         const SizedBox(height: AppSpace.s20),
@@ -682,31 +688,26 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         position: a.cursor + 1,
       ),
       const SizedBox(height: AppSpace.s16),
+      Text('Bạn nghe được từ nào?',
+          style: _type.titleMedium, textAlign: TextAlign.center),
+      const SizedBox(height: AppSpace.s12),
       Center(
         child: Tooltip(
           message: _heard ? 'Nghe lại đề' : 'Nghe từ cần chọn',
           child: SizedBox.square(
-            dimension: 80,
+            dimension: 56,
             child: FilledButton(
-              style: FilledButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button))),
+              style: FilledButton.styleFrom(padding: EdgeInsets.zero),
               onPressed:
                   _playing ? null : () => _play(q.targetWord, target: true),
-              child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: Icon(
-                      _playing ? Icons.graphic_eq : Icons.volume_up_rounded,
-                      key: ValueKey(_playing),
-                      size: 38)),
+              child: Icon(
+                  _playing ? Icons.graphic_eq : Icons.volume_up_rounded,
+                  size: 26),
             ),
           ),
         ),
       ),
       const SizedBox(height: AppSpace.s8),
-      Text('Bạn nghe được từ nào?',
-          style: _type.titleMedium, textAlign: TextAlign.center),
       Text('Giọng tổng hợp · ${_voice.label}',
           textAlign: TextAlign.center, style: _type.bodySmall),
       if (_audioError != null) _note(_audioError!, error: true),
@@ -729,13 +730,11 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         if (q.exampleSentence.isNotEmpty) Text(q.exampleSentence),
         if (q.meaningA.isNotEmpty) _note('${q.wordA} · ${q.meaningA}'),
         if (q.meaningB.isNotEmpty) _note('${q.wordB} · ${q.meaningB}'),
-      ] else
-        _note(_heard
-            ? 'Chọn một từ hoặc nhấn loa để nghe lại.'
-            : 'Nhấn loa để nghe trước khi chọn.'),
+      ] else if (_audioError == null)
+        _note(_heard ? 'Chọn một từ.' : 'Nhấn loa để nghe trước khi chọn.'),
       if (_actionError != null) _note(_actionError!, error: true),
       if (a.answers.isNotEmpty) _note('${a.correct(_pair!)} đúng'),
-      _syncNote(a.id),
+      if (_progress.statusFor(a.id) != IpaSyncStatus.saved) _syncNote(a.id),
     ]);
   }
 
