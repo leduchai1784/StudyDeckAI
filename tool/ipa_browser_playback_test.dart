@@ -69,6 +69,42 @@ void main() {
     await failed;
   });
 
+  test('unavailable English voice gives recovery guidance', () async {
+    for (final code in [
+      'language-unavailable',
+      'voice-unavailable',
+      'synthesis-unavailable',
+    ]) {
+      final failed = expectLater(
+        play('big'),
+        throwsA(isA<TtsPlaybackException>().having(
+          (error) => error.message,
+          'message',
+          contains('thử trình duyệt hay thiết bị khác'),
+        )),
+      );
+      final event = _Event('error')
+        ..setProperty('error'.toJS, code.toJS);
+      utterances.last.dispatchEvent(event);
+      await failed;
+    }
+  });
+
+  test('transient speech errors retain the retry message', () async {
+    final failed = expectLater(
+      play('pig'),
+      throwsA(isA<TtsPlaybackException>().having(
+        (error) => error.message,
+        'message',
+        'Chưa phát được âm thanh. Vui lòng thử lại.',
+      )),
+    );
+    final event = _Event('error')
+      ..setProperty('error'.toJS, 'network'.toJS);
+    utterances.last.dispatchEvent(event);
+    await failed;
+  });
+
   test('cancelled question cannot finish the next question', () async {
     final first = expectLater(play('big'), throwsA(isA<TtsPlaybackException>()));
     final oldWord = utterances.single;
