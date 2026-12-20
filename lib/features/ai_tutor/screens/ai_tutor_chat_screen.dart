@@ -2,6 +2,8 @@ import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import '../widgets/ai_center_overview.dart';
 import '../services/ai_error.dart';
+import '../services/ai_gateway.dart';
+import '../../../core/storage/user_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
@@ -14,12 +16,15 @@ class AiTutorChatScreen extends StatefulWidget {
   final String? initialPrompt;
   final String? initialMode;
   final bool centerOverview;
+  @visibleForTesting
+  final Future<bool> Function()? ragAccessCheck;
 
   const AiTutorChatScreen({
     super.key,
     this.initialPrompt,
     this.initialMode,
     this.centerOverview = false,
+    this.ragAccessCheck,
   });
 
   @override
@@ -38,6 +43,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   bool _initialPromptApplied = false;
   String? _lastError, _failedPrompt, _failedMode;
   String _selectedMode = 'all';
+  UserLease? _ragLease;
+  bool get _ragAvailable => _ragLease?.isCurrent ?? false;
 
   // Danh sách câu hỏi gợi ý chuẩn theo 4 kỹ năng IELTS (Listening, Speaking, Reading, Writing)
   @override
@@ -46,6 +53,22 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     if (widget.centerOverview) return;
     _selectedMode = widget.initialMode ?? 'all';
     _initChat();
+    UserScope.instance.addListener(_refreshRagAccess);
+    _refreshRagAccess();
+  }
+
+  Future<void> _refreshRagAccess() async {
+    if (!mounted || widget.centerOverview) return;
+    final lease = UserScope.instance.capture();
+    setState(() {
+      _ragLease = null;
+      if (_selectedMode == 'studydeck_materials') _selectedMode = 'all';
+    });
+    if (lease.owner == null) return;
+    final granted = await (widget.ragAccessCheck ?? AiGateway.mayUseTutorRag)();
+    if (mounted && granted && lease.isCurrent) {
+      setState(() => _ragLease = lease);
+    }
   }
 
   Future<void> _initChat() async {
@@ -89,6 +112,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   @override
   void dispose() {
+    UserScope.instance.removeListener(_refreshRagAccess);
     _aiService.cancelCurrentRequest();
     _textController.dispose();
     _scrollController.dispose();
@@ -111,6 +135,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   Future<void> _sendMessage(String text, {String? mode}) async {
     if (!_aiService.isAvailable || text.trim().isEmpty || _isLoading) return;
 
+    if ((mode ?? _selectedMode) == 'studydeck_materials' && !_ragAvailable) {
+      return;
+    }
     final messageText = text.trim();
     _textController.clear();
 
@@ -280,7 +307,24 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                             ),
             ),
 
-            // Bottom Input Bar
+            if (_selectedMode == 'studydeck_materials')
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Đang hỏi theo học liệu StudyDeck'),
+                      ),
+                      TextButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () => setState(() => _selectedMode = 'all'),
+                        child: const Text('Tắt'),
+                      ),
+                    ],
+                  ),
+                ),
+              // Bottom Input Bar
             _buildInputBar(),
           ],
         ),
@@ -318,6 +362,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                             const SizedBox(height: AppSpace.s4),
                             SelectableText(message.text,
                                 style: Theme.of(context).textTheme.bodyMedium),
+                          ..._buildCitations(message),
                           ]),
                     ),
                 ],
@@ -359,7 +404,14 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               'Chọn một gợi ý hoặc viết câu hỏi của bạn. Bạn có thể sửa nội dung trước khi gửi.',
               style: Theme.of(context).textTheme.bodyMedium),
           const SizedBox(height: AppSpace.s24),
-          for (final item in const [
+          for (final item in [
+            if (_ragAvailable)
+              (
+                'Hỏi theo học liệu StudyDeck',
+                'Phân biệt Present Perfect và Past Simple.',
+                'studydeck_materials',
+                Icons.library_books_outlined,
+              ),
             (
               'Giải thích ngữ pháp',
               'Phân biệt Present Perfect và Past Simple giúp tôi.',
@@ -487,9 +539,21 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           child: SelectionArea(
               child: _buildFormattedText(message.text, isUser: false)),
         ),
+        ..._buildCitations(message),
       ]),
     );
   }
+
+  List<Widget> _buildCitations(ChatMessageModel message) => [
+        for (final citation in message.citations)
+          ExpansionTile(
+            leading: const Icon(Icons.library_books_outlined),
+            title: Text(citation.title),
+            subtitle: Text('Học liệu StudyDeck · Bản ${citation.revision}'),
+            childrenPadding: const EdgeInsets.all(AppSpace.s12),
+            children: [SelectableText(citation.excerpt)],
+          ),
+      ];
 
   Widget _buildLoadingBubble() => const Padding(
         padding: EdgeInsets.symmetric(vertical: 14),
