@@ -9,9 +9,15 @@ import '../../../shared/widgets/learning_ui.dart';
 
 /// Server-only assessment flow. No local question banks or client scoring.
 class ServerAssessmentScreen extends StatefulWidget {
-  const ServerAssessmentScreen({super.key, required this.kind, this.service});
+  const ServerAssessmentScreen({
+    super.key,
+    required this.kind,
+    this.service,
+    this.readingQaOnly = false,
+  }) : assert(!readingQaOnly || kind == 'reading');
   final String kind;
   final AssessmentService? service;
+  final bool readingQaOnly;
 
   @override
   State<ServerAssessmentScreen> createState() => _ServerAssessmentScreenState();
@@ -31,7 +37,7 @@ class _ServerAssessmentScreenState extends State<ServerAssessmentScreen> {
       _submissionSent = false;
 
   String get _label => switch (widget.kind) {
-        'reading' => 'Reading',
+        'reading' => widget.readingQaOnly ? 'Reading QA' : 'Reading',
         'dictation' => 'Chép chính tả',
         'ipa' => 'Luyện nghe IPA',
         _ => 'Listening',
@@ -49,8 +55,10 @@ class _ServerAssessmentScreenState extends State<ServerAssessmentScreen> {
       _error = null;
     });
     try {
-      final rows = await _service.listAssessments(widget.kind,
-          offset: more ? _catalog.length : 0);
+      final offset = more ? _catalog.length : 0;
+      final rows = widget.readingQaOnly
+          ? await _service.listReadingQaAssessments(offset: offset)
+          : await _service.listAssessments(widget.kind, offset: offset);
       if (mounted) {
         setState(() {
           _catalog = more ? [..._catalog, ...rows] : rows;
