@@ -220,7 +220,7 @@ $$;
 
 create function studydeck_private.set_reading_full_audience(
   p_sha text, p_user_id uuid, p_allowed boolean
-) returns void language plpgsql set search_path = '' as $
+) returns void language plpgsql set search_path = '' as $$
 begin
   insert into studydeck_private.reading_full_audience(test_id,user_id,allowed)
     select test_id,p_user_id,p_allowed from studydeck_private.reading_full_releases
@@ -228,11 +228,11 @@ begin
   on conflict (test_id,user_id) do update set allowed = excluded.allowed;
   if not found then raise exception 'Reading audience hash mismatch' using errcode = '55000'; end if;
 end
-$;
+$$;
 
 -- Separate, operator-only switch after successful limited-audience QA.
 create function studydeck_private.set_reading_full_public(p_sha text, p_public boolean)
-returns void language plpgsql set search_path = '' as $
+returns void language plpgsql set search_path = '' as $$
 begin
   update studydeck_private.reading_full_releases r set public_access = p_public
     where r.test_id = 'cam-15-4' and r.release_sha = p_sha and r.enabled
@@ -240,7 +240,7 @@ begin
         studydeck_private.reading_full_catalog(r.test_id)::text));
   if not found then raise exception 'Reading public release unavailable' using errcode = '55000'; end if;
 end
-$;
+$$;
 
 create function studydeck_private.reading_full_actor() returns uuid
 language plpgsql stable set search_path = '' as $$
@@ -276,7 +276,7 @@ begin
   end if;
   return r;
 end
-$;
+$$;
 
 create function public.get_reading_full_exam(p_test_id text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
