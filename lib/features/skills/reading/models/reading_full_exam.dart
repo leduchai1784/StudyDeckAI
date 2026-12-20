@@ -93,14 +93,16 @@ class ReadingFullExam {
               'tfng', 'ynng', 'fill-blank', 'multiple-choice',
               'matching-info', 'matching-heading'
             }.contains(type)) {
-          throw malformed;
+          throw FormatException('Reading question mapping unavailable at $next');
         }
         final config = row['block_config'];
         final meta = config is Map ? config['studydeck_question'] : null;
         final displayType = meta is Map ? meta['displayType'] : null;
         // Imported IELTS multi-choice-2 uses paired rows. Until the backend
         // supports pair-level partial credit, never treat them as two replicas.
-        if (displayType == 'multi-choice-2') throw malformed;
+        if (displayType == 'multi-choice-2' || displayType == 'multiple-choice-2') {
+          throw const FormatException('Paired Reading group unavailable');
+        }
         final prompt = plain(row['question_text']);
         final more = plain(row['question_html']);
         final instructions = plain(row['group_html']);
@@ -114,7 +116,7 @@ class ReadingFullExam {
           if (prompt.isNotEmpty) prompt,
           if (more.isNotEmpty && more != prompt) more,
         ].join('\n');
-        final (options, choose) = _options(type, verified['options']);
+        final (options, choose) = _questionOptions(type, verified['options'], next);
         questions.add(ReadingFullQuestion(
           id: id,
           number: next++,
@@ -134,6 +136,15 @@ class ReadingFullExam {
     if (next != length + 1 || byId.isNotEmpty) throw malformed;
     return ReadingFullExam._(item.id,
         'Cambridge ${item.book} · Test ${item.number}', List.unmodifiable(parts));
+  }
+
+  static (List<ReadingExamOption>, int) _questionOptions(
+      Object? type, Object? raw, int number) {
+    try {
+      return _options(type, raw);
+    } on FormatException {
+      throw FormatException('Reading response format unavailable at $number');
+    }
   }
 
   static (List<ReadingExamOption>, int) _options(Object? type, Object? raw) {

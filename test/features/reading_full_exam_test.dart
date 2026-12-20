@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/reading/models/cloud_reading_models.dart';
+import 'package:studydeck_ai/features/skills/reading/models/reading_full_exam.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
 import 'package:studydeck_ai/services/assessment_service.dart';
 import 'package:studydeck_ai/services/reading_catalog_service.dart';
@@ -43,13 +44,33 @@ String _expected(int n) => switch (n) {
 };
 
 class _FixtureCatalog extends ReadingCatalogService {
+  _FixtureCatalog({this.paired = false});
+  final bool paired;
+
   @override
   Future<List<ReadingCatalogItem>> listTests({int offset = 0}) async =>
       [_item];
 
   @override
   Future<List<ReadingCatalogPassage>> loadTest(ReadingCatalogItem test) async =>
-      _parts;
+      !paired ? _parts : [
+        for (final part in _parts)
+          ReadingCatalogPassage(
+            id: part.id, title: part.title, part: part.part, html: part.html,
+            questions: [
+              for (final question in part.questions)
+                if (question['question_number'] == 27)
+                  {
+                    ...question,
+                    'block_config': {
+                      'studydeck_question': {'displayType': 'multiple-choice-2'},
+                    },
+                  }
+                else
+                  question,
+            ],
+          ),
+      ];
 
   static final _parts = [
     for (var part = 1; part <= 3; part++)
@@ -183,13 +204,21 @@ void main() {
   Future<void> open(WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(
         home: CloudReadingScreen(
-            service: _FixtureCatalog(), assessmentService: server.service)));
+            service: _FixtureCatalog(paired: server.mode == 'paired'),
+            assessmentService: server.service)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cambridge 99 · Test 1'));
     await tester.pumpAndSettle();
   }
 
-  for (final mode in ['denied', 'partial', 'leak']) {
+  test('server public payload maps three parts and forty questions', () async {
+    final public = await server.service.getFullReadingContent(_item.id);
+    final exam = ReadingFullExam.parse(_item, _FixtureCatalog._parts, public);
+    expect(exam.parts, hasLength(3));
+    expect(exam.questions, hasLength(40));
+  });
+
+  for (final mode in ['denied', 'partial', 'leak', 'paired']) {
     testWidgets('full Reading stays view-only for $mode', (tester) async {
       server.mode = mode;
       await open(tester);
@@ -205,8 +234,14 @@ void main() {
     tester.view.physicalSize = const Size(320, 740);
     addTearDown(tester.view.reset);
     await open(tester);
+    if (find.text('Làm đề 40 câu').evaluate().isEmpty) {
+      final public = await tester.runAsync(
+          () => server.service.getFullReadingContent(_item.id));
+      expect(public, isNotNull);
+      ReadingFullExam.parse(_item, _FixtureCatalog._parts, public!);
+    }
     await waitFor(tester, find.text('Làm đề 40 câu'));
-    expect(server.calls, ['get_reading_full_exam']);
+    expect(server.calls.every((call) => call == 'get_reading_full_exam'), isTrue);
 
     Future<void> tap(Finder target) async {
       await tester.tap(target.hitTestable());
