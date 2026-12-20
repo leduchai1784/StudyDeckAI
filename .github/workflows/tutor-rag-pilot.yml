@@ -47,7 +47,7 @@ jobs:
         run: flutter test --no-pub test/features/ai_chat_layout_test.dart test/features/tutor_isolated_qa_routing_test.dart
       - name: Tutor pilot and openable source
         run: flutter test --no-pub --dart-define=ENABLE_TUTOR_RAG=true --dart-define=STUDYDECK_RAG_QA_ISOLATED=true test/features/ai_chat_layout_test.dart test/features/tutor_isolated_qa_routing_test.dart
-      - name: Compile the opt-in QA Web build without publishing
+      - name: Compile the opt-in QA Web build for loopback only
         env:
           VERCEL_ENV: preview
           VERCEL_TARGET_ENV: preview
@@ -61,3 +61,11 @@ jobs:
           test "$rag_define" = '--dart-define=ENABLE_TUTOR_RAG=true'
           flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run "$rag_define" --dart-define=STUDYDECK_RAG_QA_ISOLATED=true
           test -s build/web/main.dart.js
+          printf '%s\n' "$GITHUB_SHA" > build/web/revision.txt
+      - name: Upload one-day loopback QA artifact (no credentials)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rag-isolated-web-loopback
+          path: build/web/
+          if-no-files-found: error
+          retention-days: 1
