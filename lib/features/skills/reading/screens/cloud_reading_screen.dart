@@ -1,17 +1,30 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
+import '../../../../core/network/supabase_service.dart';
+import '../../../../core/storage/user_scope.dart';
+import '../../../../services/assessment_service.dart';
 import '../../../../services/reading_catalog_service.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learning_ui.dart';
 import '../../../../shared/widgets/foundation_buttons.dart';
 import '../models/cloud_reading_models.dart';
+import '../models/reading_full_exam.dart';
+import 'reading_full_exam_screen.dart';
 import 'reading_original_practice_screen.dart';
 
 /// Real Cloud catalog viewing; trusted assessment remains a separate flow.
 class CloudReadingScreen extends StatefulWidget {
-  const CloudReadingScreen({super.key, this.service, this.initialTestId});
+  const CloudReadingScreen({
+    super.key,
+    this.service,
+    this.assessmentService,
+    this.initialTestId,
+  });
   final ReadingCatalogService? service;
+  final AssessmentService? assessmentService;
   final String? initialTestId;
   @override
   State<CloudReadingScreen> createState() => _CloudReadingScreenState();
@@ -30,6 +43,9 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   final _anchors = <String, GlobalKey>{};
   bool _questionsTab = false, _reviewOpen = false;
   String? _currentPart;
+  int _readinessRevision = 0;
+  bool _checkingScoring = false;
+  ({ReadingFullExam exam, AssessmentService service, UserLease lease})? _ready;
 
   List<ReadingCatalogPassage> get _sections => _passages ?? const [];
   String get _testTitle =>
@@ -38,11 +54,13 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_scoringOwnerChanged);
     _load();
   }
 
   @override
   void dispose() {
+    UserScope.instance.removeListener(_scoringOwnerChanged);
     _search.dispose();
     super.dispose();
   }
@@ -77,6 +95,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
     if (_loading) return;
     setState(() {
       _selected = item;
+      _invalidateScoring();
       _loading = true;
       _error = null;
     });
@@ -99,6 +118,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
             ..addEntries(passages.map((p) => MapEntry(p.id, GlobalKey())));
           _currentPart = passages.isEmpty ? null : passages.first.id;
         });
+        unawaited(_checkScoring(item, passages));
       }
     } catch (_) {
       if (mounted) {
@@ -116,10 +136,67 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
         _questionsTab = false;
         _reviewOpen = false;
         _currentPart = null;
+        _invalidateScoring();
         _selected = null;
         _passages = null;
         _error = null;
       });
+
+  void _invalidateScoring() {
+    ++_readinessRevision;
+    _ready = null;
+    _checkingScoring = false;
+  }
+
+  void _scoringOwnerChanged() {
+    setState(_invalidateScoring);
+    final item = _selected;
+    final passages = _passages;
+    if (!_loading && item != null && passages != null) {
+      unawaited(_checkScoring(item, passages));
+    }
+  }
+
+  Future<void> _checkScoring(
+      ReadingCatalogItem item, List<ReadingCatalogPassage> passages) async {
+    final lease = UserScope.instance.capture();
+    if (item.questionCount != ReadingFullExam.length || lease.owner == null) {
+      return;
+    }
+    final revision = ++_readinessRevision;
+    setState(() => _checkingScoring = true);
+    try {
+      final service = widget.assessmentService ??
+          AssessmentService(SupabaseService.instance.client);
+      final payload = await service
+          .getContent('reading', item.id)
+          .timeout(const Duration(seconds: 8));
+      final exam = ReadingFullExam.parse(item, passages, payload);
+      if (mounted && revision == _readinessRevision && lease.isCurrent) {
+        setState(() => _ready = (exam: exam, service: service, lease: lease));
+      }
+    } catch (_) {
+      // Content, key eligibility and authorization each fail closed to preview.
+    } finally {
+      if (mounted && revision == _readinessRevision) {
+        setState(() => _checkingScoring = false);
+      }
+    }
+  }
+
+  void _openScoredExam() {
+    final ready = _ready;
+    if (ready == null || !ready.lease.isCurrent) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ReadingFullExamScreen(
+          exam: ready.exam,
+          service: ready.service,
+          lease: ready.lease,
+        ),
+      ),
+    );
+  }
 
   // Treat stored HTML as untrusted text, never executable HTML/web content.
   String _plain(Object? raw) => (raw?.toString() ?? '')
@@ -260,10 +337,14 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
     final selectedColor = Theme.of(context).brightness == Brightness.light
         ? AppTheme.secondaryContainer
         : Theme.of(context).colorScheme.secondaryContainer;
-    final notice = Text(_available.isEmpty
-        ? 'Đề chỉ xem · Không chấm điểm hoặc lưu tiến độ.'
-        : 'Nội dung chờ duyệt · Không chấm điểm hoặc lưu tiến độ. '
-            'Bạn có thể đổi lựa chọn trước khi rời đề.');
+    final notice = Text(_ready != null
+        ? 'Máy chủ đã xác nhận chấm đủ 40 câu. Lựa chọn xem trước không chuyển sang lượt thi.'
+        : _checkingScoring
+            ? 'Đang xác minh điều kiện chấm đề. Bạn vẫn có thể xem bài.'
+            : _available.isEmpty
+                ? 'Đề chỉ xem · Không chấm điểm hoặc lưu tiến độ.'
+                : 'Đề chỉ xem · Không chấm điểm hoặc lưu tiến độ. '
+                    'Bạn có thể đổi lựa chọn trước khi rời đề.');
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
@@ -497,15 +578,22 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                   const SizedBox(height: 10),
                   SecondaryButton(label: 'Về danh sách đề', onPressed: _back),
                 ])
-              : !_loading && _error == null && _questionsTab &&
-                      _available.isNotEmpty
+              : _ready != null && _error == null
                   ? _footer([
                       PrimaryButton(
-                        label: 'Xem lại lựa chọn',
-                        onPressed: () => setState(() => _reviewOpen = true),
+                        label: 'Làm đề 40 câu',
+                        onPressed: _openScoredExam,
                       ),
                     ])
-                  : null,
+                  : !_loading && _error == null && _questionsTab &&
+                          _available.isNotEmpty
+                      ? _footer([
+                          PrimaryButton(
+                            label: 'Xem lại lựa chọn',
+                            onPressed: () => setState(() => _reviewOpen = true),
+                          ),
+                        ])
+                      : null,
           appBar: AppBar(
               title: Text(_reviewOpen
                   ? 'Xem lại lựa chọn'
