@@ -45,14 +45,15 @@ def word_variants(key, optional_prefix=False):
     return variants
 
 
-def coded_options(raw):
+def coded_options(raw, *, summary=False):
     if not isinstance(raw, list) or not 2 <= len(raw) <= 26:
         raise ValueError('Missing public option labels')
     result = []
     for i, value in enumerate(raw):
         if not isinstance(value, str):
             raise ValueError('Unexpected public option format')
-        m = re.fullmatch(r'([A-Z])[.)]?\s+(.+)', value.strip())
+        pattern = r'([A-Z])=\s*(.+)' if summary else r'([A-Z])[.)]\s+(.+)'
+        m = re.fullmatch(pattern, value.strip())
         if not m or m[1] != chr(ord('A') + i):
             raise ValueError('Public option codes are not contiguous')
         label = m[2].strip()
@@ -82,8 +83,10 @@ def prepare_private(source_bytes, optional_prefix=False):
             group = q.get('blockId') or q.get('groupId')
             if not group or group in groups:
                 raise ValueError('Cannot resolve shared phrase options')
-            options = coded_options(q.get('options'))
-            if list(map(normalized, q['phraseOptions'])) != [
+            options = coded_options(q.get('options'), summary=True)
+            phrases = q['phraseOptions']
+            if phrases != (q.get('_blockConfig') or {}).get('phraseOptions') or [
+                    normalized(phrase) for phrase in phrases] != [
                     normalized(option['label']) for option in options]:
                 raise ValueError('Public phrase options disagree')
             groups[group] = options
@@ -174,6 +177,8 @@ def private_sql(hashes, answers, source_sha):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write-private-sql', type=Path)
+    parser.add_argument('--inventory-hashes', action='store_true',
+                        help='Print only stable catalog identifiers and content hashes.')
     parser.add_argument('--confirm-optional-prefixes', action='store_true',
                         help='Operator confirms that this exact source accepts optional prefixes.')
     args = parser.parse_args()
@@ -188,7 +193,8 @@ def main():
         fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as private:
             private.write(private_sql(hashes, answers, metadata['source_sha256']))
-    print(json.dumps(metadata, ensure_ascii=False, sort_keys=True))
+    print(json.dumps(hashes if args.inventory_hashes else metadata,
+                     ensure_ascii=False, sort_keys=True))
 
 
 if __name__ == '__main__':

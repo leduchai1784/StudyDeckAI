@@ -10,7 +10,9 @@ StudyDeck practice and the separate QA screen are not changed.
    source keys. Do not add content, grant privileges or correct a key by guessing.
 2. Verify exact production prerequisites using the authorized owner session:
    existing private schema, auth/consent RPC, expected input tables and catalog
-   content. Verify authorization and review the optional-prefix convention in
+   content. Run the separate read-only `reading_full_exam_preflight.sql` and compare
+   its exact JSON with `--inventory-hashes` from the offline tool (no passage text or keys).
+   Review the optional-prefix convention in
    the two source alternatives. No service credentials or keys are needed in
    browser code, Git, CI, or this document.
 3. After separate approval, apply only the pending Reading SQL. Generate
@@ -18,12 +20,15 @@ StudyDeck practice and the separate QA screen are not changed.
    the reviewer confirms optional-prefix handling. Stage privately; the only
    result to retain in release evidence is the returned release SHA. The
    release remains disabled until the operator explicitly approves that same
-   SHA. Never store the generated file in Git or CI artifacts.
+   SHA. Before enabling for QA, add only the designated learner through the
+   private SHA-bound audience setter. Public access remains separately off.
+   Never store the generated file in Git or CI artifacts.
 4. Confirm authenticated access, current consent, public DTO without answers
    or explanations, and exact catalog SHA. Use a designated learner to test
    wrong/correct/blank, permitted variants, result, and answer review. Confirm
    denial from another learner, guest, stale authentication and an unsupported
-   exam. Deactivate this exact SHA if the release needs rollback.
+   exam. Public opening is a separate reviewed SHA-bound switch; don't use it
+   for first smoke. Deactivate this exact SHA if the release needs rollback.
 
 RPCs are authenticated-only and recheck consent on every call:
 `get_reading_full_exam`, `begin_reading_full_exam`,

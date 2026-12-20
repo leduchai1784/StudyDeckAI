@@ -9,6 +9,7 @@ on:
       - 'tool/test_prepare_reading_full_exam.py'
       - 'tool/test_reading_full_exam.mjs'
       - 'tool/reading_scoring_drafts/20261221013000_reading_full_exam_v1.sql.pending'
+      - 'tool/reading_scoring_drafts/reading_full_exam_preflight.sql'
       - 'assets/data/reading_tests.json'
 permissions:
   contents: read

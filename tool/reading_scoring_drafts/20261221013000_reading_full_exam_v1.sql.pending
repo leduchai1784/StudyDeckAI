@@ -22,7 +22,17 @@ create table studydeck_private.reading_full_releases (
   catalog_sha text not null check (catalog_sha ~ '^[a-f0-9]{64}$'),
   release_sha text not null check (release_sha ~ '^[a-f0-9]{64}$'),
   answer_map jsonb not null check (jsonb_typeof(answer_map) = 'object'),
-  enabled boolean not null default false
+  enabled boolean not null default false,
+  public_access boolean not null default false,
+  check (not public_access or enabled)
+);
+
+create table studydeck_private.reading_full_audience (
+  test_id text not null references studydeck_private.reading_full_releases(test_id)
+    on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  allowed boolean not null default false,
+  primary key(test_id,user_id)
 );
 
 create table studydeck_private.reading_full_attempts (
@@ -45,8 +55,10 @@ create table studydeck_private.reading_full_attempts (
 
 alter table studydeck_private.reading_full_releases enable row level security;
 alter table studydeck_private.reading_full_attempts enable row level security;
+alter table studydeck_private.reading_full_audience enable row level security;
 revoke all on studydeck_private.reading_full_releases,
-  studydeck_private.reading_full_attempts from public, anon, authenticated;
+  studydeck_private.reading_full_attempts,
+  studydeck_private.reading_full_audience from public, anon, authenticated;
 
 create function studydeck_private.reading_full_hash(p_value text) returns text
 language sql immutable strict set search_path = '' as $$
@@ -197,13 +209,38 @@ $$;
 create function studydeck_private.set_reading_full_release(p_sha text, p_enabled boolean)
 returns void language plpgsql set search_path = '' as $$
 begin
-  update studydeck_private.reading_full_releases r set enabled = p_enabled
+  update studydeck_private.reading_full_releases r
+    set enabled = p_enabled, public_access = case when p_enabled then r.public_access else false end
     where r.test_id = 'cam-15-4' and r.release_sha = p_sha
       and (not p_enabled or r.catalog_sha = studydeck_private.reading_full_hash(
         studydeck_private.reading_full_catalog(r.test_id)::text));
   if not found then raise exception 'Reading release hash mismatch' using errcode = '55000'; end if;
 end
 $$;
+
+create function studydeck_private.set_reading_full_audience(
+  p_sha text, p_user_id uuid, p_allowed boolean
+) returns void language plpgsql set search_path = '' as $
+begin
+  insert into studydeck_private.reading_full_audience(test_id,user_id,allowed)
+    select test_id,p_user_id,p_allowed from studydeck_private.reading_full_releases
+    where test_id = 'cam-15-4' and release_sha = p_sha
+  on conflict (test_id,user_id) do update set allowed = excluded.allowed;
+  if not found then raise exception 'Reading audience hash mismatch' using errcode = '55000'; end if;
+end
+$;
+
+-- Separate, operator-only switch after successful limited-audience QA.
+create function studydeck_private.set_reading_full_public(p_sha text, p_public boolean)
+returns void language plpgsql set search_path = '' as $
+begin
+  update studydeck_private.reading_full_releases r set public_access = p_public
+    where r.test_id = 'cam-15-4' and r.release_sha = p_sha and r.enabled
+      and (not p_public or r.catalog_sha = studydeck_private.reading_full_hash(
+        studydeck_private.reading_full_catalog(r.test_id)::text));
+  if not found then raise exception 'Reading public release unavailable' using errcode = '55000'; end if;
+end
+$;
 
 create function studydeck_private.reading_full_actor() returns uuid
 language plpgsql stable set search_path = '' as $$
@@ -230,9 +267,16 @@ begin
       jsonb_build_array(r.source_sha, r.catalog_sha, r.answer_map)::text) then
     raise exception 'Reading exam unavailable' using errcode = '55000';
   end if;
+  if not r.public_access and not exists (
+    select 1 from studydeck_private.reading_full_audience a
+    where a.test_id = p_test_id and a.allowed
+      and a.user_id = studydeck_private.reading_full_actor()
+  ) then
+    raise exception 'Reading exam unavailable' using errcode = '42501';
+  end if;
   return r;
 end
-$$;
+$;
 
 create function public.get_reading_full_exam(p_test_id text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -346,6 +390,8 @@ revoke all on function studydeck_private.reading_full_hash(text),
   studydeck_private.reading_full_fingerprints(jsonb),
   studydeck_private.stage_reading_full_exam(jsonb,jsonb,text),
   studydeck_private.set_reading_full_release(text,boolean),
+  studydeck_private.set_reading_full_audience(text,uuid,boolean),
+  studydeck_private.set_reading_full_public(text,boolean),
   studydeck_private.reading_full_actor(),
   studydeck_private.reading_full_ready(text) from public, anon, authenticated;
 

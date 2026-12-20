@@ -78,14 +78,19 @@ try {
   const submit = 'select public.submit_reading_full_exam($1,$2::jsonb) as value';
   const review = 'select public.get_reading_full_exam_review($1) as value';
   const activation = 'select studydeck_private.set_reading_full_release($1,$2)';
+  const allow = 'select studydeck_private.set_reading_full_audience($1,$2,$3)';
+  const openPublic = 'select studydeck_private.set_reading_full_public($1,$2)';
   await identity(owner);
   await assert.rejects(get(content, [test]), /unavailable/);
   await assert.rejects(get(activation, [release,true]), /permission denied/);
+  await assert.rejects(get(allow, [release, owner, true]), /permission denied/);
+  await assert.rejects(get(openPublic, [release, true]), /permission denied/);
   await assert.rejects(db.query('select * from studydeck_private.reading_full_releases'),
     /permission denied/);
 
   await db.exec('reset role');
   await assert.rejects(db.query(activation, ['c'.repeat(64),true]), /hash mismatch/);
+  await db.query(allow, [release, owner, true]);
   await db.query(activation, [release,true]);
   await db.exec('set role anon');
   await assert.rejects(get(content, [test]), /permission denied/);
@@ -94,6 +99,9 @@ try {
   await identity(owner, 'yes', 'true');
   await assert.rejects(get(content, [test]), /consent required/);
 
+  await identity(other);
+  await assert.rejects(get(content, [test]), /unavailable/);
+  await assert.rejects(get(begin, [test,key]), /unavailable/);
   await identity(owner);
   const advertised = await get(content, [test]);
   assert.equal(advertised.sections.length, 3);
@@ -127,6 +135,20 @@ try {
   await identity(owner, 'no');
   await assert.rejects(get(review, [attempt]), /consent required/);
 
+  await db.exec('reset role');
+  await db.query(allow, [release, owner, false]);
+  await identity(owner);
+  await assert.rejects(get(review, [attempt]), /unavailable/);
+  await db.exec('reset role');
+  await db.query(allow, [release, owner, true]);
+  await db.query(openPublic, [release, true]);
+  await identity(other);
+  assert.equal((await get(content, [test])).questions.length, 40);
+  await assert.rejects(get(review, [attempt]), /review unavailable/);
+  await db.exec('reset role');
+  await db.query(openPublic, [release, false]);
+  await identity(other);
+  await assert.rejects(get(content, [test]), /unavailable/);
   await db.exec('reset role');
   await db.query('update public.reading_questions set question_text = $1 where id = $2',
     ['Public content changed',id(40)]);
