@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,10 @@ void main() {
       loader.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
     }
     await loader.load();
+    final material = FontLoader('MaterialIcons');
+    final bundledIcons = File('${Platform.environment["RUNNER_TEMP"]}/studydeck-flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+    material.addFont(Future.value(ByteData.sublistView(await bundledIcons.readAsBytes())));
+    await material.load();
   });
   for (final width in [320.0, 390.0]) {
     testWidgets('Render synthetic Home fixture $width', (tester) async {
