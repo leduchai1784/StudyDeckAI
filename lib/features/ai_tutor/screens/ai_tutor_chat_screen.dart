@@ -524,7 +524,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 size: AppDimensions.iconExtraSmall),
           ),
           const SizedBox(width: AppSpace.s8),
-          Text('StudyDeck AI', style: Theme.of(context).textTheme.titleSmall),
+          Flexible(
+            child: Text('StudyDeck AI',
+                style: Theme.of(context).textTheme.titleSmall),
+          ),
         ]),
         const SizedBox(height: AppSpace.s12),
         Container(
