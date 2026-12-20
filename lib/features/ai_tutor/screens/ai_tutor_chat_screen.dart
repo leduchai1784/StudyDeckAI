@@ -61,6 +61,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     if (!mounted || widget.centerOverview) return;
     final lease = UserScope.instance.capture();
     setState(() {
+      if (_ragLease != null && !_ragLease!.isCurrent) {
+        _textController.clear();
+        _lastError = _failedPrompt = _failedMode = null;
+      }
       _ragLease = null;
       if (_selectedMode == 'studydeck_materials') _selectedMode = 'all';
     });
@@ -138,6 +142,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     if ((mode ?? _selectedMode) == 'studydeck_materials' && !_ragAvailable) {
       return;
     }
+    final lease = UserScope.instance.capture();
     final messageText = text.trim();
     _textController.clear();
 
@@ -153,7 +158,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         modeTag: mode ?? _selectedMode,
       );
     } catch (error) {
-      if (mounted) {
+      if (mounted && lease.isCurrent) {
         if (_textController.text.isEmpty) _textController.text = messageText;
         setState(() {
           _lastError = AiException.messageFor(error);
@@ -333,12 +338,15 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   void _showHistory() {
-    final messages = _aiService.messages;
     showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        builder: (context) => DraggableScrollableSheet(
+        builder: (context) => ListenableBuilder(
+          listenable: UserScope.instance,
+          builder: (context, _) {
+            final messages = _aiService.messages;
+            return DraggableScrollableSheet(
               expand: false,
               initialChildSize: .6,
               minChildSize: .3,
@@ -367,7 +375,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     ),
                 ],
               ),
-            ));
+            );
+          },
+        ));
   }
 
   void _showSuggestions() {

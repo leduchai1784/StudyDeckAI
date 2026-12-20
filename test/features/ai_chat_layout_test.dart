@@ -156,6 +156,46 @@ void main() {
     expect(reopened.messages.map((m) => m.text), contains('Materials question'));
   });
 
+  test('Materials rejects unsupported prose before saving history', () async {
+    var output = <String, dynamic>{};
+    final gateway = AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (_, __) async => AiGatewayReply(200, {'output': output}),
+    );
+    final tutor = GeminiAiTutorService.forTesting(gateway);
+    const source = {
+      'id': 'sd-grammar-tense-01',
+      'title': 'Present Perfect và Past Simple',
+      'revision': 1,
+      'excerpt': 'I visited my aunt yesterday.',
+    };
+    for (final fields in <Map<String, dynamic>>[
+      {},
+      {'grounding': 'unsupported', 'citations': [source]},
+      {'grounding': 'insufficient_evidence'},
+      {'grounding': 'reference_used'},
+      {'grounding': 'reference_used', 'citations': [{...source, 'excerpt': ''}]},
+    ]) {
+      output = {'text': 'Invented', ...fields};
+      final reply = await tutor.sendMessage(
+        userText: 'Question',
+        modeTag: 'studydeck_materials',
+      );
+      expect(reply, startsWith('Mình chưa tìm thấy'));
+      expect(tutor.messages.last.citations, isEmpty);
+    }
+    output = {
+      'text': 'Exact quote',
+      'grounding': 'reference_used',
+      'citations': [source],
+    };
+    await tutor.sendMessage(userText: 'Past Simple?', modeTag: 'studydeck_materials');
+    final reopened = GeminiAiTutorService.forTesting(gateway);
+    await reopened.loadHistory();
+    expect(reopened.messages.map((m) => m.text), isNot(contains('Invented')));
+    expect(reopened.messages.last.citations.single.excerpt, source['excerpt']);
+  });
+
   testWidgets('Học liệu mode has a visible status and can be turned off', (
     tester,
   ) async {
@@ -218,6 +258,14 @@ void main() {
     await tester.tap(find.text('Present Perfect và Past Simple'));
     await tester.pumpAndSettle();
     expect(find.text(excerpt), findsOneWidget);
+    await tester.tap(find.byTooltip('Lịch sử hội thoại'));
+    await tester.pumpAndSettle();
+    expect(find.text('Present Perfect và Past Simple'), findsWidgets);
+    UserScope.instance.selectForTesting('other-learner');
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa có tin nhắn đã lưu.'), findsOneWidget);
+    expect(find.text('Present Perfect và Past Simple'), findsNothing);
+    expect(find.text(excerpt), findsNothing);
   });
 
   testWidgets(
