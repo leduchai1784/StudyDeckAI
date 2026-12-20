@@ -42,4 +42,6 @@ jobs:
       - name: Exercise IPA flow on Dart VM
         run: flutter test --no-pub test/features/ipa_practice_flow_test.dart test/unit/tts_playback_test.dart
       - name: Exercise browser events in headless Chrome
-        run: flutter test --no-pub --platform chrome tool/ipa_browser_playback_test.dart
+        run: |
+          cp tool/ipa_browser_playback_test.dart test/ipa_browser_playback_test.dart
+          flutter test --no-pub --platform chrome test/ipa_browser_playback_test.dart
