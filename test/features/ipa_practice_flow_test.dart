@@ -1,4 +1,5 @@
 // Synthetic catalog/account fixtures only. No production Auth/provider requests.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -29,6 +30,7 @@ void main() {
   var voiceAvailable = true;
   var empty = false;
   var missingKey = false;
+  Completer<void>? speechGate;
   final spoken = <String>[];
   late UserScope scope;
   late IpaProgressService progress;
@@ -52,6 +54,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     audioAvailable = voiceAvailable = true;
     empty = missingKey = false;
+    speechGate = null;
     spoken.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'),
@@ -60,6 +63,7 @@ void main() {
       if (call.method == 'speak') {
         final args = call.arguments;
         spoken.add(args is Map ? args['text'] as String : args as String);
+        if (speechGate != null) await speechGate!.future;
         return audioAvailable ? 1 : 0;
       }
       return 1;
@@ -228,6 +232,11 @@ void main() {
       await tap(tester, choice('bed'));
       expect(progress.attempts.single.answers, {'q1': 'bed'});
       expect(find.textContaining('Chưa đúng.'), findsOneWidget);
+      expect(tester.widget<Icon>(find.byIcon(Icons.check_circle)).color,
+          AppTheme.success);
+      final wrong = tester.widget<Icon>(find.byIcon(Icons.cancel));
+      expect(wrong.semanticLabel, 'Bạn đã chọn sai');
+      expect(wrong.color, AppTheme.lightTheme.colorScheme.error);
       expect(geometry(), initial);
       await capture(tester, '$prefix-03-wrong');
       await tap(tester, find.byTooltip('Nghe lại đề'));
@@ -244,7 +253,18 @@ void main() {
       expect(find.text('1/2'), findsOneWidget);
       expect(progress.attempts.single.completed, isTrue);
       await capture(tester, '$prefix-05-summary');
+      expect(speaker, findsNWidgets(2));
+      audioAvailable = false;
+      await tap(tester, speaker.first);
+      final error = find.textContaining('Chưa phát được âm thanh');
+      expect(tester.getTopLeft(error).dy,
+          greaterThan(tester.getBottomLeft(speaker.last).dy));
+      audioAvailable = true;
+      await tap(tester, find.text('Thử lại'));
+      expect(spoken.last, q.wordA);
+      expect(error, findsNothing);
       await tap(tester, find.text('Luyện lại 1 câu sai'));
+      await capture(tester, '$prefix-06-retry');
       expect(progress.attempts.length, 2);
       final retry = progress.attempts.first;
       expect(retry.questionIds, ['q1']);
@@ -258,6 +278,7 @@ void main() {
     await pump(tester);
     await tap(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
     final q = pair.questions.first;
+    expect(find.byIcon(Icons.volume_up_rounded), findsNWidgets(2));
     await tap(tester, find.text('${q.wordA}  ${q.ipaA}'));
     await tap(tester, find.text('${q.wordB}  ${q.ipaB}'));
     expect(spoken, [q.wordA, q.wordB]);
@@ -303,6 +324,60 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('old replay ending after Next cannot unlock another question',
+      (tester) async {
+    await pump(tester);
+    await tap(tester, find.text(pair.wordPairLabel));
+    await tap(tester, find.byIcon(Icons.volume_up_rounded));
+    await tap(tester, choice('bad'));
+    speechGate = Completer<void>();
+    await tap(tester, find.byTooltip('Nghe lại đề'));
+    expect(find.byIcon(Icons.graphic_eq), findsOneWidget);
+    expect(
+        tester
+            .widget<PopupMenuButton<TtsVoice>>(
+                find.byType(PopupMenuButton<TtsVoice>))
+            .enabled,
+        isFalse);
+    await tap(tester, find.text('Câu tiếp theo'));
+    speechGate!.complete();
+    await tester.pumpAndSettle();
+    await tap(tester, choice('bed'));
+    expect(progress.attempts.single.answers, {'q1': 'bad'});
+    expect(find.byTooltip('Nghe từ cần chọn'), findsOneWidget);
+  });
+
+  testWidgets('changing accent invalidates a completed listen', (tester) async {
+    await pump(tester);
+    await tap(tester, find.text(pair.wordPairLabel));
+    await tap(tester, find.byIcon(Icons.volume_up_rounded));
+    await tap(tester, find.byTooltip('Giọng đọc'));
+    await tap(tester, find.text(TtsVoice.uk.label));
+    await tap(tester, choice('bad'));
+    expect(progress.attempts.single.answers, isEmpty);
+    await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+    await tap(tester, choice('bad'));
+    expect(progress.attempts.single.answers, hasLength(1));
+    await TtsService().setVoice(TtsVoice.us);
+  });
+
+  testWidgets('failed replay locks choices until successful retry',
+      (tester) async {
+    await pump(tester);
+    await tap(tester, find.text(pair.wordPairLabel));
+    await tap(tester, find.byIcon(Icons.volume_up_rounded));
+    expect(find.byTooltip('Nghe lại đề'), findsOneWidget);
+    audioAvailable = false;
+    await tap(tester, find.byTooltip('Nghe lại đề'));
+    await tap(tester, choice('bad'));
+    expect(progress.attempts.single.answers, isEmpty);
+    audioAvailable = true;
+    await tap(tester, find.text('Thử lại'));
+    expect(find.text('Thử lại'), findsNothing);
+    await tap(tester, choice('bad'));
+    expect(progress.attempts.single.answers, hasLength(1));
+  });
+
   testWidgets('audio failure cannot silently submit an unanswered guess',
       (tester) async {
     audioAvailable = false;
@@ -344,7 +419,7 @@ void main() {
     expect(find.textContaining('Thiết bị chưa có'), findsOneWidget);
     expect(spoken, isEmpty);
     voiceAvailable = true;
-    await tap(tester, find.byIcon(Icons.volume_up_rounded));
+    await tap(tester, find.text('Thử lại'));
     expect(spoken.single, pair.questions.first.targetWord);
     await tap(tester, choice('bad'));
     await tester.binding.handlePopRoute();

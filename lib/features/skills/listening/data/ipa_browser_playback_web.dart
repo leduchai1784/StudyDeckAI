@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:js_interop';
 
 import '../../../../services/tts_service.dart';
+import 'ipa_voice_order.dart';
 
 @JS('window.speechSynthesis')
 external JSObject? get _windowSynth;
@@ -44,8 +45,9 @@ class IpaBrowserPlayback {
 
   final JSObject? _override;
   void Function()? _cancelActive;
+  int _generation = 0;
 
-  Future<void> play(String word,
+  Future<String> play(String word,
       {required String locale, required double rate}) async {
     stop();
     final browser = _override ?? _windowSynth;
@@ -55,25 +57,44 @@ class IpaBrowserPlayback {
     }
 
     final synth = _Synth(browser);
+    final generation = _generation;
+    final voices = synth.getVoices().toDart;
+    final order = englishVoiceOrder(
+        voices.map((v) => (lang: v.lang, local: v.localService)).toList(),
+        locale);
+    if (order.isEmpty && voices.isNotEmpty) {
+      throw const TtsPlaybackException(
+          'Thiết bị chưa có giọng tiếng Anh. Hãy cài giọng rồi thử lại.');
+    }
+    // An empty list can mean Chrome is still discovering voices. Preserve
+    // click activation by immediately requesting the selected English locale.
+    final candidates = order.isEmpty
+        ? <_Voice?>[null]
+        : order.map((index) => voices[index]).toList();
+    for (var i = 0; i < candidates.length; i++) {
+      final voice = candidates[i];
+      final lang = voice?.lang.replaceAll('_', '-') ?? locale;
+      try {
+        await _speak(synth, word, lang, rate, voice);
+        if (generation != _generation) {
+          throw const TtsPlaybackException('Đã dừng âm thanh.');
+        }
+        return lang;
+      } on TtsPlaybackException {
+        if (generation != _generation || i == candidates.length - 1) rethrow;
+      }
+    }
+    throw const TtsPlaybackException(
+        'Chưa phát được âm thanh. Vui lòng thử lại.');
+  }
+
+  Future<void> _speak(_Synth synth, String word, String lang, double rate,
+      _Voice? voice) async {
     final utterance = _Utterance(word)
-      ..lang = locale
+      ..lang = lang
       ..rate = rate
       ..volume = 1.0;
-    final voices = synth.getVoices().toDart;
-    // Keep the requested English accent; prefer a device-local matching voice.
-    // The browser can discover voices lazily, so don't block when no list has
-    // been populated yet. The request still specifies the requested locale.
-    final matches = voices.where(
-        (voice) => voice.lang.toLowerCase() == locale.toLowerCase());
-    final voice = matches.where((voice) => voice.localService).firstOrNull ??
-        matches.firstOrNull;
-    if (voice != null) {
-      utterance.voice = voice;
-    } else if (voices.isNotEmpty) {
-      throw const TtsPlaybackException(
-          'Chưa có giọng Anh đã chọn. Hãy đổi giọng đọc rồi thử lại.');
-    }
-
+    if (voice != null) utterance.voice = voice;
     final done = Completer<void>();
     var started = false;
     late final Timer timer;
@@ -128,5 +149,8 @@ class IpaBrowserPlayback {
     await done.future;
   }
 
-  void stop() => _cancelActive?.call();
+  void stop() {
+    ++_generation;
+    _cancelActive?.call();
+  }
 }
