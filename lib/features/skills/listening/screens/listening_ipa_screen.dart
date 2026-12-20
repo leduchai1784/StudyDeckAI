@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../services/ipa_progress_service.dart';
 import '../../../../services/listening_service.dart';
 import '../../../../services/tts_service.dart';
@@ -24,10 +25,22 @@ class ListeningIpaScreen extends StatefulWidget {
       {super.key,
       this.initialSoundPairId,
       this.initialAttemptId,
-      this.progress});
+      this.progress}) : _reviewLease = null;
+
+  /// Internal, typed entry for an approved review suggestion. Intentionally not
+  /// registered with GoRouter, and does not accept a cached catalog object.
+  const ListeningIpaScreen.forApprovedReview({
+    super.key,
+    required String pairId,
+    required UserLease lease,
+    this.progress,
+  })  : initialSoundPairId = pairId,
+        initialAttemptId = null,
+        _reviewLease = lease;
   final String? initialSoundPairId;
   final String? initialAttemptId;
   final IpaProgressService? progress;
+  final UserLease? _reviewLease;
 
   @override
   State<ListeningIpaScreen> createState() => _ListeningIpaScreenState();
@@ -49,6 +62,20 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   TtsVoice _voice = TtsVoice.us;
   IpaPracticeAttempt? get _attempt =>
       _attemptId == null ? null : _progress.attempt(_attemptId!);
+  bool get _approvedReview => widget._reviewLease != null;
+
+  bool get _reviewLeaseIsCurrent {
+    final review = widget._reviewLease;
+    final active = _progress.lease;
+    return review != null &&
+        review.owner != null &&
+        review.isCurrent &&
+        active.isCurrent &&
+        identical(review.scope, active.scope) &&
+        review.generation == active.generation &&
+        review.owner == active.owner;
+  }
+
   ColorScheme get _colors => Theme.of(context).colorScheme;
   TextTheme get _type => Theme.of(context).textTheme;
 
@@ -73,9 +100,38 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           _pair = null;
           _attemptId = null;
           _page = _IpaPage.catalog;
+          if (_approvedReview) {
+            _loading = false;
+            _loadError = _reviewUnavailable;
+          }
         });
       }
     }
+  }
+
+  static const _reviewUnavailable =
+      'Cặp âm được gợi ý hiện không khả dụng. Hãy kiểm tra kết nối hoặc đăng nhập lại.';
+
+  Future<void> _loadApprovedReview() async {
+    if (!_reviewLeaseIsCurrent) {
+      throw const UserScopeException();
+    }
+    final approved = await ListeningService.effective
+        .fetchApprovedIpaReviewPair(widget.initialSoundPairId!);
+    if (!mounted) return;
+    if (!_reviewLeaseIsCurrent || approved == null || !_canPractice(approved)) {
+      throw const UserScopeException();
+    }
+    await TtsService().init();
+    // Opening a suggestion must not replay queued learner writes.
+    await _progress.load(synchronize: false);
+    if (!mounted) return;
+    if (!_reviewLeaseIsCurrent) {
+      throw const UserScopeException();
+    }
+    _voice = TtsService().voice;
+    setState(() => _loading = false);
+    _openPair(approved);
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -84,6 +140,10 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       _loadError = null;
     });
     try {
+      if (_approvedReview) {
+        await _loadApprovedReview();
+        return;
+      }
       final categories = await ListeningService.effective
           .fetchIpaCategories(forceRefresh: refresh);
       await TtsService().init();
@@ -115,7 +175,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _loadError = 'Không thể tải cặp âm. Kiểm tra kết nối và thử lại.';
+          _loadError = _approvedReview
+              ? _reviewUnavailable
+              : 'Không thể tải cặp âm. Kiểm tra kết nối và thử lại.';
         });
       }
     }
@@ -300,14 +362,18 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: _page == _IpaPage.catalog,
+      canPop: _page == _IpaPage.catalog ||
+          (_approvedReview && _page == _IpaPage.detail && !_saving),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
       child: Scaffold(
         appBar: AppBar(
-          leading: _page == _IpaPage.catalog
-              ? const AppBackButton()
+          leading: _page == _IpaPage.catalog ||
+                  (_approvedReview && _page == _IpaPage.detail)
+              ? AppBackButton(
+                  enabled: !_approvedReview || !_saving,
+                )
               : AppBackButton(onPressed: _back),
           title: Text(_page == _IpaPage.catalog
               ? 'Phân biệt âm IPA'
@@ -368,6 +434,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       );
 
   Widget _body() => switch (_page) {
+        _IpaPage.catalog when _approvedReview => const SizedBox.shrink(),
         _IpaPage.catalog => _catalog(),
         _IpaPage.detail => _detail(),
         _IpaPage.practice => _practice(),
