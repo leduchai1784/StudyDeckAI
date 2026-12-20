@@ -1,0 +1,36 @@
+name: AI Offline Regression
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, dot-aaa/ci-quality-gate]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  recommendation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r offline_recommendation/requirements.txt
+      - run: python -m unittest offline_recommendation.test_engine offline_recommendation.test_readiness
+  edge-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.4.5
+      - run: deno test --allow-read supabase/functions/recommendation/ supabase/functions/ai-gateway/
