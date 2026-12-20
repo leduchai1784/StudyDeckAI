@@ -1,0 +1,52 @@
+name: LearnHub Android compilation preflight
+
+on:
+  push:
+    branches: [verify/learnhub-37-android-apk]
+
+permissions:
+  contents: read
+
+jobs:
+  compile-debug:
+    name: Compile exact #37 Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      SOURCE_REV: 9088eb8ed503f2feb9a94a945f7356c4b7a05ef7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          ref: 9088eb8ed503f2feb9a94a945f7356c4b7a05ef7
+      - name: Confirm source and pin Flutter SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_REV"
+          echo "Verified source revision $SOURCE_REV"
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Verify Android toolchain is available
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -version
+          test -d "$ANDROID_HOME/platform-tools"
+          flutter --version
+      - name: Restore locked packages
+        run: flutter pub get --enforce-lockfile
+      - name: Compile local APK (no accounts, artifacts or deployment)
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter build apk --debug --no-pub --target-platform android-x64
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          test -s "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/studydeck-apk-entries.txt"
+          grep -Fx AndroidManifest.xml "$RUNNER_TEMP/studydeck-apk-entries.txt"
+          grep -Fx lib/x86_64/libflutter.so "$RUNNER_TEMP/studydeck-apk-entries.txt"
