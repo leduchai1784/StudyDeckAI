@@ -1,5 +1,6 @@
 import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/widgets/app_back_button.dart';
+import '../../../shared/widgets/learn_hub.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -43,9 +44,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
           'title': 'Từ Loại & Cấu Tạo Từ',
           'subtitle':
               'Danh từ, đại từ, từ hạn định và quy tắc cấu tạo từ loại trong IELTS',
-          'badgeBg': AppTheme.tintIndigoBg,
-          'badgeColor': AppTheme.tintIndigoText,
-          'badgeBorder': AppTheme.tintIndigoBg,
+          'tint': LearnHub.sky,
         },
         {
           'partNumber': 2,
@@ -53,9 +52,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
           'title': 'Động Từ & Thì',
           'subtitle':
               'Hệ thống 12 thì, câu bị động, động từ khiếm khuyết, hoà hợp chủ vị',
-          'badgeBg': AppTheme.successContainer,
-          'badgeColor': AppTheme.success,
-          'badgeBorder': AppTheme.successContainer,
+          'tint': LearnHub.mint,
         },
         {
           'partNumber': 3,
@@ -63,9 +60,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
           'title': 'Mệnh Đề & Cấu Trúc Câu',
           'subtitle':
               'Mệnh đề quan hệ, câu điều kiện, phân từ, câu tường thuật học thuật',
-          'badgeBg': AppTheme.tintPurpleBg,
-          'badgeColor': AppTheme.tintPurpleText,
-          'badgeBorder': AppTheme.tintPurpleBg,
+          'tint': LearnHub.peach,
         },
         {
           'partNumber': 4,
@@ -73,9 +68,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
           'title': 'Cấu Trúc Câu & Nhấn Mạnh',
           'subtitle':
               'So sánh hơn/nhất, câu hỏi, câu chẻ, cấu trúc song song, biến đổi câu',
-          'badgeBg': AppTheme.tintAmberBg,
-          'badgeColor': AppTheme.tintAmberText,
-          'badgeBorder': AppTheme.tintAmberBg,
+          'tint': LearnHub.gold,
         },
         {
           'partNumber': 5,
@@ -83,9 +76,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
           'title': 'Liên Kết & Trình Bày',
           'subtitle':
               'Từ nối, discourse markers và quy tắc dấu câu trong IELTS Writing',
-          'badgeBg': AppTheme.successContainer,
-          'badgeColor': AppTheme.success,
-          'badgeBorder': AppTheme.successContainer,
+          'tint': LearnHub.mint,
         },
         {
           'partNumber': 6,
@@ -93,9 +84,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
           'title': 'Ôn Tập Cho IELTS',
           'subtitle':
               'Cấu trúc ăn điểm Band 7.5+ và tổng hợp các lỗi ngữ pháp hay mất điểm',
-          'badgeBg': AppColors.of(context).errorContainer,
-          'badgeColor': AppColors.of(context).error,
-          'badgeBorder': AppColors.of(context).errorContainer,
+          'tint': LearnHub.sky,
         },
       ];
 
@@ -381,137 +370,19 @@ class _CourseListScreenState extends State<CourseListScreen> {
         final badge = part['badge'] as String;
         final title = part['title'] as String;
         final subtitle = part['subtitle'] as String;
-        final badgeBg = part['badgeBg'] as Color;
-        final badgeColor = part['badgeColor'] as Color;
-        final badgeBorder = part['badgeBorder'] as Color;
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-            color: AppColors.of(context).surface,
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(
-              color: isPartCompleted
-                  ? AppTheme.success
-                  : AppColors.of(context).outlineVariant,
-            ),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            child: InkWell(
-              onTap: () {
-                setState(() => _selectedPart = pNum);
-              },
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Badge ô vuông bo góc tinh tế (Chuẩn Image 1)
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: badgeBg,
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.small),
-                            border: Border.all(color: badgeBorder),
-                          ),
-                          child: Center(
-                            child: Text(
-                              badge,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall!
-                                  .copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: badgeColor,
-                                  ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpace.s12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    title,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium!
-                                        .copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color:
-                                              AppColors.of(context).onSurface,
-                                          height: 1.25,
-                                        ),
-                                  ),
-                                  const SizedBox(height: AppSpace.s4),
-                                  Text(
-                                    '${partLessons.length} chủ đề • $partTotalQ câu hỏi',
-                                    textAlign: TextAlign.start,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelMedium!
-                                        .copyWith(
-                                          color: AppColors.of(context)
-                                              .onSurfaceVariant,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: AppSpace.s4),
-                              Text(
-                                subtitle,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall!
-                                    .copyWith(
-                                      color: AppColors.of(context)
-                                          .onSurfaceVariant,
-                                      height: 1.35,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: AppSpace.s4),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Icon(Icons.arrow_forward_ios_rounded,
-                              size: AppDimensions.iconExtraSmall,
-                              color: AppColors.of(context).onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                    if (completedCount > 0) ...[
-                      const SizedBox(height: AppSpace.s8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: completedCount / partLessons.length,
-                          minHeight: 3,
-                          backgroundColor: AppColors.of(context).outlineVariant,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                              AppTheme.success),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpace.s16),
+          child: HubTile(
+            icon: Icons.menu_book_rounded,
+            badgeLabel: badge,
+            prominent: true,
+            stacked: MediaQuery.textScalerOf(context).scale(16) >= 24,
+            tint: isPartCompleted ? LearnHub.mint : part['tint'] as Color,
+            title: title,
+            description: '${partLessons.length} chủ đề • $partTotalQ câu hỏi\n'
+                '$subtitle'
+                '${completedCount > 0 ? '\nĐã xong $completedCount/${partLessons.length} chủ đề' : ''}',
+            onTap: () => setState(() => _selectedPart = pNum),
           ),
         );
       }).toList(),
@@ -569,15 +440,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
     final isExpanded = _expandedLessonIds.contains(item.id);
 
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: isCompleted
-              ? AppTheme.success
-              : AppColors.of(context).outlineVariant,
-        ),
-      ),
+      decoration: LearnHub.surface(context, radius: AppRadius.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -602,20 +465,18 @@ class _CourseListScreenState extends State<CourseListScreen> {
                     constraints:
                         const BoxConstraints(minWidth: 38, minHeight: 38),
                     padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: isCompleted
-                          ? AppTheme.successContainer
-                          : AppColors.backgroundOf(context),
-                      borderRadius: BorderRadius.circular(AppRadius.input),
+                    decoration: LearnHub.surface(
+                      context,
+                      color: isCompleted ? LearnHub.mint : LearnHub.sky,
+                      radius: AppRadius.input,
+                      depth: 0,
                     ),
                     child: Center(
                       child: Text(
                         code,
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: isCompleted
-                                  ? AppTheme.success
-                                  : AppColors.of(context).onSurfaceVariant,
+                              color: LearnHub.ink,
                             ),
                       ),
                     ),
@@ -809,15 +670,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
     final isExpanded = _expandedLessonIds.contains(item.id);
 
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: isCompleted
-              ? AppTheme.success
-              : AppColors.of(context).outlineVariant,
-        ),
-      ),
+      decoration: LearnHub.surface(context, radius: AppRadius.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -840,13 +693,15 @@ class _CourseListScreenState extends State<CourseListScreen> {
                     constraints:
                         const BoxConstraints(minWidth: 38, minHeight: 38),
                     padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: AppTheme.tintPurpleBg,
-                      borderRadius: BorderRadius.circular(AppRadius.input),
+                    decoration: LearnHub.surface(
+                      context,
+                      color: isCompleted ? LearnHub.mint : LearnHub.gold,
+                      radius: AppRadius.input,
+                      depth: 0,
                     ),
                     child: const Center(
                       child: Icon(Icons.auto_awesome_rounded,
-                          color: AppTheme.tintPurpleText,
+                          color: LearnHub.ink,
                           size: AppDimensions.iconSmall),
                     ),
                   ),
@@ -1072,42 +927,39 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
   Widget _buildTabItem({required String title, required int index}) {
     final isSelected = _selectedTabIndex == index;
-    return InkWell(
-      onTap: () => setState(() {
-        _selectedTabIndex = index;
-        _selectedPart = null; // Reset về Level 1 khi đổi tab
-      }),
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected
-                        ? AppColors.of(context).primary
-                        : AppColors.of(context).onSurfaceVariant,
-                  ),
-            ),
-          ),
-          Container(
-            height: 3,
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? AppColors.of(context).primary
-                  : Colors.transparent,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(3),
-                topRight: Radius.circular(3),
+    return Semantics(
+      selected: isSelected,
+      button: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        decoration: isSelected
+            ? LearnHub.surface(context, color: LearnHub.sky, depth: 0)
+            : null,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => setState(() {
+              _selectedTabIndex = index;
+              _selectedPart = null;
+            }),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s12),
+              child: Center(
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                        color: isSelected
+                            ? LearnHub.ink
+                            : AppColors.of(context).onSurfaceVariant,
+                      ),
+                ),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
