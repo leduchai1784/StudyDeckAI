@@ -1,86 +1,89 @@
-# Handover to Dots — owner decision required before Phase 4
+# Handover to Dots - approved offline Phase 4 scope
 
-## Phase 3.6 authoritative handover
+Owner approval: Phase 3.6 local testing is acknowledged; handover to Dots for offline Phase 4 is approved for exactly two units and ten lessons below. This approval does not approve staging, production, Phase 4.5 execution or an expanded pilot.
 
-Repository https://github.com/leduchai1784/StudyDeckAI; application main commit 42a49eee9dd1ef161309becd42a515420d25dbc1 plus preserved uncommitted work. Dataset branch dataset / 0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951 unchanged, clean. No dataset edits/merge/push/import. Review status: remediation LOCAL_VERIFIED where reported, overall PARTIAL awaiting owner acceptance; STAGING_SECURITY_NOT_VERIFIED.
-
-Decision: Offline Pilot Authoring CONDITIONAL GO; Staging Integration NO GO; Production Publishing NO GO. Allowed technical authoring scope is exactly these **two units / ten existing IDs**, with owner acceptance before starting Dots Phase 4:
-
-| Unit | Existing lesson IDs |
+| Decision | Status |
 |---|---|
-| unit.a1.first-meeting | lesson.a1.first-meeting.foundation; lesson.a1.first-meeting.listening; lesson.a1.first-meeting.reading; lesson.a1.first-meeting.speaking; lesson.a1.first-meeting.writing |
-| unit.if.campus-registration | lesson.if.campus-registration.foundation; lesson.if.campus-registration.listening; lesson.if.campus-registration.reading; lesson.if.campus-registration.speaking; lesson.if.campus-registration.writing |
+| Offline Pilot Authoring | **CONDITIONAL GO** |
+| Staging Integration | **NO GO** |
+| Production Publishing | **NO GO** |
 
-Schema approval boundary: reviewed v1.0.0 schema/dataset/curriculum/source-registry for conditional offline shared/practice drafts only. No new version is approved automatically. Original curriculum catalogs/graph/IDs stay unchanged. Recommended validator-only patch proposal 1.0.1, and negotiated Agent contract extension proposal 1.1; publish neither as accepted before review. Never silently add fields to closed v1 schemas.
+## Repository and pinned versions
 
-Required validator changes: top-level RAG review_status/content_version/language/license equal metadata; known topic in knowledge_tags; all tags/source/license references valid; chunk points to matching document source/license/version/review/language/topic and allowed tag subset; ACTIVE requires active eligible parent; production rejects draft/restricted/withdrawn/synthetic/no-rights/unreviewed data; private scoring fields/source lineage never enter RAG. Preserve all original 102 fixtures/5 methods and add the provided [three full mismatch bundles](contract-proposals/rag-semantic-fixtures.json) plus parent/source/license/rights/key negatives. Recompute record checksum using unchanged Python v1 canonicalizer and regenerate manifest honestly. Pinned original validator STILL FAILS these three extra requirements; application guard does not close Dots work.
+- Repository: https://github.com/leduchai1784/StudyDeckAI
+- Handover branch: `review/phase-3-6`.
+- Application packaging baseline already pushed by owner: `63fb01d917ebffe8a2bda7c8a0613ad3c6618cb9` on `main`. The earlier audit/local-test baseline was `42a49eee9dd1ef161309becd42a515420d25dbc1` plus then-uncommitted remediation, now included in the packaging baseline. Source is not redeveloped by this handover commit.
+- Dataset branch: `dataset`, pinned commit `0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951`. [Dataset root](https://github.com/leduchai1784/StudyDeckAI/tree/0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951/studydeck-data).
+- Reviewed schema, dataset, curriculum and source-registry versions: **1.0.0**, usable for conditional offline shared/practice drafts only. No schema is production-approved by this handover.
+- Validator-only patch **1.0.1** and Agent extension **1.1.0** are proposals for review, not approved replacement schema versions. Submit explicit versioned changes/new commit and compatibility notes. Do not silently change required fields, enum meanings or closed v1 payloads.
 
-Required schema proposals: exact missing tools **get_knowledge_mastery** and **get_assessment_results**, not guessed names. Inputs, outputs, authorization/database/errors/side effects/idempotency/fixtures specified in [Agent compatibility](AGENT_TOOL_COMPATIBILITY.md) and four JSON proposals under contract-proposals. Both read-only; session derives owner, no client user_id authority, no synthetic evidence promoted to real. Unknown mastery stays null; absent dependency returns safe error, not fabricated assessment. Eight proposal fixtures currently pass structurally, not runtime authorization. Preserve old nine tool variants and negotiate version adapters; do not implement tools or include unrecognized tool_name in v1 scenarios. Event/confirmation/update-idempotency and case-origin proposals from earlier handover remain outstanding.
+Do not merge orphan histories, revive the old data/studydeck-dataset branch, change curriculum IDs/graph, or treat this document as permission for application migrations/imports/publishing. Dots works offline on dataset content and required validator/contract proposals; Codex has not modified dataset branch.
 
-Assessment rules: real placement authoring/answer keys/private rubrics/transcripts remain outside public repo/client/assets/RAG. Public practice synthetic fixtures clearly labelled. Safe question DTO contains only question_id/question_type/question_text/question_options/display_metadata; no hidden answer flags. New pending app migration isolates keys/grants; it is NOT deployed. Reading trusted scorer accepts answers only, owner from auth.uid, no client score/band/accuracy/mastery. Legacy local/cloud scores retain unverified provenance. Do not use migrated legacy practice keys as a real confidential exam.
+## Exact pilot content scope
 
-Stable identity: new pending typed bridge/parameter adapter supports course/lesson/vocabulary UUID and EduWord int targets with real FKs, unique namespace/entity/external IDs and immutable targets; no title/order-derived keys. Dots preserves exact external IDs; Codex owns future DB binding/import. No progress/favorites/SRS/quiz/history/lastStudiedIndex overwrite or reinterpretation. Text/bigint aliases require explicit future typed extension; never coerce to UUID/int 0.
+| Unit ID | Lesson IDs |
+|---|---|
+| `unit.a1.first-meeting` | `lesson.a1.first-meeting.foundation`<br>`lesson.a1.first-meeting.listening`<br>`lesson.a1.first-meeting.reading`<br>`lesson.a1.first-meeting.speaking`<br>`lesson.a1.first-meeting.writing` |
+| `unit.if.campus-registration` | `lesson.if.campus-registration.foundation`<br>`lesson.if.campus-registration.listening`<br>`lesson.if.campus-registration.reading`<br>`lesson.if.campus-registration.speaking`<br>`lesson.if.campus-registration.writing` |
 
-Hash/asset/license requirements: unchanged Python-v1 canonical JSON is the authority. All three runtimes hash identical bytes identically, but native Dart/PostgreSQL serializers have five number-format mismatches; do not recompute record hashes natively. File/asset SHA uses original bytes including UTF-8 BOM/newlines. AVAILABLE requires actual HTTPS media, correct bytes/MIME/duration/provenance/license; missing audio stays NOT_PRODUCED without URL. Per-field/example/translation/asset rights and human review evidence required; source approval is not blanket redistribution permission. No TID crawl/copy/new embeddings. Preserve DRAFT/VALIDATED/NEEDS_REVIEW/APPROVED/REJECTED/ARCHIVED and readiness OUTLINE_ONLY/CONTENT_DRAFT/CONTENT_VALIDATED/CONTENT_APPROVED/PUBLISHED; VALIDATED never grants publish rights.
+These IDs resolve to the pinned curriculum and must be preserved verbatim. Author ten complete lesson-content drafts, not outlines relabelled as complete. The existing 350 outlines remain a curriculum baseline, not released lesson bodies. No expansion to four units/twenty lessons is authorized. Supporting vocabulary, examples, grammar, questions and shared RAG/evaluation drafts must serve these units, remain explicitly reviewed and stay within this pilot.
 
-Acceptance: new pinned release/manifest with exact inventory/checksums; unchanged curriculum IDs/graph; baseline + added semantic/Agent fixtures all pass; complete lessons, real source/rights/reviewer/version evidence; explicit absent media; no real users/secrets/private placement keys; report versions/counts/timings/errors. Windows validation must document tzdata and UTF-8 mode. Dots returns proposed changes/new commit for review; no app migration/import/publish. Actual staging security and importer concurrency/progress tests remain Codex/operator work only after authorization.
+## Three mandatory RAG semantic fixes
 
-Owner decisions: accept Phase 3.6 findings/local scope; approve Dots offline scope/version proposals or defer them; separately authorize isolated integration runtime and migration review in the appropriate main phase. No Cloud apply, production publishing, provider quota/cost, deployment or next-phase execution follows automatically.
+| Rule | Required validation | Regression fixture |
+|---|---|---|
+| Review status | Document/chunk top-level review_status equals metadata.review_status and is consistent with parent lifecycle; ACTIVE chunk cannot use draft/withdrawn parent | `reviewer-rag-review_status` |
+| Content version | Top-level content_version equals metadata.content_version; chunk document/version lineage matches the referenced document, source and license | `reviewer-rag-content_version` |
+| Topic | topic is a registered tag and belongs to knowledge_tags; all tags are registered; chunk topic and tag subset agree with parent | `reviewer-rag-topic` |
 
----
+Full synthetic bundles with recomputed valid record checksums: [rag-semantic-fixtures.json](contract-proposals/rag-semantic-fixtures.json). Reproduce using the pinned validator before changing it; each bundle must become REJECTED for the intended semantic reason, not an unrelated structural/checksum error. Add further negatives for unknown parent, parent/version/source/license mismatch, withdrawal, unapproved rights and scorer-only content. Metadata language/license parity must also hold.
 
-Historical Phase 3.5 findings below are retained; the Phase 3.6 update above supersedes their current remediation status.
+The application guard rejects these three cases locally, but the pinned dataset validator still accepts all three: **PENDING_DOTS** until verified on a new dataset commit. Preserve baseline 102 fixture cases and five unit-test methods and report added totals honestly. Production admission must reject draft/restricted/withdrawn/synthetic/unreviewed or unlicensed content and all private assessment source material. No RAG engine or embeddings are authorized.
 
+## Two missing Agent contracts - change requests, no runtime tools
 
-Repository: https://github.com/leduchai1784/StudyDeckAI. Dataset branch `dataset` only; baseline `0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951`. Application `main` at `42a49eee9dd1ef161309becd42a515420d25dbc1`, plus large preserved uncommitted app changes inspected locally. No merge of independent histories, force-push, application checkout to dataset or automatic commit/push. Old data/studydeck-dataset branch must not be used.
+Confirmed missing names from eleven required tools minus the actual nine variants: **get_knowledge_mastery**, **get_assessment_results**.
 
-Review status: **REVIEW_EXECUTED / LOCAL_VERIFIED with blockers; owner acceptance pending**. Not INTEGRATION_READY/PRODUCTION_READY. Offline authoring CONDITIONAL GO only as technical recommendation; staging integration NO GO; production publishing NO GO. No Phase 4 content was produced by Codex.
+| Tool | Input / output proposals | Boundaries |
+|---|---|---|
+| get_knowledge_mastery | [Input](contract-proposals/get_knowledge_mastery.input.schema.json), [output](contract-proposals/get_knowledge_mastery.output.schema.json): objective/tag IDs + as_of; nullable mastery with evidence IDs/count, method/version and timestamp | Verified session owner/current consent; future mastery/trusted-attempt dependencies; no evidence means unknown/null, never invented mastery |
+| get_assessment_results | [Input](contract-proposals/get_assessment_results.input.schema.json), [output](contract-proposals/get_assessment_results.output.schema.json): assessment IDs, limit/cursor; actual released attempt outcomes, content version, score provenance and local score scope | Owner-scoped results, authorized release of feedback; no keys/private rubric/raw answers; legacy score remains unverified |
 
-Schema versions: 68 schemas v1.0.0 reviewed for **conditional offline shared/practice authoring**, dataset/curriculum/registry 1.0.0 pinned. No schema globally approved for production. Pilot scope is proposed 2 units/10 contents first, not yet owner-approved. Keep all baseline catalogs/graph bytes and IDs unchanged; author content records linked to them. Foundation unit actually present: `unit.if.campus-registration` / `Campus registration`. A1 unit: `unit.a1.first-meeting`.
+Both tools are read-only and idempotent reads; owner and cursor/cache scope derive from verified session, never caller user_id. Typed safe errors include UNAUTHENTICATED, FORBIDDEN, CONSENT_REQUIRED, INVALID_ARGUMENT, NOT_FOUND, DEPENDENCY_UNAVAILABLE, VERSION_CONFLICT and RATE_LIMITED. Missing implementations return unavailable/unknown, not fake evidence. Database dependencies, error behavior, side effects and idempotency: [Agent contract review](AGENT_TOOL_COMPATIBILITY.md).
 
-Exact first-slice existing lesson IDs:
+[Eight proposal fixtures](contract-proposals/agent-fixtures.json) cover valid inputs, owner-forgery fields, unknown mastery, fabricated evidence, dependency errors and answer leakage. They pass structurally; runtime ownership is not verified. Preserve old nine variants. Negotiate a versioned extension before using either new tool_name in v1 scenarios. Event semantics, case-origin metadata and future plan confirmation/update-idempotency proposals remain review work, not permission to implement an Agent.
 
-- `lesson.a1.first-meeting.foundation`
-- `lesson.a1.first-meeting.listening`
-- `lesson.a1.first-meeting.reading`
-- `lesson.a1.first-meeting.speaking`
-- `lesson.a1.first-meeting.writing`
-- `lesson.if.campus-registration.foundation`
-- `lesson.if.campus-registration.listening`
-- `lesson.if.campus-registration.reading`
-- `lesson.if.campus-registration.speaking`
-- `lesson.if.campus-registration.writing`
+## Typed ID mapping contract
 
-Proposed quantities and expansion conditions: [pilot review](PHASE_4_READINESS.md). User's 4-unit/20-lesson target remains an expansion option, not permission to generate bulk content. Do not infer new unit IDs from display labels.
+Dataset external IDs remain exact opaque strings. Persist namespace/entity/external -> existing typed internal key. Course/lesson/vocabulary use existing UUIDs; EduWord uses existing integer IDs. Enforce a unique external key and unique target per namespace/entity, exactly one typed target, real FK, immutable mapping, same-version/same-hash idempotency, conflict on changed target/hash or version downgrade, and transactional rollback on invalid references/conflicts. Do not derive IDs from title/order or coerce unsupported IDs to zero.
 
-Required Dots changes/proposals:
+Pending local-only bridge: [typed identity migration](../../supabase/migrations/20261213120639_typed_content_identity.sql), [design](ID_MAPPING_DESIGN.md). Dots must not generate new internal UUIDs or apply it. Text/bigint and future entity bridges require explicit design. Importers must not overwrite progress, favorites, SRS, assessment/quiz history, completed lessons, plan state or lastStudiedIndex; existing deck order/version semantics remain intact.
 
-1. Document Windows venv commands with `python -B -X utf8`, pin tzdata (review tested 2026.6), use explicit UTF-8 in temporary test file I/O. Preserve original failed-run evidence; rerun on Windows and usual development platform.
-2. Enforce top-level RAG vs metadata review_status/content_version/language/license consistency, known topic, parent document/chunk version lineage and citation revision. Add reviewer-probe equivalents as negative fixtures. Do not just copy current checksum to silence mismatches.
-3. Correct DATABASE_MAPPING.csv POS row: existing `vocabulary.part_of_speech TEXT` is reusable; do not map POS to word/grammar enum.
-4. Restrict RAG v1 to shared authored corpus; private notes/documents/history need a separate explicit backend-owned ownership contract in later phase. Do not add arbitrary user_id to current closed shared schemas.
-5. Recommendation event extension proposal for recommendation shown/accepted/skipped and question answered/outcome with request/recommendation/question/attempt IDs; server-derived correctness/owner. Current VIEW/START/COMPLETE/SCORE/REVIEW/SKIP cannot silently change semantics.
-6. Nine tool variants exist. Defer `get_knowledge_mastery`/`get_assessment_results` in executable expectations until typed inputs/results/errors are versioned; propose explicit confirmation references and update idempotency for future plan mutation contracts. Do not implement tools.
-7. Separate case origin (synthetic/AI-assisted/human-authored) from human/expert review. Add evidence-bound reviewer semantics through a reviewed schema version change, not unsupported extra JSON fields.
+## Public/private assessment rules
 
-Schema evolution must follow SCHEMA_VERSIONING: do not overwrite the reviewed pinned baseline, change required fields/enums silently, or claim patch compatibility for a breaking change. Submit a separate versioned proposal, fixture changes, migration/adapter implications and new manifest/commit for Codex review. This handover does not authorize dataset branch modification by Codex.
+Public question DTO contains only question_id, question_type, question_text, question_options and display_metadata. No correct_answer, accepted_answers, answer key flags, private rubric, scoring evidence or private transcript in public client payload/cache/log/assets/RAG. Real confidential placement authoring/keys must stay outside the public repository. Synthetic practice fixtures must be clearly labelled.
 
-Required fields: use schema required lists and oneOf branches, not a guessed universal flat shape. Metadata: id/external_id, schema_version, content_version, language, source_ids/license/attribution, origin/review/timestamps/reviewer/checksum/is_active; include dataset_version for release tracking even where optional. Sources per field/example/translation/asset, objective/tag references, lesson IDs, real durations/skill/difficulty and readiness are mandatory where schema declares. [Full property/required inventory](evidence/schema-inventory.json) and original DATA_DICTIONARY remain authoritative for wire formats.
+The pending [security migration](../../supabase/migrations/20261213120638_assessment_security_remediation.sql) isolates scorer keys/permissions and server Reading scoring. It was verified locally, not applied to production. Identity comes from auth.uid; client submits answers only, never trusted user_id/score/accuracy/mastery/band. Immutable attempt/version, consent, ownership, replay/idempotency, expiry/revocation and one-result checks apply. Preserve existing history with legacy-unverified provenance. Legacy practice assets/local scores are not confidential placement or trusted assessment evidence. See [security report](SECURITY_FIX_REPORT.md) and [Reading integrity](READING_SCORE_INTEGRITY.md).
 
-Required enums: review DRAFT/VALIDATED/NEEDS_REVIEW/APPROVED/REJECTED/ARCHIVED; readiness OUTLINE_ONLY/CONTENT_DRAFT/CONTENT_VALIDATED/CONTENT_APPROVED/PUBLISHED. Do not equate VALIDATED with APPROVED. CEFR nullable where declared A1–C2; IELTS target numeric nullable, not mapped automatically from CEFR/Foundation. Shared RAG rights ALLOWED/REFERENCE_ONLY/UNVERIFIED/RESTRICTED/REJECTED; state DRAFT/ACTIVE/WITHDRAWN. Asset AVAILABLE/NOT_PRODUCED/UNAVAILABLE/WITHDRAWN branches must follow original schema; no made-up enums. Use explicit adapters for existing SQL lower-case review values.
+## Hash, asset, license and lifecycle requirements
 
-Identity decision: persisted typed namespace/entity/external→existing internal ID mapping. External strings and curriculum IDs immutable; content versions do not create new identity. Codex later implements DB mapping; Dots must never generate replacement UUIDs/int IDs or merge distinct senses. [Detailed invariants](ID_MAPPING_DESIGN.md).
+Use unchanged Python-v1 canonical record hashing: remove metadata.checksum only; UTF-8 JSON, sorted keys, compact separators, ensure_ascii=False, reject NaN/Infinity. No record Unicode normalization. File/asset SHA-256 uses original bytes including BOM/newlines. Dart/PostgreSQL agree on identical bytes but native number serialization differs in five measured comparisons; never substitute native jsonEncode/jsonb::text for authoritative record hashing. [Parity report](HASH_PARITY_REPORT.md).
 
-Content delivery: draft/validated offline files only until human rights/content approval. Original/licensed content; no TID crawl/copy or inherited Cambridge rights. Source Registry APPROVED_SOURCE alone is insufficient; each meaning/example/translation/audio/image requires provenance and permitted use. No public real placement keys. Public practice examples clearly labelled; real placement authoring/key store must be private outside repository. Public client question projection has only approved display fields; scorer DTO/answer evidence/private rubric/transcript are server-only. Never seed learner records or scores.
+AVAILABLE assets require actual HTTPS media, verified byte checksum, MIME/decoder, duration where relevant, provenance, license and availability. Missing audio stays NOT_PRODUCED without a fabricated URL; draft listening may be authored but cannot publish until real approved audio exists. No invented audio, scores or user progress. Original/licensed media only; source approval is not blanket reuse permission. Record per-field meaning/example/translation/asset rights, attribution, source revision and human review evidence. TID crawl/copy is excluded from new content, RAG and evaluation.
 
-Assets: AVAILABLE requires real HTTPS bytes, MIME, SHA-256, source/license and duration for audio; missing audio stays NOT_PRODUCED without URL. Pin immutable assets/checksums; don't create fake audio URLs. Listening authoring transcript is not a pre-test client payload. Python record canonicalization remains v1 authority; no assumed Dart/PostgreSQL parity. [Asset rules](ASSET_INTEGRITY_REVIEW.md).
+Keep review DRAFT/VALIDATED/NEEDS_REVIEW/APPROVED/REJECTED/ARCHIVED separate from readiness OUTLINE_ONLY/CONTENT_DRAFT/CONTENT_VALIDATED/CONTENT_APPROVED/PUBLISHED. VALIDATED is technical validation only. AI-assisted text is labelled and human-reviewed; synthetic learners/cases never become real user data or objective AI-quality results.
 
-Recommendation: only eligible ready real lesson IDs and prerequisites/time, no synthetic users as data or training. RAG: shared approved rights/current hashes/citations only, no private placement keys; no embeddings/model selection. Agent: scenarios only, existing typed tools/real IDs, no goal changes or writes; unknown evidence stays unknown. Evaluation: freeze development/validation/held-out groups, label synthetic vs human/expert evidence, no fabricated quality scores.
+## Pilot handback acceptance
 
-Validation acceptance: manifest inventory+byte hashes and baseline unchanged; schema registry/versions, duplicate IDs/JSON keys, all FK/source/license/review/asset gates, DAG/direction/mastery thresholds, content/metadata/citation consistency, enums, public/private leak negatives, canonical vectors, plan/time/prerequisites, split leakage and adversarial probe regression. Record Python/dependency versions, timings, PASS/FAIL/SKIPPED/BLOCKED. No changing tests merely for PASS. Deliver complete lessons, not outlines relabelled as complete; missing audio explicitly blocks listening publish.
+1. Exactly the two units/ten existing IDs; complete lesson drafts with valid body/activity/objective/tag references, unchanged curriculum graph/prerequisites and explicit content versions.
+2. A new pinned dataset commit, exact manifest inventory and byte checksums, documented schema/dataset/curriculum/registry versions, no duplicate IDs/dangling references/hard cycles.
+3. Original validation baselines plus all three new RAG semantic negatives and approved/deferred Agent contract fixtures. Report PASS/FAIL/SKIPPED/BLOCKED, commands, Python/dependency versions and times; no weakening tests to force PASS. Windows requires documented UTF-8 mode and tzdata setup.
+4. Provenance/license/reviewer evidence per content/asset/version; honest missing-media state. No real learner data, secrets or confidential placement keys. No synthetic fixtures promoted to released learner content.
+5. Recommendation features reference real eligible ready lesson IDs, fit prerequisites/time, and never treat scheduled prerequisites as passed. RAG is shared authored content only; private ownership contracts remain deferred. Agent/evaluation work is labelled offline schema/scenario authoring, not engine execution or quality claims.
+6. Dots returns its versioned changes/new dataset commit for review. Offline authoring approval does not authorize imports, publishing, Cloud changes, provider calls/costs or Phase 4.5. Staging must satisfy actual REST/RPC/GoTrue/RLS/Storage and importer/concurrency/progress acceptance separately.
 
-Outstanding blockers: OPEN-01 key/score security; OPEN-03 ACL/semantic gaps; actual staging/REST RLS; absent migrations/adapters/importer; legacy rights/runtime gating; main Phase 2 acceptance and Phase 3 dependencies. [Blocker register](BLOCKERS.md). Codex owns application remediation in separately authorized phases, not Dots.
+## Evidence and stop boundary
 
-Owner decisions still required: accept review, approve proposed offline scope (or original larger scope), approve Dots schema extension strategy, choose authorized isolated integration environment later, and accept main-roadmap phase gates. No production migration/import/deployment/provider quota/cost action is approved by this handover. Stop after review; wait for owner.
+Recorded local results: 178 Flutter, 61 backend, 41 tool tests, 49 SQL checks, 102 dataset fixtures and five unit tests PASS; analyze clean. Three RAG guard regressions/eight Agent proposal fixtures pass locally, while three upstream semantic requirements remain pending. [Regression report](REGRESSION_TEST_RESULTS.md), [blockers](BLOCKERS.md), [runtime checklist](STAGING_SECURITY_CHECKLIST.md).
 
-Current application update: the separately approved [login repair](../AUTH_LOGIN_REPAIR.md) reports onboarding/profile migrations applied and one real account/emulator survey/Home/session path verified; catalog migration remains pending. Do not replay applied files or describe missing onboarding as a current blocker. Full A/B assessment/RAG security and dataset integration are still unverified. This review made no Cloud change.
+Owner approval is granted for this handover and conditional offline authoring only. No additional owner confirmation is needed to read/use this scope; unresolved schema extensions, integration, migration and production decisions are separate. Codex stops after publishing this documentation branch. No main merge, dataset edit, production migration/import or Phase 4.5 implementation is part of this handover.

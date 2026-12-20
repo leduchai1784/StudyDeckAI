@@ -1,5 +1,13 @@
 # Phase 3.6 security and contract remediation — 2026-12-13
 
+## Approved handover status - 2026-12-13
+
+The owner acknowledged Phase 3.6 local testing and approved handing the remediation to Dots for offline Phase 4, limited to two units and ten existing lesson IDs. Offline Pilot Authoring remains **CONDITIONAL GO**; Staging Integration **NO GO**; Production Publishing **NO GO**. [Authoritative scope and acceptance](HANDOVER_TO_DOTS.md).
+
+Publication branch: `review/phase-3-6`, based on application commit `63fb01d917ebffe8a2bda7c8a0613ad3c6618cb9` already pushed by the owner. Local execution results below were recorded before that packaging commit; this documentation publication does not claim a new runtime test. Earlier pending-owner wording is historical and superseded only for this handover/offline scope. Staging, upstream dataset fixes and all production restrictions remain unchanged. No Phase 4.5 execution is authorized.
+
+---
+
 **IMPLEMENTED / LOCAL_VERIFIED within the boundaries below; overall PARTIAL, owner acceptance pending.** No staging, production migration/import, deployment, provider call, dataset edit, commit or push occurred. Dataset Phase 3.6 is this owner-requested remediation label, not a new application roadmap phase. Main Phase 0–15 acceptance/strict phase gates remain unchanged.
 
 Application branch main / `42a49eee9dd1ef161309becd42a515420d25dbc1`; dataset worktree dataset / `0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951`, clean. Large pre-existing application changes preserved. Task 0 used all 19 existing review documents; no complete new audit was performed. Reproduced all three security failures and all three RAG failures before edits: [security before](evidence/phase3_6/security-before.json), [contract before](evidence/phase3_6/contract-before.json).

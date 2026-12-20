@@ -1,5 +1,13 @@
 # Learning Agent tool compatibility
 
+## Approved handover status - 2026-12-13
+
+The owner acknowledged Phase 3.6 local testing and approved handing the remediation to Dots for offline Phase 4, limited to two units and ten existing lesson IDs. Offline Pilot Authoring remains **CONDITIONAL GO**; Staging Integration **NO GO**; Production Publishing **NO GO**. [Authoritative scope and acceptance](HANDOVER_TO_DOTS.md).
+
+Publication branch: `review/phase-3-6`, based on application commit `63fb01d917ebffe8a2bda7c8a0613ad3c6618cb9` already pushed by the owner. Local execution results below were recorded before that packaging commit; this documentation publication does not claim a new runtime test. Earlier pending-owner wording is historical and superseded only for this handover/offline scope. Staging, upstream dataset fixes and all production restrictions remain unchanged. No Phase 4.5 execution is authorized.
+
+---
+
 ## Phase 3.6 precise change request to Dots
 
 Confirmed missing names from required 11 minus actual nine call variants: **get_knowledge_mastery**, **get_assessment_results**. Not inferred replacements. No Agent runtime added.
@@ -38,7 +46,7 @@ No Agent runtime exists. FastAPI diagnostic gateway and chat UI are not tools or
 | update_study_plan | schema only | plan_id/expected_version/replacement/reason + confirmation → new version | owner CAS transaction; mutation; add idempotency key, not currently a top-level argument |
 | get_assessment_results | result models/tables; no unified tool/schema | session, assessment/attempt filter → authorized released outcomes | trusted scorer/owner results; never private keys; read only |
 
-Inputs/result shapes in [schemas/agent/agent_tool_call.schema.json:1](../../scratch/worktrees/dataset/studydeck-data/schemas/agent/agent_tool_call.schema.json#L1), [schemas/agent/agent_tool_result.schema.json:1](../../scratch/worktrees/dataset/studydeck-data/schemas/agent/agent_tool_result.schema.json#L1). Search/recommend/retrieve schemas cannot enforce authorization. Missing tools should be deferred in pilot scenarios rather than inventing unrecognized tool_name. Dots may propose a versioned extension with positive/negative fixtures before including them. Plan mutations need an explicit confirmation reference binding user, proposal hash, goal/time scope and expiry; unknown/stale/replayed confirmation is rejected. expected_version is concurrency control, not a substitute for idempotency or user confirmation.
+Inputs/result shapes in [schemas/agent/agent_tool_call.schema.json:1](https://github.com/leduchai1784/StudyDeckAI/blob/0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951/studydeck-data/schemas/agent/agent_tool_call.schema.json#L1), [schemas/agent/agent_tool_result.schema.json:1](https://github.com/leduchai1784/StudyDeckAI/blob/0e5c097e5785f6e5c0ac24d3e1e5744f37ffb951/studydeck-data/schemas/agent/agent_tool_result.schema.json#L1). Search/recommend/retrieve schemas cannot enforce authorization. Missing tools should be deferred in pilot scenarios rather than inventing unrecognized tool_name. Dots may propose a versioned extension with positive/negative fixtures before including them. Plan mutations need an explicit confirmation reference binding user, proposal hash, goal/time scope and expiry; unknown/stale/replayed confirmation is rejected. expected_version is concurrency control, not a substitute for idempotency or user confirmation.
 
 Errors: UNAUTHENTICATED, FORBIDDEN, CONSENT_REQUIRED, NOT_FOUND, NOT_READY, INVALID_ARGUMENT, VERSION_CONFLICT, DEPENDENCY_UNAVAILABLE, RATE_LIMITED; sanitized message, retryability and request correlation, no tokens/private evidence. Exact wire enum extension requires schema versioning. Never return zero mastery as known or fake assessment when upstream fails.
 

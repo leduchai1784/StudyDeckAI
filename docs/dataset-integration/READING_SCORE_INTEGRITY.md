@@ -1,5 +1,13 @@
 # Reading score integrity
 
+## Approved handover status - 2026-12-13
+
+The owner acknowledged Phase 3.6 local testing and approved handing the remediation to Dots for offline Phase 4, limited to two units and ten existing lesson IDs. Offline Pilot Authoring remains **CONDITIONAL GO**; Staging Integration **NO GO**; Production Publishing **NO GO**. [Authoritative scope and acceptance](HANDOVER_TO_DOTS.md).
+
+Publication branch: `review/phase-3-6`, based on application commit `63fb01d917ebffe8a2bda7c8a0613ad3c6618cb9` already pushed by the owner. Local execution results below were recorded before that packaging commit; this documentation publication does not claim a new runtime test. Earlier pending-owner wording is historical and superseded only for this handover/offline scope. Staging, upstream dataset fixes and all production restrictions remain unchanged. No Phase 4.5 execution is authorized.
+
+---
+
 Implemented local path: client begin_reading_attempt(test_id,submission_key) → authenticated/consented DB function → private attempt snapshot → submit_reading_answers(attempt_id,answers) → exact deterministic scorer → existing reading_results insert → safe aggregate result. [Migration](../../supabase/migrations/20261213120638_assessment_security_remediation.sql), [client boundary](../../lib/services/reading_service.dart).
 
 No client user_id, score, accuracy, mastery, duration or band is trusted. Owner comes from auth.uid. Client may read own historical results but cannot INSERT/UPDATE/DELETE results through REST privileges. Existing rows are retained and marked score_origin=legacy_client_unverified. Only this scorer writes server_exact_v1. No legacy score is retroactively declared authentic. Local device Reading practice remains untrusted/local and is not connected to this boundary.
