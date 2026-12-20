@@ -7,7 +7,8 @@ git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.g
 test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
 export PATH="$sdk/bin:$PATH"
 flutter pub get --enforce-lockfile
-flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run
+rag_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/rag_pilot_web_define.sh")"
+flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run "$rag_define"
 for asset in index.html flutter_bootstrap.js main.dart.js canvaskit/canvaskit.wasm assets/assets/images/app_logo_full.png; do
   test -s "build/web/$asset"
 done

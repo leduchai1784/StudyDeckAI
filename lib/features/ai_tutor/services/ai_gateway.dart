@@ -17,6 +17,21 @@ class AiGatewayReply {
   final Map<String, dynamic> body;
 }
 
+/// Ordinary chat keeps its original function; the pilot never shares it.
+bool tutorRagProductionHost(Uri uri) =>
+    uri.scheme == 'https' &&
+    uri.host == 'studydeck-ai-omega.vercel.app' &&
+    uri.port == 443;
+
+String tutorGatewayFunction(String operation, Uri origin) {
+  if (operation == 'chat') return 'ai-gateway';
+  if (!const bool.fromEnvironment('ENABLE_TUTOR_RAG') ||
+      !tutorRagProductionHost(origin)) {
+    throw const AiException(AiErrorCode.serviceUnavailable);
+  }
+  return 'ai-gateway-rag-pilot';
+}
+
 /// Chat uses the authenticated server; provider credentials stay in Edge Secrets.
 /// Assessment and other unsupported operations remain unavailable.
 class AiGateway {
@@ -27,7 +42,7 @@ class AiGateway {
 
   static Future<AiGatewayReply> _chatTransport(
       String operation, Map<String, dynamic> input) async {
-    if (operation != 'chat') {
+    if (operation != 'chat' && operation != 'rag_chat') {
       throw const AiException(AiErrorCode.serviceUnavailable);
     }
     final text = input['text'];
@@ -42,7 +57,7 @@ class AiGateway {
     final history = <Map<String, String>>[];
     var remaining = 6000;
     final previous = input['history'];
-    if (previous is List) {
+    if (operation == 'chat' && previous is List) {
       for (final message in previous.reversed.take(8)) {
         if (message is! Map ||
             message['text'] is! String ||
@@ -64,10 +79,11 @@ class AiGateway {
     final requestId = '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
         '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
     try {
-      final reply = await client.functions.invoke('ai-gateway', headers: {
+      final reply = await client.functions.invoke(
+          tutorGatewayFunction(operation, Uri.base), headers: {
         'Authorization': 'Bearer ${session.accessToken}'
       }, body: {
-        'operation': 'chat',
+        'operation': operation,
         'request_id': requestId,
         'input': {
           'text': text.trim(),
@@ -82,6 +98,32 @@ class AiGateway {
               : <String, dynamic>{});
     } on FunctionException catch (error) {
       return AiGatewayReply(error.status, const {});
+    }
+  }
+
+  static Future<bool> mayUseTutorRag() async {
+    if (!const bool.fromEnvironment('ENABLE_TUTOR_RAG') ||
+        !tutorRagProductionHost(Uri.base)) {
+      return false;
+    }
+    try {
+      final lease = UserScope.instance.capture();
+      if (lease.owner == null) return false;
+      final client = SupabaseService.instance.client;
+      final session = client.auth.currentSession;
+      if (session == null || session.isExpired || session.user.id != lease.owner) {
+        return false;
+      }
+      final reply = await client.functions.invoke(
+        tutorGatewayFunction('rag_availability', Uri.base),
+        headers: {'Authorization': 'Bearer ${session.accessToken}'},
+        body: {'operation': 'rag_availability'},
+      ).timeout(const Duration(seconds: 8));
+      final data = reply.data;
+      return lease.isCurrent && reply.status == 200 && data is Map &&
+          data['output'] is Map && data['output']['available'] == true;
+    } catch (_) {
+      return false;
     }
   }
 
