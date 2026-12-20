@@ -19,17 +19,31 @@ void main() {
     );
   });
 
-  testWidgets('QA screen uses only the private catalog and no fallback',
-      (tester) async {
-    final requests = <http.Request>[];
-    final scope = UserScope.forTesting()..selectForTesting('qa-fixture');
-    final client = SupabaseClient('https://synthetic.invalid', 'public-test',
-        httpClient: MockClient((request) async {
-      requests.add(request);
-      return http.Response('[]', 200,
-          request: request, headers: {'content-type': 'application/json'});
-    }));
-    try {
+  group('Private Reading catalog', () {
+    late List<http.Request> requests;
+    late UserScope scope;
+    late SupabaseClient client;
+
+    // Supabase starts a real JSON isolate. Keep its lifecycle outside the
+    // widget test's simulated clock, as in the Reading practice-flow tests.
+    setUp(() {
+      requests = <http.Request>[];
+      scope = UserScope.forTesting()..selectForTesting('qa-fixture');
+      client = SupabaseClient('https://synthetic.invalid', 'public-test',
+          httpClient: MockClient((request) async {
+        requests.add(request);
+        return http.Response('[]', 200,
+            request: request, headers: {'content-type': 'application/json'});
+      }));
+    });
+
+    tearDown(() async {
+      scope.dispose();
+      await client.dispose();
+    });
+
+    testWidgets('QA screen uses only the private catalog and no fallback',
+        (tester) async {
       await tester.pumpWidget(MaterialApp(
         home: ServerAssessmentScreen(
           kind: 'reading',
@@ -42,10 +56,7 @@ void main() {
       expect(find.text('Chưa có bài sẵn sàng'), findsOneWidget);
       expect(requests.single.url.path, endsWith('/list_reading_qa_assessments'));
       expect(requests.single.body, isNot(contains('qa-fixture')));
-    } finally {
       await tester.pumpWidget(const SizedBox.shrink());
-      scope.dispose();
-      await client.dispose();
-    }
+    });
   });
 }
