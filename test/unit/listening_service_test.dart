@@ -32,6 +32,93 @@ void main() {
     );
   }
 
+  group('approved IPA recommendation catalog', () {
+    final question = <String, Object>{
+      'id': 'question-1',
+      'category_id': 'pair-1',
+      'word_a': 'bad',
+      'ipa_a': '/bæd/',
+      'word_b': 'bed',
+      'ipa_b': '/bed/',
+      'target_word': 'bad',
+      'review_status': 'approved',
+    };
+    final row = <String, Object>{
+      'id': 'pair-1',
+      'sound_pair_title': '/æ/ – /e/',
+      'total_questions': 1,
+      'review_status': 'approved',
+      'ipa_questions': [question],
+    };
+
+    test('requires both approval filters and does not cache a revoked pair',
+        () async {
+      var requests = 0;
+      final client = buildMockClient((request) async {
+        expect(request.url.path, endsWith('/ipa_categories'));
+        expect(request.url.queryParameters['id'], 'eq.pair-1');
+        expect(request.url.queryParameters['review_status'], 'eq.approved');
+        expect(request.url.queryParameters['ipa_questions.review_status'],
+            'eq.approved');
+        return ++requests == 1 ? [row] : [];
+      });
+      final service = ListeningService(client: client);
+      final first = await service.fetchApprovedIpaReviewPair('pair-1');
+      expect(first?.id, 'pair-1');
+      expect(first?.questions.single.id, 'question-1');
+      expect(await service.fetchApprovedIpaReviewPair('pair-1'), isNull);
+      expect(requests, 2);
+    });
+
+    test('rejects pending, partial, ambiguous or inconsistent responses',
+        () async {
+      final rejected = [
+        [{...row, 'review_status': 'pending', 'catalog_access': 'reference'}],
+        [{...row, 'total_questions': 2}],
+        [{...row, 'id': 'other-pair'}],
+        [row, row],
+        [
+          {
+            ...row,
+            'ipa_questions': [
+              {...question, 'review_status': 'pending'}
+            ],
+          }
+        ],
+        [
+          {
+            ...row,
+            'ipa_questions': [
+              {...question, 'category_id': 'other-pair'}
+            ],
+          }
+        ],
+      ];
+      for (final response in rejected) {
+        final client = buildMockClient((_) async => response);
+        final service = ListeningService(client: client);
+        expect(await service.fetchApprovedIpaReviewPair('pair-1'), isNull);
+      }
+    });
+
+    test('missing approval column fails closed with no reference fallback',
+        () async {
+      var requests = 0;
+      final client = buildMockClient((request) async {
+        requests++;
+        throw http.Response(
+          '{"message":"column review_status does not exist","code":"42703"}',
+          400,
+          request: request,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final service = ListeningService(client: client);
+      expect(await service.fetchApprovedIpaReviewPair('pair-1'), isNull);
+      expect(requests, 1);
+    });
+  });
+
   test('paginates listening tests and loads sections and questions on demand',
       () async {
     var testRequests = 0;
