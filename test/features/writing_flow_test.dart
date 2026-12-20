@@ -401,14 +401,44 @@ void main() {
       expect(find.text('Vào viết bài'), findsOneWidget);
       await tap(t, 'Vào viết bài');
       expect(t.widget<TextField>(field).controller!.text, essay);
+      await tap(t, 'Nộp bài');
+      expect(find.byType(SelectableText), findsOneWidget);
+      UserScope.instance.selectForTesting('other-writing-fixture');
+      await t.pumpAndSettle();
+      expect(find.text('Xem lại bài viết'), findsNothing);
+      expect(find.byType(SelectableText), findsNothing);
+      await tap(t, 'Đóng');
+      expect(find.text('Phiên viết đã kết thúc vì tài khoản thay đổi.'),
+          findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
-      await tap(t, 'Rời bài');
-      UserScope.instance.selectForTesting('other-writing-fixture');
-      await t.pump();
       await tap(t, 'Vào viết bài');
       expect(t.widget<TextField>(field).controller!.text, isEmpty);
       await t.pumpWidget(const SizedBox.shrink());
     });
+
+    if (width == 390) {
+      testWidgets('Essay drafts do not follow other Writing prompts', (t) async {
+        await mount(t, WritingTestsListScreen(
+          loadPrompts: () async => WritingMockData.prompts.take(2).toList(),
+        ));
+        await t.pumpAndSettle();
+        final search = find.byType(TextField);
+        await t.enterText(search, 'Traffic Congestion');
+        await t.pumpAndSettle();
+        await tap(t, 'Vào viết bài');
+        await t.enterText(find.byType(TextField), 'My first essay.');
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+        await tap(t, 'Rời bài');
+        await t.enterText(search, 'Competitive Sport');
+        await t.pumpAndSettle();
+        await tap(t, 'Vào viết bài');
+        expect(t.widget<TextField>(find.byType(TextField)).controller!.text,
+            isEmpty);
+        await t.pumpWidget(const SizedBox.shrink());
+      });
+    }
   }
 }

@@ -30,7 +30,23 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_syncDraftScope);
     _load();
+  }
+
+  @override
+  void dispose() {
+    UserScope.instance.removeListener(_syncDraftScope);
+    _drafts.clear();
+    super.dispose();
+  }
+
+  void _syncDraftScope() {
+    final generation = UserScope.instance.generation;
+    if (_draftGeneration != generation) {
+      _drafts.clear();
+      _draftGeneration = generation;
+    }
   }
 
   Future<void> _load() async {
@@ -486,10 +502,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                 ElevatedButton.icon(
                   onPressed: () {
                     final lease = UserScope.instance.capture();
-                    if (_draftGeneration != lease.generation) {
-                      _drafts.clear();
-                      _draftGeneration = lease.generation;
-                    }
+                    _syncDraftScope();
                     final keepDraft = !preview && lease.owner != null;
                     Navigator.push(
                       context,

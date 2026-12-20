@@ -1,6 +1,7 @@
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../core/storage/scoped_temporary_files.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../ai_tutor/services/ai_error.dart';
 import '../../../ai_tutor/services/ai_evaluation_parser.dart';
 import 'dart:async';
@@ -30,6 +31,7 @@ class WritingPracticeScreen extends StatefulWidget {
 }
 
 class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
+  final _lease = UserScope.instance.capture();
   final ScopedTemporaryFiles _privateMedia = ScopedTemporaryFiles();
   final GeminiAiTutorService _aiService = GeminiAiTutorService();
   final TextEditingController _textController = TextEditingController();
@@ -64,15 +66,25 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     super.initState();
     _textController.text = widget.initialDraft;
     _wordCount = _countWords(widget.initialDraft);
+    _lease.scope.addListener(_accountChanged);
     _startTimer();
   }
 
   @override
   void dispose() {
+    _lease.scope.removeListener(_accountChanged);
     _timer?.cancel();
     _editorFocus.dispose();
     _textController.dispose();
     super.dispose();
+  }
+
+  void _accountChanged() {
+    if (!mounted || _lease.isCurrent) return;
+    _timer?.cancel();
+    _editorFocus.unfocus();
+    _textController.clear();
+    setState(() => _wordCount = 0);
   }
 
   void _startTimer() {
@@ -91,6 +103,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
 
   void _onTextChanged(String text) {
+    if (!_lease.isCurrent) return;
     widget.onDraftChanged?.call(text);
     setState(() {
       _wordCount = _countWords(text);
@@ -600,7 +613,10 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   }
 
   bool get _canSubmit {
-    if (_isEvaluating || _isExtractingText || _reviewingLocally) return false;
+    if (!_lease.isCurrent || _isEvaluating || _isExtractingText ||
+        _reviewingLocally) {
+      return false;
+    }
     if (!_aiAvailable) return _wordCount > 0;
     return _wordCount >= _aiMinimum || _attachedFileType == 'image';
   }
@@ -620,25 +636,33 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     try {
       await showDialog<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Xem lại bài viết'),
-          scrollable: true,
-          content: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('$_wordCount từ · Mục tiêu ${widget.prompt.minWords} từ'),
-              const SizedBox(height: 12),
-              const Text('Chưa có chấm điểm hay nhận xét AI.'),
-              const Divider(height: 24),
-              SelectableText(_textController.text.trim()),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Sửa bài'),
-            ),
-          ],
+        builder: (ctx) => ListenableBuilder(
+          listenable: _lease.scope,
+          builder: (_, __) {
+            final current = _lease.isCurrent;
+            return AlertDialog(
+              title: Text(current ? 'Xem lại bài viết' : 'Phiên viết đã kết thúc'),
+              scrollable: true,
+              content: current
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('$_wordCount từ · Mục tiêu ${widget.prompt.minWords} từ'),
+                        const SizedBox(height: 12),
+                        const Text('Chưa có chấm điểm hay nhận xét AI.'),
+                        const Divider(height: 24),
+                        SelectableText(_textController.text.trim()),
+                      ],
+                    )
+                  : const Text('Tài khoản đã thay đổi.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(current ? 'Sửa bài' : 'Đóng'),
+                ),
+              ],
+            );
+          },
         ),
       );
     } finally {
@@ -653,6 +677,12 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_lease.isCurrent) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Luyện viết IELTS')),
+        body: const Center(child: Text('Phiên viết đã kết thúc vì tài khoản thay đổi.')),
+      );
+    }
     final minutes = (_elapsedSeconds ~/ 60).toString().padLeft(2, '0');
     final seconds = (_elapsedSeconds % 60).toString().padLeft(2, '0');
     final minWords = widget.prompt.minWords;
