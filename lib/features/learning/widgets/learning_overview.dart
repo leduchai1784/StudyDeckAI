@@ -5,6 +5,8 @@ import '../../../app/theme.dart';
 import '../../../shared/widgets/learn_hub.dart';
 import '../../../shared/widgets/learning_ui.dart';
 
+import 'learning_module_icons.dart';
+
 typedef _LearningEntry = ({
   String title,
   String detail,
@@ -36,7 +38,7 @@ class _LearningOverviewState extends State<LearningOverview> {
       detail: 'Theo trình độ CEFR',
       route: '/learning/vocabulary',
       area: LearningArea.vocabulary,
-      icon: Icons.style_outlined,
+      icon: cefrVocabularyIcon,
       keywords: 'vocabulary vocab srs tu vung cefr a1 a2 b1 b2 c1 c2',
     ),
     (

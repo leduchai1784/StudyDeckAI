@@ -15,6 +15,63 @@ WritingPrompt item(String id, WritingTaskType type) => WritingPrompt(
     promptText: 'Prompt for $id',
     sampleEssayBand8: 'Study reference');
 void main() {
+  for (final width in [320.0, 390.0]) {
+    testWidgets('aligns the Writing duration and action at ${width.toInt()}dp',
+        (tester) async {
+      await tester.binding.setSurfaceSize(Size(width, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      Widget writingApp({TransitionBuilder? builder}) => MaterialApp(
+            builder: builder,
+            home: WritingTestsListScreen(
+              loadPrompts: () async => [
+                item('A long Writing task title about public transportation',
+                    WritingTaskType.task2),
+              ],
+            ),
+          );
+
+      await tester.pumpWidget(writingApp());
+      await tester.pumpAndSettle();
+      expect(find.text('Luyện viết IELTS'), findsOneWidget);
+      final duration = find.text('40 phút');
+      final action = find.text('Vào viết bài');
+      final footer =
+          find.ancestor(of: action, matching: find.byType(OverflowBar));
+      final durationRow =
+          find.ancestor(of: duration, matching: find.byType(Row)).first;
+      final actionButton = find.ancestor(
+          of: action, matching: find.byWidgetPredicate((w) => w is ElevatedButton));
+      void expectFooterLayout() {
+        final footerRect = tester.getRect(footer);
+        final timerRect = tester.getRect(durationRow);
+        final actionRect = tester.getRect(actionButton);
+        final spacing = tester.widget<OverflowBar>(footer).spacing;
+        expect(timerRect.overlaps(actionRect), isFalse);
+        expect(actionRect.right, closeTo(footerRect.right, 1));
+        if (timerRect.width + actionRect.width + spacing <= footerRect.width) {
+          expect(timerRect.center.dy, closeTo(actionRect.center.dy, 1));
+          expect(timerRect.left, closeTo(footerRect.left, 1));
+        } else {
+          expect(timerRect.bottom, lessThan(actionRect.top));
+        }
+      }
+
+      expectFooterLayout();
+
+      await tester.pumpWidget(writingApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(duration, findsOneWidget);
+      expect(action, findsOneWidget);
+      expectFooterLayout();
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets(
       'loads Cloud-supplied prompts, filters both tasks, hides fake statistics',
       (tester) async {

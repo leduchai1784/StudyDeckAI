@@ -114,7 +114,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
         elevation: 0.5,
         leading: const AppBackButton(),
         title: Text(
-          'Luyện Viết IELTS (Task 1 & Task 2)',
+          'Luyện viết IELTS',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
                 fontWeight: FontWeight.bold,
                 color: AppColors.of(context).onSurface,
@@ -456,12 +456,16 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                       'Đề chưa có hình biểu đồ/bản đồ. Bạn chỉ có thể xem trước.')),
             const SizedBox(height: 14),
 
-            // Action Button
-            Wrap(
-              runSpacing: AppSpace.s8,
+            // Keep the duration and primary action on the same baseline,
+            // with room to wrap at larger accessibility text sizes.
+            OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              spacing: AppSpace.s12,
+              overflowAlignment: OverflowBarAlignment.end,
+              overflowSpacing: AppSpace.s8,
               children: [
-                Wrap(
-                  runSpacing: AppSpace.s8,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.timer_outlined,
                         size: AppDimensions.iconExtraSmall,
@@ -485,7 +489,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.edit_rounded,
+                  icon: Icon(preview ? Icons.visibility_outlined : Icons.edit_rounded,
                       size: AppDimensions.iconExtraSmall, color: Colors.white),
                   label: Text(
                     preview ? 'Xem trước' : 'Vào viết bài',

@@ -30,6 +30,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.text('A1').evaluate().isNotEmpty) break;
     }
+    expect(find.byIcon(Icons.style_outlined), findsOneWidget);
     for (final level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) {
       await tester.scrollUntilVisible(find.text(level), 220, maxScrolls: 10);
       expect(find.text(level), findsOneWidget,

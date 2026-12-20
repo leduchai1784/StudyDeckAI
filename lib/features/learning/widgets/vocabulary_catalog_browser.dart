@@ -13,6 +13,8 @@ import '../topic_flashcard_entry.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/learn_hub.dart';
 
+import 'learning_module_icons.dart';
+
 /// Selecting a topic opens the existing typed detail route. CEFR rows hydrate
 /// only verified progress counts, not a copy of the deck payload.
 class VocabularyCatalogBrowser extends StatefulWidget {
@@ -286,7 +288,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
                     height: levelBadgeHeight,
                     decoration: LearnHub.surface(context,
                         color: LearnHub.mint, radius: 10, depth: 0),
-                    child: const Icon(Icons.auto_stories_outlined,
+                    child: const Icon(cefrVocabularyIcon,
                         size: 19, color: LearnHub.ink),
                   ),
                   const SizedBox(width: AppSpace.s12),
