@@ -27,6 +27,28 @@ class AssessmentService {
     return response.map((r) => Map<String, dynamic>.from(r as Map)).toList();
   }
 
+  Future<List<Map<String, dynamic>>> listReadingQaAssessments({
+    int offset = 0,
+  }) async {
+    _lease.validate(writing: true);
+    final response = await _client.rpc('list_reading_qa_assessments', params: {
+      'p_offset': offset,
+      'p_limit': 20,
+    });
+    _lease.validate(writing: true);
+    if (response is! List ||
+        response.any((row) =>
+            row is! Map ||
+            row.length != 3 ||
+            row['id'] is! String ||
+            row['title'] is! String ||
+            row['total_questions'] is! int ||
+            (row['total_questions'] as int) < 1)) {
+      throw const FormatException('Invalid Reading QA catalog');
+    }
+    return response.map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
   Future<Map<String, dynamic>> getContent(
       String kind, String resourceId) async {
     _lease.validate();
