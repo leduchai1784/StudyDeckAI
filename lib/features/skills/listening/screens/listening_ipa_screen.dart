@@ -25,7 +25,8 @@ class ListeningIpaScreen extends StatefulWidget {
       {super.key,
       this.initialSoundPairId,
       this.initialAttemptId,
-      this.progress}) : _reviewLease = null;
+      this.progress})
+      : _reviewLease = null;
 
   /// Internal, typed entry for an approved review suggestion. Intentionally not
   /// registered with GoRouter, and does not accept a cached catalog object.
@@ -195,13 +196,18 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   }
 
   Future<void> _stopAudio() async {
-    ++_audioGeneration;
+    final generation = ++_audioGeneration;
     _browserPlayback.stop();
     await _tts.stop();
-    if (mounted) setState(() => _playing = false);
+    if (mounted && generation == _audioGeneration) {
+      setState(() => _playing = false);
+    }
   }
 
-  Future<void> _play(String word, {bool target = false}) async {
+  String? _failedQuestionId;
+
+  Future<void> _play(String word,
+      {bool target = false, String? questionId}) async {
     final generation = ++_audioGeneration;
     setState(() {
       _playing = true;
@@ -221,6 +227,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     } catch (error) {
       if (mounted && generation == _audioGeneration) {
         setState(() {
+          _failedQuestionId = questionId;
           _audioError = error is TtsPlaybackException
               ? error.message
               : 'Chưa phát được âm thanh. Kiểm tra giọng đọc trên thiết bị rồi thử lại.';
@@ -635,7 +642,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   Widget _sample(String word, String ipa) => OutlinedButton.icon(
       onPressed: _playing ? null : () => _play(word),
-      icon: const Icon(Icons.volume_up_outlined),
+      icon: const Icon(Icons.volume_up_rounded),
       label: Text(ipa.trim().isEmpty ? word : '$word  $ipa'));
 
   Widget _detail() {
@@ -767,8 +774,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
               style: FilledButton.styleFrom(padding: EdgeInsets.zero),
               onPressed:
                   _playing ? null : () => _play(q.targetWord, target: true),
-              child: Icon(
-                  _playing ? Icons.graphic_eq : Icons.volume_up_rounded,
+              child: Icon(_playing ? Icons.graphic_eq : Icons.volume_up_rounded,
                   size: 26),
             ),
           ),
@@ -792,7 +798,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                     : 'Chưa đúng. Từ được đọc là “${q.targetWord}”.',
                 style: _type.titleMedium?.copyWith(
                     color: a.selectedWord == q.targetWord
-                        ? _colors.primary
+                        ? _success
                         : _colors.error))),
         if (q.exampleSentence.isNotEmpty) Text(q.exampleSentence),
         if (q.meaningA.isNotEmpty) _note('${q.wordA} · ${q.meaningA}'),
@@ -805,6 +811,10 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     ]);
   }
 
+  Color get _success => _colors.brightness == Brightness.dark
+      ? AppTheme.brandSuccess
+      : AppTheme.success;
+
   Widget _choice(IpaQuestion q, {required bool first}) {
     final word = first ? q.wordA : q.wordB;
     final a = _attempt!;
@@ -812,7 +822,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     final selected = a.selectedWord == word;
     final correct = answered && word == q.targetWord;
     final color = correct
-        ? _colors.primary
+        ? _success
         : selected
             ? _colors.error
             : _colors.outlineVariant;
@@ -941,7 +951,6 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             : 'Lượt luyện lại câu sai · không thay kết quả bài trước'),
       ], color: _colors.primaryContainer),
       _syncNote(a.id),
-      if (_audioError != null) _note(_audioError!, error: true),
       const SizedBox(height: AppSpace.s20),
       if (!contentMatches)
         _note(
@@ -968,14 +977,19 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             _note('Bạn chọn: ${a.answers[q.id]} · Đúng: ${q.targetWord}'),
             Wrap(spacing: AppSpace.s12, children: [
               TextButton.icon(
-                  onPressed: _playing ? null : () => _play(q.wordA),
-                  icon: const Icon(Icons.volume_up_outlined),
+                  onPressed:
+                      _playing ? null : () => _play(q.wordA, questionId: q.id),
+                  icon: const Icon(Icons.volume_up_rounded),
                   label: Text(q.wordA)),
               TextButton.icon(
-                  onPressed: _playing ? null : () => _play(q.wordB),
-                  icon: const Icon(Icons.volume_up_outlined),
+                  onPressed:
+                      _playing ? null : () => _play(q.wordB, questionId: q.id),
+                  icon: const Icon(Icons.volume_up_rounded),
                   label: Text(q.wordB)),
             ]),
+            if (_audioError != null && _failedQuestionId == q.id)
+              Semantics(
+                  liveRegion: true, child: _note(_audioError!, error: true)),
           ]),
           const SizedBox(height: AppSpace.s12),
         ],
