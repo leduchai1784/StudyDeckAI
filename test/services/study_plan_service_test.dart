@@ -65,6 +65,27 @@ void main() {
     expect(plan.usedMinutes, 27);
   });
 
+  test('minimum estimate excludes invalid, completed and unrelated content',
+      () {
+    final plan = service.propose(
+      budgetMinutes: 10,
+      catalog: lessons,
+      preferredSkills: {'grammar'},
+      completedIds: {'g1'},
+      dueCards: 2,
+    );
+    expect(plan.lessons, isEmpty);
+    expect(plan.remainingMinutes, 5);
+    expect(plan.shortestEligibleLessonMinutes, 15);
+
+    final noEligible = service.propose(
+      budgetMinutes: 10,
+      catalog: lessons,
+      preferredSkills: {'reading'},
+    );
+    expect(noEligible.shortestEligibleLessonMinutes, isNull);
+  });
+
   test('shows an empty plan rather than inventing a shorter lesson', () {
     final plan = service.propose(
       budgetMinutes: 5,
@@ -73,6 +94,8 @@ void main() {
     );
     expect(plan.lessons, isEmpty);
     expect(plan.usedMinutes, 0);
+    expect(plan.remainingMinutes, 5);
+    expect(plan.shortestEligibleLessonMinutes, 12);
     expect(
       () => service.propose(budgetMinutes: 60, catalog: lessons),
       throwsArgumentError,
