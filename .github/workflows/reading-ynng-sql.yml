@@ -1,8 +1,8 @@
-name: Reading YNNG server scoring
+name: Reading server scoring formats
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/reading-ynng-scoring-opt-in]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'supabase/migrations/**'
