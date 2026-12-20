@@ -1,3 +1,4 @@
+import '../../../core/storage/user_scope.dart';
 import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/responsive/responsive_builder.dart';
@@ -17,6 +18,7 @@ class PersonalDecksScreen extends StatefulWidget {
 }
 
 class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
+  final _lease = UserScope.instance.capture();
   final FlashcardProgressService _progressService = FlashcardProgressService();
 
   bool _isLoading = true;
@@ -371,6 +373,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
   }
 
   void _reviewDeck(UserCustomDeck deck, List<EduWord> words) {
+    if (!_lease.isCurrent) return;
     if (words.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -391,6 +394,8 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
       '/flashcard-review',
       extra: {
         'level': 'PERSONAL',
+        'personalDeckId': deck.id,
+        'personalLease': _lease,
         'levelTitle': deck.name,
         'mode': 'study',
         'customWords': words,

@@ -31,6 +31,7 @@ import '../widgets/flashcard_settings_bottom_sheet.dart';
 class FlashcardReviewScreen extends StatefulWidget {
   final String level;
   final String levelTitle;
+  final String? personalDeckId;
   final String mode; // 'study', 'review_all', 'smart_review'
   final List<EduWord>? customWords;
   final int startIndex;
@@ -43,6 +44,7 @@ class FlashcardReviewScreen extends StatefulWidget {
     this.levelTitle = 'Bộ Thẻ Cấp A1',
     this.mode = 'study',
     this.customWords,
+    this.personalDeckId,
     this.startIndex = 0,
     this.cefrPractice = false,
     this.ieltsPractice = false,
@@ -212,19 +214,28 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
           (widget.startIndex >= 0 && widget.startIndex < initialWords.length)
               ? widget.startIndex
               : 0;
-      final saved = await _progressService.getDeckProgress(widget.level);
-      final checkpointId =
-          widget.mode == 'study' ? saved?.lastViewedWordId : null;
+      final personalId = widget.personalDeckId;
+      int? checkpointId;
+      if (widget.mode == 'study') {
+        if (personalId != null) {
+          if (personalId.isEmpty ||
+              initialWords.any((word) =>
+                  (word.customDeckId ?? 'default_personal') != personalId)) {
+            throw const FormatException('Invalid personal deck');
+          }
+          checkpointId = await _progressService.getPersonalResume(personalId);
+        } else {
+          checkpointId = (await _progressService.getDeckProgress(widget.level))
+              ?.lastViewedWordId;
+        }
+      }
       if (checkpointId case final id?) {
         final found = initialWords.indexWhere((word) => word.id == id);
         startIdx = found < 0 ? 0 : found;
       }
       final stats = await _progressService.getCardStats(widget.level);
       if (initialWords.isNotEmpty && widget.mode == 'study') {
-        await _progressService.saveDeckCheckpoint(widget.level,
-            wordIds: initialWords.map((word) => word.id).toList(),
-            index: startIdx,
-            title: widget.levelTitle);
+        await _savePosition(initialWords, startIdx);
       }
       if (!mounted || !_lease.isCurrent) return;
 
@@ -276,13 +287,17 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
   }
 
+  Future<void> _savePosition(List<EduWord> words, int index) =>
+      _progressService.saveDeckCheckpoint(widget.level,
+          personalDeckId: widget.personalDeckId,
+          wordIds: words.map((word) => word.id).toList(),
+          index: index,
+          title: widget.levelTitle);
+
   Future<bool> _checkpoint(int index) async {
     if (widget.mode != 'study') return true;
     try {
-      await _progressService.saveDeckCheckpoint(widget.level,
-          wordIds: _words.map((word) => word.id).toList(),
-          index: index,
-          title: widget.levelTitle);
+      await _savePosition(_words, index);
       return mounted && _lease.isCurrent;
     } catch (_) {
       if (mounted) {
@@ -352,6 +367,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       await _progressService.recordStudyResponse(
         word: currentWord,
         deckId: widget.level,
+        personalWordIds: widget.personalDeckId == null
+            ? null
+            : _originalDeckWords.map((word) => word.id).toSet(),
         totalCards: _originalDeckWords.length,
         cardIndex: _currentIndex,
         isMastered: isMastered,

@@ -41,6 +41,7 @@ class FlashcardProgressService {
           required int cardIndex,
           required bool isMastered,
           required bool studyMode,
+          Set<int>? personalWordIds,
           required bool completesSession}) =>
       _storage.run(() async {
         final target = (word.customDeckId?.isNotEmpty == true)
@@ -53,13 +54,14 @@ class FlashcardProgressService {
           await updateCardAnswer(deckId, word.id, isMastered);
         }
         if (studyMode) {
-          await recordDeckCardStudied(
-              deckId, totalCards, cardIndex, isMastered);
+          await recordDeckCardStudied(deckId, totalCards, cardIndex, isMastered,
+              personalWordIds: personalWordIds);
         }
         if (completesSession) {
           if (studyMode &&
               (await getDeckProgress(deckId))?.status == DeckStatus.completed) {
-            await recordDeckCompletion(deckId, totalCards);
+            await recordDeckCompletion(deckId, totalCards,
+                preservePosition: personalWordIds != null);
           } else if (!studyMode) {
             await incrementDeckReviewCount(deckId);
           }
@@ -126,10 +128,18 @@ class FlashcardProgressService {
     });
   }
 
+  // Keep the exact ID outside the uppercase, tracked progress namespace.
+  // Legacy PERSONAL has no reliable owner deck, so never use it as fallback.
+  String _personalResumeKey(String id) => 'studydeck_personal_resume_v1_$id';
+
+  Future<int?> getPersonalResume(String id) => _storage
+      .run(() async => (await _storage.open()).getInt(_personalResumeKey(id)));
+
   /// Viewing saves a stable checkpoint without answering, completing or
   /// awarding activity/streak credit. Uses the existing account-scoped record.
   Future<void> saveDeckCheckpoint(
     String deckId, {
+    String? personalDeckId,
     required List<int> wordIds,
     required int index,
     String? title,
@@ -142,6 +152,14 @@ class FlashcardProgressService {
             index < 0 ||
             index >= wordIds.length) {
           throw const FormatException('Invalid deck checkpoint');
+        }
+        if (personalDeckId != null) {
+          if (deckId != 'PERSONAL' || personalDeckId.isEmpty) {
+            throw const FormatException('Invalid personal deck checkpoint');
+          }
+          await (await _storage.open())
+              .setInt(_personalResumeKey(personalDeckId), wordIds[index]);
+          return;
         }
         final old = await getDeckProgress(deckId) ??
             UserDeckProgress(
@@ -166,14 +184,16 @@ class FlashcardProgressService {
     String deckId,
     int totalCards,
     int cardIndex,
-    bool isMastered,
-  ) async {
+    bool isMastered, {
+    Set<int>? personalWordIds,
+  }) async {
     return _storage.run(() async {
       final upperId = deckId.toUpperCase();
       final old = await getDeckProgress(upperId) ??
           UserDeckProgress(deckId: upperId, totalCards: totalCards);
       final stats = await getCardStats(upperId);
-      final ids = old.contentWordIds?.toSet();
+      // The legacy PERSONAL checkpoint may describe a different deck.
+      final ids = personalWordIds ?? old.contentWordIds?.toSet();
       final answered = stats.values
           .where((stat) =>
               stat.lastReviewedAt != null &&
@@ -190,7 +210,7 @@ class FlashcardProgressService {
           startedAt: old.startedAt ?? now,
           lastStudiedAt: now,
           completedAt: finished ? now : null,
-          lastStudiedIndex: cardIndex);
+          lastStudiedIndex: personalWordIds == null ? cardIndex : null);
 
       await saveDeckProgress(progress);
       await recordTodayStudyActivity();
@@ -199,7 +219,8 @@ class FlashcardProgressService {
 
   // Explicit completion when finishing all cards and tapping "Hoàn tất"
   // GUARANTEED: NEVER RESETS TO 0%
-  Future<void> recordDeckCompletion(String deckId, int totalCards) async {
+  Future<void> recordDeckCompletion(String deckId, int totalCards,
+      {bool preservePosition = false}) async {
     return _storage.run(() async {
       final upperId = deckId.toUpperCase();
       var progress = await getDeckProgress(upperId);
@@ -225,7 +246,7 @@ class FlashcardProgressService {
           status: DeckStatus.completed,
           lastStudiedAt: now,
           completedAt: progress.completedAt ?? now,
-          lastStudiedIndex: max(0, totalCards - 1),
+          lastStudiedIndex: preservePosition ? null : max(0, totalCards - 1),
         );
       }
 
