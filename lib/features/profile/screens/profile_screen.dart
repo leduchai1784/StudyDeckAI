@@ -345,7 +345,12 @@ class ProfileFoundation extends StatelessWidget {
       Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
-              onPressed: () => context.push('/profile/history'),
+              onPressed: () async {
+                await context.push('/profile/history');
+                if (context.mounted && data.historyUnavailable) {
+                  await onActivityReturned?.call();
+                }
+              },
               child: const Text('Xem tất cả kết quả Quiz'))),
       if (data.historyUnavailable)
         Text('Chưa đọc được lịch sử Quiz. Mở lịch sử để thử lại.',
