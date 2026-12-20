@@ -1,0 +1,358 @@
+-- Standalone Reading-only release. Do NOT move to automatic migrations until
+-- production parity, operator review and actual learner smoke are authorized.
+begin;
+set local lock_timeout = '5s';
+
+do $preflight$
+begin
+  if to_regnamespace('studydeck_private') is null
+    or to_regprocedure('public.has_current_learner_consent()') is null
+    or to_regclass('public.reading_tests') is null
+    or to_regclass('public.reading_passages') is null
+    or to_regclass('public.reading_questions') is null then
+    raise exception 'Reading prerequisites unavailable';
+  end if;
+end
+$preflight$;
+
+create table studydeck_private.reading_full_releases (
+  test_id text primary key references public.reading_tests(id) on delete cascade
+    check (test_id = 'cam-15-4'),
+  source_sha text not null check (source_sha ~ '^[a-f0-9]{64}$'),
+  catalog_sha text not null check (catalog_sha ~ '^[a-f0-9]{64}$'),
+  release_sha text not null check (release_sha ~ '^[a-f0-9]{64}$'),
+  answer_map jsonb not null check (jsonb_typeof(answer_map) = 'object'),
+  enabled boolean not null default false
+);
+
+create table studydeck_private.reading_full_attempts (
+  id uuid primary key default pg_catalog.gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  test_id text not null references studydeck_private.reading_full_releases(test_id),
+  release_sha text not null check (release_sha ~ '^[a-f0-9]{64}$'),
+  submission_key uuid not null,
+  created_at timestamptz not null default now(),
+  submitted_at timestamptz,
+  submitted_answers jsonb,
+  score integer check (score between 0 and 40),
+  unique(user_id, submission_key),
+  check (
+    (submitted_at is null and submitted_answers is null and score is null)
+    or (submitted_at is not null and submitted_answers is not null and score is not null
+        and jsonb_typeof(submitted_answers) = 'object')
+  )
+);
+
+alter table studydeck_private.reading_full_releases enable row level security;
+alter table studydeck_private.reading_full_attempts enable row level security;
+revoke all on studydeck_private.reading_full_releases,
+  studydeck_private.reading_full_attempts from public, anon, authenticated;
+
+create function studydeck_private.reading_full_hash(p_value text) returns text
+language sql immutable strict set search_path = '' as $$
+  select encode(sha256(convert_to(p_value, 'UTF8')), 'hex')
+$$;
+
+-- This projection refers to existing rows; it never writes catalog material.
+create function studydeck_private.reading_full_catalog(p_test_id text) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object(
+    'sections', (select jsonb_agg(jsonb_build_object('id', p.id,
+      'part', p.part_number, 'title', p.title, 'body', p.content_html)
+      order by p.part_number, p.id)
+      from public.reading_passages p where p.test_id = t.id),
+    'questions', (select jsonb_agg(jsonb_build_object('id', q.id,
+      'passage_id', q.passage_id, 'number', q.question_number,
+      'type', q.question_type, 'prompt', q.question_text, 'group_id', q.group_id,
+      'group_html', q.group_html, 'question_html', q.question_html)
+      order by q.question_number, q.id)
+      from public.reading_questions q
+      join public.reading_passages p on p.id = q.passage_id
+      where p.test_id = t.id))
+  from public.reading_tests t
+  where t.id = p_test_id and t.category = 'owner_reading_preview_v1'
+    and t.total_questions = 40
+$$;
+
+create function studydeck_private.reading_full_fingerprints(p_catalog jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select jsonb_build_object(
+    'sections', (select jsonb_agg(jsonb_build_array(s->>'id', (s->>'part')::integer,
+      studydeck_private.reading_full_hash(s->>'title'),
+      studydeck_private.reading_full_hash(s->>'body')) order by i)
+      from jsonb_array_elements(p_catalog->'sections') with ordinality as parts(s,i)),
+    'questions', (select jsonb_agg(jsonb_build_array(q->>'id', q->>'passage_id',
+      (q->>'number')::integer, q->>'type',
+      studydeck_private.reading_full_hash(q->>'prompt'),
+      studydeck_private.reading_full_hash(q->>'group_id'),
+      studydeck_private.reading_full_hash(q->>'group_html'),
+      studydeck_private.reading_full_hash(q->>'question_html')) order by i)
+      from jsonb_array_elements(p_catalog->'questions') with ordinality as items(q,i)))
+$$;
+
+create function studydeck_private.stage_reading_full_exam(
+  p_expected jsonb, p_answers jsonb, p_source_sha text
+) returns text language plpgsql set search_path = '' as $$
+declare
+  catalog jsonb := studydeck_private.reading_full_catalog('cam-15-4');
+  catalog_sha text; release_sha text;
+  question jsonb; entry jsonb; options jsonb; option jsonb;
+  expected_number integer := 0; expected_part integer := 0;
+  current_part integer; last_part integer := 0;
+  old studydeck_private.reading_full_releases%rowtype;
+begin
+  if catalog is null or jsonb_typeof(catalog->'sections') <> 'array'
+    or jsonb_typeof(catalog->'questions') <> 'array'
+    or jsonb_array_length(catalog->'sections') <> 3
+    or jsonb_array_length(catalog->'questions') <> 40
+    or studydeck_private.reading_full_fingerprints(catalog) is distinct from p_expected
+    or p_source_sha is null or p_source_sha !~ '^[a-f0-9]{64}$'
+    or p_answers is null or jsonb_typeof(p_answers) <> 'object'
+    or (select count(*) from jsonb_object_keys(p_answers)) <> 40 then
+    raise exception 'Reading release inventory mismatch' using errcode = '55000';
+  end if;
+  for question in select value from jsonb_array_elements(catalog->'sections') loop
+    expected_part := expected_part + 1;
+    if (question->>'part')::integer <> expected_part
+      or nullif(btrim(question->>'title'), '') is null
+      or nullif(btrim(question->>'body'), '') is null then
+      raise exception 'Reading section mapping invalid' using errcode = '55000';
+    end if;
+  end loop;
+  for question in select value from jsonb_array_elements(catalog->'questions') loop
+    expected_number := expected_number + 1;
+    select (s.value->>'part')::integer into current_part
+      from jsonb_array_elements(catalog->'sections') s
+      where s.value->>'id' = question->>'passage_id';
+    entry := p_answers->(question->>'id');
+    if current_part is null or current_part < last_part or current_part > last_part + 1
+      or (question->>'number')::integer <> expected_number
+      or question->>'id' <> ('cam-15-4_q' || expected_number)
+      or question->>'type' not in ('tfng','ynng','fill-blank','multiple-choice')
+      or (nullif(btrim(question->>'prompt'), '') is null
+          and nullif(btrim(question->>'question_html'), '') is null)
+      or entry is null or jsonb_typeof(entry) <> 'object'
+      or not (entry ?& array['answer','explanation','alternatives','options'])
+      or (select count(*) from jsonb_object_keys(entry)) <> 4
+      or jsonb_typeof(entry->'answer') <> 'string'
+      or nullif(btrim(entry->>'answer'), '') is null
+      or length(entry->>'answer') > 120
+      or jsonb_typeof(entry->'explanation') <> 'string'
+      or jsonb_typeof(entry->'alternatives') <> 'array'
+      or jsonb_array_length(entry->'alternatives') > 12
+      or exists(select 1 from jsonb_array_elements(entry->'alternatives') a
+                where jsonb_typeof(a.value) <> 'string'
+                  or nullif(btrim(a.value #>> '{}'), '') is null
+                  or length(a.value #>> '{}') > 120) then
+      raise exception 'Reading question mapping invalid' using errcode = '55000';
+    end if;
+    last_part := current_part;
+    options := entry->'options';
+    if options = 'null'::jsonb then
+      if question->>'type' = 'multiple-choice'
+        or (question->>'type' = 'tfng' and entry->>'answer' not in ('TRUE','FALSE','NOT GIVEN'))
+        or (question->>'type' = 'ynng' and entry->>'answer' not in ('YES','NO','NOT GIVEN')) then
+        raise exception 'Reading response format invalid' using errcode = '55000';
+      end if;
+    else
+      if question->>'type' not in ('multiple-choice','fill-blank')
+        or jsonb_typeof(options) <> 'array' or jsonb_array_length(options) not between 2 and 26
+        or jsonb_array_length(entry->'alternatives') <> 0
+        or not exists(select 1 from jsonb_array_elements(options) o
+                      where o.value->>'value' = entry->>'answer') then
+        raise exception 'Reading option mapping invalid' using errcode = '55000';
+      end if;
+      for option in select value from jsonb_array_elements(options) loop
+        if jsonb_typeof(option) <> 'object'
+          or (select count(*) from jsonb_object_keys(option)) <> 2
+          or not (option ?& array['value','label'])
+          or option->>'value' !~ '^[A-Z]$'
+          or nullif(btrim(option->>'label'), '') is null
+          or length(option->>'label') > 512
+          or (select count(*) from jsonb_array_elements(options) o
+              where o.value->>'value' = option->>'value') <> 1 then
+          raise exception 'Reading option invalid' using errcode = '55000';
+        end if;
+      end loop;
+    end if;
+  end loop;
+  if last_part <> 3 then raise exception 'Reading parts incomplete' using errcode = '55000'; end if;
+  catalog_sha := studydeck_private.reading_full_hash(catalog::text);
+  release_sha := studydeck_private.reading_full_hash(
+    jsonb_build_array(p_source_sha, catalog_sha, p_answers)::text);
+  perform pg_advisory_xact_lock(hashtext('studydeck.reading.full.release.v1'));
+  select * into old from studydeck_private.reading_full_releases r where r.test_id = 'cam-15-4';
+  if not found then
+    insert into studydeck_private.reading_full_releases
+      (test_id, source_sha, catalog_sha, release_sha, answer_map)
+      values ('cam-15-4', p_source_sha, catalog_sha, release_sha, p_answers);
+  elsif old.release_sha <> release_sha then
+    raise exception 'Existing Reading release differs' using errcode = '55000';
+  end if;
+  return release_sha;
+end
+$$;
+
+-- Operator-only activate/deactivate. Pin the hash from the separate dry-run review.
+create function studydeck_private.set_reading_full_release(p_sha text, p_enabled boolean)
+returns void language plpgsql set search_path = '' as $$
+begin
+  update studydeck_private.reading_full_releases r set enabled = p_enabled
+    where r.test_id = 'cam-15-4' and r.release_sha = p_sha
+      and (not p_enabled or r.catalog_sha = studydeck_private.reading_full_hash(
+        studydeck_private.reading_full_catalog(r.test_id)::text));
+  if not found then raise exception 'Reading release hash mismatch' using errcode = '55000'; end if;
+end
+$$;
+
+create function studydeck_private.reading_full_actor() returns uuid
+language plpgsql stable set search_path = '' as $$
+declare actor uuid := auth.uid();
+begin
+  if actor is null or coalesce(auth.jwt()->>'is_anonymous', 'false') <> 'false'
+    or public.has_current_learner_consent() is not true then
+    raise exception 'Authenticated learner consent required' using errcode = '42501';
+  end if;
+  return actor;
+end
+$$;
+
+create function studydeck_private.reading_full_ready(p_test_id text)
+returns studydeck_private.reading_full_releases
+language plpgsql stable set search_path = '' as $$
+declare r studydeck_private.reading_full_releases%rowtype;
+begin
+  select * into r from studydeck_private.reading_full_releases
+    where test_id = p_test_id and enabled;
+  if not found or r.catalog_sha is distinct from studydeck_private.reading_full_hash(
+    studydeck_private.reading_full_catalog(p_test_id)::text)
+    or r.release_sha is distinct from studydeck_private.reading_full_hash(
+      jsonb_build_array(r.source_sha, r.catalog_sha, r.answer_map)::text) then
+    raise exception 'Reading exam unavailable' using errcode = '55000';
+  end if;
+  return r;
+end
+$$;
+
+create function public.get_reading_full_exam(p_test_id text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare r studydeck_private.reading_full_releases%rowtype; catalog jsonb;
+begin
+  perform studydeck_private.reading_full_actor();
+  r := studydeck_private.reading_full_ready(p_test_id);
+  catalog := studydeck_private.reading_full_catalog(p_test_id);
+  return jsonb_build_object(
+    'resource_id', p_test_id, 'kind', 'reading',
+    'sections', (select jsonb_agg(jsonb_build_object(
+      'id', p.value->'id','title', p.value->'title','body',p.value->'body') order by p.i)
+      from jsonb_array_elements(catalog->'sections') with ordinality p(value,i)),
+    'questions', (select jsonb_agg(jsonb_build_object(
+      'id', q.value->'id','number',q.value->'number','prompt',q.value->'prompt',
+      'type', q.value->'type','options',r.answer_map->(q.value->>'id')->'options') order by q.i)
+      from jsonb_array_elements(catalog->'questions') with ordinality q(value,i))
+  );
+end
+$$;
+
+create function public.begin_reading_full_exam(p_test_id text, p_submission_key uuid)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare actor uuid := studydeck_private.reading_full_actor();
+  release studydeck_private.reading_full_releases%rowtype;
+  a studydeck_private.reading_full_attempts%rowtype;
+begin
+  if p_submission_key is null then raise exception 'Invalid Reading attempt' using errcode = '22023'; end if;
+  release := studydeck_private.reading_full_ready(p_test_id);
+  perform pg_advisory_xact_lock(hashtext('studydeck.reading.full.actor:' || actor::text));
+  select * into a from studydeck_private.reading_full_attempts
+    where user_id = actor and submission_key = p_submission_key;
+  if found then
+    if a.test_id <> p_test_id or a.release_sha <> release.release_sha then
+      raise exception 'Reading attempt conflict' using errcode = '23505';
+    end if;
+    return a.id;
+  end if;
+  if (select count(*) from studydeck_private.reading_full_attempts
+      where user_id = actor and created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'Reading attempt limit reached' using errcode = '54000';
+  end if;
+  insert into studydeck_private.reading_full_attempts(user_id,test_id,release_sha,submission_key)
+    values (actor,p_test_id,release.release_sha,p_submission_key) returning * into a;
+  return a.id;
+end
+$$;
+
+create function public.submit_reading_full_exam(p_attempt_id uuid, p_answers jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare actor uuid := studydeck_private.reading_full_actor();
+  release studydeck_private.reading_full_releases%rowtype;
+  a studydeck_private.reading_full_attempts%rowtype;
+  graded integer;
+begin
+  if p_answers is null or jsonb_typeof(p_answers) <> 'object'
+    or octet_length(p_answers::text) > 16384 then
+    raise exception 'Invalid Reading answers' using errcode = '22023';
+  end if;
+  select * into a from studydeck_private.reading_full_attempts where id = p_attempt_id and user_id = actor for update;
+  if not found then raise exception 'Reading attempt unavailable' using errcode = '42501'; end if;
+  release := studydeck_private.reading_full_ready(a.test_id);
+  if a.release_sha <> release.release_sha then raise exception 'Reading release changed' using errcode = '55000'; end if;
+  if exists(select 1 from jsonb_each(p_answers) e
+    where not (release.answer_map ? e.key) or jsonb_typeof(e.value) <> 'string'
+      or nullif(btrim(e.value #>> '{}'), '') is null or length(e.value #>> '{}') > 120
+      or (jsonb_typeof(release.answer_map->e.key->'options') = 'array'
+        and not exists(select 1 from jsonb_array_elements(release.answer_map->e.key->'options') opt
+          where opt.value->>'value' = (e.value #>> '{}')))) then
+    raise exception 'Invalid Reading answer fields' using errcode = '22023';
+  end if;
+  if a.submitted_at is not null then
+    if a.submitted_answers is distinct from p_answers then
+      raise exception 'Reading replay conflict' using errcode = '23505'; end if;
+    graded := a.score;
+  else
+    if a.created_at < now() - interval '3 hours' then
+      raise exception 'Reading attempt expired' using errcode = '55000'; end if;
+    select count(*)::integer into graded from jsonb_each(p_answers) e
+      where lower(btrim(e.value #>> '{}')) = lower(btrim(release.answer_map->e.key->>'answer'))
+        or exists(select 1 from jsonb_array_elements_text(release.answer_map->e.key->'alternatives') alt
+          where lower(btrim(alt)) = lower(btrim(e.value #>> '{}')));
+    update studydeck_private.reading_full_attempts
+      set submitted_at = now(), submitted_answers = p_answers, score = graded where id = a.id;
+  end if;
+  return jsonb_build_object('result_id',a.id,'score',graded,'total_questions',40,
+    'band_score',null,'score_origin','server_exact_v1');
+end
+$$;
+
+create function public.get_reading_full_exam_review(p_attempt_id uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare actor uuid := studydeck_private.reading_full_actor();
+  a studydeck_private.reading_full_attempts%rowtype;
+  release studydeck_private.reading_full_releases%rowtype;
+begin
+  select * into a from studydeck_private.reading_full_attempts where id = p_attempt_id and user_id = actor;
+  if not found or a.submitted_at is null then raise exception 'Reading review unavailable' using errcode = '42501'; end if;
+  release := studydeck_private.reading_full_ready(a.test_id);
+  if a.release_sha <> release.release_sha then raise exception 'Reading release changed' using errcode = '55000'; end if;
+  return jsonb_build_object('attempt_id',a.id,'submitted_answers',a.submitted_answers,
+    'transcripts','{}'::jsonb,
+    'questions',(select jsonb_object_agg(key,jsonb_build_object('answer',value->'answer',
+      'alternatives',value->'alternatives','explanation',value->'explanation'))
+      from jsonb_each(release.answer_map)));
+end
+$$;
+
+revoke all on function studydeck_private.reading_full_hash(text),
+  studydeck_private.reading_full_catalog(text),
+  studydeck_private.reading_full_fingerprints(jsonb),
+  studydeck_private.stage_reading_full_exam(jsonb,jsonb,text),
+  studydeck_private.set_reading_full_release(text,boolean),
+  studydeck_private.reading_full_actor(),
+  studydeck_private.reading_full_ready(text) from public, anon, authenticated;
+
+revoke all on function public.get_reading_full_exam(text),
+  public.begin_reading_full_exam(text,uuid), public.submit_reading_full_exam(uuid,jsonb),
+  public.get_reading_full_exam_review(uuid) from public, anon, authenticated;
+grant execute on function public.get_reading_full_exam(text),
+  public.begin_reading_full_exam(text,uuid), public.submit_reading_full_exam(uuid,jsonb),
+  public.get_reading_full_exam_review(uuid) to authenticated;
+commit;
