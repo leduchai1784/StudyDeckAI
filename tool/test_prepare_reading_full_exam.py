@@ -24,6 +24,14 @@ class ReadingFullPreparationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             word_variants('oak/stone bridge')
 
+    def test_paired_source_is_never_silently_graded(self):
+        for spelling in ('multiple-choice-2', 'multi-choice-2'):
+            document = json.loads(SOURCE.read_bytes())
+            candidate = next(exam for exam in document if exam['testId'] == 'cam-15-4')
+            candidate['passages'][0]['questions'][0]['displayType'] = spelling
+            with self.assertRaisesRegex(ValueError, 'Paired multiple answers'):
+                prepare_private(json.dumps(document).encode())
+
     def test_missing_key_is_never_filled(self):
         document = json.loads(SOURCE.read_bytes())
         candidate = next(exam for exam in document if exam['testId'] == 'cam-15-4')

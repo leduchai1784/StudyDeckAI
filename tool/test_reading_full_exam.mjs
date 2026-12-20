@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { PGlite } from '../scratch/phase3-db/node_modules/@electric-sql/pglite/dist/index.js';
 
 const db = new PGlite();
@@ -157,6 +157,12 @@ try {
   await assert.rejects(get(review, [attempt]), /unavailable/);
   await db.exec('reset role');
   await db.query(activation, [release,false]);
+  if (process.env.READING_SYNTHETIC_CONTRACT_OUT) {
+    // This file contains only fixture data created above, never uploaded keys.
+    await writeFile(process.env.READING_SYNTHETIC_CONTRACT_OUT,
+      JSON.stringify({advertised, attempt, picks, result, reviewed}),
+      {flag:'wx',mode:0o600});
+  }
   console.log('PASS: exact inventory, private keys, off-by-default activation, auth/consent, 40-question grading, idempotency, review, and source drift');
 } finally {
   await db.close();

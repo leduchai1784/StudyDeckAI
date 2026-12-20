@@ -77,7 +77,7 @@ def prepare_private(source_bytes, optional_prefix=False):
     groups = {}
     source_questions = [q for part in exam['passages'] for q in part['questions']]
     for q in source_questions:
-        if q.get('displayType') == 'multi-choice-2':
+        if q.get('displayType') in ('multiple-choice-2', 'multi-choice-2'):
             raise ValueError('Paired multiple answers need a separate scorer')
         if q.get('phraseOptions'):
             group = q.get('blockId') or q.get('groupId')
