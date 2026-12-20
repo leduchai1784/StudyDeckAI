@@ -10,8 +10,65 @@ import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_study_card.dart';
 import 'package:studydeck_ai/features/flashcard/screens/ielts_vocabulary_practice_screen.dart';
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
+import 'package:studydeck_ai/features/learning/widgets/vocabulary_catalog_browser.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/models/vocabulary_catalog.dart';
+import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+
+class _IeltsTopicsFixture extends CloudLearningCatalog {
+  bool revoked = false;
+  bool fail = false;
+  int detailCalls = 0;
+
+  @override
+  Future<VocabularyCatalogPage> vocabularyPage(
+    VocabularyCollection collection, {
+    int offset = 0,
+  }) async =>
+      VocabularyCatalogPage(
+        items: [
+          for (var i = 0; i < 2; i++)
+            VocabularyTopicSummary(
+              collection: collection,
+              courseId: 'test-course',
+              lessonId: 'test-lesson-$i',
+              title: i == 0 ? 'Môi trường' : 'Chủ đề chỉ xem',
+              orderIndex: i,
+              releaseDescription: 'fixture',
+            ),
+        ],
+        totalTopics: 2,
+        nextOffset: null,
+        releaseDescription: 'fixture',
+      );
+
+  @override
+  Future<Map<String, dynamic>> vocabularyTopic(
+    VocabularyTopicSummary summary,
+  ) async {
+    detailCalls++;
+    if (fail) throw StateError('Catalog unavailable');
+    final approved = !revoked && summary.orderIndex == 0;
+    return {
+      'id': 'IELTS_FIXTURE_${summary.orderIndex}',
+      'title': summary.title,
+      'catalog_owner_approved': approved,
+      'catalog_preview': !approved,
+      'catalog_collection': summary.collection.name,
+      'catalog_lesson_id': summary.lessonId,
+      'words': [
+        for (var i = 0; i < 2; i++)
+          {
+            'id': 100 + i,
+            'title': 'fixture-term-$i',
+            'viword': 'nghĩa từ $i',
+            'review_status': approved ? 'approved' : 'pending',
+          },
+      ],
+    };
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -130,4 +187,102 @@ void main() {
       },
     );
   }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('IELTS topic keeps detail and direct study at ${width.toInt()}dp',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 880);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      const deckId = 'IELTS_FIXTURE_0';
+      await tester.runAsync(() async {
+        final progress = FlashcardProgressService();
+        await progress.updateCardAnswer(deckId, 101, true);
+        await progress.updateCardAnswer(deckId, 999, true);
+        await progress.saveDeckCheckpoint(
+          deckId,
+          wordIds: [100, 101],
+          index: 1,
+        );
+      });
+      final fixture = _IeltsTopicsFixture();
+      Object? reviewArguments;
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => Scaffold(
+            body: VocabularyCatalogBrowser(cefr: false, catalog: fixture),
+          ),
+        ),
+        GoRoute(
+          path: '/ielts-topic',
+          builder: (_, state) => Scaffold(
+            body: Text(
+                'Chi tiết: ${(state.extra! as VocabularyTopicSummary).title}'),
+          ),
+        ),
+        GoRoute(
+          path: '/flashcard-review',
+          builder: (_, state) {
+            reviewArguments = state.extra;
+            return const Scaffold(body: Text('Phiên bộ thẻ'));
+          },
+        ),
+      ]);
+      await tester.pumpWidget(
+        MaterialApp.router(routerConfig: router, theme: AppTheme.lightTheme),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1/2 từ đã học'), findsOneWidget);
+      expect(find.text('Chỉ xem trước'), findsOneWidget);
+      expect(find.text('Học bộ thẻ'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Môi trường'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chi tiết: Môi trường'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+
+      final beforeStudy = fixture.detailCalls;
+      await tester.tap(find.text('Học bộ thẻ'));
+      await tester.pumpAndSettle();
+      expect(fixture.detailCalls, greaterThan(beforeStudy));
+      expect(find.text('Phiên bộ thẻ'), findsOneWidget);
+      expect(find.textContaining('Chi tiết:'), findsNothing);
+      final args = reviewArguments! as Map<String, dynamic>;
+      expect(args['level'], deckId);
+      expect(args['ieltsPractice'], true);
+      expect(args['startIndex'], 1);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      fixture.revoked = true;
+      await tester.tap(find.text('Học bộ thẻ'));
+      await tester.pumpAndSettle();
+      expect(find.text('Phiên bộ thẻ'), findsNothing);
+      expect(find.text('Chưa mở được bộ thẻ. Vui lòng thử lại.'), findsOneWidget);
+      expect(find.text('Học bộ thẻ'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      router.dispose();
+    });
+  }
+
+  testWidgets('IELTS offline does not invent progress or offer study',
+      (tester) async {
+    final fixture = _IeltsTopicsFixture()..fail = true;
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: VocabularyCatalogBrowser(cefr: false, catalog: fixture),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa xác định tiến độ'), findsWidgets);
+    expect(find.text('0/2 từ đã học'), findsNothing);
+    expect(find.text('Học bộ thẻ'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

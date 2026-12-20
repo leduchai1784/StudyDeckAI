@@ -33,17 +33,9 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
     if (_opening || _isPreview) return;
     setState(() => _opening = true);
     try {
-      final arguments = await prepareTopicFlashcardEntry(topic);
+      final arguments = await prepareTopicFlashcardRoute(topic);
       if (!mounted) return;
-      final isIeltsCatalog = const {
-        'ieltsLegacy',
-        'ieltsOpen',
-        'expandedTopic',
-      }.contains(topic['catalog_collection']);
-      await context.push(
-        '/flashcard-review',
-        extra: {...arguments, if (isIeltsCatalog) 'ieltsPractice': true},
-      );
+      await context.push('/flashcard-review', extra: arguments);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

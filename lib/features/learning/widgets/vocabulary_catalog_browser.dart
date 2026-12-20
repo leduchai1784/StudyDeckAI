@@ -13,6 +13,7 @@ import '../topic_flashcard_entry.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/learn_hub.dart';
 
+import 'ielts_vocabulary_topic_card.dart';
 import 'learning_module_icons.dart';
 
 /// Selecting a topic opens the existing typed detail route. CEFR rows hydrate
@@ -311,7 +312,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
                 ),
                 const SizedBox(height: AppSpace.s8),
                 Text(
-                  'Chọn chủ đề để xem từ vựng, phiên âm và ví dụ.',
+                  'Chọn chủ đề để xem từ hoặc học bộ thẻ khi có sẵn.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: AppSpace.s16),
@@ -359,25 +360,27 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
           final (difficulty, accent) = _cefrAppearance(topic.cefrLevel);
           return Padding(
             padding: const EdgeInsets.only(bottom: levelGap, right: 3),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: minLevelHeight),
-              child: HubTile(
-                icon: Icons.menu_book_rounded,
-                badgeLabel: widget.cefr ? topic.cefrLevel : null,
-                prominent: minLevelHeight >= 80,
-                title: widget.cefr && topic.cefrLevel != null
-                    ? difficulty
-                    : topic.title,
-                description: widget.cefr
-                    ? _cefrProgressLabel(topic)
-                    : 'Từ vựng · Phiên âm · Ví dụ',
-                tint: widget.cefr ? accent : LearnHub.sky,
-                onTap: () {
-                  if (widget.cefr) _lastVisitedCefr = topic;
-                  context.push('/ielts-topic', extra: topic);
-                },
-              ),
-            ),
+            child: !widget.cefr
+                ? IeltsVocabularyTopicCard(
+                    key: ValueKey((topic.lessonId, topic.releaseDescription)),
+                    summary: topic,
+                    catalog: _catalog,
+                  )
+                : ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: minLevelHeight),
+                    child: HubTile(
+                      icon: Icons.menu_book_rounded,
+                      badgeLabel: widget.cefr ? topic.cefrLevel : null,
+                      prominent: minLevelHeight >= 80,
+                      title: topic.cefrLevel != null ? difficulty : topic.title,
+                      description: _cefrProgressLabel(topic),
+                      tint: accent,
+                      onTap: () {
+                        _lastVisitedCefr = topic;
+                        context.push('/ielts-topic', extra: topic);
+                      },
+                    ),
+                  ),
           );
         },
       ),
