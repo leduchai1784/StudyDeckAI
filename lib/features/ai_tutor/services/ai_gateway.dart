@@ -17,6 +17,23 @@ class AiGatewayReply {
   final Map<String, dynamic> body;
 }
 
+/// Verification-only transport selection. The release uses ai-gateway.
+String tutorGatewayFunction(
+  String operation,
+  Uri origin, {
+  bool ragEnabled = const bool.fromEnvironment('ENABLE_TUTOR_RAG'),
+  bool isolatedQa = const bool.fromEnvironment('STUDYDECK_RAG_QA_ISOLATED'),
+}) {
+  if (operation != 'rag_chat' || !isolatedQa) return 'ai-gateway';
+  if (!ragEnabled ||
+      origin.scheme != 'http' ||
+      origin.host != 'localhost' ||
+      origin.port != 3000) {
+    throw const AiException(AiErrorCode.serviceUnavailable);
+  }
+  return 'ai-gateway-rag-qa';
+}
+
 /// Chat uses the authenticated server; provider credentials stay in Edge Secrets.
 /// Assessment and other unsupported operations remain unavailable.
 class AiGateway {
@@ -27,7 +44,7 @@ class AiGateway {
 
   static Future<AiGatewayReply> _chatTransport(
       String operation, Map<String, dynamic> input) async {
-    if (operation != 'chat') {
+    if (operation != 'chat' && operation != 'rag_chat') {
       throw const AiException(AiErrorCode.serviceUnavailable);
     }
     final text = input['text'];
@@ -42,7 +59,7 @@ class AiGateway {
     final history = <Map<String, String>>[];
     var remaining = 6000;
     final previous = input['history'];
-    if (previous is List) {
+    if (operation == 'chat' && previous is List) {
       for (final message in previous.reversed.take(8)) {
         if (message is! Map ||
             message['text'] is! String ||
@@ -64,10 +81,11 @@ class AiGateway {
     final requestId = '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
         '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
     try {
-      final reply = await client.functions.invoke('ai-gateway', headers: {
+      final reply = await client.functions.invoke(
+          tutorGatewayFunction(operation, Uri.base), headers: {
         'Authorization': 'Bearer ${session.accessToken}'
       }, body: {
-        'operation': 'chat',
+        'operation': operation,
         'request_id': requestId,
         'input': {
           'text': text.trim(),
