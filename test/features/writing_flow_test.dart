@@ -374,9 +374,22 @@ void main() {
       expect(find.text('Chụp ảnh'), findsNothing);
       await tap(t, 'Đính kèm tài liệu');
       final field = find.byType(TextField);
-      await t.enterText(field, 'City traffic ' * 26);
+      final essay = 'City traffic ' * 26;
+      expect(
+        t.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Nộp bài'))
+            .onPressed,
+        isNull,
+      );
+      await t.enterText(field, essay);
       await t.pumpAndSettle();
       expect(find.text('Nhận góp ý AI'), findsNothing);
+      await tap(t, 'Nộp bài');
+      expect(find.text('Xem lại bài viết'), findsOneWidget);
+      expect(find.text('52 từ · Mục tiêu ${WritingMockData.prompts.first.minWords} từ'),
+          findsOneWidget);
+      expect(find.text('Chưa có chấm điểm hay nhận xét AI.'), findsOneWidget);
+      await tap(t, 'Sửa bài');
+      expect(t.widget<TextField>(field).controller!.text, essay);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       await capture(t, '13-draft');
@@ -386,6 +399,16 @@ void main() {
       await t.pumpAndSettle();
       await tap(t, 'Rời bài');
       expect(find.text('Vào viết bài'), findsOneWidget);
+      await tap(t, 'Vào viết bài');
+      expect(t.widget<TextField>(field).controller!.text, essay);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      await tap(t, 'Rời bài');
+      UserScope.instance.selectForTesting('other-writing-fixture');
+      await t.pump();
+      await tap(t, 'Vào viết bài');
+      expect(t.widget<TextField>(field).controller!.text, isEmpty);
+      await t.pumpWidget(const SizedBox.shrink());
     });
   }
 }
