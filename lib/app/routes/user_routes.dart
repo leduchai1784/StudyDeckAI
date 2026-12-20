@@ -42,6 +42,7 @@ import '../../features/skills/listening/screens/listening_ipa_screen.dart';
 import '../../features/skills/listening/screens/cambridge_tests_list_screen.dart';
 import '../../features/skills/listening/models/listening_test_model.dart';
 import '../../features/skills/reading/screens/cloud_reading_screen.dart';
+import '../../features/assessment/screens/server_assessment_screen.dart';
 import '../../features/grammar/screens/grammar_lesson_detail_screen.dart';
 import '../../features/skills/speaking/screens/speaking_hub_screen.dart';
 import '../../features/skills/speaking/screens/speaking_forecast_screen.dart';
@@ -486,6 +487,16 @@ List<RouteBase> get userRoutes => [
           );
         },
       ),
+
+      // Compile-time QA entry only. Authentication and audience are server-owned.
+      if (const bool.fromEnvironment('STUDYDECK_READING_QA'))
+        GoRoute(
+          path: '/reading/qa',
+          builder: (_, __) => const ServerAssessmentScreen(
+            kind: 'reading',
+            readingQaOnly: true,
+          ),
+        ),
 
       // IELTS Reading Module Routes
       GoRoute(
