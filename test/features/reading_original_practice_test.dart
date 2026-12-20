@@ -46,7 +46,8 @@ void main() {
                   of: find.byType(ListView), matching: find.byType(Scrollable))
               .first,
         );
-        await tap(finder);
+        await tester.pumpAndSettle();
+        await tap(finder.hitTestable());
       }
 
       await tap(find.byKey(const ValueKey('reading-original-entry')));
@@ -62,19 +63,19 @@ void main() {
       expect(find.textContaining('Đáp án:'), findsNothing);
       await tap(find.byKey(const ValueKey('reading-original-questions')));
       expect(tester.widget<ChoiceChip>(correct).selected, isTrue);
-      await tapInList(find.text('Câu tiếp'));
+      await tap(find.text('Câu tiếp').hitTestable());
       await tapInList(wrong);
-      await tapInList(find.text('Câu trước'));
+      await tap(find.text('Câu trước').hitTestable());
       expect(tester.widget<ChoiceChip>(correct).selected, isTrue);
       for (var i = 0; i < 5; i++) {
-        await tapInList(find.text('Câu tiếp'));
+        await tap(find.text('Câu tiếp').hitTestable());
       }
-      await tapInList(find.text('Nộp bài'));
+      await tap(find.text('Nộp bài').hitTestable());
       expect(find.text('Còn 4 câu bỏ trống.'), findsOneWidget);
       await tap(find.text('Làm tiếp'));
       expect(find.text('Tổng kết bài đọc'), findsNothing);
 
-      await tapInList(find.text('Nộp bài'));
+      await tap(find.text('Nộp bài').hitTestable());
       await tap(find.descendant(
           of: find.byType(AlertDialog), matching: find.text('Nộp bài')));
       expect(find.text('Tổng kết bài đọc'), findsOneWidget);

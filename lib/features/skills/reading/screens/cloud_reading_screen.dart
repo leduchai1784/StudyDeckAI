@@ -426,10 +426,13 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
             child: _loading
                 ? const LearningStatePanel(kind: LearningStateKind.loading)
                 : _error != null
-                    ? LearningStatePanel(
-                        kind: LearningStateKind.error,
-                        message: _error,
-                        onRetry: _load,
+                    ? SingleChildScrollView(
+                        padding: const EdgeInsets.all(20),
+                        child: LearningStatePanel(
+                          kind: LearningStateKind.error,
+                          message: _error,
+                          onRetry: _load,
+                        ),
                       )
                     : ListView(
                         padding: const EdgeInsets.all(20),

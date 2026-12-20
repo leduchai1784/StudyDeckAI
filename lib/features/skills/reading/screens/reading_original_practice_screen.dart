@@ -64,6 +64,7 @@ class _ReadingOriginalPracticeScreenState
   Widget build(BuildContext context) {
     final total = ReadingOriginalPractice.questions.length;
     return Scaffold(
+      bottomNavigationBar: _questionsOpen ? _questionActions(total) : null,
       appBar: AppBar(
         title: const Text('Luyện đọc có chấm'),
         leading: const AppBackButton(),
@@ -177,31 +178,44 @@ class _ReadingOriginalPracticeScreenState
               ),
           ],
         ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: SecondaryButton(
-                label: 'Câu trước',
-                onPressed: _question == 0
-                    ? null
-                    : () => setState(() => _question--),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: PrimaryButton(
-                label: _question == total - 1 ? 'Nộp bài' : 'Câu tiếp',
-                onPressed: _question == total - 1
-                    ? _submit
-                    : () => setState(() => _question++),
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
+
+  Widget _questionActions(int total) => SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SecondaryButton(
+                      label: 'Câu trước',
+                      onPressed: _question == 0
+                          ? null
+                          : () => setState(() => _question--),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: PrimaryButton(
+                      label: _question == total - 1 ? 'Nộp bài' : 'Câu tiếp',
+                      onPressed: _question == total - 1
+                          ? _submit
+                          : () => setState(() => _question++),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class _ReadingOriginalSummary extends StatelessWidget {
@@ -211,7 +225,7 @@ class _ReadingOriginalSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final questions = ReadingOriginalPractice.questions;
+    const questions = ReadingOriginalPractice.questions;
     final correct =
         answers.entries.where((a) => questions[a.key].correct == a.value).length;
     return Scaffold(
