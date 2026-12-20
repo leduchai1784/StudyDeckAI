@@ -36,20 +36,20 @@ revoke all on function studydeck_private.reading_audience_visible(text) from pub
 -- Catalog helper is callable for RLS, so it treats protected, rejected,
 -- non-reference drafts and nonexistent IDs identically.
 create function studydeck_private.reading_public_browse_visible(p_test_id text)
-returns boolean language sql stable security definer set search_path='' as $
+returns boolean language sql stable security definer set search_path='' as $$
   select exists(select 1 from public.reading_tests t
     where t.id=p_test_id and t.review_status<>'rejected'
       and (t.review_status='approved' or t.catalog_access='reference')
       and not exists(select 1 from studydeck_private.reading_qa_tests q where q.test_id=t.id));
-$;
+$$;
 revoke all on function studydeck_private.reading_public_browse_visible(text) from public,anon,authenticated;
 grant execute on function studydeck_private.reading_public_browse_visible(text) to anon,authenticated;
 
 create function studydeck_private.own_reading_result_visible(p_result_id uuid)
-returns boolean language sql stable security definer set search_path='' as $
+returns boolean language sql stable security definer set search_path='' as $$
   select exists(select 1 from public.reading_results r where r.id=p_result_id and r.user_id=auth.uid()
     and studydeck_private.reading_audience_visible(r.test_id));
-$;
+$$;
 revoke all on function studydeck_private.own_reading_result_visible(uuid) from public,anon,authenticated;
 grant execute on function studydeck_private.own_reading_result_visible(uuid) to authenticated;
 
