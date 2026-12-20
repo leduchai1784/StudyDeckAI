@@ -18,6 +18,9 @@ const root = new URL('../', import.meta.url);
 const migrationDir = new URL('supabase/migrations/', root);
 const readMigration = p => readFileSync(new URL(p, migrationDir), 'utf8');
 const extension = '20261220063000_reading_ynng_scoring_opt_in.sql';
+const matchingExtension = '20261220074600_reading_matching_info_scoring_opt_in.sql';
+const matchingId = 'studydeck-synthetic-matching-info-v1';
+const labels = ['A','B','C'];
 const learnerA = '11111111-1111-4111-8111-111111111111';
 const learnerB = '22222222-2222-4222-8222-222222222222';
 const testId = 'studydeck-synthetic-ynng-v1';
@@ -92,13 +95,13 @@ try {
       terms_accepted_at,privacy_accepted_at,age_declaration,age_declaration_at)
       values($1,1,1,now(),now(),'over16_or_guardian_consent',now())`, [id]);
   }
-  async function fixture({id, type, choices, qs}) {
+  async function fixture({id, type, choices, qs, html}) {
     await db.query(`insert into public.reading_tests(id,book_series,test_number,title,total_questions,category,review_status)
       values($1,0,1,'StudyDeck synthetic scoring fixture',$2,'test_fixture','approved')`, [id, qs.length]);
     const passage = id + '-notice';
     await db.query(`insert into public.reading_passages(id,test_id,part_number,title,content_html,review_status)
-      values($1,$2,1,'Noticeboard','<p>I recommend our seed exchange, which runs in the evening. We keep the shelves open during opening hours.</p>','approved')`,
-      [passage,id]);
+      values($1,$2,1,'Noticeboard',$3,'approved')`,
+      [passage,id,html ?? '<p>I recommend our seed exchange, which runs in the evening. We keep the shelves open during opening hours.</p>']);
     for (const [idx, [qid,text,key]] of qs.entries()) {
       await db.query(`insert into public.reading_questions(id,passage_id,question_number,question_type,
         question_text,block_config,review_status) values($1,$2,$3,$4,$5,$6::jsonb,'approved')`,
@@ -115,6 +118,14 @@ try {
   const oldAttempt = await start(learnerA, regressionId);
   await deny(start(learnerA), '55000');
   await db.exec(readMigration(extension));
+
+  await fixture({id:matchingId,type:'matching-info',choices:labels,html:
+    '<p>A The rooftop weather station records wind speed every hour.</p><p>B The courtyard has a sheltered seed library.</p><p>C The workshop loans hand tools until 4 pm.</p>',
+    qs:[['q1','Which section mentions a place to borrow tools?',' c '],
+        ['q2','Which section describes a place to get seeds?','B'],
+        ['q3','Which section describes the recording of wind speed?','A']]});
+  await deny(start(learnerA,matchingId),'55000');
+  assert(files.includes(matchingExtension));
   for (const f of files.filter(f => f > extension)) await db.exec(readMigration(f));
 
   const [yesId,noId,missingId] = statements.map(([qid]) => testId+'-'+qid);
@@ -200,6 +211,70 @@ try {
     const revoked = await start(learnerA);
     await flag('ynng_enabled',false);
     await deny(submit(learnerA,revoked,{[yesId]:'YES'}),'55000');
+  });
+
+  const [toolsId,seedsId,windId] = ['q1','q2','q3'].map(qid => matchingId+'-'+qid);
+  const matchFlag = enabled => db.query(
+    'update studydeck_private.reading_scoring_tests set matching_info_enabled=$1 where test_id=$2',
+    [enabled,matchingId]);
+  const setMatchOptions = config => db.query(
+    'update public.reading_questions set block_config=$1::jsonb where id=$2',
+    [JSON.stringify(config),toolsId]);
+  const setMatchKey = key => db.query(
+    'update studydeck_private.reading_answer_keys set correct_answer=$1 where question_id=$2',
+    [key,toolsId]);
+  await check('existing Matching Information remains blocked by default and private',async () => {
+    const config = (await db.query(
+      'select enabled,ynng_enabled,matching_info_enabled from studydeck_private.reading_scoring_tests where test_id=$1',
+      [matchingId])).rows[0];
+    assert.deepEqual(config,{enabled:true,ynng_enabled:false,matching_info_enabled:false});
+    await deny(getDto(null,matchingId),'55000');
+    await deny(start(learnerA,matchingId),'55000');
+  });
+  await check('reviewed synthetic labels go through the current quiz DTO, grade, and private result',async () => {
+    await matchFlag(true);
+    const value = await getDto(null,matchingId);
+    assert.equal(value.questions.length,3);
+    assert(value.questions.every(q=>q.type==='matching-info' && JSON.stringify(q.options)===JSON.stringify(labels)));
+    assert(!/correct_answer|explanation|editorial commentary|"answer"/i.test(JSON.stringify(value)));
+    const attempt = await start(learnerA,matchingId);
+    await deny(review(learnerA,attempt),'42501');
+    await deny(submit(learnerB,attempt,{}),'42501');
+    const answers = {[toolsId]:' C ',[seedsId]:'A'};
+    const outcome = await submit(learnerA,attempt,answers);
+    assert.equal(outcome.score,1);
+    assert.equal(outcome.total_questions,3);
+    assert.equal(outcome.band_score,null);
+    assert.deepEqual(await submit(learnerA,attempt,answers),outcome);
+    assert.equal((await review(learnerA,attempt)).questions[windId].answer,'A');
+    await deny(review(learnerB,attempt),'42501');
+  });
+  await check('legacy nested labels, malformed choices and unsupported keys do not become scoreable',async () => {
+    for (const config of [
+      {}, {studydeck_question:{sectionOptions:labels}}, {sectionLabels:labels},
+      {options:null}, {options:[]}, {options:'ABC'}, {options:['A']},
+      {options:['A','C']}, {options:['A','B','B']}, {options:['A','B',{id:'C',text:'C'}]},
+      {options:labels, correct_answer:'C'},
+    ]) {
+      await setMatchOptions(config);
+      await deny(getDto(null,matchingId),'55000');
+      await deny(start(learnerA,matchingId),'55000');
+    }
+    await setMatchOptions({options:labels});
+    for (const key of [null,'','D','A, C','A/B','AC']) {
+      await setMatchKey(key);
+      await deny(start(learnerA,matchingId),'55000');
+    }
+    await setMatchKey('C');
+    await db.query("update public.reading_questions set question_text=' ' where id=$1",[toolsId]);
+    await deny(getDto(null,matchingId),'55000');
+    await db.query("update public.reading_questions set question_text='Which section mentions a place to borrow tools?' where id=$1",[toolsId]);
+  });
+  await check('revoking Matching Information blocks an in-flight attempt',async () => {
+    const attempt = await start(learnerA,matchingId);
+    await matchFlag(false);
+    await deny(submit(learnerA,attempt,{[toolsId]:'C'}),'55000');
+    await deny(start(learnerA,matchingId),'55000');
   });
   console.log(`${passed} PostgreSQL WASM Reading scoring groups passed (synthetic only)`);
 } finally {
