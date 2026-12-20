@@ -74,10 +74,12 @@ class HubTile extends StatelessWidget {
     this.stacked = false,
     this.badgeLabel,
     this.prominent = false,
+    this.footer,
   });
   final bool stacked;
   final String? badgeLabel;
   final bool prominent;
+  final Widget? footer;
   final IconData icon;
   final String title, description;
   final Color tint;
@@ -128,36 +130,48 @@ class HubTile extends StatelessWidget {
     );
     final arrow = Icon(Icons.chevron_right_rounded,
         color: AppColors.of(context).onSurface, size: prominent ? 26.0 : null);
+    final tile = InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    badge,
+                    const Spacer(),
+                    if (onTap != null) arrow
+                  ]),
+                  const SizedBox(height: 8),
+                  labels,
+                ],
+              )
+            : Row(children: [
+                badge,
+                const SizedBox(width: 12),
+                Expanded(child: labels),
+                if (onTap != null) arrow
+              ]),
+      ),
+    );
     return DecoratedBox(
       decoration: LearnHub.surface(context),
       child: Material(
         color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: stacked
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        badge,
-                        const Spacer(),
-                        if (onTap != null) arrow
-                      ]),
-                      const SizedBox(height: 8),
-                      labels,
-                    ],
-                  )
-                : Row(children: [
-                    badge,
-                    const SizedBox(width: 12),
-                    Expanded(child: labels),
-                    if (onTap != null) arrow
-                  ]),
-          ),
-        ),
+        child: footer == null
+            ? tile
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  tile,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: footer!,
+                  ),
+                ],
+              ),
       ),
     );
   }

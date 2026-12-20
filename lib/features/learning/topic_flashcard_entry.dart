@@ -1,3 +1,4 @@
+import '../../core/storage/user_scope.dart';
 import '../../models/edu_word.dart';
 import '../../models/vocabulary_completeness.dart';
 import '../../services/flashcard_progress_service.dart';
@@ -13,8 +14,10 @@ bool isVocabularyTopicPreview(Map<String, dynamic> topic) =>
     );
 
 Future<Map<String, dynamic>> prepareTopicFlashcardEntry(
-  Map<String, dynamic> topic,
-) async {
+  Map<String, dynamic> topic, {
+  UserLease? lease,
+}) async {
+  lease?.validate(writing: true);
   final id = topic['id'] as String;
   final rawWords = (topic['words'] as List).cast<Map<String, dynamic>>();
   if (rawWords.isEmpty || isVocabularyTopicPreview(topic)) {
@@ -26,6 +29,7 @@ Future<Map<String, dynamic>> prepareTopicFlashcardEntry(
   final wordIds = rawWords.map((word) => word['id'] as int).toList();
   final service = FlashcardProgressService();
   final progress = await service.getDeckProgress(id);
+  lease?.validate(writing: true);
   var start = progress?.lastStudiedIndex ?? 0;
   if (progress?.lastViewedWordId case final wordId?) {
     final matched = wordIds.indexOf(wordId);
@@ -42,11 +46,25 @@ Future<Map<String, dynamic>> prepareTopicFlashcardEntry(
         topic['catalog_collection'] as String? ??
         (cefrLevels.contains(id) ? 'cefr' : null),
   );
+  lease?.validate(writing: true);
   return {
     'level': id,
     'levelTitle': topic['title'],
     'mode': 'study',
     'customWords': words,
     'startIndex': start,
+  };
+}
+
+Future<Map<String, dynamic>> prepareTopicFlashcardRoute(
+  Map<String, dynamic> topic, {
+  UserLease? lease,
+}) async {
+  final arguments = await prepareTopicFlashcardEntry(topic, lease: lease);
+  return {
+    ...arguments,
+    if (const {'ieltsLegacy', 'ieltsOpen', 'expandedTopic'}
+        .contains(topic['catalog_collection']))
+      'ieltsPractice': true,
   };
 }
