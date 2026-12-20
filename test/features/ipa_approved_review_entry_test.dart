@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/listening/models/dictation_model.dart';
+import 'package:studydeck_ai/features/skills/listening/models/ipa_practice_attempt.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_ipa_screen.dart';
 import 'package:studydeck_ai/services/ipa_progress_service.dart';
 import 'package:studydeck_ai/services/listening_service.dart';
@@ -39,6 +40,7 @@ void main() {
   late UserScope scope;
   late IpaProgressService progress;
   late _ReviewCatalog catalog;
+  late FakeIpaRemote remote;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -46,7 +48,8 @@ void main() {
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'),
             (method) async => method.method == 'isLanguageAvailable' ? true : 1);
     scope = UserScope.forTesting()..selectForTesting('owner');
-    progress = IpaProgressService(scope: scope, remote: FakeIpaRemote());
+    remote = FakeIpaRemote();
+    progress = IpaProgressService(scope: scope, remote: remote);
     catalog = _ReviewCatalog();
     ListeningService.overrideForTesting = catalog;
   });
@@ -104,6 +107,28 @@ void main() {
     expect(find.text(pair.wordPairLabel), findsNothing);
     expect(find.text('Bắt đầu luyện'), findsNothing);
     expect(catalog.opened, [pair.id, pair.id]);
+    expect(catalog.ordinaryCalls, 0);
+  });
+
+  testWidgets('opening approved review does not upload queued offline saves',
+      (tester) async {
+    remote.offline = true;
+    final attempt = IpaPracticeAttempt.start(pair);
+    await tester.runAsync(() async {
+      await progress.save(attempt);
+      await progress.sync();
+    });
+    expect(remote.rows, isEmpty);
+
+    remote.offline = false;
+    catalog.response = () async => pair;
+    await showLauncher(tester, scope.capture());
+    await open(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text(pair.wordPairLabel), findsOneWidget);
+    expect(progress.attempts.single.id, attempt.id);
+    expect(remote.rows, isEmpty);
     expect(catalog.ordinaryCalls, 0);
   });
 

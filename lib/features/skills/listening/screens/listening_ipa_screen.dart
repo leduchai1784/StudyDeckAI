@@ -123,7 +123,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       throw const UserScopeException();
     }
     await TtsService().init();
-    await _progress.load();
+    // Opening a suggestion must not replay queued learner writes.
+    await _progress.load(synchronize: false);
     if (!mounted) return;
     if (!_reviewLeaseIsCurrent) {
       throw const UserScopeException();
