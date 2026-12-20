@@ -1,0 +1,38 @@
+name: StudyDeck private test hub checks
+on:
+  push:
+    branches: ['release/studydeck-test-hub']
+  pull_request:
+    paths: ['lib/features/release_pilot/**', 'lib/features/skills/reading/**', 'lib/features/home/screens/home_screen.dart', 'test/features/release_pilot_hub_test.dart', '.github/workflows/studydeck-test-hub.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    name: Check private test hub and release Web build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Verify no live assessment writes in the test hub
+        run: |
+          if grep -R -nE 'submitAttempt|reserve_ai_chat_request|\.upsert\(|\.insert\(|\.delete\(|\.rpc\(' lib/features/release_pilot lib/features/skills/reading/screens/reading_local_qa_screen.dart; then
+            exit 1
+          fi
+      - run: flutter analyze --no-pub lib/features/release_pilot lib/features/home/screens/home_screen.dart lib/features/skills/reading/screens/reading_local_qa_screen.dart
+      - name: Verify guest, tester, denied and switched session states
+        run: |
+          mapfile -t pilot_tests < <(find test -type f \( -name '*release_pilot_hub_test.dart' -o -name '*reading_local_qa*test.dart' -o -name '*ipa_pilot*test.dart' \))
+          test "${#pilot_tests[@]}" -ge 3
+          flutter test --no-pub "${pilot_tests[@]}"
+      - run: flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --dart-define=ENABLE_TUTOR_RAG=true
