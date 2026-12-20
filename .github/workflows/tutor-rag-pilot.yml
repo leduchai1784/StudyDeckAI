@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/ai-gateway/index.ts
           npm exec --yes --package=deno@2.5.6 -- deno check tool/rag-qa-isolated/functions/ai-gateway-rag-qa/index.ts
-          npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/ai-gateway supabase/functions/ai-gateway-rag-qa
+          npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/ai-gateway tool/rag-qa-isolated/functions/ai-gateway-rag-qa
   flutter:
     runs-on: ubuntu-latest
     timeout-minutes: 25
