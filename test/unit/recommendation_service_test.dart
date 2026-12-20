@@ -1,4 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/skills/listening/models/dictation_model.dart';
+import 'package:studydeck_ai/features/skills/listening/models/ipa_practice_attempt.dart';
+import 'package:studydeck_ai/services/ipa_review_recommendation.dart';
 import 'package:studydeck_ai/features/onboarding/domain/practice_priority.dart';
 import 'package:studydeck_ai/features/placement_test/domain/entry_check.dart';
 import 'package:studydeck_ai/services/entry_check_recommendation.dart';
@@ -23,6 +27,8 @@ Map<String, Object?> grammar(String id, Object? minutes) => {
     };
 
 void main() {
+  _testIpaReviewEvidence();
+
   test('resume and due review suppress catalog lookups', () async {
     var calls = 0;
     final service = RecommendationService(
@@ -151,5 +157,108 @@ void main() {
       ),
     );
     expect(await service.suggest(), isNull);
+  });
+}
+
+void _testIpaReviewEvidence() {
+  const published = IpaMinimalPairCategory(
+    id: 'pair-ae-e',
+    soundPairTitle: '/æ/ – /e/',
+    wordPairLabel: 'bad / bed',
+    description: '',
+    questions: [
+      IpaQuestion(
+        id: 'bad-bed',
+        wordA: 'bad',
+        ipaA: '/bæd/',
+        wordB: 'bed',
+        ipaB: '/bed/',
+        targetWord: 'bad',
+      ),
+    ],
+  );
+  final scope = UserScope.instance;
+  final now = DateTime.utc(2026, 12, 20);
+  IpaPracticeAttempt attempt(
+    String id, {
+    String? parent,
+    String answer = 'bed',
+    String target = 'bad',
+    String question = 'bad-bed',
+    String category = 'pair-ae-e',
+    int ageDays = 0,
+    bool complete = true,
+  }) {
+    final date = now.subtract(Duration(days: ageDays));
+    return IpaPracticeAttempt(
+      id: id,
+      categoryId: category,
+      questionIds: [question],
+      answers: {question: answer},
+      targetWords: {question: target},
+      cursor: 0,
+      startedAt: date.subtract(const Duration(minutes: 1)),
+      completedAt: complete ? date : null,
+      parentId: parent,
+    );
+  }
+
+  group('IPA practice evidence', () {
+    setUp(() => scope.selectForTesting('owner-a'));
+    tearDown(() => scope.selectForTesting(null));
+
+    IpaMinimalPairCategory? suggest(
+      List<IpaPracticeAttempt> attempts, {
+      UserLease? lease,
+      List<IpaMinimalPairCategory> pairs = const [published],
+    }) =>
+        selectIpaReviewPair(
+          lease: lease ?? scope.capture(),
+          ownerAttempts: attempts,
+          publishedPairs: pairs,
+          now: now,
+        );
+
+    test('suggests the real pair without exposing a proficiency score', () {
+      expect(suggest([attempt('wrong')]), same(published));
+    });
+
+    test('guest and switched account cannot reuse a recommendation', () {
+      final previous = scope.capture();
+      scope.selectForTesting('owner-b');
+      expect(suggest([attempt('wrong')], lease: previous), isNull);
+      scope.selectForTesting(null);
+      expect(suggest([attempt('wrong')]), isNull);
+    });
+
+    test('ignores retries, in-progress, stale and future attempts', () {
+      expect(
+        suggest([
+          attempt('retry', parent: 'original'),
+          attempt('draft', complete: false),
+          attempt('stale', ageDays: 15),
+          attempt('future', ageDays: -1),
+        ]),
+        isNull,
+      );
+    });
+
+    test('rejects absent or ambiguous pairs and mismatched responses', () {
+      expect(suggest([attempt('not-published', category: 'unknown')]), isNull);
+      expect(suggest([attempt('moved', question: 'old-question')]), isNull);
+      expect(suggest([attempt('changed-target', target: 'bed')]), isNull);
+      expect(suggest([attempt('invalid-answer', answer: 'buzz')]), isNull);
+      expect(
+        suggest([attempt('ambiguous')], pairs: [published, published]),
+        isNull,
+      );
+    });
+
+    test('newer correct original suppresses the old incorrect one', () {
+      final earlier = attempt('earlier', ageDays: 1);
+      final later = attempt('later', answer: 'bad');
+      expect(suggest([earlier, later]), isNull);
+      expect(suggest([later, earlier]), isNull);
+    });
   });
 }
