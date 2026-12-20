@@ -51,6 +51,18 @@ class FixtureRepository extends MaterialProgressRepository {
       };
 }
 
+class _PendingTopic extends FixtureRepository {
+  final started = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<Map<String, dynamic>> vocabularyTopic(MaterialActivity a) async {
+    started.complete();
+    await release.future;
+    return super.vocabularyTopic(a);
+  }
+}
+
 void main() {
   final boundary = GlobalKey();
   setUpAll(() async {
@@ -311,12 +323,16 @@ void main() {
   testWidgets(
       'Profile library uses production roadmap route and Back preserves Profile',
       (tester) async {
+    var refreshes = 0;
     final router = GoRouter(routes: [
       GoRoute(
           path: '/',
           builder: (_, __) => Scaffold(
               body: SingleChildScrollView(
                   child: ProfileFoundation(
+                      onActivityReturned: () async {
+                        refreshes++;
+                      },
                       data: ProfileSnapshot(
                           user: UserProfileModel(name: 'Fixture'),
                           targetBand: 5,
@@ -334,11 +350,71 @@ void main() {
     await tester.ensureVisible(find.text('Lộ trình & học liệu'));
     await tester.tap(find.text('Lộ trình & học liệu'));
     await tester.pumpAndSettle();
+    expect(refreshes, 0);
     expect(find.byType(MaterialRoadmapScreen), findsOneWidget);
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byType(ProfileFoundation), findsOneWidget);
+    expect(refreshes, 1);
     await tester.pumpWidget(const SizedBox());
     router.dispose();
   });
+
+  for (final width in [320, 390]) {
+    testWidgets('Profile resume cannot write A checkpoint to B at $width dp',
+        (tester) async {
+      tester.view.physicalSize = Size(width.toDouble(), 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await seed();
+      final repo = _PendingTopic();
+      final router = GoRouter(routes: [
+        GoRoute(
+            path: '/',
+            builder: (_, __) => Scaffold(
+                body: SingleChildScrollView(
+                    child: ProfileFoundation(
+                        data: ProfileSnapshot(
+                            user: UserProfileModel(
+                                name:
+                                    'Người học có tên dài để kiểm tra bố cục'),
+                            targetBand: 5,
+                            streak: 0,
+                            favoriteCount: 0,
+                            activityDays: 0,
+                            completedDecks: 0,
+                            history: const []))))),
+        GoRoute(
+            path: '/profile/roadmap',
+            builder: (_, __) => MaterialRoadmapScreen(repository: repo)),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(app(router));
+      await tester.pumpAndSettle();
+      final entry = find.text('Lộ trình & học liệu');
+      await tester.ensureVisible(entry);
+      await tester.pumpAndSettle();
+      await capture(tester, '$width-profile');
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      final resume = find.text('Tiếp tục học');
+      await tester.ensureVisible(resume);
+      await tester.pumpAndSettle();
+      await tester.tap(resume);
+      await tester.pump();
+      expect(repo.started.isCompleted, isTrue);
+      UserScope.instance.selectForTesting('roadmap-fixture-b');
+      repo.release.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(FlashcardReviewScreen), findsNothing);
+      expect(find.text('Bài fixture A1'), findsNothing);
+      expect(await FlashcardProgressService().getDeckProgress('A1'), isNull);
+      UserScope.instance.selectForTesting('roadmap-fixture-a');
+      expect(
+          (await FlashcardProgressService().getDeckProgress('A1'))!
+              .lastViewedWordId,
+          2);
+    });
+  }
 }
