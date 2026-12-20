@@ -9,21 +9,13 @@ permissions:
 
 jobs:
   compile-debug:
-    name: Cold-start Android ${{ matrix.revision.label }}
+    name: Verify CTA on exact LearnHub PR 37
     runs-on: ubuntu-latest
     timeout-minutes: 24
-    strategy:
-      fail-fast: false
-      matrix:
-        revision:
-          - label: pr-37
-            sha: 9088eb8ed503f2feb9a94a945f7356c4b7a05ef7
-          - label: main-control
-            sha: 9b6692269d989c611a114d8742b18e2774f02298
     env:
       CI: 'true'
       FLUTTER_SUPPRESS_ANALYTICS: 'true'
-      SOURCE_REV: ${{ matrix.revision.sha }}
+      SOURCE_REV: 9088eb8ed503f2feb9a94a945f7356c4b7a05ef7
     steps:
       - name: Verify hardware acceleration
         shell: bash
@@ -35,7 +27,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-          ref: ${{ matrix.revision.sha }}
+          ref: 9088eb8ed503f2feb9a94a945f7356c4b7a05ef7
       - name: Confirm source and pin Flutter SDK
         shell: bash
         run: |
@@ -132,41 +124,87 @@ jobs:
           timeout 10 adb shell am start -n "$package/.MainActivity" | tee "$RUNNER_TEMP/studydeck-start.txt"
           ui="$RUNNER_TEMP/studydeck-ui.xml"
           activity="$RUNNER_TEMP/studydeck-activity.txt"
-          deadline=$((SECONDS + 100))
-          ready=false
-          resumed=false
-          while [ "$SECONDS" -lt "$deadline" ]; do
-            if timeout 6 adb shell dumpsys activity activities > "$activity" &&
-               grep -E 'mResumedActivity|topResumedActivity' "$activity" | grep -Fq "$package/.MainActivity" &&
-               timeout 5 adb shell pidof "$package" > /dev/null; then
-              resumed=true
-              rm -f "$ui"
-              if timeout 4 adb shell rm -f /sdcard/studydeck-ui.xml &&
-                 timeout 8 adb shell uiautomator dump /sdcard/studydeck-ui.xml >/dev/null 2>&1 &&
-                 timeout 4 adb pull /sdcard/studydeck-ui.xml "$ui" >/dev/null &&
-                 grep -Fq 'Bắt đầu ngay' "$ui" &&
-                 grep -Fq 'package="com.example.studydeck_ai"' "$ui"; then
-                ready=true
+          resumed_app() {
+            timeout 6 adb shell dumpsys activity activities > "$activity" &&
+              grep -E 'mResumedActivity|topResumedActivity' "$activity" | grep -Fq "$package/.MainActivity" &&
+              timeout 5 adb shell pidof "$package" > /dev/null
+          }
+          capture_ui() {
+            rm -f "$ui"
+            timeout 4 adb shell rm -f /sdcard/studydeck-ui.xml &&
+              timeout 10 adb shell uiautomator dump /sdcard/studydeck-ui.xml >/dev/null 2>&1 &&
+              timeout 4 adb pull /sdcard/studydeck-ui.xml "$ui" >/dev/null &&
+              test -s "$ui"
+          }
+          app_marker() {
+            python3 - "$ui" "$1" <<'PY'
+          import sys, unicodedata, xml.etree.ElementTree as ET
+          norm = lambda s: " ".join(unicodedata.normalize("NFC", s).split())
+          for n in ET.parse(sys.argv[1]).iter("node"):
+              if n.get("package") != "com.example.studydeck_ai":
+                  continue
+              if any(norm(sys.argv[2]) in norm(n.get(k, "")) for k in ("text", "content-desc")):
+                  print(n.get("bounds"))
+                  sys.exit(0)
+          sys.exit(1)
+          PY
+          }
+          check_viewport() {
+            local w=$1 h=$2 y_start=$(( $2 * 78 / 100 )) y_end=$(( $2 * 32 / 100 ))
+            local welcome=false bounds= deadline i j
+            timeout 5 adb shell wm size "${w}x${h}"
+            deadline=$((SECONDS + 42))
+            while [ "$SECONDS" -lt "$deadline" ]; do
+              if resumed_app && capture_ui &&
+                 app_marker 'Học tiếng Anh theo cách của bạn' >/dev/null; then
+                welcome=true
                 break
               fi
-            fi
-            sleep 2
-          done
-          if [ -s "$ui" ]; then
-            python3 - "$ui" <<'PY'
-          import collections, sys, unicodedata, xml.etree.ElementTree as ET
-          normalize = lambda v: " ".join(unicodedata.normalize("NFC", v).casefold().split())
-          nodes = list(ET.parse(sys.argv[1]).iter("node"))
-          app = [n for n in nodes if n.get("package") == "com.example.studydeck_ai"]
-          labels = [normalize(n.get(k, "")) for n in app for k in ("text", "content-desc")]
-          print("Accessibility node counts by package (fresh offline emulator):", dict(collections.Counter(n.get("package") for n in nodes)))
-          print("App node classes:", dict(collections.Counter(n.get("class") for n in app)))
-          for known in ("Bắt đầu ngay", "Học tiếng Anh theo cách của bạn", "Ghi nhớ từ vựng hiệu quả", "Theo dõi tiến độ", "Tiếp tục với Google", "StudyDeck"):
-              print(f"Known screen marker {known!r}: {any(normalize(known) in label for label in labels)}")
+              sleep 2
+            done
+            echo "${w}x${h} onboarding title in foreground: $welcome"
+            [ "$welcome" = true ] || return 1
+            for i in 0 1 2 3; do
+              if [ "$i" -gt 0 ]; then
+                # Swipe only after the signed-out Welcome title is verified.
+                timeout 6 adb shell input swipe "$((w / 2))" "$y_start" "$((w / 2))" "$y_end" 550 || return 1
+                sleep 1
+              fi
+              for j in 1 2; do
+                if resumed_app && capture_ui && bounds="$(app_marker 'Bắt đầu ngay')" &&
+                  python3 - "$bounds" "$w" "$h" <<'PY'
+          import re, sys
+          m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", sys.argv[1])
+          if not m:
+              sys.exit(1)
+          x1, y1, x2, y2 = map(int, m.groups())
+          w, h = map(int, sys.argv[2:])
+          sys.exit(not (0 <= x1 < x2 <= w and 0 <= y1 < y2 <= h))
           PY
+                then
+                  echo "${w}x${h} visible accessible CTA after $i swipe(s), bounds $bounds."
+                  return 0
+                fi
+              done
+            done
+            echo "${w}x${h} no visible accessible CTA after 3 bounded swipes."
+            return 1
+          }
+          status_320=false
+          status_390=false
+          if check_viewport 320 640; then
+            status_320=true
           fi
-          echo "Resumed app with live PID observed: $resumed"
-          echo "Expected accessible onboarding observed: $ready"
+          timeout 5 adb shell am force-stop "$package"
+          timeout 10 adb shell am start -n "$package/.MainActivity"
+          if check_viewport 390 844; then
+            status_390=true
+          fi
+          echo "CTA result: 320x640=$status_320 390x844=$status_390; no CTA tap."
+          ready=false
+          if [ "$status_320" = true ] && [ "$status_390" = true ]; then
+            ready=true
+          fi
           crash="$RUNNER_TEMP/studydeck-crash.txt"
           timeout 8 adb logcat -b crash -d > "$crash"
           if grep -Fq "Process: $package" "$crash"; then
@@ -174,4 +212,4 @@ jobs:
             exit 1
           fi
           test "$ready" = true
-          echo 'PASS: exact APK cold-started offline; Bắt đầu ngay is accessible and app has resumed with no recorded process crash.'
+          echo 'PASS: exact APK cold-started offline; CTA visible at both sizes, with resumed app and no recorded process crash.'
