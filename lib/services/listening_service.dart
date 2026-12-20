@@ -197,6 +197,71 @@ class ListeningService {
     return detailed;
   }
 
+  /// Fresh catalog evidence for a recommendation candidate, not a substitute
+  /// for the existing reference catalog used by the IPA practice screen.
+  /// Both the category and its entire question set must be explicitly approved.
+  Future<IpaMinimalPairCategory?> fetchApprovedIpaReviewPair(
+    String pairId,
+  ) async {
+    if (pairId.isEmpty || pairId != pairId.trim()) return null;
+    try {
+      final rows = await client
+          .from('ipa_categories')
+          .select(
+            'id,sound_pair_title,word_pair_label,sound_type,description,'
+            'total_questions,review_status,ipa_questions('
+            'id,category_id,word_a,ipa_a,meaning_a,word_b,ipa_b,meaning_b,'
+            'target_word,example_sentence,review_status)',
+          )
+          .eq('id', pairId)
+          .eq('review_status', 'approved')
+          .eq('ipa_questions.review_status', 'approved')
+          .limit(2);
+      if (rows.length != 1) return null;
+      final row = rows.single;
+      final total = row['total_questions'];
+      final questions = row['ipa_questions'];
+      if (row['id'] != pairId ||
+          row['review_status'] != 'approved' ||
+          total is! int ||
+          total < 1 ||
+          total > 100 ||
+          questions is! List ||
+          questions.length != total) {
+        return null;
+      }
+      final mapped = <IpaQuestion>[];
+      final ids = <String>{};
+      for (final question in questions) {
+        if (question is! Map<String, dynamic> ||
+            question['category_id'] != pairId ||
+            question['review_status'] != 'approved') {
+          return null;
+        }
+        final id = question['id'];
+        if (id is! String || id.trim().isEmpty || !ids.add(id)) return null;
+        final parsed = IpaQuestion.fromRow(question);
+        if (parsed.wordA.trim().isEmpty ||
+            parsed.wordB.trim().isEmpty ||
+            parsed.wordA == parsed.wordB ||
+            (parsed.targetWord != parsed.wordA &&
+                parsed.targetWord != parsed.wordB)) {
+          return null;
+        }
+        mapped.add(parsed);
+      }
+      final result = IpaMinimalPairCategory.fromRow(
+        row,
+        questions: List<IpaQuestion>.unmodifiable(mapped),
+      );
+      return result.soundPairTitle.trim().isEmpty ? null : result;
+    } on Exception {
+      // Includes older backends without review_status and network failures.
+      // Never fall back to cached reference or bundled demo material.
+      return null;
+    }
+  }
+
   Future<List<IpaMinimalPairCategory>> fetchIpaCategories({
     bool forceRefresh = false,
   }) async {
