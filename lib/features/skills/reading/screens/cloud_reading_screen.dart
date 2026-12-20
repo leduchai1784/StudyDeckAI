@@ -6,6 +6,7 @@ import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learning_ui.dart';
 import '../../../../shared/widgets/foundation_buttons.dart';
 import '../models/cloud_reading_models.dart';
+import 'reading_original_practice_screen.dart';
 
 /// Real Cloud catalog viewing; trusted assessment remains a separate flow.
 class CloudReadingScreen extends StatefulWidget {
@@ -402,6 +403,79 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
         ));
   }
 
+  Widget _catalog(List<ReadingCatalogItem> visible) => Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: Card(
+              child: ListTile(
+                key: const ValueKey('reading-original-entry'),
+                leading: const Icon(Icons.fact_check_outlined),
+                title: const Text('Luyện đọc có chấm'),
+                subtitle: const Text('Bài luyện StudyDeck · 6 câu'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const ReadingOriginalPracticeScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const LearningStatePanel(kind: LearningStateKind.loading)
+                : _error != null
+                    ? SingleChildScrollView(
+                        padding: const EdgeInsets.all(20),
+                        child: LearningStatePanel(
+                          kind: LearningStateKind.error,
+                          message: _error,
+                          onRetry: _load,
+                        ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.all(20),
+                        children: [
+                          Text('Reading · ${_items.length} đề',
+                              style: Theme.of(context).textTheme.headlineSmall),
+                          const Text(
+                              'Xem bài đọc và câu hỏi · Chưa mở chấm bài'),
+                          const SizedBox(height: 16),
+                          TextField(
+                            controller: _search,
+                            onChanged: (_) => setState(() {}),
+                            decoration: const InputDecoration(
+                                labelText: 'Tìm đề Reading',
+                                prefixIcon: Icon(Icons.search)),
+                          ),
+                          if (visible.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.all(20),
+                              child: Text('Chưa có bài Reading phù hợp.'),
+                            ),
+                          for (final item in visible)
+                            Card(
+                              child: ListTile(
+                                title: Text(
+                                    'Cambridge ${item.book} · Test ${item.number}'),
+                                subtitle:
+                                    Text('${item.title}\n${item.questionCount} câu hỏi'),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => _open(item),
+                              ),
+                            ),
+                          if (_more)
+                            TextButton(
+                              onPressed: () => _load(more: true),
+                              child: const Text('Tải thêm'),
+                            ),
+                        ],
+                      ),
+          ),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     final visible = _items
@@ -443,52 +517,19 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                   enabled: !_loading)),
           body: ResponsiveContent(
               reading: true,
-              child: _loading
-                  ? const LearningStatePanel(kind: LearningStateKind.loading)
-                  : _error != null
-                      ? LearningStatePanel(
-                          kind: LearningStateKind.error,
-                          message: _error,
-                          onRetry: () =>
-                              _selected == null ? _load() : _open(_selected!))
-                      : _selected == null
-                          ? ListView(
-                              padding: const EdgeInsets.all(20),
-                              children: [
-                                  Text('Reading · ${_items.length} đề',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .headlineSmall),
-                                  const Text(
-                                      'Xem bài đọc và câu hỏi · Chưa mở chấm bài'),
-                                  const SizedBox(height: 16),
-                                  TextField(
-                                      controller: _search,
-                                      onChanged: (_) => setState(() {}),
-                                      decoration: const InputDecoration(
-                                          labelText: 'Tìm đề Reading',
-                                          prefixIcon: Icon(Icons.search))),
-                                  if (visible.isEmpty)
-                                    const Padding(
-                                        padding: EdgeInsets.all(20),
-                                        child: Text(
-                                            'Chưa có bài Reading phù hợp.')),
-                                  for (final item in visible)
-                                    Card(
-                                        child: ListTile(
-                                            title: Text(
-                                                'Cambridge ${item.book} · Test ${item.number}'),
-                                            subtitle: Text(
-                                                '${item.title}\n${item.questionCount} câu hỏi'),
-                                            trailing:
-                                                const Icon(Icons.chevron_right),
-                                            onTap: () => _open(item))),
-                                  if (_more)
-                                    TextButton(
-                                        onPressed: () => _load(more: true),
-                                        child: const Text('Tải thêm')),
-                                ])
-                          : _reviewOpen ? _review() : _exercise()),
+              child: _selected == null
+                  ? _catalog(visible)
+                  : _loading
+                      ? const LearningStatePanel(kind: LearningStateKind.loading)
+                      : _error != null
+                          ? LearningStatePanel(
+                              kind: LearningStateKind.error,
+                              message: _error,
+                              onRetry: () => _open(_selected!),
+                            )
+                          : _reviewOpen
+                              ? _review()
+                              : _exercise()),
         ));
   }
 }

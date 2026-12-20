@@ -16,6 +16,7 @@ on:
       - 'test/features/reading_server_practice_flow_test.dart'
       - 'test/features/cloud_reading_screen_test.dart'
       - 'test/features/reading_flow_test.dart'
+      - 'test/features/reading_original_practice_test.dart'
       - 'test/unit/assessment_service_test.dart'
       - '.github/workflows/reading-ynng-sql.yml'
       - 'test/features/reading_qa_entry_test.dart'
@@ -54,4 +55,6 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-pub lib/app/routes/user_routes.dart lib/features/assessment/screens/server_assessment_screen.dart lib/services/assessment_service.dart test/features/reading_qa_entry_test.dart test/features/reading_server_practice_flow_test.dart
       - run: flutter test --no-pub test/features/reading_qa_entry_test.dart test/features/reading_server_practice_flow_test.dart test/features/cloud_reading_screen_test.dart test/features/reading_flow_test.dart test/unit/assessment_service_test.dart
+      - name: Exercise original practice from Reading catalog
+        run: flutter test --no-pub test/features/reading_original_practice_test.dart
       - run: flutter test --no-pub --dart-define=STUDYDECK_READING_QA=true test/features/reading_qa_entry_test.dart
