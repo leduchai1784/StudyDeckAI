@@ -18,11 +18,22 @@ class StudyPlanLesson {
 }
 
 class StudyPlan {
-  const StudyPlan._(this.budgetMinutes, this.reviewMinutes, this.lessons);
+  const StudyPlan._(
+    this.budgetMinutes,
+    this.reviewMinutes,
+    this.lessons,
+    this.shortestEligibleLessonMinutes,
+  );
 
   final int budgetMinutes;
   final int reviewMinutes;
   final List<StudyPlanLesson> lessons;
+
+  /// Smallest published estimate after skill and completion filters.
+  /// This is not the amount of time the learner must study or have left.
+  final int? shortestEligibleLessonMinutes;
+
+  int get remainingMinutes => budgetMinutes - usedMinutes;
 
   int get usedMinutes =>
       lessons.fold(reviewMinutes, (total, lesson) => total + lesson.minutes);
@@ -65,7 +76,12 @@ class StudyPlanService {
 
     final selected = <StudyPlanLesson>[];
     final used = <String>{};
+    int? shortestEligibleLessonMinutes;
     for (final lesson in candidates) {
+      if (shortestEligibleLessonMinutes == null ||
+          lesson.minutes < shortestEligibleLessonMinutes) {
+        shortestEligibleLessonMinutes = lesson.minutes;
+      }
       if (remaining < lesson.minutes || !used.add(lesson.id)) continue;
       selected.add(lesson);
       remaining -= lesson.minutes;
@@ -74,6 +90,7 @@ class StudyPlanService {
       budgetMinutes,
       reviewMinutes,
       List.unmodifiable(selected),
+      shortestEligibleLessonMinutes,
     );
   }
 }

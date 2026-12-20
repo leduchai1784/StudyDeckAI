@@ -169,6 +169,42 @@ void main() {
     });
   }
 
+  testWidgets('explains the remaining time when no new Grammar lesson fits', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('budget-plan-fixture');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+    await tester.pumpWidget(MaterialApp(
+      home: MaterialRoadmapScreen(
+        repository: _PlanRepo(),
+        grammarCheckpointLoader: () async => null,
+        planGrammarLoader: () async => const [
+          StudyPlanLesson(
+            id: 'published-lesson',
+            title: 'Bài dài hơn quỹ phút',
+            skill: 'grammar',
+            minutes: 35,
+          ),
+        ],
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final propose = find.text('Xem gợi ý hôm nay');
+    await tester.ensureVisible(propose);
+    await tester.tap(propose);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ôn thẻ đến hạn'), findsOneWidget);
+    expect(find.text('5/10 phút đề xuất'), findsOneWidget);
+    expect(
+      find.text('Còn 5 phút. Bài Ngữ pháp mới ngắn nhất cần khoảng 35 phút.'),
+      findsOneWidget,
+    );
+    expect(find.text('Bài dài hơn quỹ phút'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shows real proposed activity and opens its lesson route', (
     tester,
   ) async {

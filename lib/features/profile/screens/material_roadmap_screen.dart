@@ -470,6 +470,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   Widget _studyPlanPanel(MaterialProgressSnapshot data) {
     final plan = _studyPlan;
     final session = _grammarSession;
+    final shortestLessonMinutes = plan?.shortestEligibleLessonMinutes;
     return _panel([
       _text(
         'Gợi ý ôn thẻ đến hạn, học tiếp bài đang dở hoặc mở bài có thời lượng. '
@@ -535,11 +536,14 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           _text(
             plan.reviewMinutes == plan.budgetMinutes
                 ? 'Toàn bộ quỹ thời gian được dành để ôn thẻ đến hạn.'
+                : shortestLessonMinutes != null
+                ? 'Còn ${plan.remainingMinutes} phút. Bài Ngữ pháp mới '
+                    'ngắn nhất cần khoảng $shortestLessonMinutes phút.'
                 : !CloudLearningCatalog.enabled &&
-                        widget.planGrammarLoader == null
-                    ? 'Ngoại tuyến chưa có học liệu đã xác thực thời lượng.'
-                    : 'Chưa có bài mới vừa thời lượng và kỹ năng đã chọn. '
-                        'Hiện chỉ xét bài Ngữ pháp có thời lượng.',
+                      widget.planGrammarLoader == null
+                ? 'Ngoại tuyến chưa có học liệu đã xác thực thời lượng.'
+                : 'Chưa có bài mới vừa thời lượng và kỹ năng đã chọn. '
+                    'Hiện chỉ xét bài Ngữ pháp có thời lượng.',
           ),
       ],
       OutlinedButton(
