@@ -1,3 +1,4 @@
+import '../../../../core/storage/user_scope.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
@@ -22,11 +23,30 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   List<WritingPrompt> _prompts = [];
   bool _loading = true;
   bool _failed = false;
+  // Text only; no files or preferences are stored by this list.
+  final _drafts = <String, String>{};
+  int? _draftGeneration;
 
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_syncDraftScope);
     _load();
+  }
+
+  @override
+  void dispose() {
+    UserScope.instance.removeListener(_syncDraftScope);
+    _drafts.clear();
+    super.dispose();
+  }
+
+  void _syncDraftScope() {
+    final generation = UserScope.instance.generation;
+    if (_draftGeneration != generation) {
+      _drafts.clear();
+      _draftGeneration = generation;
+    }
   }
 
   Future<void> _load() async {
@@ -481,11 +501,28 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                 ),
                 ElevatedButton.icon(
                   onPressed: () {
+                    final lease = UserScope.instance.capture();
+                    _syncDraftScope();
+                    final keepDraft = !preview && lease.owner != null;
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) =>
-                            WritingPracticeScreen(prompt: prompt),
+                        builder: (context) => WritingPracticeScreen(
+                          prompt: prompt,
+                          initialDraft: keepDraft && lease.isCurrent
+                              ? _drafts[prompt.id] ?? ''
+                              : '',
+                          onDraftChanged: keepDraft
+                              ? (text) {
+                                  if (!mounted || !lease.isCurrent) return;
+                                  if (text.isEmpty) {
+                                    _drafts.remove(prompt.id);
+                                  } else {
+                                    _drafts[prompt.id] = text;
+                                  }
+                                }
+                              : null,
+                        ),
                       ),
                     );
                   },

@@ -1,6 +1,7 @@
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../core/storage/scoped_temporary_files.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../ai_tutor/services/ai_error.dart';
 import '../../../ai_tutor/services/ai_evaluation_parser.dart';
 import 'dart:async';
@@ -15,10 +16,14 @@ import '../../../../shared/widgets/app_back_button.dart';
 
 class WritingPracticeScreen extends StatefulWidget {
   final WritingPrompt prompt;
+  final String initialDraft;
+  final ValueChanged<String>? onDraftChanged;
 
   const WritingPracticeScreen({
     super.key,
     required this.prompt,
+    this.initialDraft = '',
+    this.onDraftChanged,
   });
 
   @override
@@ -26,6 +31,7 @@ class WritingPracticeScreen extends StatefulWidget {
 }
 
 class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
+  final _lease = UserScope.instance.capture();
   final ScopedTemporaryFiles _privateMedia = ScopedTemporaryFiles();
   final GeminiAiTutorService _aiService = GeminiAiTutorService();
   final TextEditingController _textController = TextEditingController();
@@ -45,6 +51,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
 
   // AI Evaluation state
   bool _isEvaluating = false;
+  bool _reviewingLocally = false;
   WritingEvaluationResult? _evaluationResult;
 
   // External Attachment state (Image OCR, Word, PDF)
@@ -57,15 +64,27 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   @override
   void initState() {
     super.initState();
+    _textController.text = widget.initialDraft;
+    _wordCount = _countWords(widget.initialDraft);
+    _lease.scope.addListener(_accountChanged);
     _startTimer();
   }
 
   @override
   void dispose() {
+    _lease.scope.removeListener(_accountChanged);
     _timer?.cancel();
     _editorFocus.dispose();
     _textController.dispose();
     super.dispose();
+  }
+
+  void _accountChanged() {
+    if (!mounted || _lease.isCurrent) return;
+    _timer?.cancel();
+    _editorFocus.unfocus();
+    _textController.clear();
+    setState(() => _wordCount = 0);
   }
 
   void _startTimer() {
@@ -80,11 +99,14 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     });
   }
 
+  static int _countWords(String text) =>
+      text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
+
   void _onTextChanged(String text) {
-    final words =
-        text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
+    if (!_lease.isCurrent) return;
+    widget.onDraftChanged?.call(text);
     setState(() {
-      _wordCount = words;
+      _wordCount = _countWords(text);
       _evaluationResult = null;
     });
   }
@@ -590,8 +612,77 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     }
   }
 
+  bool get _canSubmit {
+    if (!_lease.isCurrent || _isEvaluating || _isExtractingText ||
+        _reviewingLocally) {
+      return false;
+    }
+    if (!_aiAvailable) return _wordCount > 0;
+    return _wordCount >= _aiMinimum || _attachedFileType == 'image';
+  }
+
+  Future<void> _submitEssay() async {
+    if (!_canSubmit) return;
+    if (_aiAvailable) {
+      await _evaluateEssayWithAI();
+      return;
+    }
+    _editorFocus.unfocus();
+    final running = _isTimerRunning;
+    setState(() {
+      _reviewingLocally = true;
+      _isTimerRunning = false;
+    });
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => ListenableBuilder(
+          listenable: _lease.scope,
+          builder: (_, __) {
+            final current = _lease.isCurrent;
+            return AlertDialog(
+              title: Text(current ? 'Xem lại bài viết' : 'Phiên viết đã kết thúc'),
+              scrollable: true,
+              content: current
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('$_wordCount từ · Mục tiêu ${widget.prompt.minWords} từ'),
+                        const SizedBox(height: 12),
+                        const Text('Chưa có chấm điểm hay nhận xét AI.'),
+                        const Divider(height: 24),
+                        SelectableText(_textController.text.trim()),
+                      ],
+                    )
+                  : const Text('Tài khoản đã thay đổi.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(current ? 'Sửa bài' : 'Đóng'),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _reviewingLocally = false;
+          _isTimerRunning = running;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!_lease.isCurrent) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Luyện viết IELTS')),
+        body: const Center(child: Text('Phiên viết đã kết thúc vì tài khoản thay đổi.')),
+      );
+    }
     final minutes = (_elapsedSeconds ~/ 60).toString().padLeft(2, '0');
     final seconds = (_elapsedSeconds % 60).toString().padLeft(2, '0');
     final minWords = widget.prompt.minWords;
@@ -607,8 +698,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
             context: context,
             builder: (ctx) => AlertDialog(
               title: const Text('Rời bài viết?'),
-              content: const Text(
-                  'Bản nháp chỉ có trên màn hình này và sẽ mất khi bạn rời đi.'),
+              content: Text(widget.onDraftChanged == null
+                  ? 'Bản nháp chỉ có trên màn hình này và sẽ mất khi bạn rời đi.'
+                  : 'Bản nháp văn bản được giữ đến khi bạn rời danh sách đề. Tệp đính kèm sẽ không được giữ.'),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(ctx, false),
@@ -700,7 +792,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                     const Padding(
                         padding: EdgeInsets.only(bottom: 12),
                         child: Text(
-                            'Chấm chữa bằng AI hiện chưa khả dụng. Bản nháp chỉ được giữ khi bạn ở màn hình này.')),
+                            'Chấm chữa bằng AI hiện chưa khả dụng. Nộp bài để tự xem lại.')),
                   ExpansionTile(
                       dense: true,
                       tilePadding: EdgeInsets.zero,
@@ -721,14 +813,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                   _buildEditorTextArea(),
                   const SizedBox(height: 14),
 
-                  if (_aiAvailable && _evaluationResult == null)
+                  if (_evaluationResult == null)
                     ElevatedButton.icon(
-                      onPressed: _isEvaluating ||
-                              _isExtractingText ||
-                              (_wordCount < _aiMinimum &&
-                                  _attachedFileType != 'image')
-                          ? null
-                          : _evaluateEssayWithAI,
+                      onPressed: _canSubmit ? _submitEssay : null,
                       icon: _isEvaluating
                           ? const SizedBox(
                               width: 18,
@@ -736,11 +823,11 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                               child: CustomLoading(
                                   strokeWidth: 2, color: Colors.white),
                             )
-                          : const Icon(Icons.psychology_rounded,
+                          : const Icon(Icons.send_rounded,
                               size: AppDimensions.iconSmall,
                               color: Colors.white),
                       label: Text(
-                        _isEvaluating ? 'Đang phân tích…' : 'Nhận góp ý AI',
+                        _isEvaluating ? 'Đang phân tích…' : 'Nộp bài',
                         style: Theme.of(context)
                             .textTheme
                             .titleMedium!
