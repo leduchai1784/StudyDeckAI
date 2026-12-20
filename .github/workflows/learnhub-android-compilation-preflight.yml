@@ -9,13 +9,21 @@ permissions:
 
 jobs:
   compile-debug:
-    name: Cold-start exact #37 Android debug APK
+    name: Cold-start Android ${{ matrix.revision.label }}
     runs-on: ubuntu-latest
     timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        revision:
+          - label: pr-37
+            sha: 9088eb8ed503f2feb9a94a945f7356c4b7a05ef7
+          - label: main-control
+            sha: 9b6692269d989c611a114d8742b18e2774f02298
     env:
       CI: 'true'
       FLUTTER_SUPPRESS_ANALYTICS: 'true'
-      SOURCE_REV: 9088eb8ed503f2feb9a94a945f7356c4b7a05ef7
+      SOURCE_REV: ${{ matrix.revision.sha }}
     steps:
       - name: Verify hardware acceleration
         shell: bash
@@ -27,7 +35,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-          ref: 9088eb8ed503f2feb9a94a945f7356c4b7a05ef7
+          ref: ${{ matrix.revision.sha }}
       - name: Confirm source and pin Flutter SDK
         shell: bash
         run: |
@@ -100,7 +108,7 @@ jobs:
               timeout 8 adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity|com.example.studydeck_ai/.MainActivity' | tail -n 20 || true
               timeout 8 adb logcat -b crash -d -t 120 | grep -E 'FATAL EXCEPTION|Process: com.example.studydeck_ai|AndroidRuntime.*(Exception|Error)|com.example.studydeck_ai' | tail -n 25 || true
               timeout 8 adb logcat -d -t 3000 ActivityTaskManager:I ActivityManager:I flutter:E '*:S' | grep -E 'com.example.studydeck_ai|\[ERROR:flutter' | tail -n 35 || true
-              tail -n 50 "$RUNNER_TEMP/studydeck-emulator.log" || true
+              grep -Ev "Sending adb public key|androidboot.qemu.adb.pubkey" "$RUNNER_TEMP/studydeck-emulator.log" | tail -n 28 || true
             fi
             adb emu kill >/dev/null 2>&1 || true
             kill "$emulator_pid" >/dev/null 2>&1 || true
@@ -144,6 +152,19 @@ jobs:
             fi
             sleep 2
           done
+          if [ -s "$ui" ]; then
+            python3 - "$ui" <<'PY'
+          import collections, sys, unicodedata, xml.etree.ElementTree as ET
+          normalize = lambda v: " ".join(unicodedata.normalize("NFC", v).casefold().split())
+          nodes = list(ET.parse(sys.argv[1]).iter("node"))
+          app = [n for n in nodes if n.get("package") == "com.example.studydeck_ai"]
+          labels = [normalize(n.get(k, "")) for n in app for k in ("text", "content-desc")]
+          print("Accessibility node counts by package (fresh offline emulator):", dict(collections.Counter(n.get("package") for n in nodes)))
+          print("App node classes:", dict(collections.Counter(n.get("class") for n in app)))
+          for known in ("Bắt đầu ngay", "Học tiếng Anh theo cách của bạn", "Ghi nhớ từ vựng hiệu quả", "Theo dõi tiến độ", "Tiếp tục với Google", "StudyDeck"):
+              print(f"Known screen marker {known!r}: {any(normalize(known) in label for label in labels)}")
+          PY
+          fi
           echo "Resumed app with live PID observed: $resumed"
           echo "Expected accessible onboarding observed: $ready"
           crash="$RUNNER_TEMP/studydeck-crash.txt"
