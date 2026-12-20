@@ -186,6 +186,9 @@ void main() {
           fromHub: true, width: width, height: width == 320 ? 720 : 844);
       final prefix = width.toInt();
       await tap(tester, find.text('Phân biệt âm IPA'));
+      expect(find.text('Nghe rõ từng cặp âm'), findsOneWidget);
+      expect(find.textContaining('Chọn cặp âm, nhấn loa'), findsNothing);
+      expect(find.textContaining('không phải điểm IELTS'), findsNothing);
       await tap(tester, find.text('Nguyên âm'));
       expect(
           ['Tất cả', 'Nguyên âm', 'Phụ âm']
@@ -212,6 +215,7 @@ void main() {
       }
 
       final initial = geometry();
+      expect(initial[0].size, const Size.square(56));
       expect(initial[1].size, initial[2].size);
       await capture(tester, '$prefix-02-question');
       await tap(tester, choice('bad'));
