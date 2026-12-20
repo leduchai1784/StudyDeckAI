@@ -31,13 +31,23 @@ jobs:
           git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
           test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
           echo "$sdk/bin" >> "$GITHUB_PATH"
-      - name: Verify Android toolchain is available
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Pin and verify Android toolchain
         shell: bash
         run: |
           set -euo pipefail
           java -version
           test -d "$ANDROID_HOME/platform-tools"
           flutter --version
+          test -x "$JAVA_HOME/bin/java"
+          flutter config --jdk-dir="$JAVA_HOME"
+          flutter doctor -v > "$RUNNER_TEMP/studydeck-flutter-doctor.txt" 2>&1 || true
+          grep -F "Java binary at: $JAVA_HOME/bin/java" "$RUNNER_TEMP/studydeck-flutter-doctor.txt"
+          grep -F "Java version" "$RUNNER_TEMP/studydeck-flutter-doctor.txt"
+          (cd android && ./gradlew --version)
       - name: Restore locked packages
         run: flutter pub get --enforce-lockfile
       - name: Compile local APK (no accounts, artifacts or deployment)
