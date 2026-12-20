@@ -45,8 +45,9 @@ class _ReadingOriginalPracticeScreenState
             ],
           ),
         );
-        if (confirmed != true || !mounted) return;
+        if (confirmed != true) return;
       }
+      if (!mounted) return;
       final answers = Map<int, int>.unmodifiable(_answers);
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
