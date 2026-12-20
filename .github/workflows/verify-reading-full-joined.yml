@@ -1,0 +1,30 @@
+name: Verify joined Reading full exam
+on:
+  push:
+    branches: ['verify/reading-full-pilot-integration']
+permissions:
+  contents: read
+jobs:
+  joined:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Capture the actual SQL RPC contract from disposable synthetic data
+        run: |
+          npm install --prefix scratch/phase3-db --no-save @electric-sql/pglite@0.6.3
+          READING_SYNTHETIC_CONTRACT_OUT="$RUNNER_TEMP/reading-synthetic.json" node tool/test_reading_full_exam.mjs
+      - name: Install pinned Flutter
+        run: |
+          sdk="$RUNNER_TEMP/flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Exercise the original catalog screen against the SQL-generated wire contract
+        run: flutter test --no-pub --dart-define=READING_JOINED_CONTRACT="$RUNNER_TEMP/reading-synthetic.json" test/features/reading_full_joined_contract_test.dart

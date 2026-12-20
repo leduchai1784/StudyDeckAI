@@ -1,0 +1,37 @@
+name: Reading full-exam private release
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/reading-full-exam.yml'
+      - 'tool/prepare_reading_full_exam.py'
+      - 'tool/prepare_reading_import.py'
+      - 'tool/test_prepare_reading_full_exam.py'
+      - 'tool/test_reading_full_exam.mjs'
+      - 'tool/reading_scoring_drafts/20261221013000_reading_full_exam_v1.sql.pending'
+      - 'tool/reading_scoring_drafts/reading_full_exam_preflight.sql'
+      - 'assets/data/reading_tests.json'
+permissions:
+  contents: read
+jobs:
+  isolated-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check the authorized source mapping offline without emitting key material
+        run: |
+          python -m unittest discover -s tool -p test_prepare_reading_full_exam.py
+          python tool/prepare_reading_full_exam.py
+      - name: Exercise the exact SQL with a disposable local PostgreSQL fixture
+        run: |
+          npm install --prefix scratch/phase3-db --no-save @electric-sql/pglite@0.6.3
+          node tool/test_reading_full_exam.mjs
