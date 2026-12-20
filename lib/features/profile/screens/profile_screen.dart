@@ -335,7 +335,10 @@ class ProfileFoundation extends StatelessWidget {
           }),
           _libraryDivider(),
           _libraryItem(context, Icons.route_outlined, 'Lộ trình & học liệu',
-              onTap: () => context.push('/profile/roadmap')),
+              onTap: () async {
+            await context.push('/profile/roadmap');
+            if (context.mounted) await onActivityReturned?.call();
+          }),
         ]),
       ),
       _section(context, 'Lịch sử học tập'),
