@@ -32,6 +32,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
   CloudLearningCatalog get _catalog =>
       widget.catalog ?? CloudLearningCatalog.instance;
   final _scroll = ScrollController();
+  final _ieltsReads = IeltsTopicReadQueue();
   final _items = <VocabularyTopicSummary>[];
   bool _loading = true;
   bool _restartRequired = false;
@@ -365,6 +366,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
                     key: ValueKey((topic.lessonId, topic.releaseDescription)),
                     summary: topic,
                     catalog: _catalog,
+                    reads: _ieltsReads,
                   )
                 : ConstrainedBox(
                     constraints: BoxConstraints(minHeight: minLevelHeight),

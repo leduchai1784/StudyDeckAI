@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:collection';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,16 +13,48 @@ import '../topic_flashcard_entry.dart';
 
 typedef _TopicState = ({String progress, bool playable, int generation});
 
-/// Hydrate only visible IELTS cards, independently of catalog paging.
+/// Keeps background card hydration bounded across one catalog screen. A direct
+/// tap does not wait behind background previews.
+class IeltsTopicReadQueue {
+  final _pending = Queue<Future<void> Function()>();
+  int _active = 0;
+
+  Future<T> run<T>(Future<T> Function() load) {
+    final result = Completer<T>();
+    _pending.add(() async {
+      try {
+        result.complete(await load());
+      } catch (error, stack) {
+        result.completeError(error, stack);
+      }
+    });
+    _drain();
+    return result.future;
+  }
+
+  void _drain() {
+    while (_active < 2 && _pending.isNotEmpty) {
+      _active++;
+      unawaited(_pending.removeFirst()().whenComplete(() {
+        _active--;
+        _drain();
+      }));
+    }
+  }
+}
+
+/// Hydrate only mounted IELTS cards, independently of catalog paging.
 class IeltsVocabularyTopicCard extends StatefulWidget {
   const IeltsVocabularyTopicCard({
     super.key,
     required this.summary,
     required this.catalog,
+    required this.reads,
   });
 
   final VocabularyTopicSummary summary;
   final CloudLearningCatalog catalog;
+  final IeltsTopicReadQueue reads;
 
   @override
   State<IeltsVocabularyTopicCard> createState() =>
@@ -69,11 +104,20 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
         (progress: progress, playable: playable, generation: lease.generation);
     if (lease.owner == null) return result(_unknown);
     final summary = widget.summary;
+    final catalog = widget.catalog;
     var playable = false;
     try {
-      final topic = await widget.catalog
-          .vocabularyTopic(summary)
-          .timeout(const Duration(seconds: 12));
+      final topic = await widget.reads.run(() {
+        lease.validate();
+        if (!mounted ||
+            !identical(summary, widget.summary) ||
+            catalog != widget.catalog) {
+          throw StateError('Catalog card changed while waiting');
+        }
+        return catalog
+            .vocabularyTopic(summary)
+            .timeout(const Duration(seconds: 12));
+      });
       lease.validate();
       if ((summary.previewOnly && topic['catalog_owner_approved'] != true) ||
           isVocabularyTopicPreview(topic)) {
