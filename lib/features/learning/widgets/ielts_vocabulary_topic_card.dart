@@ -90,7 +90,11 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
   }
 
   void _refresh() {
-    if (mounted) setState(() => _state = _load());
+    if (!mounted) return;
+    final future = _load();
+    setState(() {
+      _state = future;
+    });
   }
 
   bool _playable(VocabularyTopicSummary summary, Map<String, dynamic> topic) =>
@@ -186,9 +190,10 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
       }
     } finally {
       if (mounted) {
+        final future = _load();
         setState(() {
           _opening = false;
-          _state = _load();
+          _state = future;
         });
       }
     }
