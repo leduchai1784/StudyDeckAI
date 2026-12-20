@@ -429,6 +429,8 @@ void main() {
         await t.pumpAndSettle();
         await tap(t, 'Vào viết bài');
         await t.enterText(find.byType(TextField), 'My first essay.');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await t.pumpAndSettle();
         await t.binding.handlePopRoute();
         await t.pumpAndSettle();
         await tap(t, 'Rời bài');
