@@ -382,7 +382,7 @@ void main() {
       final before = (await service.getDeckProgress(id))!;
       final router = await open(tester, '/');
       expect(find.textContaining('Bộ $id ·'), findsOneWidget);
-      final start = find.text('Bắt đầu học');
+      final start = find.text('Học tiếp');
       await tester.ensureVisible(start);
       await tester.tap(start);
       await settle(tester);
@@ -423,7 +423,7 @@ void main() {
         targetDeckId: 'IELTS_OPEN_TEST');
     await open(tester, '/');
     expect(find.text('Ôn lại từ vựng đến hạn'), findsOneWidget);
-    final start = find.text('Bắt đầu học');
+    final start = find.text('Ôn ngay');
     await tester.ensureVisible(start);
     await tester.tap(start);
     await settle(tester);
