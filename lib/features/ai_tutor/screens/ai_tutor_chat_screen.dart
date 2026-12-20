@@ -44,6 +44,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   String? _lastError, _failedPrompt, _failedMode;
   String _selectedMode = 'all';
   UserLease? _ragLease;
+  late UserLease _draftLease;
+  String _inactiveDraft = '';
   bool get _ragAvailable => _ragLease?.isCurrent ?? false;
 
   // Danh sách câu hỏi gợi ý chuẩn theo 4 kỹ năng IELTS (Listening, Speaking, Reading, Writing)
@@ -52,8 +54,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     super.initState();
     if (widget.centerOverview) return;
     _selectedMode = widget.initialMode ?? 'all';
+    _draftLease = UserScope.instance.capture();
     _initChat();
-    UserScope.instance.addListener(_refreshRagAccess);
+    UserScope.instance.addListener(_onUserChanged);
     _refreshRagAccess();
   }
 
@@ -112,7 +115,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   @override
   void dispose() {
-    UserScope.instance.removeListener(_refreshRagAccess);
+    UserScope.instance.removeListener(_onUserChanged);
     _aiService.cancelCurrentRequest();
     _textController.dispose();
     _scrollController.dispose();
@@ -169,6 +172,42 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         _scrollToBottom();
       }
     }
+  }
+
+  void _onUserChanged() {
+    if (!mounted || _draftLease.isCurrent) return;
+    _draftLease = UserScope.instance.capture();
+    _inactiveDraft = '';
+    _textController.clear();
+    if (!_historyLoadFailed) _lastError = null;
+    _failedPrompt = _failedMode = null;
+    _refreshRagAccess();
+  }
+
+  void _selectMode(String mode, {String suggestion = ''}) {
+    if (!_draftLease.isCurrent) {
+      _onUserChanged();
+      return;
+    }
+    const materials = 'studydeck_materials';
+    final switching = (_selectedMode == materials) != (mode == materials);
+    var text = suggestion;
+    if (switching) {
+      if (_inactiveDraft.isNotEmpty) {
+        text = _inactiveDraft;
+      }
+      _inactiveDraft = _textController.text;
+    }
+    setState(() {
+      if (switching && _failedMode != null) {
+        _lastError = _failedPrompt = _failedMode = null;
+      }
+      _selectedMode = mode;
+    });
+    _textController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 
   void _stopGeneration() {
@@ -318,7 +357,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                       TextButton(
                         onPressed: _isLoading
                             ? null
-                            : () => setState(() => _selectedMode = 'all'),
+                            : () => _selectMode('all'),
                         child: const Text('Tắt'),
                       ),
                     ],
@@ -444,10 +483,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 onTap: _aiService.isAvailable
                     ? () {
                         if (fromSheet) Navigator.of(context).pop();
-                        setState(() => _selectedMode = item.$3);
-                        _textController.text = item.$2;
-                        _textController.selection =
-                            TextSelection.collapsed(offset: item.$2.length);
+                        _selectMode(item.$3, suggestion: item.$2);
                         _focusNode.requestFocus();
                       }
                     : null,
