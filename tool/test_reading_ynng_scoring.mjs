@@ -1,0 +1,207 @@
+// PostgreSQL WASM integration, synthetic fixtures only. No DB URL, remote auth,
+// credentials, seed scripts, or downloaded Reading materials are used.
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+
+const modules = resolve(process.env.STUDYDECK_PGLITE_NODE_MODULES ??
+  'scratch/phase3-db/node_modules');
+const { PGlite } = await import(pathToFileURL(
+  resolve(modules, '@electric-sql/pglite/dist/index.js'),
+));
+const { vector } = await import(pathToFileURL(
+  resolve(modules, '@electric-sql/pglite-pgvector/dist/index.js'),
+));
+const db = new PGlite({ extensions: { vector } });
+const root = new URL('../', import.meta.url);
+const migrationDir = new URL('supabase/migrations/', root);
+const readMigration = p => readFileSync(new URL(p, migrationDir), 'utf8');
+const extension = '20261220063000_reading_ynng_scoring_opt_in.sql';
+const learnerA = '11111111-1111-4111-8111-111111111111';
+const learnerB = '22222222-2222-4222-8222-222222222222';
+const testId = 'studydeck-synthetic-ynng-v1';
+const regressionId = 'studydeck-synthetic-tfng-v1';
+const triad = ['YES', 'NO', 'NOT GIVEN'];
+const statements = [
+  ['q1', 'The author recommends an evening seed exchange.', 'yes'],
+  ['q2', 'The author says that every shelf must be locked during opening hours.', 'No'],
+  ['q3', 'The author believes that the exchange will move to Pike Street.', ' NOT GIVEN '],
+];
+const prompt = 'Consider these claims made by the author of the notice.';
+let passed = 0;
+
+async function withRole(owner, sql, params = [], role = owner ? 'authenticated' : 'anon') {
+  await db.exec('begin');
+  try {
+    await db.exec(`set local role ${role}`);
+    await db.query("select set_config('request.jwt.claims',$1,true)", [
+      JSON.stringify({ sub: owner, role }),
+    ]);
+    const rows = (await db.query(sql, params)).rows;
+    await db.exec('commit');
+    return rows;
+  } catch (error) {
+    await db.exec('rollback');
+    throw error;
+  }
+}
+const one = async (owner, sql, args) => (await withRole(owner, sql, args))[0].value;
+const start = (owner, id = testId) =>
+  one(owner, 'select public.begin_reading_attempt($1,gen_random_uuid()) value', [id]);
+const submit = (owner, attempt, answers) =>
+  one(owner, 'select public.submit_reading_answers($1,$2::jsonb) value',
+    [attempt, JSON.stringify(answers)]);
+const review = (owner, attempt) =>
+  one(owner, 'select public.get_assessment_review($1) value', [attempt]);
+const getDto = (owner, id = testId) =>
+  one(owner, "select public.get_server_assessment('reading',$1) value", [id]);
+const deny = (call, code) => assert.rejects(call, error => error.code === code);
+const check = async (label, fn) => {
+  await fn();
+  passed++;
+  console.log('PASS', label);
+};
+const flag = (field, enabled) => {
+  if (!['enabled', 'ynng_enabled'].includes(field)) throw new Error('invalid field fixture');
+  return db.query(`update studydeck_private.reading_scoring_tests set ${field}=$1 where test_id=$2`,
+    [enabled, testId]);
+};
+
+try {
+  await db.exec(`
+    create role anon nologin; create role authenticated nologin;
+    create role service_role nologin bypassrls;
+    create schema auth;
+    create table auth.users(id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+    create function auth.uid() returns uuid language sql stable as $$
+      select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid $$;
+    create function auth.jwt() returns jsonb language sql stable as $$
+      select nullif(current_setting('request.jwt.claims',true),'')::jsonb $$;
+    grant usage on schema public,auth to anon,authenticated,service_role;
+    grant execute on function auth.uid(),auth.jwt() to anon,authenticated,service_role;`);
+  const files = readdirSync(migrationDir).filter(f => f.endsWith('.sql')).sort();
+  assert(files.includes(extension));
+  for (const f of files.filter(f => f < extension)) await db.exec(readMigration(f));
+  for (const [id, email] of [
+    [learnerA, 'reader-a@example.invalid'], [learnerB, 'reader-b@example.invalid'],
+  ]) {
+    await db.query('insert into auth.users(id,email) values($1,$2)', [id,email]);
+    await db.query('insert into public.users(id,email) values($1,$2)', [id,email]);
+    await db.query(`insert into public.learner_onboarding(user_id,terms_version,privacy_policy_version,
+      terms_accepted_at,privacy_accepted_at,age_declaration,age_declaration_at)
+      values($1,1,1,now(),now(),'over16_or_guardian_consent',now())`, [id]);
+  }
+  async function fixture({id, type, choices, qs}) {
+    await db.query(`insert into public.reading_tests(id,book_series,test_number,title,total_questions,category,review_status)
+      values($1,0,1,'StudyDeck synthetic scoring fixture',$2,'test_fixture','approved')`, [id, qs.length]);
+    const passage = id + '-notice';
+    await db.query(`insert into public.reading_passages(id,test_id,part_number,title,content_html,review_status)
+      values($1,$2,1,'Noticeboard','<p>I recommend our seed exchange, which runs in the evening. We keep the shelves open during opening hours.</p>','approved')`,
+      [passage,id]);
+    for (const [idx, [qid,text,key]] of qs.entries()) {
+      await db.query(`insert into public.reading_questions(id,passage_id,question_number,question_type,
+        question_text,block_config,review_status) values($1,$2,$3,$4,$5,$6::jsonb,'approved')`,
+        [id+'-'+qid,passage,idx+1,type,text,JSON.stringify({ options: choices, instruction: prompt })]);
+      await db.query(`insert into studydeck_private.reading_answer_keys(question_id,correct_answer,explanation)
+        values($1,$2,'Synthetic editorial commentary.')`, [id+'-'+qid,key]);
+    }
+    await db.query(`insert into studydeck_private.reading_scoring_tests(test_id,content_version,enabled)
+      values($1,'1.0.0',true)`, [id]);
+  }
+  await fixture({id:testId,type:'ynng',choices:triad,qs:statements});
+  await fixture({id:regressionId,type:'tfng',choices:['TRUE','FALSE','NOT GIVEN'],
+    qs:[['q1','The exchange operates in the evening.','true']]});
+  const oldAttempt = await start(learnerA, regressionId);
+  await deny(start(learnerA), '55000');
+  await db.exec(readMigration(extension));
+  for (const f of files.filter(f => f > extension)) await db.exec(readMigration(f));
+
+  const [yesId,noId,missingId] = statements.map(([qid]) => testId+'-'+qid);
+  await check('upgrade keeps previously enabled YNNG exam blocked until explicitly opted in',async () => {
+    const config = (await db.query(`select enabled,ynng_enabled from studydeck_private.reading_scoring_tests
+      where test_id=$1`,[testId])).rows[0];
+    assert.deepEqual(config,{enabled:true,ynng_enabled:false});
+    await deny(start(learnerA), '55000');
+    await deny(getDto(null), '55000');
+    const q = await withRole(null,'select question_type from public.reading_questions where id=$1',[yesId]);
+    assert.deepEqual(q,[{question_type:'ynng'}]); // public approved preview stays readable
+  });
+  await check('pre-upgrade TFNG attempt still submits unchanged across migration',async () => {
+    const score = await submit(learnerA,oldAttempt,{[regressionId+'-q1']:'TRUE'});
+    assert.equal(score.score,1);
+    assert.equal(score.score_origin,'server_exact_v1');
+  });
+  await check('per-format opt-in does not override whole-exam disable',async () => {
+    await flag('ynng_enabled',true);
+    await flag('enabled',false);
+    await deny(start(learnerA), '55000');
+    await deny(getDto(null), '55000');
+    await flag('enabled',true);
+  });
+  await check('approved DTO carries only fixed choices, never private keys',async () => {
+    const value = await getDto(null);
+    assert.equal(value.questions.length,3);
+    assert(value.questions.every(q=>q.type==='ynng' && JSON.stringify(q.options)===JSON.stringify(triad)));
+    assert(!/correct_answer|explanation|editorial commentary|"answer"/i.test(JSON.stringify(value)));
+    for (const owner of [null,learnerA,learnerB]) {
+      await deny(withRole(owner,"select correct_answer from studydeck_private.reading_answer_keys"),'42501');
+      await deny(withRole(owner,"select correct_answer from public.reading_questions"),'42501');
+    }
+    await deny(start(null),'42501');
+  });
+  await check('approved exact case-and-trim grading keeps review owner-only and releases after submit',async () => {
+    const attempt = await start(learnerA);
+    await deny(review(learnerA,attempt),'42501');
+    await deny(submit(learnerB,attempt,{}),'42501');
+    const answers = {[yesId]:'  yEs ',[noId]:'NO',[missingId]:'not given'};
+    const outcome = await submit(learnerA,attempt,answers);
+    assert.equal(outcome.score,3);
+    assert.equal(outcome.total_questions,3);
+    assert.equal(outcome.band_score,null);
+    assert.equal(outcome.score_origin,'server_exact_v1');
+    assert.deepEqual(await submit(learnerA,attempt,answers),outcome);
+    await deny(submit(learnerA,attempt,{}),'23505');
+    const cleanReview = await review(learnerA,attempt);
+    assert.equal(cleanReview.questions[yesId].answer,'yes');
+    await deny(review(learnerB,attempt),'42501');
+  });
+  await check('TRUE/FALSE aliases, wrong choices and unanswered do not earn credit',async () => {
+    const attempt = await start(learnerA);
+    const outcome = await submit(learnerA,attempt,{[yesId]:'TRUE',[noId]:'YES'});
+    assert.equal(outcome.score,0);
+    assert.equal(outcome.total_questions,3);
+  });
+  await check('missing, blank and noncanonical answer keys are refused',async () => {
+    for (const key of [null,'','TRUE','NG']) {
+      await db.query('update studydeck_private.reading_answer_keys set correct_answer=$1 where question_id=$2',[key,yesId]);
+      await deny(start(learnerA),'55000');
+    }
+    await db.query("update studydeck_private.reading_answer_keys set correct_answer='yes' where question_id=$1",[yesId]);
+  });
+  await check('incomplete options, unapproved question and other new formats remain unscoreable',async () => {
+    for (const config of [{}, {options:['YES','NO']},{options:['TRUE','FALSE','NOT GIVEN']},
+      {options:triad, correct_answer:'YES'}]) {
+      await db.query('update public.reading_questions set block_config=$1::jsonb where id=$2',[JSON.stringify(config),yesId]);
+      await deny(start(learnerA),'55000');
+    }
+    await db.query('update public.reading_questions set block_config=$1::jsonb where id=$2',[JSON.stringify({options:triad}),yesId]);
+    await db.query("update public.reading_questions set review_status='pending' where id=$1",[yesId]);
+    await deny(start(learnerA),'55000');
+    await db.query("update public.reading_questions set review_status='approved',question_type='matching-info' where id=$1",[yesId]);
+    await deny(start(learnerA),'55000');
+    await db.query("update public.reading_questions set question_type='ynng' where id=$1",[yesId]);
+  });
+  await check('changes or removal of opt-in stop in-flight scoring',async () => {
+    const changed = await start(learnerA);
+    await db.query("update studydeck_private.reading_answer_keys set correct_answer='no' where question_id=$1",[yesId]);
+    await deny(submit(learnerA,changed,{[yesId]:'YES'}),'55000');
+    await db.query("update studydeck_private.reading_answer_keys set correct_answer='yes' where question_id=$1",[yesId]);
+    const revoked = await start(learnerA);
+    await flag('ynng_enabled',false);
+    await deny(submit(learnerA,revoked,{[yesId]:'YES'}),'55000');
+  });
+  console.log(`${passed} PostgreSQL WASM Reading scoring groups passed (synthetic only)`);
+} finally {
+  await db.close();
+}

@@ -1,0 +1,27 @@
+name: Reading YNNG server scoring
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'supabase/migrations/**'
+      - 'tool/test_reading_ynng_scoring.mjs'
+      - '.github/workflows/reading-ynng-sql.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  local-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install reproducible PostgreSQL WASM fixture tools
+        run: npm install --prefix "$RUNNER_TEMP/studydeck-db" --no-save --ignore-scripts @electric-sql/pglite@0.6.3 @electric-sql/pglite-pgvector@0.1.3
+      - name: Exercise actual SQL without any remote database
+        run: STUDYDECK_PGLITE_NODE_MODULES="$RUNNER_TEMP/studydeck-db/node_modules" node tool/test_reading_ynng_scoring.mjs
