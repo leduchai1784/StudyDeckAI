@@ -209,6 +209,15 @@ class HomeFoundation extends StatelessWidget {
     final hasContinuing = data.continuingDeck != null;
     final hasReview = data.dueCount > 0;
     final firstLesson = !hasContinuing && !hasReview ? data.firstLesson : null;
+    final primaryAction = hasContinuing
+        ? 'Học tiếp'
+        : hasReview
+            ? 'Ôn ngay'
+            : firstLesson != null
+                ? 'Học bài này'
+                : 'Chọn bài';
+    final showReviewShortcut = hasContinuing || !hasReview;
+
     Future<void> openCards({required bool due}) async {
       await context.push(
         '/flashcard-review',
@@ -344,7 +353,7 @@ class HomeFoundation extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: AppSpace.s20),
-                HubAction('Bắt đầu học', onPressed: startLearning),
+                HubAction(primaryAction, onPressed: startLearning),
                 if (!hasContinuing && !hasReview && firstLesson != null) ...[
                   const SizedBox(height: 12),
                   HubAction(
@@ -406,17 +415,18 @@ class HomeFoundation extends StatelessWidget {
         const LearningSection('Tiếp nối việc học'),
         LearningGrid(
           children: [
-            HubTile(
-              icon: Icons.style_outlined,
-              title: hasReview
-                  ? '${data.dueCount} thẻ đến hạn'
-                  : 'Chưa có thẻ đến hạn',
-              description: hasReview
-                  ? 'Củng cố những từ đã học bằng một lượt ôn.'
-                  : 'Không có flashcard đến hạn hôm nay.',
-              tint: LearnHub.mint,
-              onTap: hasReview ? () => openCards(due: true) : null,
-            ),
+            if (showReviewShortcut)
+              HubTile(
+                icon: Icons.style_outlined,
+                title: hasReview
+                    ? '${data.dueCount} thẻ đến hạn'
+                    : 'Chưa có thẻ đến hạn',
+                description: hasReview
+                    ? 'Củng cố những từ đã học bằng một lượt ôn.'
+                    : 'Không có flashcard đến hạn hôm nay.',
+                tint: LearnHub.mint,
+                onTap: hasReview ? () => openCards(due: true) : null,
+              ),
             HubTile(
               icon: Icons.auto_stories_outlined,
               title: 'Khám phá học liệu',
