@@ -1,0 +1,57 @@
+{
+  "id": "studydeck-original-repair-cafe-v1",
+  "title": "StudyDeck Practice: A Repair Café",
+  "category": "studydeck_original_pilot",
+  "content_version": "1.0.0",
+  "passage": {
+    "id": "studydeck-original-repair-cafe-v1-notice",
+    "title": "Maple Road Repair Café",
+    "paragraphs": [
+      "The Maple Road Repair Café is open on the first Saturday of each month. Local volunteers help visitors fix small household items. The café is not a shop: you need to stay with a volunteer while they work on your item.",
+      "Each visitor can bring one item. Do not bring anything that uses gas. The volunteers can provide basic tools, but if your item needs a new part, you should bring that part yourself.",
+      "Reserve a place using the library website before Friday at noon. A few places are held for people who arrive without a reservation. Visitors who reserve online will get a message showing their start time."
+    ]
+  },
+  "questions": [
+    {
+      "id": "studydeck-original-repair-cafe-v1-q1",
+      "prompt": "The Repair Café takes place once a month.",
+      "key": "TRUE",
+      "paragraph": 0,
+      "evidence": "the first Saturday of each month",
+      "explanation": "Lịch ghi rõ thứ Bảy đầu tiên của mỗi tháng."
+    },
+    {
+      "id": "studydeck-original-repair-cafe-v1-q2",
+      "prompt": "Visitors may leave their item and collect it after the repair.",
+      "key": "FALSE",
+      "paragraph": 0,
+      "evidence": "you need to stay with a volunteer",
+      "explanation": "Khách phải ở lại cùng tình nguyện viên, không được gửi đồ rồi quay lại lấy."
+    },
+    {
+      "id": "studydeck-original-repair-cafe-v1-q3",
+      "prompt": "The volunteers ask visitors to bring any replacement part their item needs.",
+      "key": "TRUE",
+      "paragraph": 1,
+      "evidence": "you should bring that part yourself",
+      "explanation": "Thông báo yêu cầu khách tự mang linh kiện thay thế cần thiết."
+    },
+    {
+      "id": "studydeck-original-repair-cafe-v1-q4",
+      "prompt": "Everyone must make a reservation before arriving.",
+      "key": "FALSE",
+      "paragraph": 2,
+      "evidence": "A few places are held for people who arrive without a reservation",
+      "explanation": "Có một số chỗ dành cho người đến mà không đặt trước."
+    },
+    {
+      "id": "studydeck-original-repair-cafe-v1-q5",
+      "prompt": "Visitors who reserve online receive a map of the café.",
+      "key": "NOT GIVEN",
+      "paragraph": 2,
+      "evidence": "Visitors who reserve online will get a message showing their start time",
+      "explanation": "Thông báo chỉ đề cập tin nhắn báo giờ bắt đầu, không nói có gửi bản đồ hay không."
+    }
+  ]
+}
