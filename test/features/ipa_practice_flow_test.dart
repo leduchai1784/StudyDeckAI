@@ -1,4 +1,5 @@
 // Synthetic catalog/account fixtures only. No production Auth/provider requests.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -29,6 +30,7 @@ void main() {
   var voiceAvailable = true;
   var empty = false;
   var missingKey = false;
+  Completer<void>? speechGate;
   final spoken = <String>[];
   late UserScope scope;
   late IpaProgressService progress;
@@ -52,6 +54,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     audioAvailable = voiceAvailable = true;
     empty = missingKey = false;
+    speechGate = null;
     spoken.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'),
@@ -60,6 +63,7 @@ void main() {
       if (call.method == 'speak') {
         final args = call.arguments;
         spoken.add(args is Map ? args['text'] as String : args as String);
+        if (speechGate != null) await speechGate!.future;
         return audioAvailable ? 1 : 0;
       }
       return 1;
@@ -320,6 +324,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('old replay ending after Next cannot unlock another question',
+      (tester) async {
+    await pump(tester);
+    await tap(tester, find.text(pair.wordPairLabel));
+    await tap(tester, find.byIcon(Icons.volume_up_rounded));
+    await tap(tester, choice('bad'));
+    speechGate = Completer<void>();
+    await tap(tester, find.byTooltip('Nghe lại đề'));
+    expect(find.byIcon(Icons.graphic_eq), findsOneWidget);
+    expect(
+        tester
+            .widget<PopupMenuButton<TtsVoice>>(
+                find.byType(PopupMenuButton<TtsVoice>))
+            .enabled,
+        isFalse);
+    await tap(tester, find.text('Câu tiếp theo'));
+    speechGate!.complete();
+    await tester.pumpAndSettle();
+    await tap(tester, choice('bed'));
+    expect(progress.attempts.single.answers, {'q1': 'bad'});
+    expect(find.byTooltip('Nghe từ cần chọn'), findsOneWidget);
+  });
+
   testWidgets('changing accent invalidates a completed listen', (tester) async {
     await pump(tester);
     await tap(tester, find.text(pair.wordPairLabel));
@@ -334,7 +361,8 @@ void main() {
     await TtsService().setVoice(TtsVoice.us);
   });
 
-  testWidgets('failed replay locks choices until successful retry', (tester) async {
+  testWidgets('failed replay locks choices until successful retry',
+      (tester) async {
     await pump(tester);
     await tap(tester, find.text(pair.wordPairLabel));
     await tap(tester, find.byIcon(Icons.volume_up_rounded));

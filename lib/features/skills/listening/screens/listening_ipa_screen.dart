@@ -211,7 +211,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     }
   }
 
-  Future<void> _play(String word, {bool target = false, String? questionId}) async {
+  Future<void> _play(String word,
+      {bool target = false, String? questionId}) async {
     final generation = ++_audioGeneration;
     setState(() {
       _fallbackLocale = null;
@@ -224,7 +225,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       if (kIsWeb) {
         final locale = await _browserPlayback.play(word,
             locale: _voice.locale, rate: _tts.speechRate);
-        if (mounted && generation == _audioGeneration &&
+        if (mounted &&
+            generation == _audioGeneration &&
             locale.toLowerCase() != _voice.locale.toLowerCase()) {
           _fallbackLocale = locale;
         }
@@ -662,12 +664,15 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           (q.targetWord == q.wordA || q.targetWord == q.wordB));
 
   Widget _retryAudio({bool target = false}) => Column(children: [
-    Semantics(liveRegion: true, child: _note(_audioError!, error: true)),
-    TextButton(
-      onPressed: _playing ? null : () => _play(_failedWord, target: target, questionId: _failedQuestionId),
-      child: const Text('Thử lại'),
-    ),
-  ]);
+        Semantics(liveRegion: true, child: _note(_audioError!, error: true)),
+        TextButton(
+          onPressed: _playing
+              ? null
+              : () => _play(_failedWord,
+                  target: target, questionId: _failedQuestionId),
+          child: const Text('Thử lại'),
+        ),
+      ]);
 
   Widget _sample(String word, String ipa) => OutlinedButton.icon(
       onPressed: _playing ? null : () => _play(word),
@@ -810,8 +815,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         ),
       ),
       const SizedBox(height: AppSpace.s8),
-      Text(_voiceLabel,
-          textAlign: TextAlign.center, style: _type.bodySmall),
+      Text(_voiceLabel, textAlign: TextAlign.center, style: _type.bodySmall),
       if (_audioError != null) _retryAudio(target: true),
       const SizedBox(height: AppSpace.s16),
       _choice(q, first: true),
@@ -1016,8 +1020,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                   icon: const Icon(Icons.volume_up_rounded),
                   label: Text(q.wordB)),
             ]),
-            if (_audioError != null && _failedQuestionId == q.id)
-              _retryAudio(),
+            if (_audioError != null && _failedQuestionId == q.id) _retryAudio(),
           ]),
           const SizedBox(height: AppSpace.s12),
         ],

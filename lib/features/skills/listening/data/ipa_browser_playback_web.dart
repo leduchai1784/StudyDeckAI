@@ -84,10 +84,12 @@ class IpaBrowserPlayback {
         if (generation != _generation || i == candidates.length - 1) rethrow;
       }
     }
-    throw const TtsPlaybackException('Chưa phát được âm thanh. Vui lòng thử lại.');
+    throw const TtsPlaybackException(
+        'Chưa phát được âm thanh. Vui lòng thử lại.');
   }
 
-  Future<void> _speak(_Synth synth, String word, String lang, double rate, _Voice? voice) async {
+  Future<void> _speak(_Synth synth, String word, String lang, double rate,
+      _Voice? voice) async {
     final utterance = _Utterance(word)
       ..lang = lang
       ..rate = rate
