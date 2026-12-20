@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:typed_data';
 
 import '../../../../services/tts_service.dart';
 
@@ -37,6 +38,29 @@ extension type _Utterance._(JSObject _) implements JSObject {
   external set onerror(JSFunction? handler);
 }
 
+@JS('Blob')
+extension type _WaveBlob._(JSObject _) implements JSObject {
+  external _WaveBlob(JSArray<JSAny> parts, JSObject options);
+}
+
+@JS('URL.createObjectURL')
+external String _createMediaUrl(_WaveBlob blob);
+@JS('URL.revokeObjectURL')
+external void _revokeMediaUrl(String url);
+
+@JS('Audio')
+extension type _LocalAudio._(JSObject _) implements JSObject {
+  external _LocalAudio();
+  external set src(String value);
+  external set onplaying(JSFunction? callback);
+  external set onended(JSFunction? callback);
+  external set onerror(JSFunction? callback);
+  external double get duration;
+  external double get currentTime;
+  external JSPromise<JSAny?> play();
+  external void pause();
+}
+
 /// Browser listeners belong to one fresh utterance, never a shared plugin
 /// completion result. A late event from an old question cannot unlock a new one.
 class IpaBrowserPlayback {
@@ -45,9 +69,17 @@ class IpaBrowserPlayback {
   final JSObject? _override;
   void Function()? _cancelActive;
 
+  /// Supply a reviewed local clip only for its matching word and accent.
+  /// Never send the word to a remote speech provider here.
   Future<void> play(String word,
-      {required String locale, required double rate}) async {
+      {required String locale,
+      required double rate,
+      Uint8List? reviewedWav}) async {
     stop();
+    if (reviewedWav != null) {
+      // Start under this tap, not after an asynchronous speech failure.
+      return _playReviewedWave(reviewedWav);
+    }
     final browser = _override ?? _windowSynth;
     if (browser == null || _utteranceConstructor == null) {
       throw const TtsPlaybackException(
@@ -126,6 +158,66 @@ class IpaBrowserPlayback {
           'Chưa phát được âm thanh. Vui lòng thử lại.'));
     }
     await done.future;
+  }
+
+  Future<void> _playReviewedWave(Uint8List bytes) async {
+    const failure =
+        TtsPlaybackException('Chưa phát được bản ghi IPA. Vui lòng thử lại.');
+    if (bytes.isEmpty || bytes.length > 512 * 1024) throw failure;
+    final blob = _WaveBlob(<JSAny>[bytes.toJS].toJS,
+        <String, Object?>{'type': 'audio/wav'}.jsify() as JSObject);
+    final url = _createMediaUrl(blob);
+    late final _LocalAudio audio;
+    try {
+      audio = _LocalAudio();
+    } catch (_) {
+      _revokeMediaUrl(url);
+      throw failure;
+    }
+    final result = Completer<void>();
+    var started = false;
+    late final Timer timer;
+    late final void Function() cancel;
+    void finish(TtsPlaybackException? error) {
+      if (result.isCompleted) return;
+      timer.cancel();
+      audio.onplaying = null;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      _revokeMediaUrl(url);
+      if (identical(_cancelActive, cancel)) _cancelActive = null;
+      if (error == null) {
+        result.complete();
+      } else {
+        result.completeError(error);
+      }
+    }
+
+    cancel = () => finish(const TtsPlaybackException('Đã dừng âm thanh.'));
+    _cancelActive = cancel;
+    timer = Timer(const Duration(seconds: 8), () => finish(failure));
+    audio.onplaying = (() {
+      started = true;
+    }).toJS;
+    audio.onerror = (() => finish(failure)).toJS;
+    audio.onended = (() {
+      final duration = audio.duration;
+      final finished = started &&
+          duration.isFinite &&
+          duration > 0 &&
+          audio.currentTime >= duration - 0.03;
+      finish(finished ? null : failure);
+    }).toJS;
+    try {
+      audio.src = url;
+      unawaited(audio.play().toDart.then<void>((_) {}, onError: (Object _) {
+        finish(failure);
+      }));
+    } catch (_) {
+      finish(failure);
+    }
+    await result.future;
   }
 
   void stop() => _cancelActive?.call();
