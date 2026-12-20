@@ -24,7 +24,7 @@ const _content = {
   'kind': 'reading',
   'resource_id': _id,
   'sections': [
-    {'title': 'Noticeboard', 'body': '<p>$_notice</p>'},
+    {'id': 'passage', 'title': 'Noticeboard', 'body': '<p>$_notice</p>'},
   ],
   'questions': [
     {
@@ -182,8 +182,10 @@ void main() {
       await tap(wrong);
       expect(tester.widget<ChoiceChip>(wrong).selected, isTrue);
 
+      final list = find.byWidgetPredicate((widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down).first;
       final submit = find.text('Nộp bài');
-      await tester.scrollUntilVisible(submit, 100);
+      await tester.scrollUntilVisible(submit, 100, scrollable: list);
       await tap(submit);
       expect(h.calls.map((call) => call.$1), [
         'list_server_assessments',
@@ -199,9 +201,9 @@ void main() {
       expect(h.calls[4].$2, {'p_attempt_id': _attempt});
 
       final score = find.text('Kết quả: 0/2 câu đúng');
-      await tester.scrollUntilVisible(score, -100);
+      await tester.scrollUntilVisible(score, -100, scrollable: list);
       expect(score, findsOneWidget);
-      await tester.scrollUntilVisible(find.text(_explanation), 100);
+      await tester.scrollUntilVisible(find.text(_explanation), 100, scrollable: list);
       expect(find.text('Đáp án: TRUE'), findsOneWidget);
       expect(tester.widget<ChoiceChip>(wrong).onSelected, isNull);
       expect(find.text('Nộp bài'), findsNothing);
