@@ -27,7 +27,7 @@ class AiGateway {
 
   static Future<AiGatewayReply> _chatTransport(
       String operation, Map<String, dynamic> input) async {
-    if (operation != 'chat') {
+    if (operation != 'chat' && operation != 'rag_chat') {
       throw const AiException(AiErrorCode.serviceUnavailable);
     }
     final text = input['text'];
@@ -42,7 +42,7 @@ class AiGateway {
     final history = <Map<String, String>>[];
     var remaining = 6000;
     final previous = input['history'];
-    if (previous is List) {
+    if (operation == 'chat' && previous is List) {
       for (final message in previous.reversed.take(8)) {
         if (message is! Map ||
             message['text'] is! String ||
@@ -67,7 +67,7 @@ class AiGateway {
       final reply = await client.functions.invoke('ai-gateway', headers: {
         'Authorization': 'Bearer ${session.accessToken}'
       }, body: {
-        'operation': 'chat',
+        'operation': operation,
         'request_id': requestId,
         'input': {
           'text': text.trim(),

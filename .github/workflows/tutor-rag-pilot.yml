@@ -1,0 +1,62 @@
+name: Tutor RAG pilot checks
+
+on:
+  push:
+    branches: ['verify/rag-39-current-main']
+
+permissions:
+  contents: read
+
+jobs:
+  gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify production and unrelated previews cannot enable RAG
+        run: bash tool/rag_qa_web_define_test.sh
+      - name: Check the Edge Function and run mocked tests without network permissions
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/ai-gateway/index.ts
+          npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/ai-gateway
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Analyze Tutor code
+        run: flutter analyze --no-pub lib/features/ai_tutor test/features/ai_chat_layout_test.dart
+      - name: Tutor with default app flags
+        run: flutter test --no-pub test/features/ai_chat_layout_test.dart
+      - name: Tutor pilot and openable source
+        run: flutter test --no-pub --dart-define=ENABLE_TUTOR_RAG=true test/features/ai_chat_layout_test.dart
+      - name: Compile the opt-in QA Web build without publishing
+        env:
+          VERCEL_ENV: preview
+          VERCEL_TARGET_ENV: preview
+          VERCEL_GIT_REPO_ID: '1355679284'
+          VERCEL_URL: studydeck-ai-qa-fixture.vercel.app
+          VERCEL_PROJECT_PRODUCTION_URL: studydeck-ai-omega.vercel.app
+          VERCEL_GIT_COMMIT_REF: feat/tutor-rag-test-accounts
+          STUDYDECK_RAG_QA_PREVIEW: '1'
+        run: |
+          rag_define="$(bash tool/rag_qa_web_define.sh)"
+          test "$rag_define" = '--dart-define=ENABLE_TUTOR_RAG=true'
+          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run "$rag_define"
+          test -s build/web/main.dart.js

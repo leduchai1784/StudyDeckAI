@@ -280,7 +280,24 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                             ),
             ),
 
-            // Bottom Input Bar
+            if (_selectedMode == 'studydeck_materials')
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Đang hỏi theo học liệu StudyDeck'),
+                      ),
+                      TextButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () => setState(() => _selectedMode = 'all'),
+                        child: const Text('Tắt'),
+                      ),
+                    ],
+                  ),
+                ),
+              // Bottom Input Bar
             _buildInputBar(),
           ],
         ),
@@ -318,6 +335,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                             const SizedBox(height: AppSpace.s4),
                             SelectableText(message.text,
                                 style: Theme.of(context).textTheme.bodyMedium),
+                          ..._buildCitations(message),
                           ]),
                     ),
                 ],
@@ -360,6 +378,13 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               style: Theme.of(context).textTheme.bodyMedium),
           const SizedBox(height: AppSpace.s24),
           for (final item in const [
+            if (bool.fromEnvironment('ENABLE_TUTOR_RAG'))
+              (
+                'Hỏi theo học liệu StudyDeck',
+                'Phân biệt Present Perfect và Past Simple.',
+                'studydeck_materials',
+                Icons.library_books_outlined,
+              ),
             (
               'Giải thích ngữ pháp',
               'Phân biệt Present Perfect và Past Simple giúp tôi.',
@@ -487,9 +512,21 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           child: SelectionArea(
               child: _buildFormattedText(message.text, isUser: false)),
         ),
+        ..._buildCitations(message),
       ]),
     );
   }
+
+  List<Widget> _buildCitations(ChatMessageModel message) => [
+        for (final citation in message.citations)
+          ExpansionTile(
+            leading: const Icon(Icons.library_books_outlined),
+            title: Text(citation.title),
+            subtitle: Text('Học liệu StudyDeck · Bản ${citation.revision}'),
+            childrenPadding: const EdgeInsets.all(AppSpace.s12),
+            children: [SelectableText(citation.excerpt)],
+          ),
+      ];
 
   Widget _buildLoadingBubble() => const Padding(
         padding: EdgeInsets.symmetric(vertical: 14),
