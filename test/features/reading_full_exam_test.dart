@@ -1,0 +1,306 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/skills/reading/models/cloud_reading_models.dart';
+import 'package:studydeck_ai/features/skills/reading/models/reading_full_exam.dart';
+import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
+import 'package:studydeck_ai/services/assessment_service.dart';
+import 'package:studydeck_ai/services/reading_catalog_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+const _item = ReadingCatalogItem(
+    id: 'cam-99-1', title: 'Synthetic full Reading fixture',
+    book: 99, number: 1, questionCount: 40);
+const _attempt = 'd113c095-9b9b-45dc-8830-f4a90007db17';
+
+String _id(int n) => '${_item.id}_q$n';
+String _type(int n) => switch (n) {
+  2 => 'fill-blank',
+  14 => 'ynng',
+  15 => 'matching-info',
+  27 => 'multiple-choice',
+  _ => 'tfng',
+};
+
+Object? _options(int n) => switch (n) {
+  15 => [
+      {'value': 'A', 'label': 'A. First location'},
+      {'value': 'B', 'label': 'B. Second location'},
+    ],
+  27 => {'items': ['A', 'B', 'C', 'D'], 'choose': 2},
+  _ => null,
+};
+
+String _expected(int n) => switch (n) {
+  2 => 'bridge',
+  14 => 'YES',
+  15 => 'B',
+  27 => 'A, D',
+  _ => 'TRUE',
+};
+
+class _FixtureCatalog extends ReadingCatalogService {
+  _FixtureCatalog({this.paired = false});
+  final bool paired;
+
+  @override
+  Future<List<ReadingCatalogItem>> listTests({int offset = 0}) async =>
+      [_item];
+
+  @override
+  Future<List<ReadingCatalogPassage>> loadTest(ReadingCatalogItem test) async =>
+      !paired ? _parts : [
+        for (final part in _parts)
+          ReadingCatalogPassage(
+            id: part.id, title: part.title, part: part.part, html: part.html,
+            questions: [
+              for (final question in part.questions)
+                if (question['question_number'] == 27)
+                  {
+                    ...question,
+                    'block_config': {
+                      'studydeck_question': {'displayType': 'multiple-choice-2'},
+                    },
+                  }
+                else
+                  question,
+            ],
+          ),
+      ];
+
+  static final _parts = [
+    for (var part = 1; part <= 3; part++)
+      ReadingCatalogPassage(
+        id: 'section-$part',
+        title: 'Fixture passage $part',
+        part: part,
+        html: '<p>Public practice passage $part.</p>',
+        questions: [
+          for (var n = (part - 1) * 13 + 1; n <= (part == 3 ? 40 : part * 13); n++)
+            {
+              'id': _id(n),
+              'question_number': n,
+              'question_type': _type(n),
+              'question_text': 'Public prompt $n',
+              'group_html': '<p>Public instructions for part $part.</p>',
+            },
+        ],
+      ),
+  ];
+}
+
+class _Server {
+  _Server() {
+    client = SupabaseClient('https://reading.invalid', 'fixture-public-key',
+        httpClient: MockClient(_handle));
+    service = AssessmentService(client);
+  }
+
+  String mode = 'ready';
+  late final SupabaseClient client;
+  late final AssessmentService service;
+  final calls = <String>[];
+  Map<String, dynamic>? answers;
+  bool failReviewOnce = true;
+
+  static http.Response _reply(http.Request request, Object data,
+          [int status = 200]) =>
+      http.Response(jsonEncode(data), status, request: request,
+          headers: {'content-type': 'application/json'});
+
+  Future<http.Response> _handle(http.Request request) async {
+    final method = request.url.pathSegments.last;
+    calls.add(method);
+    final body = jsonDecode(request.body) as Map<String, dynamic>;
+    switch (method) {
+      case 'get_reading_full_exam':
+        expect(body, {'p_test_id': _item.id});
+        if (mode == 'denied') {
+          return _reply(request, {'code': '55000', 'message': 'Scoring unavailable'}, 400);
+        }
+        return _reply(request, {
+          'resource_id': _item.id,
+          'kind': 'reading',
+          'sections': [
+            for (final part in _FixtureCatalog._parts)
+              {'id': part.id, 'title': part.title, 'body': part.html},
+          ],
+          'questions': [
+            for (var n = 1; n <= (mode == 'partial' ? 39 : 40); n++)
+              {
+                'id': _id(n),
+                'number': n,
+                'prompt': 'Public prompt $n',
+                'type': _type(n),
+                'options': _options(n),
+                if (mode == 'leak' && n == 1) 'answer': 'SYNTHETIC',
+              },
+          ],
+        });
+      case 'begin_reading_full_exam':
+        expect(body['p_test_id'], _item.id);
+        expect(body['p_submission_key'], isA<String>());
+        return _reply(request, _attempt);
+      case 'submit_reading_full_exam':
+        expect(body.keys.toSet(), {'p_attempt_id', 'p_answers'});
+        expect(body['p_attempt_id'], _attempt);
+        answers = Map<String, dynamic>.from(body['p_answers'] as Map);
+        return _reply(request, {
+          'result_id': 'fixture-result',
+          'score': 3,
+          'total_questions': 40,
+          'band_score': null,
+          'score_origin': 'server_exact_v1',
+        });
+      case 'get_reading_full_exam_review':
+        expect(body['p_attempt_id'], _attempt);
+        if (failReviewOnce) {
+          failReviewOnce = false;
+          return _reply(request, {'code': '55000', 'message': 'Review offline'}, 400);
+        }
+        expect(answers, isNotNull);
+        return _reply(request, {
+          'attempt_id': _attempt,
+          'questions': {
+            for (var n = 1; n <= 40; n++)
+              _id(n): {'answer': _expected(n), 'explanation': 'Fixture evidence $n'},
+          },
+          'transcripts': {},
+          'submitted_answers': answers,
+        });
+      default:
+        fail('Unexpected Reading RPC');
+    }
+  }
+}
+
+void main() {
+  late _Server server;
+  // The client owns a real decode isolate. Do not create/dispose it in the
+  // widget FakeAsync zone; transport still uses a deterministic MockClient.
+  setUp(() {
+    UserScope.instance.selectForTesting('fixture-reader');
+    server = _Server();
+  });
+  tearDown(() async {
+    await server.client.dispose();
+    UserScope.instance.selectForTesting(null);
+  });
+
+  Future<void> waitFor(WidgetTester tester, Finder finder) async {
+    final stopwatch = Stopwatch()..start();
+    while (finder.evaluate().isEmpty &&
+        stopwatch.elapsed < const Duration(seconds: 6)) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(finder, findsWidgets);
+  }
+
+  Future<void> open(WidgetTester tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: CloudReadingScreen(
+            service: _FixtureCatalog(paired: server.mode == 'paired'),
+            assessmentService: server.service)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cambridge 99 · Test 1'));
+    await tester.pumpAndSettle();
+  }
+
+  test('server public payload maps three parts and forty questions', () async {
+    final public = await server.service.getFullReadingContent(_item.id);
+    final exam = ReadingFullExam.parse(_item, _FixtureCatalog._parts, public);
+    expect(exam.parts, hasLength(3));
+    expect(exam.questions, hasLength(40));
+  });
+
+  for (final mode in ['denied', 'partial', 'leak', 'paired']) {
+    testWidgets('full Reading stays view-only for $mode', (tester) async {
+      server.mode = mode;
+      await open(tester);
+      await waitFor(tester, find.textContaining('Đề chỉ xem'));
+      expect(find.text('Làm đề 40 câu'), findsNothing);
+      expect(server.calls, ['get_reading_full_exam']);
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('40-question Reading follows server grade, scope and review at $width',
+        (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 740);
+    addTearDown(tester.view.reset);
+    await open(tester);
+    await waitFor(tester, find.text('Làm đề 40 câu'));
+    expect(server.calls, ['get_reading_full_exam']);
+
+    Future<void> tap(Finder target) async {
+      await tester.tap(target.hitTestable());
+      await tester.pump();
+      // Advance transitions without making the fake clock race real RPC decode.
+      await tester.pump(const Duration(milliseconds: 350));
+    }
+
+    final list = find.descendant(
+      of: find.byType(ListView), matching: find.byType(Scrollable)).first;
+    Finder option(int n, String value) =>
+        find.byKey(ValueKey('reading-full-answer-$n-$value'));
+
+    await tap(find.text('Làm đề 40 câu'));
+    await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+    await tap(find.text('Câu hỏi'));
+    expect(find.textContaining('Đáp án:'), findsNothing);
+    await tap(option(1, 'TRUE'));
+    final input = find.byKey(const ValueKey('reading-full-answer-2'));
+    await tester.scrollUntilVisible(input, 140, scrollable: list);
+    await tester.pumpAndSettle();
+    await tester.enterText(input, 'river');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tap(find.text('Phần 2'));
+    await tap(option(14, 'YES'));
+    await tester.scrollUntilVisible(option(15, 'A'), 140, scrollable: list);
+    await tester.pumpAndSettle();
+    await tap(option(15, 'A'));
+    await tap(find.text('Bài đọc'));
+    expect(find.text('Public practice passage 2.'), findsOneWidget);
+    await tap(find.text('Câu hỏi'));
+    await tap(find.text('Phần 3'));
+    await tap(option(27, 'D'));
+    await tap(option(27, 'A'));
+    expect(find.text('Đã trả lời 5/40 câu'), findsOneWidget);
+    await tap(find.text('Nộp đề'));
+    expect(find.text('Còn 35 câu bỏ trống hoặc chưa chọn đủ.'), findsOneWidget);
+    await tap(find.text('Làm tiếp'));
+    expect(server.answers, isNull);
+    await tap(find.text('Nộp đề'));
+    await tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
+    await waitFor(tester, find.text('Tổng kết Reading'));
+    expect(server.answers, {
+      _id(1): 'TRUE', _id(2): 'river', _id(14): 'YES',
+      _id(15): 'A', _id(27): 'A, D',
+    });
+    expect(find.text('Tổng kết Reading'), findsOneWidget);
+    expect(find.text('Đúng 3/40 câu'), findsOneWidget);
+    expect(find.text('Sai 2 • Bỏ trống 35'), findsOneWidget);
+    await waitFor(tester, find.text('Tải lại đáp án'));
+    await tap(find.text('Tải lại đáp án'));
+    await waitFor(tester, find.text('Đáp án: TRUE'));
+    expect(find.text('Đáp án: TRUE'), findsWidgets);
+    expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+        hasLength(1));
+    UserScope.instance.selectForTesting('another-fixture-reader');
+    await tester.pumpAndSettle();
+    expect(find.text('Đúng 3/40 câu'), findsNothing);
+    expect(find.textContaining('Đáp án:'), findsNothing);
+    expect(find.text('Phiên học đã thay đổi. Hãy quay lại.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    });
+  }
+}

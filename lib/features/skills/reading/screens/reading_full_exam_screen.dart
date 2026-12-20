@@ -1,0 +1,496 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../../../../core/storage/user_scope.dart';
+import '../../../../services/assessment_service.dart';
+import '../../../../shared/responsive/responsive_builder.dart';
+import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/foundation_buttons.dart';
+import '../../../../shared/widgets/learn_hub.dart';
+import '../models/reading_full_exam.dart';
+
+class ReadingFullExamScreen extends StatefulWidget {
+  const ReadingFullExamScreen({
+    super.key,
+    required this.exam,
+    required this.service,
+    required this.lease,
+  });
+
+  final ReadingFullExam exam;
+  final AssessmentService service;
+  final UserLease lease;
+
+  @override
+  State<ReadingFullExamScreen> createState() => _ReadingFullExamScreenState();
+}
+
+class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
+  late final _submissionKey = AssessmentService.submissionKey();
+  final _choices = <String, Set<String>>{};
+  final _text = <String, String>{};
+  Map<String, String>? _frozen;
+  String? _attempt, _error;
+  var _part = 0;
+  var _questionsOpen = false;
+  var _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.lease.scope.addListener(_ownerChanged);
+    _begin();
+  }
+
+  @override
+  void dispose() {
+    widget.lease.scope.removeListener(_ownerChanged);
+    super.dispose();
+  }
+
+  void _ownerChanged() => setState(() {});
+
+  Future<void> _begin() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      widget.lease.validate(writing: true);
+      final attempt = await widget.service
+          .beginFullReading(widget.exam.id, _submissionKey)
+          .timeout(const Duration(seconds: 15));
+      widget.lease.validate(writing: true);
+      if (mounted) setState(() => _attempt = attempt);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error =
+            'Chưa mở được lượt làm đề. Đề có thể đã thay đổi hoặc bị tắt chấm.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Map<String, String> _answers() {
+    final answers = <String, String>{};
+    for (final question in widget.exam.questions) {
+      if (question.options.isEmpty) {
+        final value = _text[question.id]?.trim();
+        if (value != null && value.isNotEmpty) answers[question.id] = value;
+      } else {
+        final selected = _choices[question.id] ?? const <String>{};
+        if (selected.length != question.choose) continue;
+        answers[question.id] = question.options
+            .where((option) => selected.contains(option.value))
+            .map((option) => option.value)
+            .join(', ');
+      }
+    }
+    return answers;
+  }
+
+  Future<void> _submit() async {
+    final attempt = _attempt;
+    if (attempt == null || _busy) return;
+    final answers = _frozen ?? Map<String, String>.unmodifiable(_answers());
+    setState(() => _busy = true);
+    var completed = false;
+    try {
+      final blank = ReadingFullExam.length - answers.length;
+      if (_frozen == null && blank > 0) {
+        final proceed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Nộp đề Reading?'),
+            content: Text('Còn $blank câu bỏ trống hoặc chưa chọn đủ.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Làm tiếp'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Nộp đề'),
+              ),
+            ],
+          ),
+        );
+        if (proceed != true) return;
+      }
+      if (!mounted) return;
+      widget.lease.validate(writing: true);
+      setState(() {
+        _frozen = answers;
+        _error = null;
+      });
+      final outcome = await widget.service
+          .submitFullReading(attempt, answers)
+          .timeout(const Duration(seconds: 20));
+      widget.lease.validate(writing: true);
+      if (outcome['total_questions'] != ReadingFullExam.length ||
+          (outcome['score'] as int) > answers.length) {
+        throw const FormatException('Reading total changed');
+      }
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement<void, void>(
+        MaterialPageRoute(
+          builder: (_) => _ReadingFullResult(
+            exam: widget.exam,
+            lease: widget.lease,
+            service: widget.service,
+            attempt: attempt,
+            answers: answers,
+            score: outcome['score'] as int,
+          ),
+        ),
+      );
+      completed = true;
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error =
+            'Chưa xác nhận được điểm. Thử gửi lại cùng lựa chọn để không tạo lượt mới.');
+      }
+    } finally {
+      if (mounted && !completed) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = widget.lease.isCurrent && widget.lease.owner != null;
+    final part = widget.exam.parts[_part];
+    return Scaffold(
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: Text(widget.exam.title),
+      ),
+      bottomNavigationBar: !current || _attempt == null
+          ? null
+          : SafeArea(
+              top: false,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 700),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_error != null) Text(_error!, textAlign: TextAlign.center),
+                        SizedBox(
+                          width: double.infinity,
+                          child: PrimaryButton(
+                            label: _frozen == null ? 'Nộp đề' : 'Thử gửi lại',
+                            loading: _busy,
+                            onPressed: _busy ? null : _submit,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      body: ResponsiveContent(
+        reading: true,
+        child: !current
+            ? const Center(child: Text('Phiên học đã thay đổi. Hãy quay lại.'))
+            : _attempt == null
+                ? _startState()
+                : Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                _tab('Bài đọc', !_questionsOpen, () => setState(() => _questionsOpen = false)),
+                                _tab('Câu hỏi', _questionsOpen, () => setState(() => _questionsOpen = true)),
+                              ],
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                for (var i = 0; i < widget.exam.parts.length; i++)
+                                  _tab('Phần ${i + 1}', _part == i, () => setState(() => _part = i)),
+                              ],
+                            ),
+                            Text('Đã trả lời ${_answers().length}/${ReadingFullExam.length} câu'),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView(
+                          key: PageStorageKey('reading-full-$_part-$_questionsOpen'),
+                          padding: const EdgeInsets.all(16),
+                          children: _questionsOpen
+                              ? [
+                                  for (final (index, question) in part.questions.indexed)
+                                    _question(
+                                      question,
+                                      showInstructions: index == 0 ||
+                                          part.questions[index - 1].instructions != question.instructions,
+                                    ),
+                                ]
+                              : [
+                                  Text(part.title, style: Theme.of(context).textTheme.titleLarge),
+                                  const SizedBox(height: 12),
+                                  SelectableText(part.body),
+                                ],
+                        ),
+                      ),
+                    ],
+                  ),
+      ),
+    );
+  }
+
+  Widget _startState() => ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          if (_busy) const LinearProgressIndicator(),
+          if (_error != null) ...[
+            Text(_error!),
+            const SizedBox(height: 8),
+            SecondaryButton(label: 'Thử lại', onPressed: _begin),
+          ],
+        ],
+      );
+
+  Widget _tab(String label, bool selected, VoidCallback onTap) => ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        selectedColor: LearnHub.sky,
+        labelStyle: selected ? const TextStyle(color: LearnHub.ink) : null,
+        onSelected: (_) => onTap(),
+      );
+
+  Widget _question(ReadingFullQuestion question, {required bool showInstructions}) {
+    final editable = _frozen == null && !_busy;
+    final selected = _choices[question.id] ?? const <String>{};
+    final key = 'reading-full-answer-${question.number}';
+    return _ReadingPanel(children: [
+      if (showInstructions && question.instructions.isNotEmpty)
+        SelectableText(question.instructions),
+      Text('Câu ${question.number}', style: Theme.of(context).textTheme.titleMedium),
+      if (question.prompt.isNotEmpty) SelectableText(question.prompt),
+      if (question.options.isEmpty)
+        TextFormField(
+          key: ValueKey(key),
+          initialValue: _text[question.id] ?? '',
+          readOnly: !editable,
+          maxLength: 120,
+          decoration: InputDecoration(labelText: 'Đáp án câu ${question.number}'),
+          onChanged: (value) => setState(() => _text[question.id] = value),
+        )
+      else ...[
+        if (question.choose > 1) Text('Chọn ${question.choose} đáp án.'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final option in question.options)
+              FilterChip(
+                key: ValueKey('$key-${option.value}'),
+                label: Text(option.label),
+                selected: selected.contains(option.value),
+                selectedColor: LearnHub.sky,
+                labelStyle: selected.contains(option.value)
+                    ? const TextStyle(color: LearnHub.ink)
+                    : null,
+                onSelected: !editable
+                    ? null
+                    : (on) => setState(() {
+                          final updated = {...selected};
+                          if (!on) {
+                            updated.remove(option.value);
+                          } else if (question.choose == 1) {
+                            updated
+                              ..clear()
+                              ..add(option.value);
+                          } else if (updated.length < question.choose) {
+                            updated.add(option.value);
+                          }
+                          _choices[question.id] = updated;
+                        }),
+              ),
+          ],
+        ),
+      ],
+    ]);
+  }
+}
+
+class _ReadingFullResult extends StatefulWidget {
+  const _ReadingFullResult({
+    required this.exam,
+    required this.lease,
+    required this.service,
+    required this.attempt,
+    required this.answers,
+    required this.score,
+  });
+
+  final ReadingFullExam exam;
+  final UserLease lease;
+  final AssessmentService service;
+  final String attempt;
+  final Map<String, String> answers;
+  final int score;
+
+  @override
+  State<_ReadingFullResult> createState() => _ReadingFullResultState();
+}
+
+class _ReadingFullResultState extends State<_ReadingFullResult> {
+  Map<String, ({String answer, String explanation, bool correct})>? _review;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.lease.scope.addListener(_ownerChanged);
+    _loadReview();
+  }
+
+  @override
+  void dispose() {
+    widget.lease.scope.removeListener(_ownerChanged);
+    super.dispose();
+  }
+
+  void _ownerChanged() => setState(() {});
+
+  Future<void> _loadReview() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      widget.lease.validate(writing: true);
+      final response = await widget.service
+          .getFullReadingReview(widget.attempt)
+          .timeout(const Duration(seconds: 15));
+      widget.lease.validate(writing: true);
+      final rows = response['questions'] as Map;
+      final submitted = response['submitted_answers'] as Map;
+      final checked = <String, ({String answer, String explanation, bool correct})>{};
+      if (rows.length != ReadingFullExam.length ||
+          !mapEquals(submitted, widget.answers)) {
+        throw const FormatException('Reading review mismatch');
+      }
+      for (final question in widget.exam.questions) {
+        final row = rows[question.id];
+        if (row is! Map || row['answer'] is! String) {
+          throw const FormatException('Reading review incomplete');
+        }
+        final variants = row['alternatives'];
+        if (variants != null &&
+            (variants is! List || variants.any((answer) => answer is! String))) {
+          throw const FormatException('Unsupported Reading review');
+        }
+        final answer = row['answer'] as String;
+        final picked = submitted[question.id] as String?;
+        final normalized = picked?.trim().toLowerCase();
+        final matches = normalized != null &&
+            [answer, if (variants is List) ...variants.cast<String>()]
+                .any((key) => key.trim().toLowerCase() == normalized);
+        checked[question.id] = (
+          answer: ReadingFullExam.plain(answer),
+          explanation: ReadingFullExam.plain(row['explanation']),
+          correct: matches,
+        );
+      }
+      if (checked.values.where((row) => row.correct).length != widget.score) {
+        throw const FormatException('Reading review score mismatch');
+      }
+      if (mounted) setState(() => _review = checked);
+    } catch (_) {
+      // Verified total remains available even if review is withdrawn or offline.
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          leading: const AppBackButton(),
+          title: const Text('Tổng kết Reading'),
+        ),
+        body: ResponsiveContent(
+          reading: true,
+          child: !widget.lease.isCurrent || widget.lease.owner == null
+              ? const Center(child: Text('Phiên học đã thay đổi. Hãy quay lại.'))
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _ReadingPanel(children: [
+                      Text('Đúng ${widget.score}/${ReadingFullExam.length} câu',
+                          style: Theme.of(context).textTheme.headlineSmall),
+                      Text('Sai ${widget.answers.length - widget.score} • '
+                          'Bỏ trống ${ReadingFullExam.length - widget.answers.length}'),
+                      const Text('Điểm từ máy chủ; không quy đổi band IELTS.'),
+                    ]),
+                    if (_loading) const LinearProgressIndicator(),
+                    if (!_loading && _review == null) ...[
+                      const Text('Chưa tải được đáp án và giải thích.'),
+                      SecondaryButton(label: 'Tải lại đáp án', onPressed: _loadReview),
+                    ],
+                    if (_review != null)
+                      for (final part in widget.exam.parts) ...[
+                        Text('Phần ${part.number} · ${part.title}',
+                            style: Theme.of(context).textTheme.titleLarge),
+                        for (final question in part.questions)
+                          _reviewQuestion(context, question),
+                      ],
+                  ],
+                ),
+        ),
+      );
+
+  Widget _reviewQuestion(BuildContext context, ReadingFullQuestion question) {
+    final row = _review![question.id]!;
+    final answer = widget.answers[question.id];
+    final status = answer == null ? 'Bỏ trống' : (row.correct ? 'Đúng' : 'Sai');
+    final colors = Theme.of(context).colorScheme;
+    return _ReadingPanel(children: [
+      Chip(
+        label: Text('Câu ${question.number} · $status',
+            style: TextStyle(
+                color: answer == null
+                    ? colors.onSurface
+                    : row.correct ? LearnHub.ink : colors.onErrorContainer)),
+        backgroundColor: answer == null
+            ? colors.surface
+            : row.correct ? LearnHub.mint : colors.errorContainer,
+      ),
+      if (question.prompt.isNotEmpty) Text(question.prompt),
+      if (answer != null) Text('Bạn chọn: $answer'),
+      Text('Đáp án: ${row.answer}'),
+      if (row.explanation.isNotEmpty) Text(row.explanation),
+    ]);
+  }
+}
+
+class _ReadingPanel extends StatelessWidget {
+  const _ReadingPanel({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(14),
+        decoration: LearnHub.surface(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: children,
+        ),
+      );
+}
