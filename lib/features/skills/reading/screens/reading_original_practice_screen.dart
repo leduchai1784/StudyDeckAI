@@ -64,7 +64,8 @@ class _ReadingOriginalPracticeScreenState
   Widget build(BuildContext context) {
     final total = ReadingOriginalPractice.questions.length;
     return Scaffold(
-      bottomNavigationBar: _questionsOpen ? _questionActions(total) : null,
+      bottomNavigationBar:
+          _questionsOpen ? _questionActions(total, _question) : null,
       appBar: AppBar(
         title: const Text('Luyện đọc có chấm'),
         leading: const AppBackButton(),
@@ -134,13 +135,14 @@ class _ReadingOriginalPracticeScreenState
       );
 
   Widget _questions(BuildContext context, int total) {
-    final question = ReadingOriginalPractice.questions[_question];
+    final index = _question;
+    final question = ReadingOriginalPractice.questions[index];
     return ListView(
       // Changing question resets the small-screen scroll position.
-      key: ValueKey('reading-original-question-$_question'),
+      key: ValueKey('reading-original-question-$index'),
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Câu ${_question + 1}/$total • Đã trả lời ${_answers.length}/$total'),
+        Text('Câu ${index + 1}/$total • Đã trả lời ${_answers.length}/$total'),
         const SizedBox(height: 8),
         LinearProgressIndicator(
           value: _answers.length / total,
@@ -149,7 +151,7 @@ class _ReadingOriginalPracticeScreenState
         const SizedBox(height: 14),
         _OriginalPanel(
           children: [
-            Text(_question < 3
+            Text(index < 3
                 ? 'Chọn một đáp án.'
                 : 'Chọn theo thông tin có trong bài đọc.'),
             Text(question.text, style: Theme.of(context).textTheme.titleMedium),
@@ -157,21 +159,21 @@ class _ReadingOriginalPracticeScreenState
               SizedBox(
                 width: double.infinity,
                 child: ChoiceChip(
-                  key: ValueKey('reading-original-answer-$_question-$i'),
+                  key: ValueKey('reading-original-answer-$index-$i'),
                   label: SizedBox(
                     width: double.infinity,
                     child: Text(question.options[i]),
                   ),
-                  selected: _answers[_question] == i,
+                  selected: _answers[index] == i,
                   selectedColor: LearnHub.sky,
-                  labelStyle: _answers[_question] == i
+                  labelStyle: _answers[index] == i
                       ? const TextStyle(color: LearnHub.ink)
                       : null,
                   onSelected: (selected) => setState(() {
                     if (selected) {
-                      _answers[_question] = i;
+                      _answers[index] = i;
                     } else {
-                      _answers.remove(_question);
+                      _answers.remove(index);
                     }
                   }),
                 ),
@@ -182,7 +184,8 @@ class _ReadingOriginalPracticeScreenState
     );
   }
 
-  Widget _questionActions(int total) => SafeArea(
+  // Taps before the next frame must target the same adjacent question.
+  Widget _questionActions(int total, int index) => SafeArea(
         top: false,
         child: Align(
           alignment: Alignment.bottomCenter,
@@ -196,18 +199,18 @@ class _ReadingOriginalPracticeScreenState
                   Expanded(
                     child: SecondaryButton(
                       label: 'Câu trước',
-                      onPressed: _question == 0
+                      onPressed: index == 0
                           ? null
-                          : () => setState(() => _question--),
+                          : () => setState(() => _question = index - 1),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: PrimaryButton(
-                      label: _question == total - 1 ? 'Nộp bài' : 'Câu tiếp',
-                      onPressed: _question == total - 1
+                      label: index == total - 1 ? 'Nộp bài' : 'Câu tiếp',
+                      onPressed: index == total - 1
                           ? _submit
-                          : () => setState(() => _question++),
+                          : () => setState(() => _question = index + 1),
                     ),
                   ),
                 ],
