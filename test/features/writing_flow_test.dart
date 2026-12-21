@@ -18,6 +18,7 @@ import 'package:studydeck_ai/features/skills/writing/data/writing_mock_data.dart
 import 'package:studydeck_ai/features/skills/writing/data/writing_translation_repository.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_translation_model.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_translation_topics_screen.dart';
+import 'package:studydeck_ai/features/skills/writing/screens/writing_translation_practice_screen.dart';
 
 class _FailFirstWrite extends InMemorySharedPreferencesStore {
   _FailFirstWrite() : super.empty();
@@ -121,6 +122,46 @@ void main() {
       await t.tap(send);
       await t.pumpAndSettle();
     }
+
+    testWidgets('Translation advances one sentence on rapid taps at $width',
+        (t) async {
+      final exercise = WritingTranslationExercise.fromJson({
+        'id': 'buoc1-navigation-fixture',
+        'exercise_id': 'buoc1-navigation-fixture',
+        'title': 'Ba câu luyện viết',
+        'topic': {
+          'en': 'Daily practice',
+          'question': 'Translate each sentence',
+          'taskType': 'Bước 1',
+        },
+        'band_target': 'Bước 1',
+        'sentences': [
+          {'vi': 'Tôi học.', 'hint': 'study', 'answer': 'I study.'},
+          {'vi': 'Tôi đọc.', 'hint': 'read', 'answer': 'I read.'},
+          {'vi': 'Tôi viết.', 'hint': 'write', 'answer': 'I write.'},
+        ],
+        'order_index': 1,
+      });
+      await mount(t, WritingTranslationPracticeScreen(exercise: exercise));
+      await t.pumpAndSettle();
+      final input = find.byType(TextField);
+      await t.enterText(input, 'A draft, not submitted');
+      await t.pumpAndSettle();
+      final next = find.text('Câu sau');
+      await t.ensureVisible(next);
+      await t.pumpAndSettle();
+      final point = t.getCenter(next.hitTestable());
+      await t.tapAt(point);
+      await t.tapAt(point);
+      await t.pumpAndSettle();
+      expect(find.text('3/3'), findsNothing, reason: 'Cannot skip sentence 2');
+      expect(find.text('2/3'), findsOneWidget);
+      expect(t.widget<TextField>(input).controller!.text, isEmpty);
+      await tap(t, 'Câu trước');
+      expect(t.widget<TextField>(input).controller!.text,
+          'A draft, not submitted');
+      expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
+    });
 
     _FailFirstWrite installFailingStore() {
       final store = _FailFirstWrite();
