@@ -44,6 +44,13 @@ class FlashcardProgressService {
           Set<int>? personalWordIds,
           required bool completesSession}) =>
       _storage.run(() async {
+        if (studyMode && deckId == 'PERSONAL' && personalWordIds != null) {
+          if (!personalWordIds.contains(word.id) ||
+              personalWordIds.length != totalCards) {
+            throw const FormatException('Invalid personal deck response');
+          }
+          await _recordPersonalAnswer(word, personalWordIds);
+        }
         final target = (word.customDeckId?.isNotEmpty == true)
             ? word.customDeckId!
             : word.level.isNotEmpty
@@ -127,6 +134,65 @@ class FlashcardProgressService {
       return result;
     });
   }
+
+  // Separate from the tracked PERSONAL aggregate: browsing never contributes
+  // evidence and stats keyed by word ID alone can span multiple decks.
+  static const _personalAnswersKey = 'studydeck_personal_answers_v1';
+
+  Future<Map<String, _PersonalAnswers>> _personalAnswers() async {
+    final raw = (await _storage.open()).getString(_personalAnswersKey);
+    if (raw != null) {
+      final records = jsonDecode(raw) as Map<String, dynamic>;
+      return records
+          .map((id, data) => MapEntry(id, _PersonalAnswers.fromJson(data)));
+    }
+
+    // Before the first new answer, accept historical membership only when
+    // every ID occurs exactly once and describes one entire current deck.
+    // Never infer a position, use a title, or trust a max-index counter.
+    final legacy = await getDeckProgress('PERSONAL');
+    final ids = legacy?.contentWordIds;
+    if (ids == null || ids.isEmpty || ids.toSet().length != ids.length) {
+      return {};
+    }
+    final members = ids.toSet();
+    final words = await getCustomWords();
+    final matching = words.where((word) => members.contains(word.id)).toList();
+    if (matching.length != members.length ||
+        matching.map((word) => word.id).toSet().length != members.length) {
+      return {};
+    }
+    final id = matching.first.customDeckId ?? 'default_personal';
+    if (id.isEmpty ||
+        words.any((word) =>
+            ((word.customDeckId ?? 'default_personal') == id) !=
+            members.contains(word.id))) {
+      return {};
+    }
+    final stats = await getCardStats('PERSONAL');
+    final answered = members
+        .where((wordId) => stats[wordId]?.lastReviewedAt != null)
+        .toSet();
+    return {id: _PersonalAnswers(members, answered)};
+  }
+
+  Future<void> _recordPersonalAnswer(EduWord word, Set<int> members) async {
+    final id = word.customDeckId ?? 'default_personal';
+    final records = await _personalAnswers();
+    final answers = records[id]?.answered.intersection(members) ?? <int>{};
+    records[id] = _PersonalAnswers(members, answers..add(word.id));
+    await (await _storage.open())
+        .setString(_personalAnswersKey, jsonEncode(records));
+  }
+
+  Future<int> completedPersonalDecks() => _storage.run(() async {
+        final records = await _personalAnswers();
+        return records.values
+            .where((record) =>
+                record.members.isNotEmpty &&
+                record.answered.containsAll(record.members))
+            .length;
+      });
 
   // Keep the exact ID outside the uppercase, tracked progress namespace.
   // Legacy PERSONAL has no reliable owner deck, so never use it as fallback.
@@ -1012,4 +1078,19 @@ class FlashcardProgressService {
       await prefs.setDouble(_learningProgressKey, progress.clamp(0.0, 100.0));
     });
   }
+}
+
+class _PersonalAnswers {
+  final Set<int> members;
+  final Set<int> answered;
+  const _PersonalAnswers(this.members, this.answered);
+
+  factory _PersonalAnswers.fromJson(Map<String, dynamic> data) =>
+      _PersonalAnswers(Set<int>.from(data['contentWordIds'] as List),
+          Set<int>.from(data['answeredWordIds'] as List));
+
+  Map<String, Object> toJson() => {
+        'contentWordIds': members.toList(),
+        'answeredWordIds': answered.toList(),
+      };
 }

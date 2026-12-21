@@ -13,8 +13,10 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
+import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/models/user_custom_deck.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/material_progress_repository.dart';
 
 const deckA = 'deck_A';
 const deckB = 'deck_B';
@@ -107,6 +109,28 @@ Future<void> capture(WidgetTester t, GlobalKey key, String label) async {
   });
 }
 
+Future<void> finishSecondDeck(WidgetTester t) async {
+  final materials = MaterialProgressRepository(loadIpa: false);
+  final service = FlashcardProgressService();
+  final a = (await service.getCardStats(deckA))[101]!.toJson();
+  await back(t);
+  await open(t, 'B');
+  card('B', 1);
+  expect((await materials.load()).completedDecks, 1);
+  await answer(t);
+  card('B', 2);
+  expect((await materials.load()).completedDecks, 1);
+  expect((await service.getDeckProgress('PERSONAL'))!.isCompleted, isFalse);
+  await answer(t);
+  expect((await materials.load()).completedDecks, 2);
+  expect((await service.getCardStats(deckA))[101]!.toJson(), a);
+  await back(t);
+  await open(t, 'A');
+  card('A', 2);
+  await answer(t);
+  expect((await materials.load()).completedDecks, 2);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -184,6 +208,43 @@ void main() {
     });
   }
 
+  testWidgets(
+      'Materials counts a fresh personal deck only after explicit completion',
+      (t) async {
+    await seed();
+    final materials = MaterialProgressRepository(loadIpa: false);
+    await mount(t);
+    await open(t, 'A');
+    expect((await materials.load()).completedDecks, 0);
+    await answer(t);
+    expect((await materials.load()).completedDecks, 0);
+    await answer(t);
+    final snapshot = await materials.load();
+    expect(snapshot.reviewedToday, 2);
+    expect(snapshot.dueCards, 0);
+    expect(snapshot.completedDecks, 1);
+    await finishSecondDeck(t);
+    await t.pumpWidget(const SizedBox());
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    scope.selectForTesting('other');
+    await seed();
+    await mount(t);
+    await open(t, 'A');
+    await answer(t);
+    expect(
+        (await MaterialProgressRepository(loadIpa: false).load())
+            .completedDecks,
+        0);
+    await expectLater(materials.load(), throwsA(isA<UserScopeException>()));
+    scope.selectForTesting('learner');
+    expect(
+        (await MaterialProgressRepository(loadIpa: false).load())
+            .completedDecks,
+        2);
+    await t.pumpAndSettle();
+  });
+
   testWidgets('legacy B position stays intact while answers count only A',
       (t) async {
     await seed();
@@ -212,11 +273,20 @@ void main() {
     expect(finished.contentWordIds, [201, 202]);
     expect(finished.title, 'Old B');
     expect(finished.completedAt, isNotNull);
+    expect(
+        (await MaterialProgressRepository(loadIpa: false).load())
+            .completedDecks,
+        1);
     expect(finished.lastStudiedAt!.isAfter(DateTime(2020)), isTrue);
     expect(await s.getActiveStudyDates(), hasLength(1));
     expect(await s.getStreakDays(), 1);
     expect((await s.getCardStats(deckA)).keys, unorderedEquals([101, 102]));
     expect(await s.getCardStats(deckB), isEmpty);
+    await finishSecondDeck(t);
+    final afterB = (await s.getDeckProgress('PERSONAL'))!;
+    expect(afterB.lastViewedWordId, 201);
+    expect(afterB.lastStudiedIndex, 0);
+    expect(afterB.contentWordIds, [201, 202]);
   });
 
   testWidgets(
@@ -251,6 +321,64 @@ void main() {
     await open(t, 'A');
     card('A', 2);
     expect(await FlashcardProgressService().getPersonalResume(defaultId), 102);
+  });
+
+  test(
+      'historical evidence requires an exact, unambiguous personal deck and survives new answers',
+      () async {
+    await seed();
+    final s = FlashcardProgressService();
+    final materials = MaterialProgressRepository(loadIpa: false);
+    for (final id in [101, 102, 201]) {
+      await s.updateCardAnswer('PERSONAL', id, true);
+    }
+    await s.saveDeckCheckpoint('PERSONAL', wordIds: [101, 201], index: 0);
+    expect((await materials.load()).completedDecks, 0);
+    await s.saveDeckCheckpoint('PERSONAL', wordIds: [101, 102], index: 0);
+    expect((await materials.load()).completedDecks, 1);
+    final words = await s.getCustomWords();
+    for (final word in words.where((w) => w.customDeckId == deckB)) {
+      await s.recordStudyResponse(
+          word: word,
+          deckId: 'PERSONAL',
+          totalCards: 2,
+          cardIndex: word.id - 201,
+          isMastered: false,
+          studyMode: true,
+          personalWordIds: {201, 202},
+          completesSession: word.id == 202);
+      expect((await materials.load()).completedDecks, word.id == 201 ? 1 : 2);
+    }
+  });
+
+  test('identical word IDs and case-distinct deck IDs need independent answers',
+      () async {
+    final s = FlashcardProgressService();
+    final materials = MaterialProgressRepository(loadIpa: false);
+    Future<void> respond(String id, int card) => s.recordStudyResponse(
+        word: EduWord.fromJson({
+          'id': card,
+          'custom_deck_id': id,
+          'level': 'PERSONAL',
+          'title': 'Fixture',
+          'viword': 'word'
+        }),
+        deckId: 'PERSONAL',
+        totalCards: 2,
+        cardIndex: card - 1,
+        isMastered: false,
+        studyMode: true,
+        personalWordIds: {1, 2},
+        completesSession: card == 2);
+    await respond('Case', 1);
+    await respond('case', 2);
+    expect((await materials.load()).completedDecks, 0);
+    await respond('Case', 2);
+    expect((await materials.load()).completedDecks, 1);
+    await respond('case', 1);
+    expect((await materials.load()).completedDecks, 2);
+    await respond('case', 1);
+    expect((await materials.load()).completedDecks, 2);
   });
 
   test('exact IDs and stale pending writes across logout and re-login',

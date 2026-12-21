@@ -58,8 +58,13 @@ class MaterialProgressRepository {
       final total = ids?.length;
       final complete =
           done != null && total != null && total > 0 && done == total;
-      if (complete) ++completedDecks;
       final key = deck.deckId.toUpperCase();
+      if (key == 'PERSONAL') {
+        // The shared checkpoint is not a separate completed deck.
+        completedDecks += await flashcards.completedPersonalDecks();
+      } else if (complete) {
+        ++completedDecks;
+      }
       final module = _vocabularyModule(key, deck.catalogCollection);
       if (module == null) continue;
       grouped[module]!.add(MaterialActivity(
