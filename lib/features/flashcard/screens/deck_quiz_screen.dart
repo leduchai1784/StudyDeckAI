@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
@@ -53,6 +55,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   bool _hasAnswered = false;
   int _correctAnswers = 0;
   bool _isQuizFinished = false;
+  bool _savingResult = false;
+  Timer? _autoAdvance;
 
   @override
   void initState() {
@@ -63,12 +67,14 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
 
   @override
   void dispose() {
+    _autoAdvance?.cancel();
     _ttsService.stop();
     super.dispose();
   }
 
   Future<void> _generateQuiz() async {
-    if (!mounted) return;
+    if (!mounted || _savingResult) return;
+    _autoAdvance?.cancel();
     setState(() {
       _isLoading = true;
       _loadError = false;
@@ -161,8 +167,10 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
     }
   }
 
-  void _selectAnswer(int optionIndex) {
-    if (_hasAnswered) return;
+  void _selectAnswer(int displayedIndex, int optionIndex) {
+    if (_currentIndex != displayedIndex || _hasAnswered || _isQuizFinished) {
+      return;
+    }
 
     final question = _questions[_currentIndex];
     final isCorrect = optionIndex == question.correctIndex;
@@ -182,15 +190,20 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
       isCorrect,
     );
 
-    // Auto advance after 1.2 seconds if user doesn't press next
-    Future.delayed(const Duration(milliseconds: 1400), () {
-      if (mounted && _hasAnswered) {
-        _goToNextQuestion();
-      }
+    _autoAdvance?.cancel();
+    _autoAdvance = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) _goToNextQuestion(displayedIndex);
     });
   }
 
-  void _goToNextQuestion() {
+  void _goToNextQuestion(int displayedIndex) {
+    if (_currentIndex != displayedIndex ||
+        !_hasAnswered ||
+        _isQuizFinished ||
+        _savingResult) {
+      return;
+    }
+    _autoAdvance?.cancel();
     if (_currentIndex + 1 < _questions.length) {
       setState(() {
         _currentIndex++;
@@ -204,6 +217,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   }
 
   Future<void> _finishQuiz() async {
+    if (_savingResult || _isQuizFinished) return;
+    setState(() => _savingResult = true);
     final total = _questions.length;
     final double score = total > 0 ? (_correctAnswers / total) * 100 : 0.0;
 
@@ -216,12 +231,17 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
       completedAt: DateTime.now(),
     );
 
-    await _progressService.recordQuizResult(session);
-
-    if (mounted) {
-      setState(() {
-        _isQuizFinished = true;
-      });
+    try {
+      await _progressService.recordQuizResult(session);
+      if (mounted) setState(() => _isQuizFinished = true);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Chưa lưu được kết quả. Vui lòng thử lại.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _savingResult = false);
     }
   }
 
@@ -273,7 +293,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   // Active Quiz View
   Widget _buildQuizActiveView() {
     final currentQ = _questions[_currentIndex];
-    final progressVal = (_currentIndex + 1) / _questions.length;
+    final displayedIndex = _currentIndex;
+    final progressVal = (displayedIndex + 1) / _questions.length;
 
     return SafeArea(
       child: Padding(
@@ -428,7 +449,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                   }
 
                   return InkWell(
-                    onTap: () => _selectAnswer(index),
+                    onTap: () => _selectAnswer(displayedIndex, index),
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -498,7 +519,9 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _goToNextQuestion,
+                  onPressed: _savingResult
+                      ? null
+                      : () => _goToNextQuestion(displayedIndex),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.of(context).primary,
                     foregroundColor: AppColors.of(context).surface,
