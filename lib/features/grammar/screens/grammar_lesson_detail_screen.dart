@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show max;
 
 import '../../../shared/responsive/responsive_builder.dart';
 
@@ -661,11 +662,18 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
     final currentSub = _currentSubtopic;
     final int questionCount = currentSub?.questions.length ?? 0;
+    final theme = Theme.of(context);
+    final titleStyle =
+        theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge!;
+    final titleLineHeight =
+        MediaQuery.textScalerOf(context).scale(titleStyle.fontSize ?? 20) *
+        (titleStyle.height ?? 1.5);
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         leading: const AppBackButton(),
+        toolbarHeight: max(kToolbarHeight, 2 * titleLineHeight.ceilToDouble()),
         title: Text(
           lesson.titleVi,
           maxLines: 2,
@@ -1799,8 +1807,13 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     }
     final finished = missing == questions.length;
     final reviewed = _reviewed(sub.id);
-    final last = _currentQuestionIndex + 1 == questions.length;
+    final current = _currentQuestionIndex;
+    final last = current + 1 == questions.length;
     void go(int index) {
+      // Ignore a second tap on the previous frame's button.
+      if (_currentQuestionIndex != current || _currentSubtopic?.id != sub.id) {
+        return;
+      }
       setState(() => _currentQuestionIndex = index);
       _saveDraft();
       _scrollToActiveQuestion(index);
@@ -1828,10 +1841,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       action = _submitSubtopic;
     } else if (!last) {
       label = 'Câu tiếp theo';
-      action = () => go(_currentQuestionIndex + 1);
+      action = () => go(current + 1);
     } else if (!finished) {
       label = 'Câu chưa làm (${missing + 1})';
-      if (missing != _currentQuestionIndex) action = () => go(missing);
+      if (missing != current) action = () => go(missing);
     } else {
       label = 'Xem kết quả';
       action = () => _showResults(sub);
@@ -2039,9 +2052,8 @@ class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
   bool checked = false;
 
   void advance() {
-    if (!checked) {
-      setState(() => checked = true);
-    } else if (index == widget.questions.length - 1) {
+    if (!checked || ModalRoute.of(context)?.isCurrent != true) return;
+    if (index == widget.questions.length - 1) {
       Navigator.of(context).pop();
     } else {
       setState(() {
@@ -2101,7 +2113,11 @@ class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: FilledButton(
-            onPressed: choice == null ? null : advance,
+            onPressed: choice == null
+                ? null
+                : checked
+                ? advance
+                : () => setState(() => checked = true),
             child: Text(
               !checked
                   ? 'Kiểm tra'

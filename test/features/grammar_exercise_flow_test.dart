@@ -386,6 +386,16 @@ void main() {
     await settle(tester);
   }
 
+  Future<void> rapidTaps(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    final point = tester.getCenter(finder.hitTestable());
+    await tester.tapAt(point);
+    await tester.tapAt(point);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+  }
+
   Future<void> capture(WidgetTester tester, String name) async {
     if (!const bool.fromEnvironment('AUDIT_CAPTURE')) return;
     await tester.runAsync(() async {
@@ -447,6 +457,73 @@ void main() {
     await tap(tester, find.byTooltip('Quay lại').last);
     expect(find.byType(CourseListScreen), findsOneWidget);
   });
+
+  if (CloudLearningCatalog.enabled) {
+    for (final (width, height, scale) in const [
+      (320.0, 568.0, 1.5),
+      (390.0, 844.0, 2.0),
+    ]) {
+      testWidgets('Rapid next stays in the selected Grammar section at $width',
+          (tester) async {
+        await open(tester, '/learning', Size(width, height), scale);
+        await tap(tester, find.text('Ngữ pháp').first);
+        await tester.enterText(
+            find.byType(TextField).first, 'ngu phap nhieu phan');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester);
+        Future<void> enterLesson() async {
+          await tap(tester, find.text('Phần luyện thứ nhất').first);
+          expect(find.text('Lý thuyết'), findsWidgets);
+          await toPractice(tester);
+        }
+
+        await enterLesson();
+        final choices = find.byType(GrammarAnswerOption);
+        final sections = find.textContaining('Các phần bài tập');
+        final next = find.text('Câu tiếp theo');
+        final second = find.byKey(
+          const ValueKey('grammar-practice-progress-second'),
+        );
+        await tap(tester, choices.first);
+        await tap(tester, next);
+        expect(find.text('CÂU 2 / 3'), findsOneWidget);
+        await rapidTaps(tester, next);
+        expect(find.text('CÂU 3 / 3'), findsOneWidget);
+        await tap(tester, sections);
+        await tap(tester, second);
+        await tap(tester, choices.at(1));
+        await rapidTaps(tester, next);
+        expect(find.text('CÂU 2 / 2'), findsOneWidget);
+        await capture(tester, '${width.toInt()}-second');
+        for (final label in ['Ngữ pháp nhiều phần', 'Xem tất cả']) {
+          final text = find.descendant(
+            of: find.byType(NavigationToolbar),
+            matching: find.text(label),
+          );
+          final paragraph = tester.renderObject<RenderParagraph>(text);
+          final height = paragraph.getMaxIntrinsicHeight(paragraph.size.width);
+          expect(paragraph.size.height, greaterThanOrEqualTo(height - 0.5));
+          final toolbar = tester.getRect(find.byType(NavigationToolbar).last);
+          expect(tester.getTopLeft(text).dy, greaterThanOrEqualTo(toolbar.top));
+          expect(
+            tester.getBottomLeft(text).dy,
+            lessThanOrEqualTo(toolbar.bottom),
+          );
+        }
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+        expect(find.byType(CourseListScreen), findsOneWidget);
+        await enterLesson();
+        expect(find.text('CÂU 3 / 3'), findsOneWidget);
+        await tap(tester, sections);
+        expect(find.text('Đã làm 1/3 câu'), findsOneWidget);
+        expect(find.text('Đã làm 1/2 câu'), findsOneWidget);
+        await tap(tester, second);
+        expect(find.text('CÂU 2 / 2'), findsOneWidget);
+        expect(calls.where((path) => path.contains('assessment')), isEmpty);
+      });
+    }
+  }
 
   for (final (width, height, scale) in const [
     (390.0, 844.0, 1.0),
@@ -515,7 +592,7 @@ void main() {
         );
         failReview = false;
       }
-      await tap(tester, scale == 1 ? find.text('Thử lại') : submit);
+      await rapidTaps(tester, scale == 1 ? find.text('Thử lại') : submit);
       expect(tester.widget<GrammarAnswerOption>(option.at(2)).answered, isTrue);
       expect(optionColor(option.at(2)), const Color(0xFFFDE7E5));
       expect(optionColor(option.first), AppTheme.successContainer);
@@ -563,13 +640,14 @@ void main() {
       expect(tester.widget<GrammarAnswerOption>(retry.first).answered, isFalse);
       expect(optionColor(retry.first), AppColors.sky);
       await capture(tester, '${width.toInt()}dp-${scale}x-09-retry');
-      await tap(tester, find.text('Kiểm tra'));
+      await rapidTaps(tester, find.text('Kiểm tra'));
+      expect(retryPage, findsOneWidget);
       expect(tester.widget<GrammarAnswerOption>(retry.first).answered, isTrue);
       expect(find.text('Dùng quieter than.'), findsOneWidget);
       await tester.ensureVisible(find.text('Dùng quieter than.'));
       await tester.pumpAndSettle();
       await capture(tester, '${width.toInt()}dp-${scale}x-10-rechecked');
-      await tap(tester, find.text('Về kết quả'));
+      await rapidTaps(tester, find.text('Về kết quả'));
       expect(summary, findsOneWidget);
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.text('Đúng 2/3 câu'), findsOneWidget);
@@ -850,6 +928,7 @@ void main() {
       await toPractice(tester);
       final options = find.byType(GrammarAnswerOption);
       await tap(tester, options.at(1));
+      expect(tester.widget<GrammarAnswerOption>(options.at(1)).answered, isTrue);
       expect(find.textContaining('Chưa đúng!'), findsNothing);
       expect(find.text('Nộp bài'), findsNothing);
       await tester.ensureVisible(options.first);
@@ -869,15 +948,16 @@ void main() {
       await tap(tester, find.text('Ôn câu sai'));
       expect(find.text('CÂU 1 / 2'), findsOneWidget);
       await tap(tester, options.first);
-      await tap(tester, find.text('Kiểm tra'));
-      await tap(tester, find.text('Câu tiếp theo'));
+      await rapidTaps(tester, find.text('Kiểm tra'));
+      expect(find.text('CÂU 1 / 2'), findsOneWidget);
+      await rapidTaps(tester, find.text('Câu tiếp theo'));
       expect(find.text('CÂU 2 / 2'), findsOneWidget);
       expect(
         tester.widget<GrammarAnswerOption>(options.first).selected,
         isFalse,
       );
       await tap(tester, options.first);
-      await tap(tester, find.text('Kiểm tra'));
+      await rapidTaps(tester, find.text('Kiểm tra'));
       expect(
         tester.widget<GrammarAnswerOption>(options.first).answered,
         isTrue,
