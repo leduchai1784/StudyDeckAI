@@ -92,7 +92,13 @@ class GeminiAiTutorService {
         if (version != _requestVersion) {
           throw const AiException(AiErrorCode.cancelled);
         }
-        final reply = AiResponse.text(output, 'text');
+        final citations = grounded && output['grounding'] == 'reference_used'
+            ? TutorCitation.readList(output['citations'])
+            : const <TutorCitation>[];
+        // Never persist unverified prose as a materials answer.
+        final reply = grounded && citations.isEmpty
+            ? 'Mình chưa tìm thấy học liệu StudyDeck đủ để trả lời câu này.'
+            : AiResponse.text(output, 'text');
         final now = DateTime.now();
         final next = [
           ..._messages,
@@ -105,9 +111,7 @@ class GeminiAiTutorService {
           ChatMessageModel(
               id: 'ai_${now.microsecondsSinceEpoch}',
               text: reply,
-              citations: grounded && output['grounding'] == 'reference_used'
-                  ? TutorCitation.readList(output['citations'])
-                  : const [],
+              citations: citations,
               isUser: false,
               timestamp: now,
               modeTag: modeTag),

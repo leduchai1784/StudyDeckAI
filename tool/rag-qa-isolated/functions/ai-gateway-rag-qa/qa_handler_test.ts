@@ -12,7 +12,8 @@ function check(value: unknown): asserts value {
   if (!value) throw new Error('Isolated RAG contract mismatch');
 }
 
-function fixture({ env = {}, user = learner, production = false }: {
+function fixture({ question = 'Phân biệt Present Perfect và Past Simple.', sections = [1, 2], env = {}, user = learner, production = false }: {
+  question?: string; sections?: number[] | null;
   env?: Record<string, string>; user?: string; production?: boolean;
 } = {}) {
   const events: string[] = [];
@@ -46,9 +47,10 @@ function fixture({ env = {}, user = learner, production = false }: {
       const payload = JSON.parse(String(init?.body));
       check(payload.model === 'deepseek-flash');
       check(!JSON.stringify(payload).includes('learner-private-fixture'));
+      if (sections === null) return new Response('invented answer', { status: 503 });
       return Response.json({
         choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({
-          source_id: 'sd-grammar-tense-01', sections: [1, 2],
+          source_id: 'sd-grammar-tense-01', sections,
         }) } }],
       });
     },
@@ -60,7 +62,7 @@ function fixture({ env = {}, user = learner, production = false }: {
       ...(method === 'POST' ? { body: JSON.stringify(operation === 'rag_availability' ? { operation } : {
         operation,
         request_id: requestId,
-        input: { text: 'Phân biệt Present Perfect và Past Simple.',
+        input: { text: question,
           mode: 'studydeck_materials',
           history: [{ role: 'user', text: 'learner-private-fixture' }] },
       }) } : {}),
@@ -124,4 +126,29 @@ Deno.test('production origin and signed-in account are both required, probe cost
   const result = await allowed.send('rag_chat', origin);
   check(result.status === 200 && (await result.json()).output.citations.length === 1);
   check(allowed.events.join() === 'auth,auth,quota,DeepSeek mock');
+});
+
+Deno.test('single-section citation matches the exact quote, failure retains only the related note', async () => {
+  const question = 'Khi nào dùng Present Perfect?';
+  for (const sections of [[2], [1], null]) {
+    const f = fixture({ env: enabled, question, sections });
+    const { output } = await (await f.send()).json();
+    check(f.events.join() === 'auth,quota,DeepSeek mock');
+    const excerpt = output.citations[0].excerpt;
+    check(excerpt.includes('Present Perfect (have/has'));
+    if (sections?.[0] === 2) {
+      check(!excerpt.includes('Past Simple describes'));
+      check(output.text === 'Trích nguyên văn từ học liệu StudyDeck:\n\n' + excerpt);
+    } else {
+      check(excerpt.startsWith('Past Simple describes'));
+      check(output.text.startsWith('Đây là đoạn học liệu liên quan.'));
+    }
+  }
+});
+
+Deno.test('ambiguous topics have no citation or provider call', async () => {
+  const f = fixture({ env: enabled, question: 'Past Simple và borrow?' });
+  const { output } = await (await f.send()).json();
+  check(output.grounding === 'insufficient_evidence' && output.citations.length === 0);
+  check(!f.events.includes('DeepSeek mock'));
 });
