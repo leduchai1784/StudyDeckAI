@@ -48,10 +48,8 @@ class FlashcardProgressService {
             : word.level.isNotEmpty
                 ? word.level
                 : deckId;
-        await updateCardAnswerGlobal(word.id, isMastered, targetDeckId: target);
-        if (deckId != target && deckId != 'SM2_REVIEW') {
-          await updateCardAnswer(deckId, word.id, isMastered);
-        }
+        await updateCardAnswerGlobal(word.id, isMastered,
+            targetDeckId: target, sessionDeckId: deckId);
         if (studyMode) {
           await recordDeckCardStudied(
               deckId, totalCards, cardIndex, isMastered);
@@ -344,6 +342,7 @@ class FlashcardProgressService {
     int wordId,
     bool isMastered, {
     String? targetDeckId,
+    String? sessionDeckId,
   }) async {
     return _storage.run(() async {
       final prefs = await _storage.open();
@@ -357,17 +356,33 @@ class FlashcardProgressService {
         allDeckIds.add(targetDeckId.toUpperCase());
       }
 
-      bool found = false;
+      final destinations = <String>{};
       for (final deck in allDeckIds) {
+        if (deck.toUpperCase() == 'SM2_REVIEW') continue;
         final stats = await getCardStats(deck);
-        if (stats.containsKey(wordId)) {
-          await updateCardAnswer(deck, wordId, isMastered);
-          found = true;
-        }
+        if (stats.containsKey(wordId)) destinations.add(deck);
       }
 
-      if (!found && targetDeckId != null && targetDeckId.isNotEmpty) {
-        await updateCardAnswer(targetDeckId, wordId, isMastered);
+      if (destinations.isEmpty &&
+          targetDeckId != null &&
+          targetDeckId.isNotEmpty) {
+        destinations.add(targetDeckId);
+      }
+      // The session aggregate may be missing even when the custom row exists.
+      if (sessionDeckId != null && sessionDeckId != targetDeckId) {
+        destinations.add(sessionDeckId);
+      }
+
+      final updated = <String>{};
+      for (final deck in destinations) {
+        final key = deck.toUpperCase();
+        if (key == 'SM2_REVIEW') continue;
+        if (updated.add(key)) {
+          await updateCardAnswer(deck, wordId, isMastered);
+        } else {
+          // Legacy mastered lists use the original case-sensitive deck name.
+          await recordWordProgress(deck, wordId, isMastered);
+        }
       }
     });
   }
@@ -478,6 +493,7 @@ class FlashcardProgressService {
         }
       }
 
+      periodicDueIds.removeAll(unmasteredIds);
       final int unmasteredCount = unmasteredIds.length;
       final int periodicDueCount = periodicDueIds.length;
       final int totalCount = unmasteredCount + periodicDueCount;
@@ -499,7 +515,7 @@ class FlashcardProgressService {
           }
         }
         for (final id in periodicDueIds) {
-          if (allWordsMap.containsKey(id) && !dueWords.any((w) => w.id == id)) {
+          if (allWordsMap.containsKey(id)) {
             dueWords.add(allWordsMap[id]!);
           }
         }
