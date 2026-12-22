@@ -283,30 +283,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     _unfocus();
   }
 
-  void _prevSentence() {
-    if (_currentIndex > 0) {
-      _saveCurrentAnswer();
-      setState(() {
-        _currentIndex--;
-        _loadSentenceState();
-      });
-      _playCurrentSentence(isSlow: false);
-      _unfocus();
-    }
-  }
-
-  void _nextSentence() {
-    if (_currentIndex < _exercise.sentences.length - 1) {
-      _saveCurrentAnswer();
-      setState(() {
-        _currentIndex++;
-        _loadSentenceState();
-      });
-      _playCurrentSentence(isSlow: false);
-      _unfocus();
-    } else {
-      _showFinishConfirmation();
-    }
+  void _moveFrom(int displayedIndex, int offset) {
+    // A second tap before the next frame must not skip or finish a sentence.
+    if (_isFinished || _currentIndex != displayedIndex) return;
+    _jumpToSentence(displayedIndex + offset);
   }
 
   void _jumpToSentence(int index) {
@@ -382,12 +362,16 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     );
   }
 
-  void _showFinishConfirmation() {
+  bool _confirmingFinish = false;
+
+  Future<void> _showFinishConfirmation() async {
+    if (_isFinished || _confirmingFinish) return;
+    _confirmingFinish = true;
     _stopAllAudio();
     final completedCount = _completedMap.length;
     final total = _exercise.sentences.length;
 
-    showDialog(
+    await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -429,7 +413,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           ),
         ],
       ),
-    );
+    ).whenComplete(() => _confirmingFinish = false);
   }
 
   void _resetExercise() {
@@ -489,7 +473,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       return _buildFinishedScreen();
     }
 
-    final currentSentence = _exercise.sentences[_currentIndex];
+    final displayedIndex = _currentIndex;
+    final currentSentence = _exercise.sentences[displayedIndex];
     final feedbackBorder = _isChecked
         ? OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppRadius.input),
@@ -799,7 +784,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: _currentIndex > 0 ? _prevSentence : null,
+                        onPressed: displayedIndex > 0
+                            ? () => _moveFrom(displayedIndex, -1)
+                            : null,
                         icon: const Icon(
                           AppIcons.back,
                           size: AppDimensions.navigationIcon,
@@ -855,8 +842,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _currentIndex < totalSentences - 1
-                              ? _nextSentence
+                          onPressed: displayedIndex < totalSentences - 1
+                              ? () => _moveFrom(displayedIndex, 1)
                               : _showFinishConfirmation,
                           icon: _currentIndex < totalSentences - 1
                               ? null
@@ -1182,7 +1169,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       const SizedBox(width: AppSpace.s8),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: _nextSentence,
+                          onPressed: displayedIndex < totalSentences - 1
+                              ? () => _moveFrom(displayedIndex, 1)
+                              : _showFinishConfirmation,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF007D53),
                             foregroundColor: Colors.white,
