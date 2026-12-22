@@ -86,6 +86,26 @@ void main() {
     expect(await progress.getFavoriteWordIds(), {8, 99});
     expect(find.text('Fixture word'), findsNothing);
   });
+  testWidgets('Removing the last favorite while searching restores the library link',
+      (tester) async {
+    await FlashcardProgressService().toggleFavoriteWordId(word.id);
+    await mount(
+        tester,
+        FavoriteWordsScreen(
+            loadCatalog: () async => [
+                  {
+                    'words': [word.toJson()]
+                  }
+                ]));
+    await tester.enterText(find.byType(TextField), 'Fixture');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byTooltip('Bỏ yêu thích Fixture word'));
+    await tester.tap(find.byTooltip('Bỏ yêu thích Fixture word'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Không tìm thấy từ'), findsNothing);
+    expect(find.text('Mở thư viện từ vựng'), findsOneWidget);
+  });
   testWidgets('Late favorite catalog reply cannot display A data after B login',
       (tester) async {
     await FlashcardProgressService().toggleFavoriteWordId(7);
