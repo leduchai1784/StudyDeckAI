@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:studydeck_ai/features/profile/screens/profile_screen.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +26,9 @@ void main() {
   late Supabase supabase;
   late Map<String, dynamic> metadata;
   Map<String, dynamic>? update;
+  Completer<void>? pending;
+  var failRead = false;
+  var writes = 0;
   var syncs = 0;
   Map<String, dynamic> user() => {
         'id': owner,
@@ -46,11 +51,18 @@ void main() {
         Object? body;
         if (request.url.path == '/auth/v1/user') {
           if (request.method == 'PUT') {
+            writes++;
+            if (pending != null) {
+              await pending!.future;
+              return http.Response('{"message":"offline"}', 400,
+                  request: request);
+            }
             update = jsonDecode(request.body) as Map<String, dynamic>;
             metadata = Map<String, dynamic>.from(update!['data']);
           }
           body = user();
         } else if (request.url.path == '/rest/v1/users') {
+          if (failRead) return http.Response("{}", 400, request: request);
           body = {
             'id': owner,
             'email': 'learner@example.invalid',
@@ -74,6 +86,9 @@ void main() {
       'full_name': 'Original Learner',
       'dob': '2004-08-17'
     };
+    pending = null;
+    failRead = false;
+    writes = 0;
     update = null;
     syncs = 0;
     final expiry =
@@ -96,13 +111,19 @@ void main() {
     await supabase.dispose();
   });
 
-  Future<void> showEditor(WidgetTester tester, {double scale = 1}) async {
-    final router = GoRouter(initialLocation: '/edit', routes: [
+  Future<void> showEditor(WidgetTester tester,
+      {bool fromProfile = false, double scale = 1}) async {
+    final router =
+        GoRouter(initialLocation: fromProfile ? '/' : '/edit-profile', routes: [
       GoRoute(
           path: '/',
-          builder: (_, __) => const Scaffold(body: Text('Profile test host')),
+          builder: (_, __) => fromProfile
+              ? const ProfileScreen()
+              : const Scaffold(body: Text('Profile test host')),
           routes: [
-            GoRoute(path: 'edit', builder: (_, __) => const EditProfileScreen())
+            GoRoute(
+                path: 'edit-profile',
+                builder: (_, __) => const EditProfileScreen())
           ]),
     ]);
     addTearDown(router.dispose);
@@ -115,6 +136,10 @@ void main() {
           child: child!),
     ));
     await tester.pumpAndSettle();
+    if (fromProfile) {
+      await tester.tap(find.byTooltip('Sửa hồ sơ'));
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> closeEditor(WidgetTester tester) async {
@@ -190,6 +215,90 @@ void main() {
     expect(syncs, 1);
     expect(find.text('Profile test host'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await closeEditor(tester);
+  });
+
+  testWidgets(
+      'profile entry: double tap sends one request and failure keeps draft for retry',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    await showEditor(tester, fromProfile: true, scale: 2);
+    final name = find.byType(TextField).first;
+    await tester.enterText(name, 'New Learner');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    final save = find.text('Lưu thay đổi');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    pending = Completer<void>();
+    await tester.tap(save);
+    await tester.tap(save);
+    await tester.pump();
+    expect(writes, 1);
+    final locked = tester.widget<TextField>(name).readOnly;
+    pending!.complete();
+    await tester.pumpAndSettle();
+    expect(writes, 1);
+    expect(locked, isTrue);
+    expect(find.text('New Learner'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+    pending = null;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(writes, 2);
+    expect(syncs, 1);
+    expect(find.byTooltip('Sửa hồ sơ'), findsOneWidget);
+    await closeEditor(tester);
+  });
+
+  testWidgets(
+      'failed read blocks incomplete edits until retry and Back discards draft',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    failRead = true;
+    await showEditor(tester);
+    expect(find.text('Lưu thay đổi'), findsNothing);
+    expect(find.text('Thử lại'), findsOneWidget);
+    failRead = false;
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('17/08/2004'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Discard me');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Profile test host'), findsOneWidget);
+    expect(writes, 0);
+    await closeEditor(tester);
+  });
+
+  testWidgets(
+      'session loss during save hides old draft and suppresses late result',
+      (tester) async {
+    await showEditor(tester);
+    await tester.enterText(find.byType(TextField).first, 'Private Draft');
+    final save = find.text('Lưu thay đổi');
+    await tester.ensureVisible(save);
+    pending = Completer<void>();
+    await tester.tap(save);
+    await tester.pump();
+    expect(writes, 1);
+    UserScope.instance.blockForSignOut(supabase.client);
+    pending!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Private Draft'), findsNothing);
+    expect(find.textContaining('Phiên đăng nhập'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(syncs, 0);
     await closeEditor(tester);
   });
 }
