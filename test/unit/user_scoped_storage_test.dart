@@ -6,10 +6,39 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_translation_repository.dart';
+
+class _DelayedStore extends InMemorySharedPreferencesStore {
+  _DelayedStore() : super.empty();
+
+  final pending = <String, Completer<bool>>{};
+  final started = <String, Completer<void>>{};
+
+  void hold(String key) {
+    pending[key] = Completer<bool>();
+    started[key] = Completer<void>();
+  }
+
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    final gate = pending[key];
+    if (gate != null) {
+      started[key]!.complete();
+      if (!await gate.future) return false;
+    }
+    return super.setValue(type, key, value);
+  }
+
+  Future<Map?> envelope(String key) async {
+    final raw = (await getAll())[key];
+    return raw == null ? null : jsonDecode(raw as String) as Map;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +46,92 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting(null);
     UserScope.instance.selectForTesting('a');
+  });
+
+  group('platform commit failures', () {
+    late _DelayedStore store;
+    late UserScopedStorage a;
+    late String key;
+    setUp(() {
+      final original = SharedPreferencesStorePlatform.instance;
+      store = _DelayedStore();
+      SharedPreferencesStorePlatform.instance = store;
+      addTearDown(() => SharedPreferencesStorePlatform.instance = original);
+      a = UserScopedStorage();
+      key = 'flutter.${a.namespace}';
+    });
+
+    Future<bool> write(UserScopedStorage storage, int cursor) => storage
+        .run(() async => (await storage.open()).setInt('cursor', cursor));
+
+    Future<int?> read(UserScopedStorage storage) =>
+        storage.run(() async => (await storage.open()).getInt('cursor'));
+
+    for (final throws in [false, true]) {
+      test('queued edit excludes rejected progress (throws: $throws)',
+          () async {
+        await write(a, 2);
+        store.hold(key);
+        final error = Exception('platform failed');
+        final rejected = expectLater(
+            write(a, 9), throwsA(throws ? same(error) : isA<StateError>()));
+        await store.started[key]!.future;
+        final next = UserScopedStorage();
+        final queued = next.run(() async {
+          final prefs = await next.open();
+          expect(prefs.getInt('cursor'), 2);
+          await prefs.setBool('benign', true);
+        });
+        final gate = store.pending.remove(key)!;
+        if (throws) {
+          gate.completeError(error);
+        } else {
+          gate.complete(false);
+        }
+        await rejected;
+        await queued;
+        expect(await read(a), 2);
+        expect(
+            await a.run(() async => (await a.open()).getBool('benign')), true);
+        expect(await store.envelope(key), {
+          'ownerId': 'a',
+          'schemaVersion': 1,
+          'values': {'cursor': 2, 'benign': true},
+        });
+      });
+    }
+
+    test('failed first write leaves no envelope', () async {
+      store.hold(key);
+      final rejected = expectLater(write(a, 9), throwsStateError);
+      await store.started[key]!.future;
+      store.pending.remove(key)!.complete(false);
+      await rejected;
+      expect(await read(UserScopedStorage()), isNull);
+      expect(await store.envelope(key), isNull);
+    });
+
+    test('A failure leaves a pending B commit intact', () async {
+      await write(a, 2);
+      store.hold(key);
+      final rejected = expectLater(write(a, 9), throwsStateError);
+      await store.started[key]!.future;
+      UserScope.instance.selectForTesting('b');
+      final b = UserScopedStorage();
+      final bKey = 'flutter.${b.namespace}';
+      store.hold(bKey);
+      final saving = write(b, 5);
+      await store.started[bKey]!.future;
+      store.pending.remove(key)!.complete(false);
+      await rejected;
+      store.pending.remove(bKey)!.complete(true);
+      await saving;
+      expect(await read(b), 5);
+      expect((await store.envelope(bKey))!['values'], {'cursor': 5});
+      UserScope.instance.selectForTesting('a');
+      expect(await read(UserScopedStorage()), 2);
+      expect((await store.envelope(key))!['values'], {'cursor': 2});
+    });
   });
 
   test('favorites, SRS, personal decks and history stay with A across A B A',

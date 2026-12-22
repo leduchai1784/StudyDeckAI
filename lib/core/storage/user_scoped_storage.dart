@@ -13,6 +13,25 @@ class UserScopedStorage {
       : lease = (scope ?? UserScope.instance).capture();
   static final _transactionKey = Object();
   static final Map<String, Future<void>> _tails = {};
+  // Legacy preferences cache writes before the platform acknowledges them.
+  // Keep only the last committed value per failed key on this cache instance.
+  static final _failed =
+      Expando<Map<String, ({String rejected, String? prior})>>();
+
+  static String? _committed(SharedPreferences prefs, String key) {
+    final cached = prefs.get(key);
+    if (cached != null && cached is! String) {
+      throw const FormatException('Invalid private storage envelope');
+    }
+    final failure = _failed[prefs]?[key];
+    if (failure != null) {
+      if (cached == failure.rejected) return failure.prior;
+      // A reload or replacement has already displaced the speculative value.
+      _failed[prefs]!.remove(key);
+    }
+    return cached as String?;
+  }
+
   String? get namespace => lease.owner == null
       ? null
       : 'user:${Uri.encodeComponent(lease.owner!)}:private:v1';
@@ -36,10 +55,11 @@ class UserScopedStorage {
       final prefs = await SharedPreferences.getInstance();
       lease.validate();
       var values = <String, Object>{};
-      if (key != null && prefs.containsKey(key)) {
+      final committed = key == null ? null : _committed(prefs, key);
+      if (committed != null) {
         dynamic decoded;
         try {
-          decoded = jsonDecode(prefs.getString(key)!);
+          decoded = jsonDecode(committed);
         } catch (_) {
           // The original decoder error may include the private source.
           throw const FormatException('Invalid private storage envelope');
@@ -58,14 +78,24 @@ class UserScopedStorage {
       lease.validate();
       if (transaction._dirty) {
         lease.validate(writing: true);
-        final saved = await prefs.setString(
-            key!,
-            jsonEncode({
-              'schemaVersion': 1,
-              'ownerId': lease.owner,
-              'values': values,
-            }));
-        if (!saved) throw StateError('Private storage write failed');
+        final encoded = jsonEncode({
+          'schemaVersion': 1,
+          'ownerId': lease.owner,
+          'values': values,
+        });
+        final ownerKey = key!;
+        try {
+          if (!await prefs.setString(ownerKey, encoded)) {
+            throw StateError('Private storage write failed');
+          }
+        } catch (_) {
+          // Before releasing the queue, mask even a failed first write.
+          // Reloading all preferences could erase another owner's pending write.
+          (_failed[prefs] ??= {})[ownerKey] =
+              (rejected: encoded, prior: committed);
+          rethrow;
+        }
+        _failed[prefs]?.remove(ownerKey);
         lease.validate();
       }
       return result;
