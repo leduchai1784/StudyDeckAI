@@ -351,10 +351,127 @@ void main() {
     }
   });
 
+  Future<void> setMembers(Map<String, List<int>> decks) async {
+    final storage = UserScopedStorage();
+    await storage.run(() async {
+      await (await storage.open()).setString(
+          'studydeck_custom_flashcards_v1',
+          jsonEncode([
+            for (final entry in decks.entries)
+              for (final id in entry.value)
+                {
+                  'id': id,
+                  if (entry.key != defaultId) 'custom_deck_id': entry.key,
+                  'level': 'PERSONAL',
+                  'title': 'Fixture',
+                  'viword': 'word',
+                }
+          ]));
+    });
+  }
+
+  Future<void> expectReadOnlyCount(int count) async {
+    final prefs = await SharedPreferences.getInstance();
+    Map<String, Object?> snapshot() =>
+        {for (final key in prefs.getKeys()) key: prefs.get(key)};
+    final before = snapshot();
+    expect(await FlashcardProgressService().completedPersonalDecks(), count);
+    expect(snapshot(), before);
+  }
+
+  test('current membership controls completion despite retained answers',
+      () async {
+    await seed();
+    final s = FlashcardProgressService();
+    Future<void> respondLast() async {
+      final words = await s.getWordsForCustomDeck(deckA);
+      await s.recordStudyResponse(
+          word: words.last,
+          deckId: 'PERSONAL',
+          totalCards: words.length,
+          cardIndex: words.length - 1,
+          isMastered: true,
+          studyMode: true,
+          personalWordIds: words.map((w) => w.id).toSet(),
+          completesSession: true);
+    }
+
+    await setMembers({
+      deckA: [101]
+    });
+    await respondLast();
+    await expectReadOnlyCount(1);
+    await setMembers({
+      deckA: [101, 102]
+    });
+    await expectReadOnlyCount(0);
+    await respondLast();
+    await expectReadOnlyCount(1);
+    await setMembers({});
+    await expectReadOnlyCount(0);
+  });
+
+  for (final legacy in [false, true]) {
+    test('deleted deck with retained words and evidence, legacy=$legacy',
+        () async {
+      await seed();
+      final s = FlashcardProgressService();
+      await s.saveDeckCheckpoint('PERSONAL', wordIds: [101, 102], index: 0);
+      for (final word in await s.getWordsForCustomDeck(deckA)) {
+        if (legacy) {
+          await s.updateCardAnswer('PERSONAL', word.id, true);
+        } else {
+          await s.recordStudyResponse(
+              word: word,
+              deckId: 'PERSONAL',
+              totalCards: 2,
+              cardIndex: word.id - 101,
+              isMastered: true,
+              studyMode: true,
+              personalWordIds: {101, 102},
+              completesSession: word.id == 102);
+        }
+      }
+      await s.saveDeckCheckpoint('PERSONAL',
+          personalDeckId: deckB, wordIds: [201, 202], index: 1);
+      await expectReadOnlyCount(1);
+      await s.deleteCustomDeck(deckA);
+      expect(await s.getWordsForCustomDeck(deckA), hasLength(2));
+      await expectReadOnlyCount(0);
+      expect(await s.getPersonalResume(deckB), 202);
+      expect(
+          (await MaterialProgressRepository(loadIpa: false).load())
+              .completedDecks,
+          0);
+    });
+  }
+
+  test('absent metadata supports only the implicit default without writes',
+      () async {
+    final s = FlashcardProgressService();
+    await setMembers({
+      defaultId: [101],
+      deckA: [102]
+    });
+    for (final id in [101, 102]) {
+      await s.updateCardAnswer('PERSONAL', id, true);
+      await s.saveDeckCheckpoint('PERSONAL', wordIds: [id], index: 0);
+      await expectReadOnlyCount(id == 101 ? 1 : 0);
+    }
+  });
+
   test('identical word IDs and case-distinct deck IDs need independent answers',
       () async {
     final s = FlashcardProgressService();
     final materials = MaterialProgressRepository(loadIpa: false);
+    await s.saveCustomDecks([
+      for (final id in ['Case', 'case'])
+        UserCustomDeck(id: id, name: id, createdAt: DateTime.utc(2025)),
+    ]);
+    await setMembers({
+      'Case': [1, 2],
+      'case': [1, 2]
+    });
     Future<void> respond(String id, int card) => s.recordStudyResponse(
         word: EduWord.fromJson({
           'id': card,

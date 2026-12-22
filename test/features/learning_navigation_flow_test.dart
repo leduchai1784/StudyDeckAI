@@ -489,6 +489,57 @@ void main() {
     });
   }
 
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Deck detail quiz advances once and records once at $width',
+        (tester) async {
+      final router = await open(tester, '/learning');
+      tester.view.physicalSize = Size(width, 844);
+      router.push('/deck-detail', extra: {'deckId': 'A1'});
+      await settle(tester);
+      final quiz = find.text('Làm bài kiểm tra');
+      await tester.ensureVisible(quiz);
+      await tester.pumpAndSettle();
+      await tester.tap(quiz);
+      await settle(tester);
+
+      Future<void> answer() async {
+        final option = find.textContaining('Nghĩa A1 word').first;
+        await tester.ensureVisible(option);
+        await tester.tap(option);
+        await tester.pump();
+      }
+
+      Future<void> advance(String label, {bool doubleTap = false}) async {
+        final button = find.text(label);
+        final point = tester.getCenter(button.hitTestable());
+        await tester.tapAt(point);
+        if (doubleTap) await tester.tapAt(point);
+        await tester.pump();
+      }
+
+      expect(find.text('Câu 1 / 3'), findsOneWidget);
+      await answer();
+      await tester.pump(const Duration(milliseconds: 600));
+      await advance('Câu tiếp theo');
+      expect(find.text('Câu 2 / 3'), findsOneWidget);
+
+      await answer();
+      // Only the previous question's deadline has elapsed.
+      await tester.pump(const Duration(milliseconds: 850));
+      expect(find.text('Câu 2 / 3'), findsOneWidget);
+      await advance('Câu tiếp theo', doubleTap: true);
+      expect(find.text('Câu 3 / 3'), findsOneWidget);
+      expect(find.text('Xem kết quả kiểm tra'), findsNothing);
+
+      await answer();
+      await advance('Xem kết quả kiểm tra', doubleTap: true);
+      await tester.pump(const Duration(milliseconds: 1500));
+      await settle(tester);
+      expect(
+          await FlashcardProgressService().getQuizSessions('A1'), hasLength(1));
+    });
+  }
+
   testWidgets('missing grammar ID displays empty, not the first fixture lesson',
       (tester) async {
     final router = await open(tester, '/learning');

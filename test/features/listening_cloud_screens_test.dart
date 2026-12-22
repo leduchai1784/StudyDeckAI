@@ -51,7 +51,8 @@ void main() {
     ListeningService.overrideForTesting = null;
   });
 
-  ListeningService buildFixtureService({bool fail = false}) {
+  ListeningService buildFixtureService(
+      {bool fail = false, bool twoSentences = false}) {
     final client = SupabaseClient(
       'https://listening-ui-fixture.invalid',
       'public-fixture-key',
@@ -125,7 +126,7 @@ void main() {
               'category': 'ielts_speaking',
               'description': 'Robots dictation',
               'duration_minutes': 3,
-              'total_sentences': 1,
+              'total_sentences': twoSentences ? 2 : 1,
               'difficulty_tier': 'Dễ',
             },
             {
@@ -153,6 +154,18 @@ void main() {
               'time_start': null,
               'time_end': null,
             },
+            if (twoSentences)
+              {
+                'id': 2,
+                'exercise_id': 'dict_ielts_01',
+                'sentence_number': 2,
+                'target_text': 'People build robots.',
+                'hint': 'R_____ a_____ h_____.',
+                'translation_vi': 'Robot hỗ trợ con người.',
+                'audio_url': null,
+                'time_start': null,
+                'time_end': null,
+              },
           ];
         } else if (req.url.path.endsWith('/ipa_categories')) {
           body = [
@@ -223,6 +236,87 @@ void main() {
     expect(find.text('Nộp bài & Xem điểm'), findsNothing);
   });
 
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Dictation rapid navigation at ${width}dp', (tester) async {
+      tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const Scaffold(body: LearningOverview()),
+        ),
+        userRoutes
+            .whereType<GoRoute>()
+            .singleWhere((r) => r.path == '/dictation'),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+            theme: AppTheme.lightTheme,
+            routerConfig: router,
+            builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(1.5)),
+                child: child!)),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> tap(Finder finder) async {
+        await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      ListeningService.overrideForTesting = buildFixtureService(fail: true);
+      await tap(find.text('Chép chính tả'));
+      ListeningService.overrideForTesting =
+          buildFixtureService(twoSentences: true);
+      await tap(find.text('Thử lại'));
+      await tap(find.text('Robots & AI'));
+      final answer = find.byType(TextField).last;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+      await tester.enterText(answer, 'Robots');
+      await tester.pumpAndSettle();
+      Future<void> twice(String label) async {
+        final finder = find.text(label);
+        await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+        await tester.pumpAndSettle();
+        final point = tester.getCenter(finder.hitTestable());
+        await tester.tapAt(point);
+        await tester.tapAt(point);
+        await tester.pumpAndSettle();
+      }
+
+      await twice('Sau');
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.textContaining('Câu 2/2'), findsOneWidget);
+      expect(find.text('Đã làm: 0/2'), findsOneWidget);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      await tap(find.text('Trước'));
+      expect(tester.widget<TextField>(answer).controller!.text, 'Robots');
+      await tester.enterText(answer, 'Robots assist humans.');
+      await twice('Kiểm tra câu trả lời');
+      expect(find.text('Đã làm: 1/2'), findsOneWidget);
+      await twice('Câu tiếp theo');
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.enterText(answer, 'People build robots.');
+      await tap(find.text('Kiểm tra câu trả lời'));
+      expect(find.text('Đã làm: 2/2'), findsOneWidget);
+      await twice('Hoàn thành bài tập');
+      await tap(find.text('Xem kết quả'));
+      expect(find.textContaining('Không phải điểm đánh giá chính thức'),
+          findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tap(find.text('Robots & AI'));
+      expect(find.text('Đã làm: 0/2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets(
       '390dp Dictation: catalog filter, icon hint, local check and result',
       (tester) async {

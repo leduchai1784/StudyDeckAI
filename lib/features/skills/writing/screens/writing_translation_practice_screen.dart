@@ -272,6 +272,12 @@ class _WritingTranslationPracticeScreenState
         .trim();
   }
 
+  void _moveFrom(int displayedIndex, int offset) {
+    // Ignore a second tap on the previous frame's navigation button.
+    if (_currentIndex != displayedIndex) return;
+    _goToSentence(displayedIndex + offset);
+  }
+
   void _goToSentence(int newIndex) {
     if (newIndex < 0 || newIndex >= widget.exercise.sentences.length) return;
     setState(() {
@@ -399,6 +405,7 @@ class _WritingTranslationPracticeScreenState
     }
 
     final total = widget.exercise.sentences.length;
+    final displayedIndex = _currentIndex;
     final progress = (total > 0) ? (_currentIndex + 1) / total : 0.0;
     final revealAll = _revealedAll[_currentIndex] ?? false;
 
@@ -842,8 +849,8 @@ class _WritingTranslationPracticeScreenState
                   Expanded(
                     flex: 4,
                     child: OutlinedButton.icon(
-                      onPressed: _currentIndex > 0
-                          ? () => _goToSentence(_currentIndex - 1)
+                      onPressed: displayedIndex > 0
+                          ? () => _moveFrom(displayedIndex, -1)
                           : null,
                       icon: const Icon(AppIcons.back,
                           size: AppDimensions.navigationIcon),
@@ -864,8 +871,8 @@ class _WritingTranslationPracticeScreenState
                     flex: 4,
                     child: OutlinedButton.icon(
                       iconAlignment: IconAlignment.end,
-                      onPressed: _currentIndex < total - 1
-                          ? () => _goToSentence(_currentIndex + 1)
+                      onPressed: displayedIndex < total - 1
+                          ? () => _moveFrom(displayedIndex, 1)
                           : _isSubmitted && !_saving
                               ? _showSummary
                               : null,

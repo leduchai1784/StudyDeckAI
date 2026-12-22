@@ -56,10 +56,8 @@ class FlashcardProgressService {
             : word.level.isNotEmpty
                 ? word.level
                 : deckId;
-        await updateCardAnswerGlobal(word.id, isMastered, targetDeckId: target);
-        if (deckId != target && deckId != 'SM2_REVIEW') {
-          await updateCardAnswer(deckId, word.id, isMastered);
-        }
+        await updateCardAnswerGlobal(word.id, isMastered,
+            targetDeckId: target, sessionDeckId: deckId);
         if (studyMode) {
           await recordDeckCardStudied(deckId, totalCards, cardIndex, isMastered,
               personalWordIds: personalWordIds);
@@ -185,12 +183,35 @@ class FlashcardProgressService {
         .setString(_personalAnswersKey, jsonEncode(records));
   }
 
+  // Mirror getCustomDecks' implicit default without creating metadata.
+  Future<Set<String>> _personalDeckIds() async {
+    final raw = (await _storage.open()).getString(_customDecksKey);
+    if (raw == null || raw.isEmpty) return {'default_personal'};
+    try {
+      final decks = jsonDecode(raw) as List;
+      if (decks.isEmpty) return {'default_personal'};
+      return decks
+          .map((item) =>
+              UserCustomDeck.fromJson(item as Map<String, dynamic>).id)
+          .where((id) => id.isNotEmpty)
+          .toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
   Future<int> completedPersonalDecks() => _storage.run(() async {
+        if (_storage.lease.owner == null) return 0;
+        final ids = await _personalDeckIds();
+        final current = <String, Set<int>>{};
+        for (final word in await getCustomWords()) {
+          final id = word.customDeckId ?? 'default_personal';
+          if (ids.contains(id)) (current[id] ??= <int>{}).add(word.id);
+        }
         final records = await _personalAnswers();
-        return records.values
-            .where((record) =>
-                record.members.isNotEmpty &&
-                record.answered.containsAll(record.members))
+        return current.entries
+            .where((deck) =>
+                records[deck.key]?.answered.containsAll(deck.value) ?? false)
             .length;
       });
 
@@ -431,6 +452,7 @@ class FlashcardProgressService {
     int wordId,
     bool isMastered, {
     String? targetDeckId,
+    String? sessionDeckId,
   }) async {
     return _storage.run(() async {
       final prefs = await _storage.open();
@@ -444,17 +466,33 @@ class FlashcardProgressService {
         allDeckIds.add(targetDeckId.toUpperCase());
       }
 
-      bool found = false;
+      final destinations = <String>{};
       for (final deck in allDeckIds) {
+        if (deck.toUpperCase() == 'SM2_REVIEW') continue;
         final stats = await getCardStats(deck);
-        if (stats.containsKey(wordId)) {
-          await updateCardAnswer(deck, wordId, isMastered);
-          found = true;
-        }
+        if (stats.containsKey(wordId)) destinations.add(deck);
       }
 
-      if (!found && targetDeckId != null && targetDeckId.isNotEmpty) {
-        await updateCardAnswer(targetDeckId, wordId, isMastered);
+      if (destinations.isEmpty &&
+          targetDeckId != null &&
+          targetDeckId.isNotEmpty) {
+        destinations.add(targetDeckId);
+      }
+      // The session aggregate may be missing even when the custom row exists.
+      if (sessionDeckId != null && sessionDeckId != targetDeckId) {
+        destinations.add(sessionDeckId);
+      }
+
+      final updated = <String>{};
+      for (final deck in destinations) {
+        final key = deck.toUpperCase();
+        if (key == 'SM2_REVIEW') continue;
+        if (updated.add(key)) {
+          await updateCardAnswer(deck, wordId, isMastered);
+        } else {
+          // Legacy mastered lists use the original case-sensitive deck name.
+          await recordWordProgress(deck, wordId, isMastered);
+        }
       }
     });
   }
@@ -565,6 +603,7 @@ class FlashcardProgressService {
         }
       }
 
+      periodicDueIds.removeAll(unmasteredIds);
       final int unmasteredCount = unmasteredIds.length;
       final int periodicDueCount = periodicDueIds.length;
       final int totalCount = unmasteredCount + periodicDueCount;
@@ -586,7 +625,7 @@ class FlashcardProgressService {
           }
         }
         for (final id in periodicDueIds) {
-          if (allWordsMap.containsKey(id) && !dueWords.any((w) => w.id == id)) {
+          if (allWordsMap.containsKey(id)) {
             dueWords.add(allWordsMap[id]!);
           }
         }

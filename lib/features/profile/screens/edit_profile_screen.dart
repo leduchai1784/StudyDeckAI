@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../app/theme.dart';
+import '../../../core/storage/user_scope.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/user_service.dart';
 import '../../../shared/utils/avatar_helper.dart';
@@ -21,6 +22,7 @@ class EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   final UserService _userService = UserService();
+  final _lease = UserScope.instance.capture();
   final ImagePicker _picker = ImagePicker();
 
   final _nameController = TextEditingController();
@@ -28,6 +30,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _dobController = TextEditingController();
 
   String? _avatarUrl;
+  bool _loadFailed = false;
   bool _isLoading = true;
   bool _isSaving = false;
   bool _isUpdatingAvatar = false;
@@ -35,12 +38,32 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_onScopeChanged);
     _loadUserInfo();
   }
 
+  void _onScopeChanged() {
+    if (!_lease.isCurrent) setState(() {});
+  }
+
   Future<void> _loadUserInfo() async {
-    // 1. Pre-fill from SharedPreferences for instant UI rendering
+    if (!_lease.isCurrent) return;
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
+    try {
+      await _readProfile();
+    } catch (_) {
+      _loadFailed = true;
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _readProfile() async {
     final prefs = await _userService.cachedPresentation();
+    if (!mounted || !_lease.isCurrent) return;
     final cachedName = prefs['user_name'];
     final cachedEmail = prefs['user_email'];
     final cachedAvatar = prefs['user_avatar'];
@@ -57,8 +80,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     // 2. Fetch fresh user info from API
     final res = await _userService.getUserInfo();
+    if (!mounted || !_lease.isCurrent) return;
     final u = _userService.parseUserData(res);
-    if (u != null) {
+    if (res['success'] != true || u == null) {
+      // Cached presentation has no DOB. Saving it could erase the stored date.
+      _loadFailed = true;
+      return;
+    } else {
       final profile = UserProfileModel.fromJson(u);
 
       final first =
@@ -83,12 +111,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (profile.avatar != null && profile.avatar!.isNotEmpty) {
         _avatarUrl = profile.avatar;
       }
-    }
-
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-      });
     }
   }
 
@@ -241,6 +263,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _handleSave() async {
+    if (_isSaving || _isUpdatingAvatar || !_lease.isCurrent) return;
     final fullName = _nameController.text.trim();
 
     if (fullName.isEmpty) {
@@ -264,21 +287,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       lastname = parts.sublist(1).join(' ');
     }
 
+    FocusScope.of(context).unfocus();
     setState(() {
       _isSaving = true;
     });
 
-    final res = await _userService.updateUserInfo(
-      firstname: firstname,
-      lastname: lastname,
-      dob: DateFormatter.toApiDate(_dobController.text.trim()),
-    );
-
-    if (!mounted) return;
-
-    setState(() {
-      _isSaving = false;
-    });
+    Map<String, dynamic> res;
+    try {
+      res = await _userService.updateUserInfo(
+        firstname: firstname,
+        lastname: lastname,
+        dob: DateFormatter.toApiDate(_dobController.text.trim()),
+      );
+    } catch (_) {
+      res = {'success': false};
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+    if (!mounted || !_lease.isCurrent) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
 
     if (res['success'] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -302,6 +329,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   void dispose() {
+    UserScope.instance.removeListener(_onScopeChanged);
     _nameController.dispose();
     _emailController.dispose();
     _dobController.dispose();
@@ -335,6 +363,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_lease.isCurrent || _lease.owner == null || _loadFailed) {
+      return LearningPage(
+          title: 'Chỉnh sửa hồ sơ',
+          showBackButton: true,
+          children: [
+            if (!_lease.isCurrent || _lease.owner == null)
+              const Text('Phiên đăng nhập đã thay đổi. Vui lòng mở lại hồ sơ.')
+            else
+              LearningStatePanel(
+                  kind: LearningStateKind.error, onRetry: _loadUserInfo)
+          ]);
+    }
     final type = Theme.of(context).textTheme;
     final image = AvatarHelper.imageProvider(_avatarUrl);
     final avatarBusy = _isSaving || _isUpdatingAvatar;
@@ -411,6 +451,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       _label('Họ và tên'),
                       TextField(
                         controller: _nameController,
+                        readOnly: _isSaving,
                         style: type.bodyMedium!
                             .copyWith(color: AppColors.of(context).onSurface),
                         keyboardType: TextInputType.name,
@@ -434,6 +475,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       _label('Ngày sinh'),
                       TextField(
                         controller: _dobController,
+                        readOnly: _isSaving,
                         keyboardType: TextInputType.datetime,
                         textInputAction: TextInputAction.done,
                         style: type.bodyMedium!

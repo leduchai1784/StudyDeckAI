@@ -459,9 +459,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final resumed = checkpoint;
     setState(() {
       _studyPlan = plan;
-      _grammarSession = resumed == null
-          ? null
-          : (checkpoint: resumed, minutes: remaining);
+      _grammarSession =
+          resumed == null ? null : (checkpoint: resumed, minutes: remaining);
       _planCatalogUnavailable = unavailable;
       _planning = false;
     });
@@ -537,13 +536,13 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             plan.reviewMinutes == plan.budgetMinutes
                 ? 'Toàn bộ quỹ thời gian được dành để ôn thẻ đến hạn.'
                 : shortestLessonMinutes != null
-                ? 'Còn ${plan.remainingMinutes} phút. Bài Ngữ pháp mới '
-                    'ngắn nhất cần khoảng $shortestLessonMinutes phút.'
-                : !CloudLearningCatalog.enabled &&
-                      widget.planGrammarLoader == null
-                ? 'Ngoại tuyến chưa có học liệu đã xác thực thời lượng.'
-                : 'Chưa có bài mới vừa thời lượng và kỹ năng đã chọn. '
-                    'Hiện chỉ xét bài Ngữ pháp có thời lượng.',
+                    ? 'Còn ${plan.remainingMinutes} phút. Bài Ngữ pháp mới '
+                        'ngắn nhất cần khoảng $shortestLessonMinutes phút.'
+                    : !CloudLearningCatalog.enabled &&
+                            widget.planGrammarLoader == null
+                        ? 'Ngoại tuyến chưa có học liệu đã xác thực thời lượng.'
+                        : 'Chưa có bài mới vừa thời lượng và kỹ năng đã chọn. '
+                            'Hiện chỉ xét bài Ngữ pháp có thời lượng.',
           ),
       ],
       OutlinedButton(
@@ -563,11 +562,45 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     var goal = _goal ?? _goals.first;
     var minutes = _duration;
     final skills = {..._skills};
-    final save = await showModalBottomSheet<bool>(
+    var saving = false;
+    var failed = false;
+
+    Future<void> save(BuildContext sheet, StateSetter update) async {
+      if (saving || !_lease.isCurrent) return;
+      update(() => saving = true);
+      try {
+        await _storage.run(() async {
+          final prefs = await _storage.open();
+          await prefs.setString('roadmap.goal', goal);
+          await prefs.setInt('roadmap.minutes', minutes);
+          await prefs.setStringList('roadmap.skills', skills.toList());
+        });
+        if (mounted && _lease.isCurrent) {
+          setState(() {
+            _goal = goal;
+            _duration = minutes;
+            _skills = skills;
+            _clearStudyPlan();
+          });
+        }
+        if (sheet.mounted && ModalRoute.of(sheet)?.isCurrent == true) {
+          Navigator.pop(sheet);
+        }
+      } catch (_) {
+        if (sheet.mounted && mounted && _lease.isCurrent) {
+          update(() {
+            saving = false;
+            failed = true;
+          });
+        }
+      }
+    }
+
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (sheet) => StatefulBuilder(
+      builder: (_) => StatefulBuilder(
         builder: (context, update) {
           final type = Theme.of(context).textTheme;
           return SingleChildScrollView(
@@ -583,7 +616,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                       ChoiceChip(
                         label: Text(g),
                         selected: g == goal,
-                        onSelected: (_) => update(() => goal = g),
+                        onSelected:
+                            saving ? null : (_) => update(() => goal = g),
                       ),
                   ],
                 ),
@@ -596,7 +630,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                       ChoiceChip(
                         label: Text('$m'),
                         selected: minutes == m,
-                        onSelected: (_) => update(() => minutes = m),
+                        onSelected:
+                            saving ? null : (_) => update(() => minutes = m),
                       ),
                   ],
                 ),
@@ -609,22 +644,30 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                       FilterChip(
                         label: Text(_labels[key]!),
                         selected: skills.contains(key),
-                        onSelected: (value) => update(() {
-                          if (value) {
-                            skills.add(key);
-                          } else {
-                            skills.remove(key);
-                          }
-                        }),
+                        onSelected: saving
+                            ? null
+                            : (value) => update(() {
+                                  if (value) {
+                                    skills.add(key);
+                                  } else {
+                                    skills.remove(key);
+                                  }
+                                }),
                       ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                _text('Thay đổi kế hoạch không làm mất tiến độ đã học.'),
+                _text(failed
+                    ? 'Chưa lưu được kế hoạch. Lựa chọn của bạn vẫn còn ở đây.'
+                    : 'Thay đổi kế hoạch không làm mất tiến độ đã học.'),
                 const SizedBox(height: 12),
                 FilledButton(
-                  onPressed: () => Navigator.pop(sheet, true),
-                  child: const Text('Lưu kế hoạch'),
+                  onPressed: saving ? null : () => save(context, update),
+                  child: Text(saving
+                      ? 'Đang lưu…'
+                      : failed
+                          ? 'Thử lại'
+                          : 'Lưu kế hoạch'),
                 ),
               ],
             ),
@@ -632,31 +675,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         },
       ),
     );
-    if (save != true || !mounted || !_lease.isCurrent) return;
-    try {
-      await _storage.run(() async {
-        final prefs = await _storage.open();
-        await prefs.setString('roadmap.goal', goal);
-        await prefs.setInt('roadmap.minutes', minutes);
-        await prefs.setStringList('roadmap.skills', skills.toList());
-      });
-      if (mounted && _lease.isCurrent) {
-        setState(() {
-          _goal = goal;
-          _duration = minutes;
-          _skills = skills;
-          _clearStudyPlan();
-        });
-      }
-    } catch (_) {
-      if (mounted && _lease.isCurrent) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Chưa lưu được kế hoạch. Vui lòng thử lại.'),
-          ),
-        );
-      }
-    }
   }
 
   String _path(String key) => key == 'ipa'

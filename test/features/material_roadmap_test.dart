@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
@@ -20,6 +22,19 @@ import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
 import 'package:studydeck_ai/shared/widgets/material_progress_widgets.dart';
+
+class _PlanStore extends InMemorySharedPreferencesStore {
+  _PlanStore() : super.empty();
+  bool failNext = false;
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (failNext) {
+      failNext = false;
+      return false;
+    }
+    return super.setValue(type, key, value);
+  }
+}
 
 class FixtureRepository extends MaterialProgressRepository {
   FixtureRepository() : super(loadIpa: false);
@@ -361,6 +376,87 @@ void main() {
   });
 
   for (final width in [320, 390]) {
+    testWidgets('Retry plan and resume from Profile at $width dp',
+        (tester) async {
+      tester.view.physicalSize = Size(width.toDouble(), 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final original = SharedPreferencesStorePlatform.instance;
+      final store = _PlanStore();
+      SharedPreferencesStorePlatform.instance = store;
+      addTearDown(() => SharedPreferencesStorePlatform.instance = original);
+      await seed();
+      final repo = FixtureRepository();
+      final router = GoRouter(routes: [
+        GoRoute(
+            path: '/',
+            builder: (_, __) => Scaffold(
+                body: SingleChildScrollView(
+                    child: ProfileFoundation(
+                        data: ProfileSnapshot(
+                            user: UserProfileModel(
+                                name:
+                                    'Người học có tên dài để kiểm tra bố cục'),
+                            targetBand: 5,
+                            streak: 0,
+                            favoriteCount: 0,
+                            activityDays: 0,
+                            completedDecks: 0,
+                            history: const []))))),
+        GoRoute(
+            path: '/profile/roadmap',
+            builder: (_, __) => MaterialRoadmapScreen(repository: repo)),
+        userRoutes
+            .whereType<GoRoute>()
+            .singleWhere((r) => r.path == "/flashcard-review"),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(app(router, scale: 1.5));
+      await tester.pumpAndSettle();
+
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      final entry = find.text('Lộ trình & học liệu');
+      await tap(entry);
+      expect(find.textContaining('không phải kết quả xếp trình độ'),
+          findsOneWidget);
+      await tap(find.byTooltip('Chỉnh kế hoạch'));
+      await tap(find.widgetWithText(ChoiceChip, 'Giao tiếp'));
+      for (final m in [5, 10, 15, 30]) {
+        final chip = find.widgetWithText(ChoiceChip, '$m');
+        await tap(chip);
+        expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+      }
+      final reading = find.widgetWithText(FilterChip, 'Đọc');
+      await tap(reading);
+      store.failNext = true;
+      await tap(find.text('Lưu kế hoạch'));
+      expect(find.text('Thử lại'), findsOneWidget);
+      expect(tester.widget<FilterChip>(reading).selected, isTrue);
+      await tester.ensureVisible(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      await capture(tester, '$width-plan-error');
+      await tap(find.text('Thử lại'));
+      expect(find.text('Lưu kế hoạch'), findsNothing);
+      router.pop();
+      await tester.pumpAndSettle();
+      await (await SharedPreferences.getInstance()).reload();
+      await tap(entry);
+      expect(find.text('Giao tiếp'), findsOneWidget);
+      expect(find.text('30 phút/ngày · Đọc'), findsOneWidget);
+      await tap(find.text('Tiếp tục học'));
+      expect(find.text("Fixture word 2"), findsOneWidget);
+      expect(find.text("1/3 từ đã học"), findsOneWidget);
+      expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('Profile resume cannot write A checkpoint to B at $width dp',
         (tester) async {
       tester.view.physicalSize = Size(width.toDouble(), 740);

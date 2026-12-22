@@ -1,3 +1,4 @@
+import '../../../core/storage/user_scope.dart';
 import '../../../core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +21,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _handleSignOut() async {
     if (_isSigningOut) return;
+    final lease = UserScope.instance.capture();
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -59,6 +61,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
 
     if (confirm != true || !mounted) return;
+    // A token refresh keeps the lease, but signing out and back in does not.
+    if (!lease.isCurrent || lease.owner == null) {
+      if (_authService.currentSession?.isExpired == true) {
+        context.go('/reauth');
+      }
+      return;
+    }
     setState(() => _isSigningOut = true);
     try {
       await _authService.signOut();

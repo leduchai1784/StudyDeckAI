@@ -331,20 +331,21 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Title + Tag Badge Row
-                    Row(
+                    // Allow the badge to wrap below the title when narrow.
+                    Wrap(
+                      spacing: AppSpace.s8,
+                      runSpacing: AppSpace.s4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(
-                            title,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onSurface,
-                                ),
-                          ),
+                        Text(
+                          title,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium!
+                              .copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.of(context).onSurface,
+                              ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
