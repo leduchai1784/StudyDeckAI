@@ -374,7 +374,11 @@ void main() {
         await tester.scrollUntilVisible(review, 160,
             scrollable: find.byType(Scrollable).last);
       }
-      await tap(review);
+      final reviewButton = find.ancestor(of: review, matching: find.byType(ElevatedButton));
+      await tester.ensureVisible(reviewButton);
+      await tester.pumpAndSettle();
+      expect(reviewButton.hitTestable(), findsOneWidget);
+      await tester.tap(reviewButton);
       // Mock audio teardown may settle on the real event loop before the
       // separate retry route is pushed.
       for (var i = 0; i < 20; i++) {
