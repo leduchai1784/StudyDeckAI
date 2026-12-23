@@ -12,10 +12,20 @@ StudyDeck practice and the separate QA screen are not changed.
    existing private schema, auth/consent RPC, expected input tables and catalog
    content. Run the separate read-only `reading_full_exam_preflight.sql` and compare
    its exact JSON with `--inventory-hashes` from the offline tool (no passage text or keys).
-   Review the optional-prefix convention in
-   the two source alternatives. No service credentials or keys are needed in
+   The schema USAGE fields are informational: existing app-role USAGE on the
+   shared private schema alone does not grant table data or function execution.
+   Do not revoke USAGE on the shared schema or alter other features' grants.
+   Review the optional-prefix convention in the two source alternatives.
+   No service credentials or keys are needed in
    browser code, Git, CI, or this document.
-3. After separate approval, apply only the pending Reading SQL. Generate
+3. After separate approval, apply only the pending Reading SQL. Its transaction
+   explicitly revokes app-role access to the three new private tables and nine
+   private functions; it verifies effective table and column grants, EXECUTE,
+   RLS and the authenticated-only public RPC ACL before committing. Inherited
+   grants that survive a direct revoke cause a rollback of the new release,
+   without changing existing shared schema or group privileges. If that occurs,
+   investigate the named object/role and review a narrow remediation separately;
+   do not broadly revoke or retry with elevated bypasses. Generate
    `--write-private-sql` outside the checkout with restricted file mode after
    the reviewer confirms optional-prefix handling. Stage privately; the only
    result to retain in release evidence is the returned release SHA. The
@@ -39,3 +49,14 @@ Question IDs are the original exact `testId_qN` set. Keys and the result ledger
 stay private; the legacy Reading results/progress tables are not populated.
 The preview still needs independent authenticated smoke before claiming
 production release. Other exams and paired-selection grading are out of scope.
+
+## Offline ACL regression evidence
+
+The disposable PostgreSQL fixture covers a shared private schema with USAGE
+for both app roles, default grants on newly created objects, and unrelated
+existing function access. Only the four public learner RPCs remain executable
+by authenticated; all private Reading objects deny effective app-role access
+and retain RLS. Shared USAGE and the unrelated function grant are unchanged.
+Separate inherited group table/function grant fixtures must cause the pending
+migration to abort and roll back both its new tables and public RPCs. This
+checks the actual migration, not a live project or an activation approval.
