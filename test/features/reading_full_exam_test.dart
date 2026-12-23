@@ -293,8 +293,12 @@ void main() {
     expect(find.text('Ôn đáp án'), findsNothing);
     expect(find.text('Cần ôn (37)'), findsNothing);
     await tap(find.text('Tải lại đáp án'));
-    await waitFor(tester, find.text('Đáp án: TRUE'));
+    await waitFor(tester, find.text('Ôn đáp án'));
+    await tester.scrollUntilVisible(find.text('Đáp án: TRUE'), 120, scrollable: list);
+    await tester.pumpAndSettle();
     expect(find.text('Đáp án: TRUE'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Đúng 3/40 câu'), -160, scrollable: list);
+    await tester.pumpAndSettle();
     final rpcCalls = List<String>.of(server.calls);
     expect(find.text('Tất cả (40)'), findsOneWidget);
     expect(find.text('Câu sai (2)'), findsOneWidget);
@@ -323,7 +327,12 @@ void main() {
     await tap(find.byKey(const ValueKey('reading-review-needsReview')));
     expect(find.text('Đang xem 37/40 câu'), findsOneWidget);
     expect(find.text('Câu 1 · Đúng'), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('reading-review-all')),
+        -160, scrollable: list);
+    await tester.pumpAndSettle();
     await tap(find.byKey(const ValueKey('reading-review-all')));
+    await tester.scrollUntilVisible(find.text('Đúng 3/40 câu'), -160, scrollable: list);
+    await tester.pumpAndSettle();
     expect(find.text('Đang xem 40/40 câu'), findsOneWidget);
     expect(find.text('Đúng 3/40 câu'), findsOneWidget);
     expect(find.text('Sai 2 • Bỏ trống 35'), findsOneWidget);
@@ -349,13 +358,15 @@ void main() {
     await open(tester);
     await waitFor(tester, find.text('Làm đề 40 câu'));
     await tester.tap(find.text('Làm đề 40 câu'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
     await tester.tap(find.text('Nộp đề'));
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(
         of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     await waitFor(tester, find.text('Câu sai (0)'));
     await tester.tap(find.byKey(const ValueKey('reading-review-incorrect')));
     await tester.pumpAndSettle();
