@@ -40,7 +40,9 @@ class GrammarTimeboxTarget {
           !_text(row['id']) ||
           !_text(row['title']) ||
           counts[row['id']] != 1 ||
-          row['subtopics'] is! List) continue;
+          row['subtopics'] is! List) {
+        continue;
+      }
       final sections = row['subtopics'] as List;
       final sectionCounts = <String, int>{};
       for (final section in sections) {
@@ -55,7 +57,9 @@ class GrammarTimeboxTarget {
             !_text(section['id']) ||
             !_text(section['title']) ||
             sectionCounts[section['id']] != 1 ||
-            section['questions'] is! List) continue;
+            section['questions'] is! List) {
+          continue;
+        }
         final questions = section['questions'] as List;
         if (questions.isEmpty) continue;
         final ids = <String>{};
@@ -90,7 +94,9 @@ class GrammarTimeboxService {
     required Set<String> completedLessonIds,
   }) async {
     if (!CloudLearningCatalog.enabled || eligibleLongLessonIds.isEmpty ||
-        _storage.lease.owner == null) return null;
+        _storage.lease.owner == null) {
+      return null;
+    }
     _storage.lease.validate();
     final rows = await CloudLearningCatalog.instance.load('grammar');
     final targets = GrammarTimeboxTarget.candidates(rows);
@@ -99,7 +105,9 @@ class GrammarTimeboxService {
       final drafts = <String, Map>{};
       for (final target in targets) {
         if (!eligibleLongLessonIds.contains(target.lessonId) ||
-            completedLessonIds.contains(target.lessonId)) continue;
+            completedLessonIds.contains(target.lessonId)) {
+          continue;
+        }
         final draft = drafts.putIfAbsent(target.lessonId, () {
           final raw = prefs.getString(
               GrammarStudyCheckpointRepository.draftKey(target.lessonId));
@@ -114,9 +122,13 @@ class GrammarTimeboxService {
         // A new timebox must not start a known finished section. The screen
         // validates the full draft again when opening the specific section.
         if (entry is Map &&
-            (entry['submitted'] == true || entry['finished'] == true)) continue;
+            (entry['submitted'] == true || entry['finished'] == true)) {
+          continue;
+        }
         if (entry is Map && entry['answers'] is Map &&
-            (entry['answers'] as Map).isNotEmpty) continue;
+            (entry['answers'] as Map).isNotEmpty) {
+          continue;
+        }
         return target;
       }
       return null;
