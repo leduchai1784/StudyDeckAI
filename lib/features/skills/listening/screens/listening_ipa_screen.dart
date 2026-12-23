@@ -58,6 +58,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   bool _fromDetail = false;
   bool _loading = true, _saving = false, _playing = false, _heard = false;
   int _filter = 0, _audioGeneration = 0;
+  int _navigationGeneration = 0;
   int _historyOffset = 0, _historyVisible = 20;
   bool _moreHistory = false, _historyLoading = false;
   String? _fallbackLocale, _failedQuestionId;
@@ -276,6 +277,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   Future<void> _enter(IpaMinimalPairCategory pair) async {
     if (_saving) return;
+    ++_navigationGeneration;
     if (!_canPractice(pair) ||
         !_progress.canSave ||
         _progress.localError != null) {
@@ -292,6 +294,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   }
 
   void _openPair(IpaMinimalPairCategory pair) {
+    ++_navigationGeneration;
     unawaited(_stopAudio());
     setState(() {
       _pair = pair;
@@ -321,9 +324,23 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   }
 
   Future<void> _openAttempt(IpaPracticeAttempt attempt) async {
-    if (!attempt.completed && !_canPractice(_pair!)) return;
+    final pair = _pair;
+    if (pair == null ||
+        !_progress.lease.isCurrent ||
+        pair.id != attempt.categoryId ||
+        (!attempt.completed && !_canPractice(pair))) {
+      return;
+    }
+    final navigation = ++_navigationGeneration;
     await _stopAudio();
-    if (!mounted || !_progress.lease.isCurrent) return;
+    // Native stop may finish after Back or a newer pair/history selection.
+    // Keep this separate from the audio generation: playback or accent
+    // changes must not invalidate a saved answer/cursor transition.
+    if (!mounted ||
+        !_progress.lease.isCurrent ||
+        navigation != _navigationGeneration) {
+      return;
+    }
     setState(() {
       if (_page != _IpaPage.practice) {
         _fromDetail = _page == _IpaPage.detail || _page == _IpaPage.result;
@@ -336,12 +353,13 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     });
     if (!attempt.completed && TtsService().autoPlay) {
       final question =
-          _pair!.questions.firstWhere((q) => q.id == attempt.currentId);
+          pair.questions.firstWhere((q) => q.id == attempt.currentId);
       unawaited(_play(question.targetWord, target: true));
     }
   }
 
   Future<void> _start({IpaPracticeAttempt? retry}) => _act(() async {
+        ++_navigationGeneration;
         final pair = _pair!;
         final missed = retry?.missed(pair).map((q) => q.id).toList();
         final attempt = IpaPracticeAttempt.start(pair,
@@ -365,6 +383,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   void _back() {
     if (_saving) return;
+    ++_navigationGeneration;
     if (_page == _IpaPage.result ||
         (_page == _IpaPage.practice && _fromDetail)) {
       _openPair(_pair!);
