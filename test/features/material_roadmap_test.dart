@@ -13,6 +13,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
 import 'package:studydeck_ai/models/user_profile.dart';
@@ -376,8 +377,8 @@ void main() {
   });
 
   for (final width in [320, 390]) {
-    testWidgets('Retry plan and resume from Profile at $width dp',
-        (tester) async {
+    Future<void> exercisePlan(WidgetTester tester,
+        {required bool retry}) async {
       tester.view.physicalSize = Size(width.toDouble(), 740);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -387,6 +388,15 @@ void main() {
       SharedPreferencesStorePlatform.instance = store;
       addTearDown(() => SharedPreferencesStorePlatform.instance = original);
       await seed();
+      if (!retry) {
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          final prefs = await storage.open();
+          await prefs.setString('roadmap.goal', 'Xây nền tảng');
+          await prefs.setInt('roadmap.minutes', 10);
+          await prefs.setStringList('roadmap.skills', ['grammar']);
+        });
+      }
       final repo = FixtureRepository();
       final router = GoRouter(routes: [
         GoRoute(
@@ -441,6 +451,23 @@ void main() {
       expect(tester.widget<FilterChip>(reading).selected, isTrue);
       await tester.ensureVisible(find.text('Thử lại'));
       await tester.pumpAndSettle();
+      if (!retry) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Thử lại'), findsNothing);
+        expect(find.text('Xây nền tảng'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tap(entry);
+        expect(find.text('Xây nền tảng'), findsOneWidget);
+        expect(find.text('10 phút/ngày · Ngữ pháp'), findsOneWidget);
+        expect(find.text('Giao tiếp'), findsNothing);
+        await tap(find.text('Tiếp tục học'));
+        expect(find.text('Fixture word 2'), findsOneWidget);
+        expect(find.text('1/3 từ đã học'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        return;
+      }
       await capture(tester, '$width-plan-error');
       await tap(find.text('Thử lại'));
       expect(find.text('Lưu kế hoạch'), findsNothing);
@@ -455,7 +482,12 @@ void main() {
       expect(find.text("1/3 từ đã học"), findsOneWidget);
       expect(find.byType(FlashcardReviewScreen), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
-    });
+    }
+
+    testWidgets('Retry plan and resume from Profile at $width dp',
+        (tester) => exercisePlan(tester, retry: true));
+    testWidgets('Back without Retry reopens the saved plan at $width dp',
+        (tester) => exercisePlan(tester, retry: false));
 
     testWidgets('Profile resume cannot write A checkpoint to B at $width dp',
         (tester) async {
