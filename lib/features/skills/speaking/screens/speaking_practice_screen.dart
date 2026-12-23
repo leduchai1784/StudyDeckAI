@@ -539,14 +539,19 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               padding: const EdgeInsets.only(bottom: AppSpace.s12),
               child: DecoratedBox(
                 decoration: LearnHub.surface(context),
-                child: ListTile(
-                  title: Text(widget.topic.questions[entry.key].questionText),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    title: Text(widget.topic.questions[entry.key].questionText),
                   subtitle: Text('Câu ${entry.key + 1} · ${[
                     if (entry.value.path != null) 'Âm thanh',
                     if (entry.value.text.isNotEmpty) 'Văn bản',
                   ].join(' + ')}'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _openQuestion(entry.key),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _openQuestion(entry.key),
+                  ),
                 ),
               ),
             ),
