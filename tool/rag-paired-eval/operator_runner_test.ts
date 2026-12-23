@@ -5,7 +5,8 @@ const env=(name:string)=>keys[name];
 function mock({errors=false,abortAfterFirst}: {errors?:boolean;abortAfterFirst?:AbortController}={}){
   const calls={deepseek:0,gemini:0};
   const fetcher:typeof fetch=async(input,init)=>{
-    const url=String(input),headers=new Headers(init?.headers);
+    if(!init)throw new Error('missing_request_init');
+    const url=String(input),headers=new Headers(init.headers);
     assert(init?.method==='POST'&&init.redirect==='error'&&init.signal instanceof AbortSignal);
     const deep=url==='https://api.deepseek.com/chat/completions';
     if(deep){
