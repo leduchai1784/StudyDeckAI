@@ -199,6 +199,13 @@ void main() {
 
       Future<void> press(String text) async {
         final button = find.text(text);
+        // The themed summary card can place later answers outside ListView's
+        // built viewport at large text. Scroll as a learner would.
+        if (button.evaluate().isEmpty &&
+            find.text('Tổng kết phiên nói').evaluate().isNotEmpty) {
+          await tester.scrollUntilVisible(button, 120,
+              scrollable: find.byType(Scrollable).first);
+        }
         await tester.ensureVisible(button);
         await tester.tap(button);
         await tester.pumpAndSettle();
