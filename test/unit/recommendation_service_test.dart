@@ -68,6 +68,105 @@ void main() {
     expect(result!.reason, contains('chưa làm bài đầu vào'));
   });
 
+  test(
+    'saved roadmap skill beats stale survey and old assessment errors',
+    () async {
+      final picked = <PracticePriority>[];
+      const listening = FirstLessonSuggestion(
+        id: 'listening-fixture',
+        title: 'Listening',
+        route: '/listening',
+      );
+      final recommender = RecommendationService(
+        recommender: EntryCheckRecommender(
+          catalog: (_) async => [grammar('wrong-topic', 10)],
+          firstLesson: FirstLessonService(
+            load: (p) async {
+              picked.add(p);
+              return p == PracticePriority.listening ? listening : reading;
+            },
+          ),
+        ),
+      );
+      final form = EntryCheckForms.ten;
+      final check = EntryCheckState(
+        formId: form.id,
+        status: EntryCheckStatus.completed,
+        currentIndex: form.questions.length - 1,
+        answers: {
+          for (final q in form.questions)
+            q.id: q.id == 'q6'
+                ? q.choices.firstWhere((c) => c.id != q.correctChoiceId).id
+                : q.correctChoiceId,
+        },
+      );
+      final result = await recommender.suggest(
+        entryCheck: check,
+        priority: PracticePriority.reading,
+        studyMinutes: 30,
+        roadmapSkills: {'listening'},
+      );
+      expect(result?.lesson, same(listening));
+      expect(picked, [PracticePriority.listening]);
+    },
+  );
+
+  test(
+    'saved multi-skill filter tries only selected supported modules',
+    () async {
+      final picked = <PracticePriority>[];
+      final recommender = RecommendationService(
+        recommender: EntryCheckRecommender(
+          catalog: (_) async => [],
+          firstLesson: FirstLessonService(
+            load: (p) async {
+              picked.add(p);
+              return p == PracticePriority.reading ? reading : null;
+            },
+          ),
+        ),
+      );
+      final result = await recommender.suggest(
+        priority: PracticePriority.writing,
+        roadmapSkills: {'reading', 'listening', 'ipa'},
+      );
+      expect(result?.lesson, same(reading));
+      expect(picked, [PracticePriority.listening, PracticePriority.reading]);
+      picked.clear();
+      expect(
+        await recommender.suggest(roadmapSkills: {'ipa', 'ielts'}),
+        isNull,
+      );
+      expect(picked, isEmpty);
+    },
+  );
+
+  test(
+    'clearing roadmap skills does not restore stale survey priority',
+    () async {
+      final picked = <PracticePriority>[];
+      final recommender = RecommendationService(
+        recommender: EntryCheckRecommender(
+          firstLesson: FirstLessonService(
+            load: (p) async {
+              picked.add(p);
+              return reading;
+            },
+          ),
+        ),
+      );
+      expect(
+        (await recommender.suggest(
+          priority: PracticePriority.reading,
+          roadmapSkills: {},
+        ))
+            ?.lesson,
+        same(reading),
+      );
+      expect(picked, [PracticePriority.vocabulary]);
+    },
+  );
+
   test('exam goal uses real duration, not unknown metadata', () async {
     final service = RecommendationService(
       recommender: EntryCheckRecommender(
