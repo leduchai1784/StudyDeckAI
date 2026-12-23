@@ -1217,6 +1217,11 @@ class FlashcardProgressService {
     });
   }
 
+  Future<void> clearTargetBand() => _storage.run(() async {
+        final prefs = await _storage.open();
+        await prefs.remove(_targetBandKey);
+      });
+
   Future<int> getStreakDays() async {
     return calculateRealTimeStreak(await getActiveStudyDates());
   }
