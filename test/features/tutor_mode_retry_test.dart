@@ -6,10 +6,15 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_error.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   for (final scenario in [
     'account error',
     'empty draft',
@@ -272,17 +277,19 @@ void main() {
       expect(bubble('Question one'), findsNothing);
       expect(retry, findsOneWidget);
       expect(draft(), 'Next draft');
-      requests[0].complete(const AiGatewayReply(200, {
-        'output': {'text': 'Cancelled answer'}
-      }));
-      await tester.pumpAndSettle();
-      expect(find.text('Cancelled answer'), findsNothing);
-
+      // A retry must actually reach the transport before the cancelled
+      // request returns, not wait behind that request's storage lock.
       await tester.tap(retry);
       await settlePending();
       expect(requests, hasLength(2));
       expect(bubble('Question one'), findsOneWidget);
       expect(draft(), 'Next draft');
+      requests[0].complete(const AiGatewayReply(200, {
+        'output': {'text': 'Cancelled answer'}
+      }));
+      await settlePending();
+      expect(find.text('Cancelled answer'), findsNothing);
+      expect(bubble('Question one'), findsOneWidget);
       requests[1].completeError(StateError('Transport failed'));
       await tester.pumpAndSettle();
       expect(bubble('Question one'), findsNothing);
@@ -360,4 +367,64 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
         isEmpty);
   });
+
+  for (final seeded in [false, true]) {
+    test('A pending network request cannot block private saves or revive a '
+        'cleared thread (seeded: $seeded)', () async {
+      SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting('thread-lock-$seeded');
+      final oldReply = Completer<AiGatewayReply>();
+      final started = Completer<void>();
+      final gateway = AiGateway.forTesting(
+        userId: () => UserScope.instance.owner,
+        transport: (_, input) async {
+          if (input['text'] == 'Old question') {
+            started.complete();
+            return oldReply.future;
+          }
+          return const AiGatewayReply(200, {
+            'output': {'text': 'New answer'}
+          });
+        },
+      );
+      final old = GeminiAiTutorService.forTesting(gateway);
+      if (seeded) await old.sendMessage(userText: 'Seed question');
+      final pending = old.sendMessage(userText: 'Old question');
+      final rejected = expectLater(
+        pending,
+        throwsA(isA<AiException>()
+            .having((e) => e.code, 'code', AiErrorCode.cancelled)),
+      );
+      await started.future.timeout(const Duration(seconds: 2));
+
+      // The same owner storage queue is shared with learning progress and
+      // settings. These operations must finish while the provider is pending.
+      final unrelated = UserScopedStorage();
+      final next = GeminiAiTutorService.forTesting(gateway);
+      try {
+        await unrelated.run(() async {
+          await (await unrelated.open()).setInt('unrelated-proof', 30);
+        }).timeout(const Duration(seconds: 2));
+        await next.clearHistory().timeout(const Duration(seconds: 2));
+      } finally {
+        oldReply.complete(const AiGatewayReply(200, {
+          'output': {'text': 'Old answer'}
+        }));
+      }
+      await rejected;
+      final cleared = GeminiAiTutorService.forTesting(gateway);
+      await cleared.loadHistory();
+      expect(cleared.messages, isEmpty);
+      await next.sendMessage(userText: 'New question')
+          .timeout(const Duration(seconds: 2));
+      final reloaded = GeminiAiTutorService.forTesting(gateway);
+      await reloaded.loadHistory();
+      expect(reloaded.messages.map((m) => m.text),
+          ['New question', 'New answer']);
+      expect(
+          await unrelated.run(
+              () async => (await unrelated.open()).getInt('unrelated-proof')),
+          30);
+    });
+  }
 }

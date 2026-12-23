@@ -20,6 +20,7 @@ class GeminiAiTutorService {
   bool get isAvailable => _gateway.isAvailable;
   final UserScopedStorage _storage = UserScopedStorage();
   static const _storageKey = 'studydeck_ai_tutor_chat_history_v1';
+  static const _threadRevisionKey = 'studydeck_ai_tutor_thread_revision_v1';
   List<ChatMessageModel> _messages = [];
   bool _isLoaded = false;
   bool _sending = false;
@@ -35,28 +36,33 @@ class GeminiAiTutorService {
     return _storage.run(() async {
       if (_isLoaded) return;
       final prefs = await _storage.open();
-      final raw = prefs.getString(_storageKey);
-      if (raw != null) {
-        try {
-          _messages = (jsonDecode(raw) as List)
-              .map((e) => ChatMessageModel.fromJson(e as Map<String, dynamic>))
-              .toList();
-        } catch (_) {
-          _messages = [];
-        }
-      }
+      _messages = _decodeHistory(prefs.getString(_storageKey));
       _storage.lease.validate();
       _isLoaded = true;
     });
   }
 
+  static List<ChatMessageModel> _decodeHistory(String? raw) {
+    if (raw == null) return [];
+    try {
+      return (jsonDecode(raw) as List)
+          .map((e) => ChatMessageModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
   Future<void> clearHistory() async {
-    return _storage.run(() async {
-      ++_requestVersion;
-      _messages.clear();
+    ++_requestVersion;
+    await _storage.run(() async {
       final prefs = await _storage.open();
       await prefs.remove(_storageKey);
+      final revision = prefs.getInt(_threadRevisionKey) ?? 0;
+      await prefs.setInt(_threadRevisionKey, revision + 1);
     });
+    _storage.lease.validate();
+    _messages.clear();
   }
 
   static const _missingTutorEvidence =
@@ -110,37 +116,64 @@ class GeminiAiTutorService {
     _sending = true;
     final version = ++_requestVersion;
     try {
-      final result = await _storage.run(() async {
-        _storage.lease.validate(writing: true);
-        await loadHistory();
-        const materialsMode = 'studydeck_materials';
-        final grounded = modeTag == materialsMode;
-        final output = await _request(grounded ? 'rag_chat' : 'chat', {
-          'text': userText.trim(),
-          'mode': modeTag,
-          'history': grounded
-              ? const <Map<String, String>>[]
-              : _messages
-                  .reversed
-                  .where((m) => m.modeTag != materialsMode)
-                  .take(16)
-                  .toList()
-                  .reversed
-                  .map((m) =>
-                      {'role': m.isUser ? 'user' : 'assistant', 'text': m.text})
-                  .toList(),
-        });
+      void validateRequest() {
         _storage.lease.validate(writing: true);
         if (version != _requestVersion) {
           throw const AiException(AiErrorCode.cancelled);
         }
-        final response = grounded
-            ? _groundedReply(output)
-            : (text: AiResponse.text(output, 'text'), citations: const <TutorCitation>[]);
-        final reply = response.text;
+      }
+
+      // Capture a private history snapshot under a short transaction. Never
+      // hold the owner-wide storage queue while waiting for the network.
+      final snapshot = await _storage.run(() async {
+        validateRequest();
+        final prefs = await _storage.open();
+        return (
+          raw: prefs.getString(_storageKey),
+          revision: prefs.getInt(_threadRevisionKey) ?? 0,
+        );
+      });
+      validateRequest();
+      final previous = _decodeHistory(snapshot.raw);
+      const materialsMode = 'studydeck_materials';
+      final grounded = modeTag == materialsMode;
+      final output = await _request(grounded ? 'rag_chat' : 'chat', {
+        'text': userText.trim(),
+        'mode': modeTag,
+        'history': grounded
+            ? const <Map<String, String>>[]
+            : previous
+                .reversed
+                .where((m) => m.modeTag != materialsMode)
+                .take(16)
+                .toList()
+                .reversed
+                .map((m) =>
+                    {'role': m.isUser ? 'user' : 'assistant', 'text': m.text})
+                .toList(),
+      });
+      validateRequest();
+      final response = grounded
+          ? _groundedReply(output)
+          : (
+              text: AiResponse.text(output, 'text'),
+              citations: const <TutorCitation>[]
+            );
+      final reply = response.text;
+
+      final result = await _storage.run(() async {
+        validateRequest();
+        final prefs = await _storage.open();
+        validateRequest();
+        // A different screen/service may have cleared or updated the thread
+        // during the request. Do not revive that history or overwrite it.
+        if (prefs.getString(_storageKey) != snapshot.raw ||
+            (prefs.getInt(_threadRevisionKey) ?? 0) != snapshot.revision) {
+          throw const AiException(AiErrorCode.cancelled);
+        }
         final now = DateTime.now();
         final next = [
-          ..._messages,
+          ...previous,
           ChatMessageModel(
               id: 'user_${now.microsecondsSinceEpoch}',
               text: userText.trim(),
@@ -155,11 +188,11 @@ class GeminiAiTutorService {
               timestamp: now,
               modeTag: modeTag),
         ];
-        await (await _storage.open()).setString(
+        await prefs.setString(
             _storageKey, jsonEncode(next.map((m) => m.toJson()).toList()));
         return (reply: reply, messages: next);
       });
-      _storage.lease.validate();
+      validateRequest();
       _messages = result.messages;
       return result.reply;
     } on UserScopeException {
