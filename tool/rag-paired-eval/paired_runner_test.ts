@@ -123,7 +123,7 @@ Deno.test('two repetitions remain paired, aggregate denominator counts and froze
 });
 
 function validate(value:any,rule:any,root:any){
-  if(rule.$ref)return validate(value,root.$defs[rule.$ref.split('/').pop()]);
+  if(rule.$ref)return validate(value,root.$defs[rule.$ref.split('/').pop()],root);
   if(rule.enum)assert(rule.enum.includes(value),'enum');
   if(rule.const!==undefined)assert(rule.const===value,'const');
   if(Array.isArray(rule.type)){assert(rule.type.some((t:string)=>t==='null'?value===null:typeof value===t),'nullable');}
