@@ -26,6 +26,17 @@ const fixtureSchema = `
     create role authenticated;
     create schema auth;
     create schema studydeck_private;
+    -- Match the live shared schema, and exercise explicit revokes against
+    -- direct default grants on new Reading objects. Existing access must stay.
+    grant usage on schema studydeck_private to anon, authenticated;
+    create function studydeck_private.existing_shared_probe() returns text
+      language sql as 'select ''existing''::text';
+    revoke all on function studydeck_private.existing_shared_probe() from public, anon;
+    grant execute on function studydeck_private.existing_shared_probe() to authenticated;
+    alter default privileges in schema studydeck_private
+      grant select, insert, update, delete on tables to anon, authenticated;
+    alter default privileges in schema studydeck_private
+      grant execute on functions to anon, authenticated;
     create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as
       'select nullif(current_setting(''request.test.user'', true), '''')::uuid';
@@ -40,6 +51,47 @@ const fixtureSchema = `
       passage_id text references public.reading_passages, question_number integer, question_type text,
       question_text text, group_id text, group_html text, question_html text);
 `;
+
+// Collect the effective rights of every newly created private Reading object,
+// not merely ACL text/direct grants. Schema USAGE alone is not object access.
+async function assertReleaseAcl(db) {
+  const rows = (await db.query(`
+    select r.rolname as role_name, c.relname, c.relrowsecurity,
+      has_table_privilege(r.rolname,c.oid,'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER') as table_access,
+      has_any_column_privilege(r.rolname,c.oid,'SELECT, INSERT, UPDATE, REFERENCES') as column_access
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      cross join pg_roles r
+    where n.nspname='studydeck_private' and c.relname like 'reading_full_%'
+      and c.relkind='r' and r.rolname in ('anon','authenticated')
+  `)).rows;
+  assert.equal(rows.length,6);
+  assert(rows.every(row=>row.relrowsecurity && !row.table_access && !row.column_access));
+  const functions = (await db.query(`
+    select has_function_privilege(r.rolname,p.oid,'EXECUTE') as can_execute
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join pg_roles r
+    where n.nspname='studydeck_private' and
+      (p.proname like 'reading_full_%' or p.proname like 'set_reading_full_%'
+       or p.proname='stage_reading_full_exam') and r.rolname in ('anon','authenticated')
+  `)).rows;
+  assert.equal(functions.length,18);
+  assert(functions.every(row=>!row.can_execute));
+  const publicFunctions = (await db.query(`
+    select r.rolname, has_function_privilege(r.rolname,p.oid,'EXECUTE') as can_execute
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join pg_roles r
+    where n.nspname='public' and p.proname in
+      ('get_reading_full_exam','begin_reading_full_exam','submit_reading_full_exam','get_reading_full_exam_review')
+      and r.rolname in ('anon','authenticated')
+  `)).rows;
+  assert.equal(publicFunctions.length,8);
+  assert(publicFunctions.every(row=>row.can_execute === (row.rolname==='authenticated')));
+  const unchanged = (await db.query(`select
+    has_schema_privilege('anon','studydeck_private','USAGE') as anon_usage,
+    has_schema_privilege('authenticated','studydeck_private','USAGE') as auth_usage,
+    has_function_privilege('authenticated','studydeck_private.existing_shared_probe()','EXECUTE') as existing_auth,
+    has_function_privilege('anon','studydeck_private.existing_shared_probe()','EXECUTE') as existing_anon
+  `)).rows[0];
+  assert.deepEqual(unchanged,{anon_usage:true,auth_usage:true,existing_auth:true,existing_anon:false});
+}
 
 try {
   await db.exec(fixtureSchema);
@@ -56,6 +108,7 @@ try {
   await db.query('insert into auth.users values ($1),($2)', [owner, other]);
   await db.exec(await readFile(new URL(
     './reading_scoring_drafts/20261221013000_reading_full_exam_v1.sql.pending', import.meta.url), 'utf8'));
+  await assertReleaseAcl(db);
 
   const catalogHash = await get(`
     select studydeck_private.reading_full_fingerprints(studydeck_private.reading_full_catalog($1)) as value`, [test]);
@@ -205,14 +258,15 @@ print(json.dumps({'hashes': hashes, 'answers': answers, 'meta': meta, 'rows': ro
     assert.deepEqual(preflightRows.find(row => row.prerequisites)?.prerequisites, {
       private_schema_exists: true, test_table_exists: true, passage_table_exists: true,
       question_table_exists: true, authenticated_can_check_consent: true,
-      anon_can_check_consent: false, anonymous_private_schema_usage: false,
-      authenticated_private_schema_usage: false,
+      anon_can_check_consent: false, anonymous_private_schema_usage: true,
+      authenticated_private_schema_usage: true,
     });
     assert.deepEqual(preflightRows.find(row => row.reading_catalog_fingerprints)
       ?.reading_catalog_fingerprints, exact.hashes);
     step = 'source-derived private release';
     await sourceDb.exec(await readFile(new URL(
       './reading_scoring_drafts/20261221013000_reading_full_exam_v1.sql.pending', import.meta.url), 'utf8'));
+    await assertReleaseAcl(sourceDb);
     const release = await getSource('select studydeck_private.stage_reading_full_exam($1::jsonb,$2::jsonb,$3) as value',
       [JSON.stringify(exact.hashes), JSON.stringify(exact.answers), exact.meta.source_sha256]);
     assert.match(release, /^[a-f0-9]{64}$/);
@@ -259,15 +313,31 @@ print(json.dumps({'hashes': hashes, 'answers': answers, 'meta': meta, 'rows': ro
     step = 'conservative alternative forms';
     const alternatives = Object.entries(exact.answers).filter(([,v]) => v.alternatives.length > 0);
     assert.equal(alternatives.length, 2);
-    const alternatePicks = Object.fromEntries(alternatives.map(([qid,v]) => [qid, ` ${v.alternatives[0].toUpperCase()} `]));
-    const alternateAttempt = await getSource(begin, [test,'98a777b0-801b-4db7-99ca-0cb35e337130']);
-    assert.equal((await getSource(submit,[alternateAttempt,JSON.stringify(alternatePicks)])).score,2);
+    assert(alternatives.every(([,v]) => v.alternatives.length === 2));
+    // The canonical 40/40 result above already includes one prefixed form per
+    // question. Exercise both remaining explicitly listed forms independently.
+    for (const [index, submissionKey] of [
+      [0,'98a777b0-801b-4db7-99ca-0cb35e337130'],
+      [1,'98a777b0-801b-4db7-99ca-0cb35e337131'],
+    ]) {
+      const alternatePicks = Object.fromEntries(alternatives.map(([qid,v]) => [
+        qid, ` ${v.alternatives[index].toUpperCase()} `,
+      ]));
+      const alternateAttempt = await getSource(begin, [test,submissionKey]);
+      assert.equal((await getSource(submit,[alternateAttempt,JSON.stringify(alternatePicks)])).score,2);
+    }
+    step = 'unreviewed bare stems';
+    const barePicks = Object.fromEntries(alternatives.map(([qid,v]) => [
+      qid, v.answer.split(' ').at(-1),
+    ]));
+    const bareAttempt = await getSource(begin,[test,'98a777b0-801b-4db7-99ca-0cb35e337132']);
+    assert.equal((await getSource(submit,[bareAttempt,JSON.stringify(barePicks)])).score,0);
     step = 'blank attempt and cross-account review';
-    const blank = await getSource(begin,[test,'98a777b0-801b-4db7-99ca-0cb35e337131']);
+    const blank = await getSource(begin,[test,'98a777b0-801b-4db7-99ca-0cb35e337133']);
     assert.equal((await getSource(submit,[blank,'{}'])).score,0);
     await setIdentity(other);
     await assert.rejects(getSource(review,[attempt]),/review unavailable/);
-    console.log('PASS: source-derived preflight equality, 3 passages/40 questions, 40/40 canonical, 2/2 conservative alternatives, 0/40 blank, owner-only review. No live database used; optional prefixes not approved.');
+    console.log('PASS: source-derived preflight equality, 3 passages/40 questions, 40/40 canonical, 4/4 additional explicit alternatives, 0/2 unreviewed bare stems, 0/40 blank, owner-only review. No live database used; optional prefixes not approved.');
   } catch (_) {
     // Raw subprocess, SQL or assertion errors can contain source content.
     throw new Error(`Offline source fixture failed at ${step}; source details suppressed.`);
@@ -277,3 +347,32 @@ print(json.dumps({'hashes': hashes, 'answers': answers, 'meta': meta, 'rows': ro
 }
 
 await exerciseSourceCatalog();
+
+// A third-party/default grant inherited through a group cannot be removed by
+// revoking the app role's direct ACL. The migration must roll back its own
+// objects instead of revoking someone else's shared schema/group privileges.
+for (const granted of ['tables','functions']) {
+  const inheritedDb = new PGlite();
+  try {
+    await inheritedDb.exec(fixtureSchema);
+    await inheritedDb.exec(`create role inherited_reading_acl;
+      grant inherited_reading_acl to authenticated;
+      alter default privileges in schema studydeck_private grant
+        ${granted==='tables'?'SELECT ON TABLES':'EXECUTE ON FUNCTIONS'} to inherited_reading_acl;`);
+    const releaseSql = await readFile(new URL(
+      './reading_scoring_drafts/20261221013000_reading_full_exam_v1.sql.pending', import.meta.url), 'utf8');
+    await assert.rejects(inheritedDb.exec(releaseSql), /Reading private ACL mismatch/);
+    // The migration's transaction is now aborted; release all of its objects.
+    await inheritedDb.exec('rollback');
+    const unchanged = (await inheritedDb.query(`select
+      to_regclass('studydeck_private.reading_full_releases') is null as no_table,
+      to_regprocedure('public.get_reading_full_exam(text)') is null as no_rpc,
+      has_schema_privilege('authenticated','studydeck_private','USAGE') as usage,
+      has_function_privilege('authenticated','studydeck_private.existing_shared_probe()','EXECUTE') as existing_auth
+    `)).rows[0];
+    assert.deepEqual(unchanged,{no_table:true,no_rpc:true,usage:true,existing_auth:true});
+    console.log('PASS: inherited private '+granted+' grant aborts only the Reading release.');
+  } finally {
+    await inheritedDb.close();
+  }
+}
