@@ -1,0 +1,186 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/skill_evidence_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final requests = <Uri>[];
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await Supabase.initialize(
+      url: 'https://profile.invalid',
+      publishableKey: 'test-public',
+      authOptions: const FlutterAuthClientOptions(
+        autoRefreshToken: false,
+        detectSessionInUri: false,
+      ),
+      httpClient: MockClient((request) async {
+        final uri = request.url;
+        if (!uri.path.endsWith('/reading_results') &&
+            !uri.path.endsWith('/listening_results')) {
+          return http.Response('{}', 503, request: request);
+        }
+        requests.add(uri);
+        final owner = (uri.queryParameters['user_id'] ?? '').replaceFirst('eq.', '');
+        final reading = uri.path.endsWith('/reading_results');
+        final results = <Map<String, Object>>[];
+        if (owner.startsWith('learner-') && reading) {
+          results.add({
+            'id': 'reading-1',
+            'user_id': owner,
+            'score_origin': 'server_exact_v1',
+            'completed_at': '2026-12-23T10:00:00Z',
+            'score': 4,
+            'total_questions': 6,
+          });
+        }
+        if (owner.startsWith('new-') && !reading) {
+          results.add({
+            'id': 'listening-2',
+            'user_id': owner,
+            'score_origin': 'server_exact_v1',
+            'completed_at': '2026-12-23T10:00:00Z',
+            'correct_count': 2,
+            'total_count': 4,
+          });
+        }
+        return http.Response(jsonEncode(results), 200,
+            request: request,
+            headers: {'content-type': 'application/json'});
+      }),
+    );
+    UserScope.instance.attach(Supabase.instance.client);
+  });
+  tearDownAll(() => Supabase.instance.dispose());
+
+  Future<void> signIn(String owner) async {
+    final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
+    await Supabase.instance.client.auth.setInitialSession(
+      jsonEncode({
+        'access_token': 'e30.$payload.test',
+        'refresh_token': 'test-refresh',
+        'token_type': 'bearer',
+        'expires_in': 3600,
+        'user': {
+          'id': owner,
+          'aud': 'authenticated',
+          'role': 'authenticated',
+          'created_at': '2026-01-01T00:00:00Z',
+          'app_metadata': {},
+          'user_metadata': {},
+        },
+      }),
+    );
+    final storage = UserScopedStorage();
+    await storage.run(() async {
+      final prefs = await storage.open();
+      await prefs.setString(
+          'user_name', 'Người học có tên hiển thị dài để kiểm tra bố cục');
+    });
+  }
+
+  test('PostgREST transport reads trusted score outside fake UI clock', () async {
+    await signIn('learner-transport');
+    final service = SkillEvidenceService(Supabase.instance.client);
+    final rows = await Supabase.instance.client.from('reading_results')
+        .select('id,user_id,score_origin,completed_at,score,total_questions')
+        .eq('user_id', 'learner-transport')
+        .eq('score_origin', 'server_exact_v1')
+        .limit(20);
+    expect(rows.single['score'], 4);
+    final result = await service.reading();
+    expect(result.correct, 4, reason: 'unavailable=${result.unavailable}');
+    expect(result.total, 6);
+    expect((await service.listening()).correct, isNull);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Profile skill evidence uses current owner at $width',
+        (tester) async {
+      requests.clear();
+      await tester.runAsync(() async {
+        await signIn('learner-$width');
+        await FlashcardProgressService().recordQuizResult(QuizSession(
+            id: 'quiz-zero',
+            deckId: 'A1',
+            totalQuestions: 10,
+            correctAnswers: 0,
+            score: 0,
+            completedAt: DateTime.utc(2026, 12, 23)));
+      });
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      Future<GoRouter> openProfile() async {
+        final router = GoRouter(initialLocation: '/ai', routes: userRoutes);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+            theme: AppTheme.lightTheme,
+            routerConfig: router,
+            builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(width == 320 ? 2 : 1)),
+                child: child!)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.person_outline));
+        // Do not advance the fake clock through the HTTP timeout before the
+        // mocked PostgREST request gets real asynchronous execution.
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await tester.runAsync(() async {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          });
+        }
+        await tester.pumpAndSettle();
+        return router;
+      }
+
+      final first = await openProfile();
+      expect(first.state.uri.path, '/profile');
+      expect(find.text('Điểm luyện tập theo kỹ năng'), findsOneWidget);
+      expect(find.text('0/10 câu đúng'), findsOneWidget);
+      expect(requests.where((uri) =>
+          uri.queryParameters['user_id'] == 'eq.learner-$width').length, 2,
+          reason: requests.join('\n'));
+      expect(find.text('4/6 câu đúng'), findsOneWidget,
+          reason: 'Không tải được: ${find.text("Chưa tải được kết quả").evaluate().length}; '
+              'chưa có: ${find.text("Chưa có điểm").evaluate().length}');
+      expect(find.text('1 lượt gần nhất (tối đa 20)'), findsOneWidget);
+      expect(find.text('Chưa có điểm'), findsNWidgets(4));
+      expect(find.textContaining('không quy đổi thành Band IELTS'), findsOneWidget);
+      expect(requests.every((uri) =>
+          uri.queryParameters['score_origin'] == 'eq.server_exact_v1' &&
+          uri.queryParameters['limit'] == '20' &&
+          !uri.queryParameters['select']!.contains('user_answers')), isTrue);
+      expect(tester.takeException(), isNull);
+
+      await tester.runAsync(() => signIn('new-$width'));
+      await tester.pumpAndSettle();
+      expect(find.text('4/6 câu đúng'), findsNothing);
+      expect(find.text('0/10 câu đúng'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      final second = await openProfile();
+      expect(second.state.uri.path, '/profile');
+      expect(find.text('2/4 câu đúng'), findsOneWidget);
+      expect(find.text('4/6 câu đúng'), findsNothing);
+      expect(find.text('0/10 câu đúng'), findsNothing);
+      expect(find.text('Chưa có điểm'), findsNWidgets(5));
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

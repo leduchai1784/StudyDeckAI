@@ -13,6 +13,7 @@ import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/entry_check_shortcut.dart';
+import '../widgets/skill_evidence_panel.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -25,6 +26,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _progress = FlashcardProgressService();
   final _lease = UserScope.instance.capture();
   StreamSubscription<AuthState>? _subscription;
+  GoRouter? _router;
+  bool _visitedOtherTab = false;
   ProfileSnapshot? _data;
   bool _loading = true, _error = false, _saving = false;
   int _version = 0;
@@ -41,7 +44,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final router = GoRouter.maybeOf(context);
+    if (identical(_router, router)) return;
+    _router?.routerDelegate.removeListener(_onRouteChanged);
+    _router = router;
+    router?.routerDelegate.addListener(_onRouteChanged);
+  }
+
+  void _onRouteChanged() {
+    final path = _router?.routerDelegate.currentConfiguration.uri.path;
+    if (path == '/profile' && _visitedOtherTab) {
+      _visitedOtherTab = false;
+      scheduleMicrotask(() {
+        if (mounted &&
+            _lease.isCurrent &&
+            _router?.routerDelegate.currentConfiguration.uri.path == '/profile') {
+          _load();
+        }
+      });
+    } else if (path == '/' ||
+        path == '/ai' ||
+        path == '/learning' ||
+        path?.startsWith('/learning/') == true ||
+        path?.startsWith('/ai/') == true) {
+      _visitedOtherTab = true;
+    }
+  }
+
+  @override
   void dispose() {
+    _router?.routerDelegate.removeListener(_onRouteChanged);
     ++_version;
     _subscription?.cancel();
     super.dispose();
@@ -293,6 +327,9 @@ class ProfileFoundation extends StatelessWidget {
       const SizedBox(height: AppSpace.s8),
       Text('Trình độ thực tế: chưa có đánh giá được xác minh.',
           style: type.bodySmall),
+      _section(context, 'Điểm luyện tập theo kỹ năng'),
+      SkillEvidencePanel(
+          history: data.history, historyUnavailable: data.historyUnavailable),
       _section(context, 'Thống kê học tập'),
       LearningGrid(compact: true, children: [
         _stat(context, 'Chuỗi ngày học', data.streak,
