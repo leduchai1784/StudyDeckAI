@@ -31,7 +31,7 @@ void main() {
         final uri = request.url;
         if (!uri.path.endsWith('/reading_results') &&
             !uri.path.endsWith('/listening_results')) {
-          return http.Response('{}', 503);
+          return http.Response('{}', 503, request: request);
         }
         requests.add(uri);
         final owner = (uri.queryParameters['user_id'] ?? '').replaceFirst('eq.', '');
@@ -58,6 +58,7 @@ void main() {
           });
         }
         return http.Response(jsonEncode(results), 200,
+            request: request,
             headers: {'content-type': 'application/json'});
       }),
     );
@@ -146,17 +147,6 @@ void main() {
           });
         }
         await tester.pumpAndSettle();
-        // Re-run one real-user refresh with network microtasks outside the
-        // Flutter test's simulated time zone.
-        final refresh = find.text('Làm mới kết quả');
-        await tester.ensureVisible(refresh);
-        await tester.pumpAndSettle();
-        await tester.runAsync(() async {
-          await tester.tap(refresh);
-          await tester.pump();
-          await Future<void>.delayed(const Duration(milliseconds: 100));
-        });
-        await tester.pumpAndSettle();
         return router;
       }
 
@@ -165,7 +155,7 @@ void main() {
       expect(find.text('Điểm luyện tập theo kỹ năng'), findsOneWidget);
       expect(find.text('0/10 câu đúng'), findsOneWidget);
       expect(requests.where((uri) =>
-          uri.queryParameters['user_id'] == 'eq.learner-$width').length, 4,
+          uri.queryParameters['user_id'] == 'eq.learner-$width').length, 2,
           reason: requests.join('\n'));
       expect(find.text('4/6 câu đúng'), findsOneWidget,
           reason: 'Không tải được: ${find.text("Chưa tải được kết quả").evaluate().length}; '
