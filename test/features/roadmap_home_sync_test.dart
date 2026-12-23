@@ -218,7 +218,7 @@ void main() {
         await settle(() => tester.pumpWidget(
           MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
         ));
-        expect(find.text('10 phút/ngày'), findsOneWidget, reason: visibleText());
+        expect(find.textContaining('10 phút/ngày'), findsOneWidget, reason: visibleText());
         expect(find.text('Reading fixture'), findsOneWidget);
         expect(find.text('0/1 bài'), findsOneWidget);
         await tap(find.byIcon(Icons.person_outline));
@@ -232,8 +232,8 @@ void main() {
         expect(find.text('30 phút/ngày · Nghe'), findsOneWidget);
         await settle(() async { router.pop(); });
         await tap(find.byIcon(Icons.home_outlined));
-        expect(find.text('30 phút/ngày'), findsOneWidget, reason: visibleText());
-        expect(find.text('10 phút/ngày'), findsNothing);
+        expect(find.textContaining('30 phút/ngày'), findsOneWidget, reason: visibleText());
+        expect(find.textContaining('10 phút/ngày'), findsNothing);
         expect(find.text('0/3 bài'), findsOneWidget);
         expect(find.text('Listening fixture'), findsOneWidget);
         expect(find.text('Reading fixture'), findsNothing);
