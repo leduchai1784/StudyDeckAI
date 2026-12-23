@@ -18,9 +18,13 @@ void main() {
 
   Future<void> render(WidgetTester tester,
       {bool dark = false, double scale = 1, double keyboard = 0,
-        Future<bool> Function()? ragAccessCheck}) async {
+        Future<bool> Function()? ragAccessCheck,
+        AiGateway? testGateway}) async {
     final router = GoRouter(routes: [
-      GoRoute(path: '/', builder: (_, __) => AiTutorChatScreen(ragAccessCheck: ragAccessCheck))
+      GoRoute(
+          path: '/',
+          builder: (_, __) => AiTutorChatScreen(
+              ragAccessCheck: ragAccessCheck, testGateway: testGateway))
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(
@@ -155,6 +159,163 @@ void main() {
     ]);
     expect(reopened.messages.map((m) => m.text), contains('Materials question'));
   });
+
+
+  test('Materials accepts only verifiable extract or related-source notice',
+      () async {
+    var output = <String, dynamic>{};
+    final gateway = AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (_, __) async => AiGatewayReply(200, {'output': output}),
+    );
+    final tutor = GeminiAiTutorService.forTesting(gateway);
+    const excerpt = 'I visited my aunt yesterday.';
+    const other = 'Do not use Present Perfect with yesterday.';
+    const prefix = 'Trích nguyên văn từ học liệu StudyDeck:\n\n';
+    const notice =
+        'Đây là đoạn học liệu liên quan. Đoạn này không xác nhận toàn bộ câu hỏi; bấm nguồn bên dưới để đọc nguyên văn.';
+    const source = {
+      'id': 'sd-grammar-tense-01',
+      'title': 'Present Perfect và Past Simple',
+      'revision': 1,
+      'excerpt': excerpt,
+    };
+    Future<String> send() => tutor.sendMessage(
+        userText: 'Past Simple?', modeTag: 'studydeck_materials');
+    for (final fields in <Map<String, dynamic>>[
+      {},
+      {'grounding': 'unsupported', 'citations': [source]},
+      {'grounding': 'insufficient_evidence', 'citations': [source]},
+      {'grounding': 'reference_used'},
+      {'grounding': 'reference_used', 'citations': [source]},
+      {'grounding': 'reference_used', 'citations': [source, source]},
+      {'grounding': 'reference_used', 'citations': [{...source, 'excerpt': ''}]},
+      {
+        'grounding': 'reference_used',
+        'citations': [source],
+        'text': prefix + 'Invented quote.',
+      },
+    ]) {
+      output = {'text': 'Invented answer', ...fields};
+      expect(await send(), startsWith('Mình chưa tìm thấy'));
+      expect(tutor.messages.last.citations, isEmpty);
+    }
+
+    // New server returns the exact citation; older pilot returns a whole note.
+    for (final citation in [
+      source,
+      {...source, 'excerpt': '$excerpt $other'},
+    ]) {
+      output = {
+        'text': prefix + excerpt,
+        'grounding': 'reference_used',
+        'citations': [citation],
+      };
+      expect(await send(), prefix + excerpt);
+      expect(tutor.messages.last.citations.single.excerpt, excerpt);
+    }
+    output = {
+      'text': prefix + excerpt + '\n\n' + other,
+      'grounding': 'reference_used',
+      'citations': [{...source, 'excerpt': '$excerpt $other'}],
+    };
+    expect(await send(), output['text']);
+    expect(tutor.messages.last.citations.single.excerpt, '$excerpt\n\n$other');
+
+    output = {
+      'text': notice,
+      'grounding': 'reference_used',
+      'citations': [{...source, 'excerpt': '$excerpt $other'}],
+    };
+    expect(await send(), notice);
+    expect(tutor.messages.last.citations.single.excerpt, '$excerpt $other');
+
+    // Ordinary Gemini responses are not subject to the pilot's extract-only
+    // contract and do not display a materials citation.
+    output = {
+      'text': 'Ordinary explanation',
+      'grounding': 'reference_used',
+      'citations': [source],
+    };
+    expect(await tutor.sendMessage(userText: 'Ordinary question'),
+        'Ordinary explanation');
+    expect(tutor.messages.last.citations, isEmpty);
+
+    final reopened = GeminiAiTutorService.forTesting(gateway);
+    await reopened.loadHistory();
+    expect(reopened.messages.map((m) => m.text).join(' '),
+        isNot(contains('Invented')));
+    expect(reopened.messages.last.text, 'Ordinary explanation');
+    expect(
+        reopened.messages.where((m) => m.citations.isNotEmpty).first
+            .citations.single.excerpt,
+        excerpt);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    for (final supported in [true, false]) {
+      testWidgets('Materials source on send at ${width}dp supported=$supported',
+          (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        const excerpt = 'I visited my aunt yesterday.';
+        const unrelated = 'Do not use Present Perfect with yesterday.';
+        final gateway = AiGateway.forTesting(
+          userId: () => UserScope.instance.owner,
+          transport: (operation, input) async {
+            expect(operation, 'rag_chat');
+            expect(input['history'], isEmpty);
+            return AiGatewayReply(200, {
+              'output': {
+                'text': supported
+                    ? 'Trích nguyên văn từ học liệu StudyDeck:\n\n$excerpt'
+                    : 'Invented answer',
+                'grounding':
+                    supported ? 'reference_used' : 'insufficient_evidence',
+                'citations': [
+                  {
+                    'id': 'sd-grammar-tense-01',
+                    'title': 'Present Perfect và Past Simple',
+                    'revision': 1,
+                    'excerpt': '$excerpt $unrelated',
+                  },
+                ],
+              },
+            });
+          },
+        );
+        await render(tester,
+            ragAccessCheck: () async => true, testGateway: gateway);
+        await tester.ensureVisible(find.text('Hỏi theo học liệu StudyDeck'));
+        await tester.tap(find.text('Hỏi theo học liệu StudyDeck'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField),
+            supported ? 'Khi nào dùng Past Simple?' : 'Ngoài học liệu?');
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('ai-chat-submit')));
+        await tester.pumpAndSettle();
+        final source = find.text('Present Perfect và Past Simple');
+        Finder expandedSource(String value) => find.byWidgetPredicate(
+            (widget) => widget is SelectableText && widget.data == value);
+        if (supported) {
+          expect(source, findsOneWidget);
+          expect(expandedSource(excerpt), findsNothing);
+          await tester.ensureVisible(source);
+          await tester.tap(source);
+          await tester.pumpAndSettle();
+          expect(expandedSource(excerpt), findsOneWidget);
+          expect(expandedSource('$excerpt $unrelated'), findsNothing);
+          expect(find.text(unrelated), findsNothing);
+        } else {
+          expect(find.text('Mình chưa tìm thấy học liệu StudyDeck đủ để trả lời câu này.'),
+              findsOneWidget);
+          expect(find.text('Invented answer'), findsNothing);
+          expect(source, findsNothing);
+          expect(find.byType(ExpansionTile), findsNothing);
+        }
+      });
+    }
+  }
 
   testWidgets('Học liệu mode has a visible status and can be turned off', (
     tester,

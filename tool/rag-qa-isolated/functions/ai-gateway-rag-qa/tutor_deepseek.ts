@@ -97,10 +97,14 @@ export async function deepSeekExtract({ key, question, note, fetcher, signal, js
     const ordered = indexes.sort((a, b) => a - b);
     if (ordered.length !== expected.length || ordered.some((n, i) => n !== expected[i])) return undefined;
 
+    // The expandable source must show exactly the released extract, not
+    // unrelated sections in the same note.
+    const excerpt = ordered.map(n => note.sections[n - 1]).join('\n\n');
+    const source = tutorExtract(note);
     return {
-      ...tutorExtract(note),
-      text: 'Trích nguyên văn từ học liệu StudyDeck:\n\n' +
-        ordered.map(n => note.sections[n - 1]).join('\n\n'),
+      ...source,
+      citations: [{ ...source.citations[0], excerpt }],
+      text: 'Trích nguyên văn từ học liệu StudyDeck:\n\n' + excerpt,
     };
   } catch {
     // Never relay upstream errors, credentials, or generated prose to Flutter.
