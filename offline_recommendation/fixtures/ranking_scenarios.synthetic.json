@@ -1,0 +1,282 @@
+{
+  "schema_version": "rec-synthetic-oracle-v1",
+  "label_source": "technical_scenario_oracle_not_human_reviewed",
+  "evaluation_as_of": "2026-12-23T00:00:00+00:00",
+  "k": 3,
+  "label_scale": {
+    "0": "not useful in this scenario",
+    "1": "possible but low priority",
+    "2": "useful",
+    "3": "highest priority"
+  },
+  "note": "Predeclared technical scenario expectations, not learner clicks, expert relevance, or trained labels. Existing synthetic catalog features are deliberately simple.",
+  "cases": [
+    {
+      "scenario": "Cold A1 travel vocabulary foundations first; nearby vocabulary is useful; grammar is not the stated priority.",
+      "profile": {
+        "profile_id": "rec.oracle.cold.a1-vocabulary",
+        "level": "A1",
+        "skills": [
+          "vocabulary"
+        ],
+        "topics": [
+          "travel"
+        ],
+        "goals": [
+          "travel"
+        ],
+        "max_minutes": 15,
+        "synthetic": true
+      },
+      "grades": {
+        "fixture.a1.vocabulary": 3,
+        "fixture.a2.vocabulary": 2,
+        "fixture.a1.grammar": 1,
+        "fixture.a2.grammar": 0
+      }
+    },
+    {
+      "scenario": "Cold A2 education grammar; A1 grammar is a useful prerequisite refresher, B1 grammar a stretch. Other skill has low relevance.",
+      "profile": {
+        "profile_id": "rec.oracle.cold.a2-grammar",
+        "level": "A2",
+        "skills": [
+          "grammar"
+        ],
+        "topics": [
+          "education"
+        ],
+        "goals": [
+          "work"
+        ],
+        "max_minutes": 15,
+        "synthetic": true
+      },
+      "grades": {
+        "fixture.a1.vocabulary": 0,
+        "fixture.a2.vocabulary": 1,
+        "fixture.b1.vocabulary": 0,
+        "fixture.a1.grammar": 2,
+        "fixture.a2.grammar": 3,
+        "fixture.b1.grammar": 1
+      }
+    },
+    {
+      "scenario": "Cold B2 learner prefers travel vocabulary, but explicitly self-reports grammar weakness. Give exact-level grammar strongest priority, exact-level vocabulary and lower grammar useful.",
+      "profile": {
+        "profile_id": "rec.oracle.cold.b2-mixed",
+        "level": "B2",
+        "skills": [
+          "vocabulary"
+        ],
+        "topics": [
+          "travel"
+        ],
+        "goals": [
+          "daily"
+        ],
+        "max_minutes": 15,
+        "weaknesses": {
+          "grammar": 0.9
+        },
+        "synthetic": true
+      },
+      "grades": {
+        "fixture.b1.vocabulary": 1,
+        "fixture.b2.vocabulary": 2,
+        "fixture.c1.vocabulary": 0,
+        "fixture.b1.grammar": 2,
+        "fixture.b2.grammar": 3,
+        "fixture.c1.grammar": 1
+      }
+    },
+    {
+      "scenario": "Uncalibrated cold learner, five-minute budget; only A1 vocabulary fits the strict eligibility gate.",
+      "profile": {
+        "profile_id": "rec.oracle.cold.unknown-short",
+        "level": null,
+        "skills": [
+          "vocabulary"
+        ],
+        "topics": [],
+        "goals": [
+          "beginner"
+        ],
+        "max_minutes": 5,
+        "synthetic": true
+      },
+      "grades": {
+        "fixture.a1.vocabulary": 3
+      }
+    },
+    {
+      "scenario": "Returning A2: due completed A2 words and partially studied A2 grammar are both top priorities; A1 grammar useful to review; other candidates lower.",
+      "profile": {
+        "profile_id": "rec.oracle.return.a2-due-resume",
+        "level": "A2",
+        "skills": [
+          "grammar"
+        ],
+        "topics": [
+          "education"
+        ],
+        "goals": [
+          "work"
+        ],
+        "max_minutes": 15,
+        "weaknesses": {
+          "grammar": 0.7
+        },
+        "completed": [
+          "fixture.a2.vocabulary"
+        ],
+        "in_progress": {
+          "fixture.a2.grammar": 0.6
+        },
+        "due_at": {
+          "fixture.a2.vocabulary": "2026-12-21T00:00:00+00:00"
+        },
+        "synthetic": true
+      },
+      "grades": {
+        "fixture.a1.vocabulary": 1,
+        "fixture.a2.vocabulary": 3,
+        "fixture.b1.vocabulary": 0,
+        "fixture.a1.grammar": 2,
+        "fixture.a2.grammar": 3,
+        "fixture.b1.grammar": 1
+      }
+    },
+    {
+      "scenario": "Returning B1 vocabulary: overdue A2 deck and current partially studied B1 deck useful before B2 stretch; completed B1 grammar not due is excluded.",
+      "profile": {
+        "profile_id": "rec.oracle.return.b1-vocabulary",
+        "level": "B1",
+        "skills": [
+          "vocabulary"
+        ],
+        "topics": [
+          "travel"
+        ],
+        "goals": [
+          "travel"
+        ],
+        "max_minutes": 15,
+        "weaknesses": {
+          "vocabulary": 0.8
+        },
+        "completed": [
+          "fixture.a2.vocabulary",
+          "fixture.b1.grammar"
+        ],
+        "in_progress": {
+          "fixture.b1.vocabulary": 0.5
+        },
+        "due_at": {
+          "fixture.a2.vocabulary": "2026-12-14T00:00:00+00:00",
+          "fixture.b1.grammar": "2026-12-24T00:00:00+00:00"
+        },
+        "synthetic": true
+      },
+      "grades": {
+        "fixture.a2.vocabulary": 3,
+        "fixture.b1.vocabulary": 3,
+        "fixture.b2.vocabulary": 2,
+        "fixture.a2.grammar": 1,
+        "fixture.b2.grammar": 0
+      }
+    },
+    {
+      "scenario": "Returning C1 grammar: overdue C1 words and partly studied B2 grammar are priorities; C1 grammar completed and not due is excluded; C2 grammar is a stretch.",
+      "profile": {
+        "profile_id": "rec.oracle.return.c1-mixed",
+        "level": "C1",
+        "skills": [
+          "grammar"
+        ],
+        "topics": [
+          "education"
+        ],
+        "goals": [
+          "work"
+        ],
+        "max_minutes": 15,
+        "weaknesses": {
+          "grammar": 0.5
+        },
+        "completed": [
+          "fixture.c1.vocabulary",
+          "fixture.c1.grammar"
+        ],
+        "in_progress": {
+          "fixture.b2.grammar": 0.4
+        },
+        "due_at": {
+          "fixture.c1.vocabulary": "2026-12-16T00:00:00+00:00",
+          "fixture.c1.grammar": "2026-12-25T00:00:00+00:00"
+        },
+        "synthetic": true
+      },
+      "grades": {
+        "fixture.b2.vocabulary": 1,
+        "fixture.c1.vocabulary": 3,
+        "fixture.c2.vocabulary": 0,
+        "fixture.b2.grammar": 3,
+        "fixture.c2.grammar": 1
+      }
+    },
+    {
+      "scenario": "Returning A1 with only five minutes; A1 vocabulary complete and not due. A2 vocabulary has some progress and is the only eligible stretch.",
+      "profile": {
+        "profile_id": "rec.oracle.return.a1-short",
+        "level": "A1",
+        "skills": [
+          "vocabulary"
+        ],
+        "topics": [
+          "travel"
+        ],
+        "goals": [
+          "daily"
+        ],
+        "max_minutes": 5,
+        "completed": [
+          "fixture.a1.vocabulary"
+        ],
+        "in_progress": {
+          "fixture.a2.vocabulary": 0.2
+        },
+        "due_at": {},
+        "synthetic": true
+      },
+      "grades": {
+        "fixture.a2.vocabulary": 2
+      }
+    },
+    {
+      "scenario": "Returning A1 with five minutes; both eligible vocabulary decks are complete without due reviews. Correct result is no recommendation; no ranking-quality metric.",
+      "profile": {
+        "profile_id": "rec.oracle.return.no-eligible",
+        "level": "A1",
+        "skills": [
+          "vocabulary"
+        ],
+        "topics": [
+          "travel"
+        ],
+        "goals": [
+          "daily"
+        ],
+        "max_minutes": 5,
+        "completed": [
+          "fixture.a1.vocabulary",
+          "fixture.a2.vocabulary"
+        ],
+        "in_progress": {},
+        "due_at": {},
+        "synthetic": true
+      },
+      "grades": {}
+    }
+  ]
+}
