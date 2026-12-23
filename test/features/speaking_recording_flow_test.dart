@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -36,6 +37,11 @@ void main() {
       var stops = 0;
       var plays = 0;
       var playerStops = 0;
+      var examinerStops = 0;
+      var examinerSpeaks = 0;
+      Completer<void>? delayedExaminer;
+      Completer<void>? delayedPlayback;
+      Completer<void>? delayedRecordingStart;
       String? recordedPath;
       final messenger = tester.binding.defaultBinaryMessenger;
 
@@ -46,7 +52,11 @@ void main() {
       }
 
       handle('flutter_tts', (call) async {
+        if (call.method == 'stop') examinerStops++;
         if (call.method == 'speak') {
+          examinerSpeaks++;
+          final delay = delayedExaminer;
+          if (delay != null) await delay.future;
           await messenger.handlePlatformMessage(
               'flutter_tts',
               const StandardMethodCodec()
@@ -59,7 +69,11 @@ void main() {
       handle('xyz.luan/audioplayers.global', (_) async => null);
       handle('xyz.luan/audioplayers.global/events', (_) async => null);
       handle('xyz.luan/audioplayers', (call) async {
-        if (call.method == 'resume') plays++;
+        if (call.method == 'resume') {
+          plays++;
+          final delay = delayedPlayback;
+          if (delay != null) await delay.future;
+        }
         if (call.method == 'stop') playerStops++;
         if (call.method == 'setSourceUrl') {
           final id = (call.arguments as Map)['playerId'];
@@ -86,6 +100,8 @@ void main() {
           case 'start':
             starts++;
             recordedPath = (call.arguments as Map)['path'] as String;
+            final delay = delayedRecordingStart;
+            if (delay != null) await delay.future;
             return null;
           case 'stop':
             stops++;
@@ -413,7 +429,11 @@ void main() {
       await frame('10c-typed-after-recording');
       await press('Lưu câu và tiếp tục');
       expect(find.textContaining('Câu 2/'), findsOneWidget);
-      await back();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Rời phiên luyện nói?'), findsOneWidget);
+      await press('Rời phiên');
+      expect(find.byType(SpeakingPracticeScreen), findsNothing);
       await back();
       await press('Part 2–3 · Cue Card và thảo luận');
       expect(find.byTooltip('Sao chép chủ đề'), findsWidgets);
@@ -551,6 +571,8 @@ void main() {
       expect(find.text('Private answer from account A.'), findsOneWidget);
       expect(find.text('selected-fixture.m4a'), findsOneWidget);
       final beforePlays = plays;
+      final playbackGate = Completer<void>();
+      delayedPlayback = playbackGate;
       await tester.ensureVisible(find.byIcon(Icons.play_arrow_rounded));
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       await tester.pump();
@@ -563,12 +585,66 @@ void main() {
       expect(find.text('Private answer from account A.'), findsNothing);
       expect(find.text('selected-fixture.m4a'), findsNothing);
       expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+      playbackGate.complete();
+      delayedPlayback = null;
+      await tester.pumpAndSettle();
       expect(playerStops, greaterThan(beforeStops));
       // Switching back must not resurrect the old scope's answers.
       UserScope.instance.selectForTesting('speaking-widget-fixture');
       await tester.pumpAndSettle();
       expect(find.text('Private answer from account A.'), findsNothing);
       expect(find.text('selected-fixture.m4a'), findsNothing);
+
+      // A late examiner speak / recorder start must be stopped again after
+      // revocation, not continue on behalf of the newly selected account.
+      await back();
+      Future<void> openScopeTopic() async {
+        Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+          MaterialPageRoute<void>(builder: (_) => SpeakingPracticeScreen(
+            topic: scopeTopic,
+            initialQuestionIndex: scopeTopic.questions.length - 1,
+          )),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      final examinerGate = Completer<void>();
+      delayedExaminer = examinerGate;
+      final beforeSpeaks = examinerSpeaks;
+      await openScopeTopic();
+      expect(examinerSpeaks, greaterThan(beforeSpeaks));
+      UserScope.instance.selectForTesting('speaking-other-fixture');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Phiên luyện nói đã kết thúc.'), findsOneWidget);
+      final afterImmediateExaminerStop = examinerStops;
+      examinerGate.complete();
+      delayedExaminer = null;
+      await tester.pumpAndSettle();
+      expect(examinerStops, greaterThan(afterImmediateExaminerStop));
+      await back();
+      UserScope.instance.selectForTesting('speaking-widget-fixture');
+      await tester.pumpAndSettle();
+
+      await openScopeTopic();
+      final recorderGate = Completer<void>();
+      delayedRecordingStart = recorderGate;
+      final beforeStarts = starts;
+      await press('Ghi âm');
+      for (var i = 0; i < 50 && starts == beforeStarts; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(starts, beforeStarts + 1);
+      final beforeRecorderStop = stops;
+      UserScope.instance.selectForTesting('speaking-other-fixture');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Phiên luyện nói đã kết thúc.'), findsOneWidget);
+      recorderGate.complete();
+      delayedRecordingStart = null;
+      await tester.pumpAndSettle();
+      expect(stops, greaterThan(beforeRecorderStop));
+      expect(find.text('Dừng ghi âm'), findsNothing);
 
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

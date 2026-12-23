@@ -232,6 +232,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       setState(() => _isSpeaking = true);
       final q = widget.topic.questions[_currentIndex];
       await _flutterTts.speak(q.questionText);
+      // A platform speak operation may finish starting after scope revocation.
+      // Stop it again rather than letting a delayed examiner continue.
+      if (!mounted || !_sessionCurrent) await _stopExaminer();
     } catch (_) {
       if (mounted) setState(() => _isSpeaking = false);
     }
