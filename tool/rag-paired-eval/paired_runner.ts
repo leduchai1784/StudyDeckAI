@@ -171,6 +171,14 @@ function summarize(trials:Trial[]){
     latencySamples:latencies.length,latencyP50Ms:percentile(latencies,.5),latencyP95Ms:percentile(latencies,.95),
   };
 }
+export async function pairedFixtureIdentity() {
+  const corpus=new Map();
+  for(const test of fixture.cases){const note=retrieveTutorNote(test.question);if(note)corpus.set(note.id,note);}
+  return {
+    fixtureSha256:await digest(fixture),corpusSha256:await digest([...corpus.values()].sort((a,b)=>a.id.localeCompare(b.id))),
+    fixtureCaseCount:fixture.cases.length,corpusNoteCount:corpus.size,
+  };
+}
 export async function evaluatePairedRag({transports,mode='mock',permitProviderCalls=false,
   geminiModel='gemini-3.5-flash-lite', repetitions=1,now=()=>performance.now()}:{
   transports:Record<Provider,EvaluationTransport>;mode?:'mock'|'authorized_provider';
@@ -188,12 +196,9 @@ export async function evaluatePairedRag({transports,mode='mock',permitProviderCa
       for(const provider of pair)rows[provider].push(await trial(test,provider,transports[provider],geminiModel,now));
     }
   }
-  const corpus=new Map();
-  for(const test of fixture.cases){const note=retrieveTutorNote(test.question);if(note)corpus.set(note.id,note);}
   return {
     schemaVersion:'rag-paired-report.v1',measurementMode:mode,
-    fixtureSha256:await digest(fixture),corpusSha256:await digest([...corpus.values()].sort((a,b)=>a.id.localeCompare(b.id))),
-    fixtureCaseCount:fixture.cases.length,corpusNoteCount:corpus.size,repetitions,
+    ...await pairedFixtureIdentity(),repetitions,
     modelsRequested:{deepseek:'deepseek-flash',gemini:geminiModel},providerBuildIdsVerified:false,
     latencyScope:'transport_and_bounded_response_read_ms',
     metrics:{deepseek:summarize(rows.deepseek),gemini:summarize(rows.gemini)},trials:rows,
