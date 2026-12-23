@@ -222,9 +222,10 @@ void main() {
       expect(find.text('Độ chính xác: 100%'), findsOneWidget);
       expect(find.text('Đã làm: 1/2'), findsOneWidget);
 
-      // Retrying clears only this sentence's work in the current attempt.
+      // Retrying clears the current editor/feedback but preserves the first
+      // checked response for the session result.
       await tap(find.text('Làm lại'));
-      expect(find.text('Đã làm: 0/2'), findsOneWidget);
+      expect(find.text('Đã làm: 1/2'), findsOneWidget);
       await tap(find.text('Sau'));
       await tap(find.text('Trước'));
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);

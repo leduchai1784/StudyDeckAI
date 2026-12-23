@@ -317,6 +317,137 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Dictation first-check result survives copy and wrong review at $width',
+        (tester) async {
+      tester.view.physicalSize = Size(width, width == 320 ? 720 : 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      ListeningService.overrideForTesting = buildFixtureService(twoSentences: true);
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: LearningOverview())),
+        userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == '/dictation'),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme, routerConfig: router));
+      await tester.pumpAndSettle();
+
+      Future<void> tap(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+      Future<void> type(String text) async {
+        final field = find.byType(TextField).last;
+        await tester.ensureVisible(field);
+        await tester.enterText(field, text);
+        await tester.pumpAndSettle();
+      }
+      await tap(find.text('Chép chính tả'));
+      await tap(find.text('Robots & AI'));
+      await type('Robots');
+      await tap(find.text('Kiểm tra câu trả lời'));
+      expect(find.text('Đã làm: 1/2'), findsOneWidget);
+      expect(find.text('Độ chính xác: 33%'), findsOneWidget);
+      await tap(find.text('Câu tiếp theo'));
+      await tap(find.text('Trước'));
+      // Even a low-accuracy checked answer restores its feedback on return.
+      expect(find.text('Độ chính xác: 33%'), findsOneWidget);
+      await tap(find.text('Đáp án'));
+      await tap(find.text('Điền vào ô'));
+      expect(find.textContaining('không đổi kết quả lần kiểm tra đầu tiên'),
+          findsOneWidget);
+      expect(find.text('Độ chính xác: 100%'), findsNothing);
+      await tap(find.text('Câu tiếp theo'));
+      await type('People build robots.');
+      // Correct-looking draft was never checked.
+      await tap(find.text('Kết thúc'));
+      await tap(find.text('Xem kết quả'));
+      expect(find.text('Độ khớp từ'), findsOneWidget);
+      expect(find.text('33%'), findsOneWidget);
+      expect(find.text('1/2'), findsOneWidget);
+      expect(find.text('0 câu'), findsOneWidget);
+      final review = find.textContaining('Luyện lại 2 câu chưa đạt 100%');
+      if (review.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(review, 160,
+            scrollable: find.byType(Scrollable).last);
+      }
+      final reviewButton = find.ancestor(of: review, matching: find.byType(ElevatedButton));
+      await tester.ensureVisible(reviewButton);
+      await tester.pumpAndSettle();
+      expect(reviewButton.hitTestable(), findsOneWidget);
+      await tester.tap(reviewButton);
+      // Mock audio teardown may settle on the real event loop before the
+      // separate retry route is pushed.
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(() =>
+            Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+        if (find.textContaining('(Luyện câu sai)').evaluate().isNotEmpty) break;
+      }
+      await tester.pumpAndSettle();
+      expect(find.textContaining('(Luyện câu sai)'), findsOneWidget);
+      expect(find.text('Đã làm: 0/2'), findsOneWidget);
+      await type('Robots assist humans.');
+      await tap(find.text('Kiểm tra câu trả lời'));
+      await tap(find.text('Câu tiếp theo'));
+      await type('People build robots.');
+      await tap(find.text('Kiểm tra câu trả lời'));
+      await tap(find.text('Hoàn thành bài tập'));
+      await tap(find.text('Xem kết quả'));
+      expect(find.text('100%'), findsOneWidget);
+      expect(find.text('2/2'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      final originalStats = find.text('Độ khớp từ');
+      if (originalStats.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(originalStats, -160,
+            scrollable: find.byType(Scrollable).last);
+      }
+      expect(find.text('33%'), findsOneWidget);
+      expect(find.text('1/2'), findsOneWidget);
+      expect(find.text('0 câu'), findsOneWidget);
+      if (review.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(review, 160,
+            scrollable: find.byType(Scrollable).last);
+      }
+      expect(review, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Dictation unchecked text produces no score, not 0%', (tester) async {
+    ListeningService.overrideForTesting = buildFixtureService(twoSentences: true);
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => const Scaffold(body: LearningOverview())),
+      userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == '/dictation'),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme, routerConfig: router));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+    await tap(find.text('Chép chính tả'));
+    await tap(find.text('Robots & AI'));
+    final field = find.byType(TextField).last;
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'Robots assist humans.');
+    await tester.pumpAndSettle();
+    await tap(find.text('Kết thúc'));
+    await tap(find.text('Xem kết quả'));
+    expect(find.text('Chưa kiểm tra câu nào'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(2));
+    expect(find.text('0/2'), findsOneWidget);
+    expect(find.text('0%'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       '390dp Dictation: catalog filter, icon hint, local check and result',
       (tester) async {
