@@ -105,7 +105,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
       }
       if (user == null) throw StateError('Profile unavailable');
-      final band = await _progress.getTargetBand();
+      final band = await _progress.getSavedTargetBand();
       final streak = await _progress.getStreakDays();
       final favorites = await _progress.getFavoriteWordIds();
       final completedDecks = await _progress.completedDeckCount();
@@ -139,11 +139,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _setBand(double value) async {
+  Future<void> _setBand(double? value) async {
     if (_saving || _data == null || !_lease.isCurrent) return;
     setState(() => _saving = true);
     try {
-      await _progress.setTargetBand(value);
+      if (value == null) {
+        await _progress.clearTargetBand();
+      } else {
+        await _progress.setTargetBand(value);
+      }
       if (!mounted || !_lease.isCurrent) return;
       setState(() => _data = _data!.withTarget(value));
     } catch (_) {
@@ -215,12 +219,12 @@ class ProfileSnapshot {
       this.studyDates = const {},
       this.historyUnavailable = false});
   final UserProfileModel user;
-  final double targetBand;
+  final double? targetBand;
   final int streak, favoriteCount, activityDays, completedDecks;
   final List<QuizSession> history;
   final Set<String> studyDates;
   final bool historyUnavailable;
-  ProfileSnapshot withTarget(double value) => ProfileSnapshot(
+  ProfileSnapshot withTarget(double? value) => ProfileSnapshot(
       user: user,
       targetBand: value,
       streak: streak,
@@ -241,7 +245,7 @@ class ProfileFoundation extends StatelessWidget {
       this.onActivityReturned,
       this.saving = false});
   final ProfileSnapshot data;
-  final ValueChanged<double>? onTargetChanged;
+  final ValueChanged<double?>? onTargetChanged;
   final VoidCallback? onEdit;
   final Future<void> Function()? onActivityReturned;
   final bool saving;
@@ -302,7 +306,10 @@ class ProfileFoundation extends StatelessWidget {
                           style: type.bodySmall!.copyWith(
                               color: AppColors.of(context).onSurfaceVariant)),
                       const SizedBox(height: AppSpace.s4),
-                      Text('Band ${data.targetBand.toStringAsFixed(1)}',
+                      Text(
+                          data.targetBand == null
+                              ? 'Chưa đặt mục tiêu'
+                              : 'Band ${data.targetBand!.toStringAsFixed(1)}',
                           style: type.titleLarge),
                     ]),
               ),
@@ -506,10 +513,12 @@ class ProfileFoundation extends StatelessWidget {
   Future<void> _showTargetPicker(BuildContext context) async {
     final bands = {
       for (double band = 5; band <= 9; band += .5) band,
-      data.targetBand,
+      if (data.targetBand != null) data.targetBand!,
     }.toList()
       ..sort();
-    final selected = await showModalBottomSheet<double>(
+    // A null sheet result means dismiss; an explicit choice with a null band
+    // means remove the saved target.
+    final selected = await showModalBottomSheet<({double? band})>(
         context: context,
         showDragHandle: true,
         builder: (context) => SafeArea(
@@ -534,13 +543,21 @@ class ProfileFoundation extends StatelessWidget {
                               ? Icon(Icons.check_rounded,
                                   color: AppColors.of(context).primary)
                               : null,
-                          onTap: () => Navigator.pop(context, band),
+                          onTap: () => Navigator.pop(context, (band: band)),
+                        ),
+                      if (data.targetBand != null)
+                        ListTile(
+                          leading: const Icon(Icons.clear_rounded),
+                          title: const Text('Bỏ mục tiêu IELTS'),
+                          onTap: () => Navigator.pop(context, (band: null)),
                         ),
                     ]),
               ),
             ));
-    if (context.mounted && selected != null && selected != data.targetBand) {
-      onTargetChanged?.call(selected);
+    if (context.mounted &&
+        selected != null &&
+        selected.band != data.targetBand) {
+      onTargetChanged?.call(selected.band);
     }
   }
 

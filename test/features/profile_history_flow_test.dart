@@ -230,4 +230,66 @@ void main() {
       expect(count(), 2);
     });
   }
+
+  testWidgets('Unset IELTS target is not an automatic 6.5; set, dismiss, '
+      'clear and switch accounts', (tester) async {
+    await tester.runAsync(() => signIn('target-owner-a'));
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = GoRouter(initialLocation: '/profile', routes: userRoutes);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme, routerConfig: router));
+    await tester.pumpAndSettle();
+
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    final service = FlashcardProgressService();
+    final edit = find.byTooltip('Chỉnh sửa mục tiêu');
+    expect(await service.getSavedTargetBand(), isNull);
+    expect(await service.getTargetBand(), 6.5); // Legacy consumer unchanged.
+    expect(find.text('Chưa đặt mục tiêu'), findsOneWidget);
+    expect(find.text('Band 6.5'), findsNothing);
+
+    await tap(edit);
+    await tap(find.text('Band 5.5'));
+    expect(await service.getSavedTargetBand(), 5.5);
+    expect(find.text('Band 5.5'), findsOneWidget);
+
+    await tap(edit);
+    // Dismissing the sheet is not an explicit clear command.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Bỏ mục tiêu IELTS'), findsNothing);
+    expect(await service.getSavedTargetBand(), 5.5);
+
+    await tap(edit);
+    await tap(find.text('Bỏ mục tiêu IELTS'));
+    expect(await service.getSavedTargetBand(), isNull);
+    expect(await service.getTargetBand(), 6.5);
+    expect(find.text('Chưa đặt mục tiêu'), findsOneWidget);
+
+    await tap(edit);
+    await tap(find.text('Band 7.0'));
+    expect(await service.getSavedTargetBand(), 7.0);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() => signIn('target-owner-b'));
+    final other = GoRouter(initialLocation: '/profile', routes: userRoutes);
+    addTearDown(other.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme, routerConfig: other));
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa đặt mục tiêu'), findsOneWidget);
+    expect(find.text('Band 7.0'), findsNothing);
+    expect(await FlashcardProgressService().getSavedTargetBand(), isNull);
+    await expectLater(service.getSavedTargetBand(),
+        throwsA(isA<UserScopeException>()));
+  });
 }

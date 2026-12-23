@@ -76,4 +76,30 @@ void main() {
     expect(selected, 5.5);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Unset target displays honestly at 320dp with large text',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!),
+      home: Scaffold(
+          body: SingleChildScrollView(
+        child: ProfileFoundation(
+          data: snapshot.withTarget(null),
+          onTargetChanged: (_) {},
+        ),
+      )),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa đặt mục tiêu'), findsOneWidget);
+    expect(find.text('Band 6.5'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
