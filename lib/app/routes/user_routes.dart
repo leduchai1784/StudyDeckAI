@@ -470,6 +470,7 @@ List<RouteBase> get userRoutes => [
             lessonId: lessonId,
             initialSubtopicIndex: initialSubtopicIndex,
             resumeSubtopicId: extra.text('resumeSubtopicId'),
+            startSubtopicId: extra.text('startSubtopicId'),
             sessionMinutes:
                 minutes != null && minutes > 0 && minutes <= 30 ? minutes : null,
           );

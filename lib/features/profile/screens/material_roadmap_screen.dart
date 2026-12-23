@@ -10,6 +10,7 @@ import '../../../models/material_progress.dart';
 import '../../../models/roadmap_section_progress.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/grammar_study_checkpoint_repository.dart';
+import '../../../services/grammar_timebox_service.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../services/study_plan_service.dart';
 import '../../../services/roadmap_preferences_service.dart';
@@ -55,6 +56,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   Set<String> _skills = {};
   StudyPlan? _studyPlan;
   ({GrammarStudyCheckpoint checkpoint, int minutes})? _grammarSession;
+  ({GrammarTimeboxTarget target, int minutes})? _grammarTimebox;
   bool _planning = false;
   bool _planCatalogUnavailable = false;
   int _planVersion = 0;
@@ -313,6 +315,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     ++_planVersion;
     _studyPlan = null;
     _grammarSession = null;
+    _grammarTimebox = null;
     _planning = false;
     _planCatalogUnavailable = false;
   }
@@ -367,6 +370,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _planCatalogUnavailable = false;
       _studyPlan = null;
       _grammarSession = null;
+      _grammarTimebox = null;
     });
     var catalog = <StudyPlanLesson>[];
     var unavailable = false;
@@ -422,19 +426,58 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             dueCards: data.dueCards,
             completedIds: completedIds,
           );
+    GrammarTimeboxTarget? timebox;
+    // Optional timer only: do not change the whole-lesson planner or claim
+    // that the section/lesson can be finished within this time.
+    if (checkpoint == null && !unavailable && remaining > 0 &&
+        plan.lessons.isEmpty && widget.planGrammarLoader == null) {
+      final longIds = <String>{};
+      for (final lesson in catalog) {
+        if (lesson.minutes > remaining &&
+            catalog.where((item) => item.id == lesson.id).length == 1) {
+          longIds.add(lesson.id);
+        }
+      }
+      try {
+        timebox = await GrammarTimeboxService().choose(
+            eligibleLongLessonIds: longIds,
+            completedLessonIds: completedIds).timeout(const Duration(seconds: 3));
+      } catch (_) {
+        // The existing no-fit explanation remains available without a timer.
+      }
+    }
+    if (!mounted || !_lease.isCurrent || version != _planVersion) return;
     final resumed = checkpoint;
     setState(() {
       _studyPlan = plan;
       _grammarSession =
           resumed == null ? null : (checkpoint: resumed, minutes: remaining);
+      _grammarTimebox = timebox == null
+          ? null
+          : (target: timebox, minutes: remaining);
       _planCatalogUnavailable = unavailable;
       _planning = false;
     });
   }
 
+  Future<void> _startTimebox(GrammarTimeboxTarget target, int minutes) async {
+    if (_opening || !_lease.isCurrent) return;
+    setState(() => _opening = true);
+    try {
+      await _open('/grammar/lesson', extra: {
+        'lessonId': target.lessonId,
+        'startSubtopicId': target.subtopicId,
+        'sessionMinutes': minutes,
+      });
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
   Widget _studyPlanPanel(MaterialProgressSnapshot data) {
     final plan = _studyPlan;
     final session = _grammarSession;
+    final timebox = _grammarTimebox;
     final shortestLessonMinutes = plan?.shortestEligibleLessonMinutes;
     return _panel([
       _text(
@@ -511,6 +554,18 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                         : 'Chưa có bài mới vừa thời lượng và kỹ năng đã chọn. '
                             'Hiện chỉ xét bài Ngữ pháp có thời lượng.',
           ),
+        if (timebox != null) ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.timer_outlined),
+            title: Text('Học trong ${timebox.minutes} phút'),
+            subtitle: Text('Ngữ pháp · ${timebox.target.title}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _opening ? null : () => _startTimebox(timebox.target, timebox.minutes),
+          ),
+          _text('Dùng quỹ phút còn lại để học phần này. Đây là đồng hồ phiên '
+              'học, không phải ước tính hoàn thành bài.'),
+        ],
       ],
       OutlinedButton(
         onPressed: _planning ? null : () => _proposeStudyPlan(data),
