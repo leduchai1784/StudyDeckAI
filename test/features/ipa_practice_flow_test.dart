@@ -31,6 +31,7 @@ void main() {
   var empty = false;
   var missingKey = false;
   Completer<void>? speechGate;
+  Completer<void>? stopGate;
   final spoken = <String>[];
   late UserScope scope;
   late IpaProgressService progress;
@@ -55,11 +56,13 @@ void main() {
     audioAvailable = voiceAvailable = true;
     empty = missingKey = false;
     speechGate = null;
+    stopGate = null;
     spoken.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'),
             (call) async {
       if (call.method == 'isLanguageAvailable') return voiceAvailable;
+      if (call.method == 'stop' && stopGate != null) await stopGate!.future;
       if (call.method == 'speak') {
         final args = call.arguments;
         spoken.add(args is Map ? args['text'] as String : args as String);
@@ -287,6 +290,46 @@ void main() {
     await tap(tester, find.byTooltip('Quay lại'));
     expect(find.text('Tiếp tục bài dở'), findsOneWidget);
   });
+
+  for (final completed in [false, true]) {
+    testWidgets(
+      'Back while stopping audio cannot reopen an IPA attempt (completed=$completed)',
+      (tester) async {
+        var saved = IpaPracticeAttempt.start(pair);
+        if (completed) {
+          saved = saved
+              .answer(pair.questions[0], 'bad')
+              .next()
+              .answer(pair.questions[1], 'bed')
+              .next();
+        }
+        await progress.save(saved);
+        await progress.sync();
+        await pump(tester);
+        await tap(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+        stopGate = Completer<void>();
+        final resume = find.text(
+          completed ? 'Luyện cả cặp âm' : 'Tiếp tục bài dở',
+        );
+        await tester.ensureVisible(resume);
+        await tester.pumpAndSettle();
+        await tester.tap(resume);
+        await tester.pump();
+        // Stop from the earlier navigation is still pending. The learner is
+        // allowed to return to the catalog; that navigation must stay final.
+        await tester.tap(find.byTooltip('Quay lại'));
+        await tester.pump();
+        expect(find.text('Chọn nhóm âm'), findsOneWidget);
+        stopGate!.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('Chọn nhóm âm'), findsOneWidget);
+        expect(find.text('Bạn nghe được từ nào?'), findsNothing);
+        expect(find.text('Bạn đã hoàn thành!'), findsNothing);
+        expect(progress.attempts.single.id, saved.id);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('fresh device resumes feedback at 320px, 2x text in dark mode',
       (tester) async {
