@@ -6,6 +6,7 @@ import '../../../core/storage/user_scope.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../services/skill_evidence_service.dart';
 import '../../../services/grammar_score_repository.dart';
+import '../../../services/ipa_progress_service.dart';
 
 class SkillEvidencePanel extends StatefulWidget {
   const SkillEvidencePanel({
@@ -23,7 +24,7 @@ class SkillEvidencePanel extends StatefulWidget {
 
 class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
   final _lease = UserScope.instance.capture();
-  PracticeEvidence? _reading, _listening, _grammar;
+  PracticeEvidence? _reading, _listening, _grammar, _ipa;
   bool _loading = false;
   int _version = 0;
 
@@ -41,6 +42,7 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
         _reading = null;
         _listening = null;
         _grammar = null;
+        _ipa = null;
         _loading = false;
       });
     }
@@ -56,12 +58,14 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
         service.reading(),
         service.listening(),
         GrammarScoreRepository().readEvidence(),
+        _readIpaEvidence(),
       ]);
       if (!mounted || !_lease.isCurrent || version != _version) return;
       setState(() {
         _reading = evidence[0];
         _listening = evidence[1];
         _grammar = evidence[2];
+        _ipa = evidence[3];
       });
     } catch (_) {
       if (mounted && _lease.isCurrent && version == _version) {
@@ -69,12 +73,27 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
           _reading = const PracticeEvidence(unavailable: true);
           _listening = const PracticeEvidence(unavailable: true);
           _grammar = const PracticeEvidence(unavailable: true);
+          _ipa = const PracticeEvidence(unavailable: true);
         });
       }
     } finally {
       if (mounted && _lease.isCurrent && version == _version) {
         setState(() => _loading = false);
       }
+    }
+  }
+
+  Future<PracticeEvidence> _readIpaEvidence() async {
+    try {
+      final progress = IpaProgressService();
+      try {
+        await progress.load(synchronize: false);
+        return progress.localPracticeEvidence;
+      } finally {
+        progress.dispose();
+      }
+    } catch (_) {
+      return const PracticeEvidence(unavailable: true);
     }
   }
 
@@ -112,6 +131,9 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             _row(context, 'Đọc', _reading, 'Bài chấm bởi máy chủ', cloud: true),
             const Divider(),
             _row(context, 'Nghe', _listening, 'Bài chấm bởi máy chủ', cloud: true),
+            const Divider(),
+            _row(context, 'Phân biệt âm IPA', _ipa,
+                'Lượt nghe phân biệt âm gốc đã lưu trên máy, không phải điểm Nói'),
             const Divider(),
             _row(context, 'Nói', null, 'Chưa có nguồn điểm kỹ năng này'),
             const Divider(),

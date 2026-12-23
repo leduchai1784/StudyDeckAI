@@ -206,6 +206,7 @@ void main() {
       await tap(tester, find.text(pair.wordPairLabel));
       final q = pair.questions.first;
       expect(progress.attempts.single.cursor, 0);
+      expect(progress.localPracticeEvidence.correct, isNull);
       expect(find.byTooltip('Nghe từ cần chọn'), findsOneWidget);
       expect(find.byTooltip('Nghe từ bad'), findsNothing);
       final speaker = find.byIcon(Icons.volume_up_rounded);
@@ -255,6 +256,9 @@ void main() {
       await tap(tester, find.text('Xem kết quả'));
       expect(find.text('1/2'), findsOneWidget);
       expect(progress.attempts.single.completed, isTrue);
+      expect(progress.localPracticeEvidence.correct, 1);
+      expect(progress.localPracticeEvidence.total, 2);
+      expect(progress.localPracticeEvidence.count, 1);
       await capture(tester, '$prefix-05-summary');
       expect(speaker, findsNWidgets(2));
       audioAvailable = false;
@@ -273,6 +277,14 @@ void main() {
       expect(retry.questionIds, ['q1']);
       expect(retry.parentId, isNotNull);
       expect(progress.attempts.last.correct(pair), 1);
+      await tap(tester, find.byIcon(Icons.volume_up_rounded));
+      await tap(tester, choice('bad'));
+      await tap(tester, find.text('Xem kết quả'));
+      expect(find.text('1/1'), findsOneWidget);
+      expect(progress.attempt(retry.id)!.completed, isTrue);
+      expect(progress.localPracticeEvidence.correct, 1);
+      expect(progress.localPracticeEvidence.total, 2);
+      expect(progress.localPracticeEvidence.count, 1);
       expect(tester.takeException(), isNull);
     });
   }
