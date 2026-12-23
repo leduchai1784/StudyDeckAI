@@ -362,7 +362,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
     await tester.tap(find.text('Nộp đề'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Còn 40 câu bỏ trống hoặc chưa chọn đủ.'), findsOneWidget);
     await tester.tap(find.descendant(
         of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
     await tester.pump();
