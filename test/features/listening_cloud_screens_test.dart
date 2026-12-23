@@ -397,6 +397,11 @@ void main() {
       expect(find.text('2/2'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      final originalStats = find.text('Độ khớp từ');
+      if (originalStats.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(originalStats, -160,
+            scrollable: find.byType(Scrollable).last);
+      }
       expect(find.text('33%'), findsOneWidget);
       expect(find.text('1/2'), findsOneWidget);
       expect(find.text('0 câu'), findsOneWidget);
