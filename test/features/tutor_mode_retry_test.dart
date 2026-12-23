@@ -304,4 +304,46 @@ void main() {
     });
   }
 
+  testWidgets('Old suggestion sheet cannot select revoked materials mode',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('suggestions-A');
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => AiTutorChatScreen(
+          ragAccessCheck: () async =>
+              UserScope.instance.owner == 'suggestions-A',
+        ),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.lightTheme,
+      routerConfig: router,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Gợi ý câu hỏi'));
+    await tester.pumpAndSettle();
+    final staleSuggestion = find.descendant(
+      of: find.byType(FractionallySizedBox),
+      matching: find.text('Hỏi theo học liệu StudyDeck'),
+    );
+    expect(staleSuggestion, findsOneWidget);
+    UserScope.instance.selectForTesting('suggestions-B');
+    await tester.pumpAndSettle();
+    // The sheet may already have rebuilt without the old suggestion.
+    if (staleSuggestion.evaluate().isNotEmpty) {
+      await tester.ensureVisible(staleSuggestion);
+      await tester.tap(staleSuggestion);
+      await tester.pumpAndSettle();
+    } else {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty);
+  });
 }

@@ -157,7 +157,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         text.trim().isEmpty ||
         _isLoading ||
         _historyLoading ||
-        _historyLoadFailed) return;
+        _historyLoadFailed) {
+      return;
+    }
 
     final lease = _draftLease;
     final resolvedMode = mode ?? _selectedMode;
@@ -243,8 +245,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       _onUserChanged();
       return;
     }
-    if (mode != _selectedMode) _invalidateRequest();
     const materials = 'studydeck_materials';
+    // Suggestions already open before an account switch may outlive access.
+    if (mode == materials && !_ragAvailable) return;
+    if (mode != _selectedMode) _invalidateRequest();
     final switching = (_selectedMode == materials) != (mode == materials);
     var text = suggestion;
     if (switching) {
