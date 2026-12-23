@@ -401,4 +401,64 @@ revoke all on function public.get_reading_full_exam(text),
 grant execute on function public.get_reading_full_exam(text),
   public.begin_reading_full_exam(text,uuid), public.submit_reading_full_exam(uuid,jsonb),
   public.get_reading_full_exam_review(uuid) to authenticated;
+
+-- The existing studydeck_private schema is shared with other features and may
+-- grant USAGE to app roles. Do not revoke schema usage or unrelated grants.
+-- Direct revokes above handle ordinary defaults; this guard checks *effective*
+-- permissions, including inherited groups and column grants. Any mismatch
+-- aborts only this transaction instead of weakening another feature's ACL.
+do $release_acl$
+declare app_role text; object_name text;
+begin
+  foreach object_name in array array[
+    'studydeck_private.reading_full_releases',
+    'studydeck_private.reading_full_attempts',
+    'studydeck_private.reading_full_audience'
+  ] loop
+    if not exists (select 1 from pg_catalog.pg_class
+      where oid = to_regclass(object_name) and relrowsecurity) then
+      raise exception 'Reading private RLS mismatch' using errcode = '42501';
+    end if;
+    foreach app_role in array array['anon','authenticated'] loop
+      if has_table_privilege(app_role, object_name,
+          'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+        or has_any_column_privilege(app_role, object_name,
+          'SELECT, INSERT, UPDATE, REFERENCES') then
+        raise exception 'Reading private ACL mismatch' using errcode = '42501',
+          detail = app_role || ' retains access to ' || object_name;
+      end if;
+    end loop;
+  end loop;
+  foreach object_name in array array[
+    'studydeck_private.reading_full_hash(text)',
+    'studydeck_private.reading_full_catalog(text)',
+    'studydeck_private.reading_full_fingerprints(jsonb)',
+    'studydeck_private.stage_reading_full_exam(jsonb,jsonb,text)',
+    'studydeck_private.set_reading_full_release(text,boolean)',
+    'studydeck_private.set_reading_full_audience(text,uuid,boolean)',
+    'studydeck_private.set_reading_full_public(text,boolean)',
+    'studydeck_private.reading_full_actor()',
+    'studydeck_private.reading_full_ready(text)'
+  ] loop
+    foreach app_role in array array['anon','authenticated'] loop
+      if has_function_privilege(app_role, object_name, 'EXECUTE') then
+        raise exception 'Reading private ACL mismatch' using errcode = '42501',
+          detail = app_role || ' retains access to ' || object_name;
+      end if;
+    end loop;
+  end loop;
+  foreach object_name in array array[
+    'public.get_reading_full_exam(text)',
+    'public.begin_reading_full_exam(text,uuid)',
+    'public.submit_reading_full_exam(uuid,jsonb)',
+    'public.get_reading_full_exam_review(uuid)'
+  ] loop
+    if has_function_privilege('anon', object_name, 'EXECUTE')
+      or not has_function_privilege('authenticated', object_name, 'EXECUTE') then
+      raise exception 'Reading public RPC ACL mismatch' using errcode = '42501',
+        detail = object_name;
+    end if;
+  end loop;
+end
+$release_acl$;
 commit;
