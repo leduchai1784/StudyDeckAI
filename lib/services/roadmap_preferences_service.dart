@@ -27,7 +27,7 @@ class RoadmapPreferences {
 
   String? get profileGoal =>
       savedGoal ??
-      (surveyGoal == 'Giao tiếp hàng ngày trôi chảy' ? 'Giao tiếp' : null);
+      (surveyGoal == 'Giao tiếp hàng ngày trôi chảy' ? 'Giao tiếp' : surveyGoal);
 
   Set<String> get skills =>
       savedSkills ??
@@ -89,18 +89,20 @@ class RoadmapPreferencesService {
       });
 
   Future<void> save({
-    required String goal,
+    String? goal,
     required int minutes,
     required Set<String> skills,
   }) async {
-    if (!goals.contains(goal) ||
+    if ((goal != null && !goals.contains(goal)) ||
         !durations.contains(minutes) ||
         !skills.every(skillLabels.containsKey)) {
       throw ArgumentError('Invalid roadmap preferences');
     }
     await _storage.run(() async {
       final prefs = await _storage.open();
-      await prefs.setString('roadmap.goal', goal);
+      // Omitted goal means the learner did not choose a new goal. Preserve
+      // any existing override, or the original survey fallback.
+      if (goal != null) await prefs.setString('roadmap.goal', goal);
       await prefs.setInt('roadmap.minutes', minutes);
       await prefs.setStringList('roadmap.skills', skills.toList());
     });
