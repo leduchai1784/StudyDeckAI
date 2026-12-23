@@ -26,11 +26,14 @@ class EntryCheckRecommender {
     'second_conditional': ['second conditional', 'type 2', 'loại 2'],
   };
 
-  Future<EntryCheckRecommendation?> suggest(EntryCheckState? state,
-      {PracticePriority? priority,
-      String? goal,
-      int? studyMinutes,
-      bool allowOtherPriorities = false}) async {
+  Future<EntryCheckRecommendation?> suggest(
+    EntryCheckState? state, {
+    PracticePriority? priority,
+    String? goal,
+    int? studyMinutes,
+    bool allowOtherPriorities = false,
+    Set<PracticePriority>? restrictedPriorities,
+  }) async {
     final form = state?.form;
     final score = state?.score;
     final wrong = form == null || score == null
@@ -41,21 +44,65 @@ class EntryCheckRecommender {
     // Several missed items are too little evidence for a narrow diagnosis.
     if (wrong.isNotEmpty && wrong.length < form!.questions.length / 2) {
       // Keep the assessment's canonical question order within each group.
-      final ordered = [
-        ...wrong.where((q) => _matchesPriority(q.section, priority)),
-        ...wrong.where((q) => !_matchesPriority(q.section, priority)),
-      ];
+      final ordered = restrictedPriorities == null
+          ? [
+              ...wrong.where((q) => _matchesPriority(q.section, priority)),
+              ...wrong.where((q) => !_matchesPriority(q.section, priority)),
+            ]
+          : wrong
+              .where(
+                (q) => restrictedPriorities.any(
+                  (p) => _matchesPriority(q.section, p),
+                ),
+              )
+              .toList();
       for (final question in ordered) {
         final match = await _match(question);
         if (match != null) return match;
       }
     }
+    if (restrictedPriorities != null) {
+      // No priority ranking is supplied by the multi-select UI. Use a stable
+      // enum order and try the remaining selected modules if one is empty.
+      for (final selected in PracticePriority.values.where(
+        restrictedPriorities.contains,
+      )) {
+        final result = await _fallback(
+          selected,
+          studyMinutes,
+          score,
+          wrong,
+          allowOtherPriorities: false,
+        );
+        if (result != null) return result;
+      }
+      return null;
+    }
     final fallbackPriority =
         priority == null || priority == PracticePriority.noPreference
-            ? (goal?.trim().toLowerCase() == 'luyện thi chứng chỉ quốc tế'
+            ? (const {
+                'luyện thi chứng chỉ quốc tế',
+                'luyện thi ielts',
+              }.contains(goal?.trim().toLowerCase())
                 ? PracticePriority.grammar
                 : PracticePriority.vocabulary)
             : priority;
+    return _fallback(
+      fallbackPriority,
+      studyMinutes,
+      score,
+      wrong,
+      allowOtherPriorities: allowOtherPriorities,
+    );
+  }
+
+  Future<EntryCheckRecommendation?> _fallback(
+    PracticePriority fallbackPriority,
+    int? studyMinutes,
+    EntryCheckScore? score,
+    List<EntryCheckQuestion> wrong, {
+    required bool allowOtherPriorities,
+  }) async {
     // Use real catalog metadata to select a manageable grammar topic if possible.
     if (fallbackPriority == PracticePriority.grammar) {
       try {
@@ -79,7 +126,9 @@ class EntryCheckRecommender {
         }
         if (eligible.isNotEmpty) {
           return EntryCheckRecommendation(
-              _grammarLesson(eligible.first), _fallbackReason(score, wrong));
+            _grammarLesson(eligible.first),
+            _fallbackReason(score, wrong),
+          );
         }
       } catch (_) {
         // Try the existing deterministic catalog adapter, then the real hub.

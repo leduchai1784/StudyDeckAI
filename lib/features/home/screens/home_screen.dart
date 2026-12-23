@@ -11,11 +11,10 @@ import '../../../core/storage/user_scope.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../../services/user_service.dart';
-import '../../../services/survey_service.dart';
+import '../../../services/roadmap_preferences_service.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/entry_check_service.dart';
 import '../../../services/recommendation_service.dart';
-import '../../../services/learner_setup.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../shared/widgets/learning_ui.dart';
@@ -32,6 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final _users = UserService();
   final _progress = FlashcardProgressService();
   final _roadmap = RoadmapProgressService();
+  final _preferences = RoadmapPreferencesService();
   final _lease = UserScope.instance.capture();
   StreamSubscription<AuthState>? _subscription;
   HomeSnapshot? _data;
@@ -41,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    RoadmapPreferencesService.changes.addListener(_onRoadmapChanged);
     _load();
     _subscription = SupabaseService.instance.auth.onAuthStateChange.listen((
       state,
@@ -51,8 +52,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }, onError: (Object _) {});
   }
 
+  void _onRoadmapChanged() {
+    if (mounted && _lease.isCurrent) _load();
+  }
+
   @override
   void dispose() {
+    RoadmapPreferencesService.changes.removeListener(_onRoadmapChanged);
     _subscription?.cancel();
     ++_version;
     super.dispose();
@@ -78,7 +84,9 @@ class _HomeScreenState extends State<HomeScreen> {
         avatar = cached['user_avatar'];
       }
       final streak = await _progress.getStreakDays();
+      final preferences = await _preferences.load();
       final roadmap = await _roadmap.getDailyGoalSummary(
+        preferences: preferences,
         includeNextLesson: false,
       );
       // Counts do not require preloading the entire vocabulary asset catalog.
@@ -94,13 +102,14 @@ class _HomeScreenState extends State<HomeScreen> {
       final entryCheck = await EntryCheckService().load().catchError(
             (_) => null,
           );
-      final priority = SurveyService().practicePriority;
-      final goal = LearnerSetup.instance.savedGoal;
+      final priority = preferences.surveyPriority;
+      final goal = preferences.goal;
       final suggestion = await RecommendationService().suggest(
         entryCheck: entryCheck,
         priority: priority,
         goal: goal,
-        studyMinutes: SurveyService().studyMinutes,
+        studyMinutes: preferences.minutes,
+        roadmapSkills: preferences.savedSkills,
         hasContinuing: active.isNotEmpty,
         dueCount: due.totalDueCount,
       );
@@ -112,7 +121,8 @@ class _HomeScreenState extends State<HomeScreen> {
           goal: goal,
           warmup: entryCheck?.isComplete != true &&
               (goal == null || goal.trim().isEmpty) &&
-              (priority == null || priority == PracticePriority.noPreference),
+              preferences.skills.isEmpty &&
+              preferences.minutes == null,
           streak: streak,
           roadmap: roadmap,
           firstLesson: suggestion?.lesson,
