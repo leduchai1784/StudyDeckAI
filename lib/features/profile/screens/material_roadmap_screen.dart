@@ -581,7 +581,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   }
 
   Future<void> _editPlan() async {
-    var goal = _goal ?? _goals.first;
+    // A survey goal can be broader than any supported roadmap choice. Keep
+    // it visible but never preselect or persist an unrelated default.
+    var goal = _goals.contains(_goal) ? _goal : null;
+    String? goalOverride;
     var minutes = _duration;
     final skills = {..._skills};
     var saving = false;
@@ -591,10 +594,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       if (saving || !_lease.isCurrent) return;
       update(() => saving = true);
       try {
-        await _preferences.save(goal: goal, minutes: minutes, skills: skills);
+        await _preferences.save(
+            goal: goalOverride, minutes: minutes, skills: skills);
         if (mounted && _lease.isCurrent) {
           setState(() {
-            _goal = goal;
+            if (goalOverride != null) _goal = goalOverride;
             _duration = minutes;
             _durationSelected = true;
             _skills = skills;
@@ -627,6 +631,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text('Mục tiêu học tập', style: type.titleLarge),
+                if (goal == null)
+                  _text(_goal == null
+                      ? 'Chưa chọn mục tiêu. Bạn có thể giữ nguyên.'
+                      : 'Mục tiêu hiện tại: $_goal. Giữ nguyên nếu không chọn mục tiêu mới.'),
                 Wrap(
                   spacing: 8,
                   children: [
@@ -634,8 +642,16 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                       ChoiceChip(
                         label: Text(g),
                         selected: g == goal,
-                        onSelected:
-                            saving ? null : (_) => update(() => goal = g),
+                        onSelected: saving
+                            ? null
+                            : (selected) {
+                                if (selected) {
+                                  update(() {
+                                    goal = g;
+                                    goalOverride = g;
+                                  });
+                                }
+                              },
                       ),
                   ],
                 ),

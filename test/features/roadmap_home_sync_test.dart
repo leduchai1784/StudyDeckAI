@@ -8,6 +8,8 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
@@ -37,6 +39,7 @@ class _RoadmapFixture extends MaterialProgressRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var owner = 'fixture';
+  String? surveyGoal;
   Map<String, dynamic> user() => {
         'id': owner,
         'aud': 'authenticated',
@@ -71,6 +74,7 @@ void main() {
               'age_declaration_at': '2026-01-01T00:00:00Z',
               'onboarding_completed_at': '2026-01-01T00:00:00Z',
               'responses': {
+                if (surveyGoal != null) 'goal': surveyGoal,
                 'time': '10 phút/ngày',
                 'practice_priority': 'reading',
               },
@@ -132,10 +136,28 @@ void main() {
   }
 
   for (final width in [320.0, 390.0]) {
+    for (final (name, historical, prior) in <(String, String?, String?)>[
+      ('international', 'Luyện thi chứng chỉ quốc tế', null),
+      ('communication', 'Giao tiếp hàng ngày trôi chảy', null),
+      ('unknown', null, null),
+      ('saved', 'Luyện thi chứng chỉ quốc tế', 'Xây nền tảng'),
+    ]) {
     testWidgets(
-      'Home follows saved profile plan without refresh at $width dp',
+      'Home preserves $name goal in time/skill-only plan edit at $width dp',
       (tester) async {
-        await tester.runAsync(() => signIn('owner-$width'));
+        surveyGoal = historical;
+        await tester.runAsync(() async {
+          await signIn('owner-$width-$name');
+          if (prior != null) {
+            await RoadmapPreferencesService().save(
+                goal: prior, minutes: 10, skills: {'reading'});
+          }
+        });
+        final expectedGoal = prior ?? historical;
+        final profileGoal = prior ??
+            (historical == 'Giao tiếp hàng ngày trôi chảy'
+                ? 'Giao tiếp'
+                : historical);
         expect(SurveyService().studyMinutes, 10);
         expect(SurveyService().practicePriority, PracticePriority.reading);
         tester.view.physicalSize = Size(width, 844);
@@ -221,15 +243,35 @@ void main() {
         expect(find.textContaining('10 phút/ngày'), findsOneWidget, reason: visibleText());
         expect(find.text('Reading fixture'), findsOneWidget);
         expect(find.text('0/1 bài'), findsOneWidget);
+        String? homeGoal() =>
+            tester.widget<HomeFoundation>(find.byType(HomeFoundation)).data.goal;
+        expect(homeGoal(), expectedGoal);
         await tap(find.byIcon(Icons.person_outline));
         await tap(find.text('Lộ trình & học liệu'));
         expect(find.text('10 phút/ngày · Đọc'), findsOneWidget);
+        expect(find.text(profileGoal ?? 'Chưa thiết lập lộ trình cá nhân'),
+            findsOneWidget);
         await tap(find.byTooltip('Chỉnh kế hoạch'));
+        for (final g in RoadmapPreferencesService.goals) {
+          expect(
+              tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, g))
+                  .selected,
+              g == profileGoal);
+        }
         await tap(find.widgetWithText(ChoiceChip, '30'));
         await tap(find.widgetWithText(FilterChip, 'Đọc'));
         await tap(find.widgetWithText(FilterChip, 'Nghe'));
         await tap(find.text('Lưu kế hoạch'));
         expect(find.text('30 phút/ngày · Nghe'), findsOneWidget);
+        expect(find.text(profileGoal ?? 'Chưa thiết lập lộ trình cá nhân'),
+            findsOneWidget);
+        final updated = await RoadmapPreferencesService().load();
+        expect(updated.goal, expectedGoal);
+        expect(updated.savedGoal, prior);
+        expect(updated.surveyGoal, historical);
+        final storage = UserScopedStorage();
+        expect(await storage.run(() async =>
+            (await storage.open()).getString('roadmap.goal')), prior);
         await settle(() async { router.pop(); });
         await tap(find.byIcon(Icons.home_outlined));
         expect(find.textContaining('30 phút/ngày'), findsOneWidget, reason: visibleText());
@@ -237,11 +279,30 @@ void main() {
         expect(find.text('0/3 bài'), findsOneWidget);
         expect(find.text('Listening fixture'), findsOneWidget);
         expect(find.text('Reading fixture'), findsNothing);
+        expect(homeGoal(), expectedGoal);
+        // Only an explicit tap on a new supported goal may override a
+        // broader historical goal. Do not treat "international" as IELTS.
+        if (name == 'international') {
+          await tap(find.byIcon(Icons.person_outline));
+          await tap(find.text('Lộ trình & học liệu'));
+          await tap(find.byTooltip('Chỉnh kế hoạch'));
+          await tap(find.widgetWithText(ChoiceChip, 'Luyện thi IELTS'));
+          await tap(find.text('Lưu kế hoạch'));
+          expect(find.text('Luyện thi IELTS'), findsOneWidget);
+          expect((await RoadmapPreferencesService().load()).savedGoal,
+              'Luyện thi IELTS');
+          await settle(() async { router.pop(); });
+          await tap(find.byIcon(Icons.home_outlined));
+          expect(homeGoal(), 'Luyện thi IELTS');
+          expect((await RoadmapPreferencesService().load()).surveyGoal,
+              historical);
+        }
         expect(SurveyService().studyMinutes, 10);
         expect(SurveyService().practicePriority, PracticePriority.reading);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },
     );
+    }
   }
 }

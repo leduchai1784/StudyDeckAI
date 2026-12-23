@@ -1,10 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
+
+class _FailingStore extends InMemorySharedPreferencesStore {
+  _FailingStore() : super.empty();
+  bool failNext = false;
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (failNext) {
+      failNext = false;
+      return false;
+    }
+    return super.setValue(type, key, value);
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -113,5 +128,94 @@ void main() {
     );
     UserScope.instance.selectForTesting('a');
     expect((await service().load()).minutes, 30);
+  });
+
+  for (final historical in <String?>[
+    'Luyện thi chứng chỉ quốc tế',
+    'Giao tiếp hàng ngày trôi chảy',
+    'Chưa xác định',
+    null,
+  ]) {
+    test('Time/skill-only edit preserves historical goal: $historical',
+        () async {
+      final prefs = RoadmapPreferencesService(
+        survey: survey,
+        surveyGoal: () => historical,
+      );
+      final initial = await prefs.load();
+      expect(initial.goal, historical);
+      expect(initial.savedGoal, isNull);
+      await prefs.save(minutes: 30, skills: {'listening'});
+      final updated = await prefs.load();
+      expect(updated.minutes, 30);
+      expect(updated.goal, historical);
+      expect(updated.profileGoal, initial.profileGoal);
+      expect(updated.savedGoal, isNull);
+      expect(updated.skills, {'listening'});
+      expect(survey.studyMinutes, 10);
+      final storage = UserScopedStorage();
+      expect(await storage.run(() async =>
+          (await storage.open()).containsKey('roadmap.goal')), isFalse);
+
+      await prefs.save(
+          goal: 'Luyện thi IELTS', minutes: 15, skills: {'reading'});
+      expect((await prefs.load()).goal, 'Luyện thi IELTS');
+      await prefs.save(minutes: 5, skills: {'writing'});
+      final explicit = await prefs.load();
+      expect(explicit.goal, 'Luyện thi IELTS');
+      expect(explicit.savedGoal, 'Luyện thi IELTS');
+      expect(explicit.surveyGoal, historical);
+      expect(explicit.minutes, 5);
+    });
+  }
+
+  test('Unsupported explicit goal is rejected without writing a plan', () async {
+    final prefs = service();
+    await expectLater(
+      prefs.save(
+          goal: 'Luyện thi chứng chỉ quốc tế',
+          minutes: 30,
+          skills: {'listening'}),
+      throwsArgumentError,
+    );
+    final plan = await prefs.load();
+    expect(plan.goal, 'Giao tiếp hàng ngày trôi chảy');
+    expect(plan.minutes, 10);
+    expect(plan.savedGoal, isNull);
+  });
+
+  test('Failed time-only save leaves goal absent and prior plan effective',
+      () async {
+    final original = SharedPreferencesStorePlatform.instance;
+    final store = _FailingStore();
+    SharedPreferencesStorePlatform.instance = store;
+    addTearDown(() => SharedPreferencesStorePlatform.instance = original);
+    final prefs = RoadmapPreferencesService(
+      survey: survey,
+      surveyGoal: () => 'Luyện thi chứng chỉ quốc tế',
+    );
+    var changes = 0;
+    void changed() => changes++;
+    RoadmapPreferencesService.changes.addListener(changed);
+    addTearDown(() => RoadmapPreferencesService.changes.removeListener(changed));
+
+    store.failNext = true;
+    await expectLater(
+      prefs.save(minutes: 30, skills: {'listening'}),
+      throwsStateError,
+    );
+    final failed = await prefs.load();
+    expect(failed.goal, 'Luyện thi chứng chỉ quốc tế');
+    expect(failed.savedGoal, isNull);
+    expect(failed.minutes, 10);
+    expect(failed.skills, {'reading'});
+    expect(changes, 0);
+
+    await prefs.save(minutes: 30, skills: {'listening'});
+    final retried = await prefs.load();
+    expect(retried.goal, 'Luyện thi chứng chỉ quốc tế');
+    expect(retried.savedGoal, isNull);
+    expect(retried.minutes, 30);
+    expect(changes, 1);
   });
 }
