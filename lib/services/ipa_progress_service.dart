@@ -8,6 +8,7 @@ import '../core/storage/user_scope.dart';
 import '../core/storage/user_scoped_storage.dart';
 import '../features/skills/listening/models/ipa_practice_attempt.dart';
 import 'listening_service.dart';
+import 'skill_evidence_service.dart';
 
 enum IpaSyncStatus { saved, pending, syncing, unavailable, error, conflict }
 
@@ -133,6 +134,47 @@ class IpaProgressService extends ChangeNotifier {
   List<IpaPracticeAttempt> get attempts =>
       !lease.isCurrent ? [] : _entries.values.map((e) => e.attempt).toList()
         ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+
+  /// Read-only accuracy of the original completed audio-discrimination
+  /// attempts already stored on this device. No catalog fetch or sync.
+  /// Conflict forks preserve startedAt: an ambiguous group is not counted.
+  PracticeEvidence get localPracticeEvidence {
+    if (!lease.isCurrent || lease.owner == null) {
+      return const PracticeEvidence();
+    }
+    if (localError != null) return const PracticeEvidence(unavailable: true);
+    final groups = <(String, DateTime), List<_Entry>>{};
+    for (final entry in _entries.values) {
+      final attempt = entry.attempt;
+      if (attempt.parentId != null) continue;
+      final key = (attempt.categoryId, attempt.startedAt.toUtc());
+      groups.putIfAbsent(key, () => []).add(entry);
+    }
+    final scores = <IpaPracticeAttempt>[];
+    for (final group in groups.values) {
+      // A local fork and its remote counterpart share original identity. We
+      // cannot know which is canonical, so suppress both rather than rank one.
+      if (group.length != 1 || group.single.conflict) continue;
+      final attempt = group.single.attempt;
+      if (!attempt.completed ||
+          attempt.completedAt!.isBefore(attempt.startedAt)) {
+        continue;
+      }
+      scores.add(attempt);
+    }
+    scores.sort((a, b) {
+      final date = b.completedAt!.compareTo(a.completedAt!);
+      return date != 0 ? date : b.id.compareTo(a.id);
+    });
+    if (scores.isEmpty) return const PracticeEvidence();
+    final latest = scores.first;
+    return PracticeEvidence(
+        correct: latest.answers.entries
+            .where((entry) => entry.value == latest.targetWords[entry.key])
+            .length,
+        total: latest.questionIds.length,
+        count: scores.length);
+  }
 
   IpaPracticeAttempt? attempt(String id) =>
       lease.isCurrent ? _entries[id]?.attempt : null;

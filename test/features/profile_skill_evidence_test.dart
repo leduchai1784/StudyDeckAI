@@ -14,11 +14,14 @@ import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/skill_evidence_service.dart';
 import 'package:studydeck_ai/services/grammar_score_repository.dart';
+import 'package:studydeck_ai/features/skills/listening/models/ipa_practice_attempt.dart';
+import '../support/ipa_practice_fixtures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final requests = <Uri>[];
+  final ipaRequests = <Uri>[];
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await Supabase.initialize(
@@ -30,6 +33,7 @@ void main() {
       ),
       httpClient: MockClient((request) async {
         final uri = request.url;
+        if (uri.path.contains('ipa_practice')) ipaRequests.add(uri);
         if (!uri.path.endsWith('/reading_results') &&
             !uri.path.endsWith('/listening_results')) {
           return http.Response('{}', 503, request: request);
@@ -112,6 +116,7 @@ void main() {
     testWidgets('Profile skill evidence uses current owner at $width',
         (tester) async {
       requests.clear();
+      ipaRequests.clear();
       await tester.runAsync(() async {
         await signIn('learner-$width');
         await FlashcardProgressService().recordQuizResult(QuizSession(
@@ -132,6 +137,24 @@ void main() {
               'band_score': null,
               'score_origin': 'server_exact_v1',
             }));
+        final attempt = IpaPracticeAttempt.start(pair)
+            .answer(pair.questions[0], 'bed')
+            .next()
+            .answer(pair.questions[1], 'bed')
+            .next();
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          await (await storage.open()).setString('ipa_practice_v1', jsonEncode({
+            'version': 1,
+            'attempts': [{
+              'state': attempt.toJson(),
+              'revision': 0,
+              'operation_id': 'ipa-A',
+              'pending': true,
+              'conflict': false,
+            }],
+          }));
+        });
       });
       tester.view.physicalSize = Size(width, 800);
       tester.view.devicePixelRatio = 1;
@@ -175,7 +198,11 @@ void main() {
       expect(find.text('1 lượt gần nhất (tối đa 20)'), findsOneWidget);
       expect(find.text('1/3 câu đúng'), findsOneWidget);
       expect(find.text('Lượt chấm máy chủ đã lưu trên máy'), findsOneWidget);
+      expect(find.text('1/2 câu đúng'), findsOneWidget);
+      expect(find.text('Phân biệt âm IPA'), findsOneWidget);
+      expect(find.textContaining('không phải điểm Nói'), findsOneWidget);
       expect(find.text('Chưa có điểm'), findsNWidgets(3));
+      expect(ipaRequests, isEmpty);
       expect(find.textContaining('không quy đổi thành Band IELTS'), findsOneWidget);
       expect(requests.every((uri) =>
           uri.queryParameters['score_origin'] == 'eq.server_exact_v1' &&
@@ -188,6 +215,7 @@ void main() {
       expect(find.text('4/6 câu đúng'), findsNothing);
       expect(find.text('0/10 câu đúng'), findsNothing);
       expect(find.text('1/3 câu đúng'), findsNothing);
+      expect(find.text('1/2 câu đúng'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       final second = await openProfile();
       expect(second.state.uri.path, '/profile');
@@ -195,7 +223,9 @@ void main() {
       expect(find.text('4/6 câu đúng'), findsNothing);
       expect(find.text('0/10 câu đúng'), findsNothing);
       expect(find.text('1/3 câu đúng'), findsNothing);
-      expect(find.text('Chưa có điểm'), findsNWidgets(5));
+      expect(find.text('1/2 câu đúng'), findsNothing);
+      expect(find.text('Chưa có điểm'), findsNWidgets(6));
+      expect(ipaRequests, isEmpty);
       expect(tester.takeException(), isNull);
     });
   }
