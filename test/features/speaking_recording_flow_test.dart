@@ -207,6 +207,10 @@ void main() {
               scrollable: find.byType(Scrollable).first);
         }
         await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        // ensureVisible changes the scroll position before its next layout.
+        // Tap only after the intended row/button is actually hit-testable.
+        expect(button.hitTestable(), findsOneWidget);
         await tester.tap(button);
         await tester.pumpAndSettle();
       }
