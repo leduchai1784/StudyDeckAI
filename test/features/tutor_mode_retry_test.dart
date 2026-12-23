@@ -111,8 +111,22 @@ void main() {
       expect(tester.widget<TextField>(input).controller!.text,
           sameAccount || scenario == 'empty draft' ? '' : 'Next draft');
       expect(calls.length, 2);
-      second.complete(const AiGatewayReply(200, {
-        'output': {'text': 'Current answer'}
+      second.complete(AiGatewayReply(200, {
+        'output': sameAccount
+            ? {
+                'text':
+                    'Trích nguyên văn từ học liệu StudyDeck:\n\nCurrent answer',
+                'grounding': 'reference_used',
+                'citations': [
+                  {
+                    'id': 'sd-grammar-tense-01',
+                    'title': 'Fixture source',
+                    'revision': 1,
+                    'excerpt': 'Current answer',
+                  },
+                ],
+              }
+            : {'text': 'Current answer'},
       }));
       await tester.pumpAndSettle();
       expect(stop, findsNothing);

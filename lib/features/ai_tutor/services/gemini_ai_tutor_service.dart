@@ -59,6 +59,48 @@ class GeminiAiTutorService {
     });
   }
 
+  static const _missingTutorEvidence =
+      'Mình chưa tìm thấy học liệu StudyDeck đủ để trả lời câu này.';
+  static const _quotePrefix =
+      'Trích nguyên văn từ học liệu StudyDeck:\n\n';
+  static const _relatedExcerpt =
+      'Đây là đoạn học liệu liên quan. Đoạn này không xác nhận toàn bộ câu hỏi; bấm nguồn bên dưới để đọc nguyên văn.';
+
+  /// The isolated pilot emits either an exact extract, a related-source
+  /// notice, or insufficient evidence. A well-formed citation is not proof
+  /// that arbitrary prose is supported by that source.
+  static ({String text, List<TutorCitation> citations}) _groundedReply(
+      Map<String, dynamic> output) {
+    const missing = (text: _missingTutorEvidence, citations: <TutorCitation>[]);
+    final raw = output['citations'];
+    if (output['grounding'] != 'reference_used' ||
+        raw is! List ||
+        raw.length != 1) {
+      return missing;
+    }
+    final citations = TutorCitation.readList(raw);
+    if (citations.length != 1) return missing;
+    final source = citations.single;
+    final text = output['text'];
+    if (text == _relatedExcerpt) {
+      return (text: _relatedExcerpt, citations: citations);
+    }
+    if (text is! String || !text.startsWith(_quotePrefix)) return missing;
+    final quote = text.substring(_quotePrefix.length).trim();
+    if (quote.isEmpty || quote.length > 1000) return missing;
+    // Older deployed pilot versions returned the whole note as the citation.
+    // Accept only verbatim text within that note (ignoring whitespace), and
+    // open the precise quote rather than the broader legacy citation.
+    String compact(String value) => value.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (!compact(source.excerpt).contains(compact(quote))) return missing;
+    return (
+      text: _quotePrefix + quote,
+      citations: [
+        TutorCitation(source.id, source.title, source.revision, quote),
+      ],
+    );
+  }
+
   Future<String> sendMessage(
       {required String userText, String modeTag = 'general'}) async {
     if (_sending) throw const AiException(AiErrorCode.rateLimited);
@@ -92,7 +134,10 @@ class GeminiAiTutorService {
         if (version != _requestVersion) {
           throw const AiException(AiErrorCode.cancelled);
         }
-        final reply = AiResponse.text(output, 'text');
+        final response = grounded
+            ? _groundedReply(output)
+            : (text: AiResponse.text(output, 'text'), citations: const <TutorCitation>[]);
+        final reply = response.text;
         final now = DateTime.now();
         final next = [
           ..._messages,
@@ -105,9 +150,7 @@ class GeminiAiTutorService {
           ChatMessageModel(
               id: 'ai_${now.microsecondsSinceEpoch}',
               text: reply,
-              citations: grounded && output['grounding'] == 'reference_used'
-                  ? TutorCitation.readList(output['citations'])
-                  : const [],
+              citations: response.citations,
               isUser: false,
               timestamp: now,
               modeTag: modeTag),
