@@ -369,9 +369,22 @@ void main() {
       expect(find.text('33%'), findsOneWidget);
       expect(find.text('1/2'), findsOneWidget);
       expect(find.text('0 câu'), findsOneWidget);
-      expect(find.textContaining('Luyện lại 2 câu chưa đạt 100%'), findsOneWidget);
-
-      await tap(find.textContaining('Luyện lại 2 câu chưa đạt 100%'));
+      final review = find.textContaining('Luyện lại 2 câu chưa đạt 100%');
+      if (review.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(review, 160,
+            scrollable: find.byType(Scrollable).last);
+      }
+      await tap(review);
+      // Mock audio teardown may settle on the real event loop before the
+      // separate retry route is pushed.
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(() =>
+            Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+        if (find.textContaining('(Luyện câu sai)').evaluate().isNotEmpty) break;
+      }
+      await tester.pumpAndSettle();
+      expect(find.textContaining('(Luyện câu sai)'), findsOneWidget);
       expect(find.text('Đã làm: 0/2'), findsOneWidget);
       await type('Robots assist humans.');
       await tap(find.text('Kiểm tra câu trả lời'));
@@ -387,7 +400,11 @@ void main() {
       expect(find.text('33%'), findsOneWidget);
       expect(find.text('1/2'), findsOneWidget);
       expect(find.text('0 câu'), findsOneWidget);
-      expect(find.textContaining('Luyện lại 2 câu chưa đạt 100%'), findsOneWidget);
+      if (review.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(review, 160,
+            scrollable: find.byType(Scrollable).last);
+      }
+      expect(review, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
