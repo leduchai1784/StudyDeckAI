@@ -1,0 +1,110 @@
+import 'package:flutter/foundation.dart';
+
+import '../core/storage/user_scoped_storage.dart';
+import 'learner_setup.dart';
+import 'survey_service.dart';
+
+/// Current plan preferences. The saved onboarding survey remains historical;
+/// only an explicit roadmap field overrides the matching survey answer.
+class RoadmapPreferences {
+  RoadmapPreferences({
+    required this.minutes,
+    required this.savedGoal,
+    required this.surveyGoal,
+    required this.surveyPriority,
+    required Set<String>? savedSkills,
+  }) : savedSkills = savedSkills == null ? null : Set.unmodifiable(savedSkills);
+
+  final int? minutes;
+  final String? savedGoal, surveyGoal;
+  final PracticePriority? surveyPriority;
+
+  /// Null means the learner has never saved this field; an empty set means
+  /// they explicitly cleared the priority filter.
+  final Set<String>? savedSkills;
+
+  String? get goal => savedGoal ?? surveyGoal;
+
+  String? get profileGoal =>
+      savedGoal ??
+      (surveyGoal == 'Giao tiếp hàng ngày trôi chảy' ? 'Giao tiếp' : null);
+
+  Set<String> get skills =>
+      savedSkills ??
+      switch (surveyPriority) {
+        PracticePriority.vocabulary => {'cefr'},
+        null || PracticePriority.noPreference => <String>{},
+        _ => {surveyPriority!.code},
+      };
+}
+
+class RoadmapPreferencesService {
+  RoadmapPreferencesService({
+    SurveyService? survey,
+    String? Function()? surveyGoal,
+  })  : _survey = survey ?? SurveyService(),
+        _surveyGoal = surveyGoal ?? (() => LearnerSetup.instance.savedGoal);
+
+  final SurveyService _survey;
+  final String? Function() _surveyGoal;
+  final UserScopedStorage _storage = UserScopedStorage();
+
+  static const goals = ['Xây nền tảng', 'Giao tiếp', 'Luyện thi IELTS'];
+  static const durations = [5, 10, 15, 30];
+  static const skillLabels = {
+    'cefr': 'Từ vựng CEFR',
+    'grammar': 'Ngữ pháp',
+    'listening': 'Nghe',
+    'reading': 'Đọc',
+    'speaking': 'Nói',
+    'writing': 'Viết',
+    'ielts': 'Từ vựng IELTS',
+    'ipa': 'Luyện âm IPA',
+  };
+
+  // Home lives in a persistent IndexedStack. Notify after the account-scoped
+  // commit succeeds, never while the edit sheet contains an unsaved draft.
+  static final _changes = ValueNotifier<int>(0);
+  static Listenable get changes => _changes;
+
+  Future<RoadmapPreferences> load() => _storage.run(() async {
+        final prefs = await _storage.open();
+        final savedGoal = prefs.getString('roadmap.goal');
+        final savedMinutes = prefs.getInt('roadmap.minutes');
+        final savedSkills = prefs.getStringList('roadmap.skills');
+        final ownSurvey = _storage.lease.owner != null &&
+            _survey.selectedAccountId == _storage.lease.owner;
+        final surveyMinutes = ownSurvey ? _survey.studyMinutes : null;
+        return RoadmapPreferences(
+          minutes: durations.contains(savedMinutes)
+              ? savedMinutes
+              : durations.contains(surveyMinutes)
+                  ? surveyMinutes
+                  : null,
+          savedGoal: goals.contains(savedGoal) ? savedGoal : null,
+          surveyGoal: ownSurvey ? _surveyGoal() : null,
+          surveyPriority: ownSurvey ? _survey.practicePriority : null,
+          savedSkills: savedSkills?.where(skillLabels.containsKey).toSet(),
+        );
+      });
+
+  Future<void> save({
+    required String goal,
+    required int minutes,
+    required Set<String> skills,
+  }) async {
+    if (!goals.contains(goal) ||
+        !durations.contains(minutes) ||
+        !skills.every(skillLabels.containsKey)) {
+      throw ArgumentError('Invalid roadmap preferences');
+    }
+    await _storage.run(() async {
+      final prefs = await _storage.open();
+      await prefs.setString('roadmap.goal', goal);
+      await prefs.setInt('roadmap.minutes', minutes);
+      await prefs.setStringList('roadmap.skills', skills.toList());
+    });
+    _storage.lease.validate();
+    _changes.value++;
+  }
+}
