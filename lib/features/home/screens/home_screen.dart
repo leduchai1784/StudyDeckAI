@@ -34,6 +34,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final _preferences = RoadmapPreferencesService();
   final _lease = UserScope.instance.capture();
   StreamSubscription<AuthState>? _subscription;
+  GoRouter? _router;
+  bool _visitedOtherTab = false;
   HomeSnapshot? _data;
   bool _loading = true;
   bool _error = false;
@@ -52,6 +54,37 @@ class _HomeScreenState extends State<HomeScreen> {
     }, onError: (Object _) {});
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final router = GoRouter.of(context);
+    if (identical(_router, router)) return;
+    _router?.routerDelegate.removeListener(_onRouteChanged);
+    _router = router;
+    router.routerDelegate.addListener(_onRouteChanged);
+    _onRouteChanged();
+  }
+
+  // Home's branch is retained by StatefulShellRoute.indexedStack. Reload on
+  // returning from another primary tab so learning there is not invisible.
+  void _onRouteChanged() {
+    final path = _router?.routerDelegate.currentConfiguration.uri.path;
+    if (path == null) return;
+    if (path == '/' && _visitedOtherTab) {
+      _visitedOtherTab = false;
+      scheduleMicrotask(() {
+        if (mounted &&
+            _lease.isCurrent &&
+            _router?.routerDelegate.currentConfiguration.uri.path == '/') {
+          _load();
+        }
+      });
+    } else if (['/learning', '/profile', '/ai']
+        .any((tab) => path == tab || path.startsWith('$tab/'))) {
+      _visitedOtherTab = true;
+    }
+  }
+
   void _onRoadmapChanged() {
     if (mounted && _lease.isCurrent) _load();
   }
@@ -59,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     RoadmapPreferencesService.changes.removeListener(_onRoadmapChanged);
+    _router?.routerDelegate.removeListener(_onRouteChanged);
     _subscription?.cancel();
     ++_version;
     super.dispose();
@@ -93,12 +127,28 @@ class _HomeScreenState extends State<HomeScreen> {
       final due = await _progress.getGlobalDueFlashcardsSummary();
       final decks = await _progress.getAllDeckProgress();
       final active =
-          decks.values.where((d) => d.status == DeckStatus.inProgress).toList()
+          decks.values
+              .where((d) =>
+                  d.deckId.toUpperCase() != 'PERSONAL' &&
+                  d.status == DeckStatus.inProgress)
+              .toList()
             ..sort(
               (a, b) => (b.lastStudiedAt ?? DateTime(1970)).compareTo(
                 a.lastStudiedAt ?? DateTime(1970),
               ),
             );
+      final regular = active.firstOrNull;
+      final personal = await _progress.getPersonalHomeResume();
+      final candidate = personal.latest;
+      final usePersonal = candidate != null &&
+          (regular == null ||
+              (candidate.viewedAt?.isAfter(
+                      regular.lastStudiedAt ?? DateTime(1970)) ??
+                  false));
+      final personalChoice = regular == null &&
+          !usePersonal &&
+          personal.needsSelection &&
+          due.totalDueCount == 0;
       final entryCheck = await EntryCheckService().load().catchError(
             (_) => null,
           );
@@ -110,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
         goal: goal,
         studyMinutes: preferences.minutes,
         roadmapSkills: preferences.savedSkills,
-        hasContinuing: active.isNotEmpty,
+        hasContinuing: regular != null || usePersonal || personalChoice,
         dueCount: due.totalDueCount,
       );
       if (!mounted || !_lease.isCurrent || version != _version) return;
@@ -129,8 +179,13 @@ class _HomeScreenState extends State<HomeScreen> {
           entryCheckReason: suggestion?.reason,
           entryCheckAvailable: entryCheck != null && !entryCheck.isComplete,
           dueCount: due.totalDueCount,
-          continuingDeck: active.isEmpty ? null : active.first.deckId,
-          continuingIndex: active.isEmpty ? 0 : active.first.lastStudiedIndex,
+          continuingDeck: usePersonal ? 'PERSONAL' : regular?.deckId,
+          continuingIndex:
+              candidate != null && usePersonal
+                  ? candidate.index
+                  : (regular?.lastStudiedIndex ?? 0),
+          personalResume: usePersonal ? candidate : null,
+          personalChoiceRequired: personalChoice,
         ),
       );
     } catch (_) {
@@ -178,6 +233,8 @@ class HomeSnapshot {
     required this.roadmap,
     required this.dueCount,
     this.continuingDeck,
+    this.personalResume,
+    this.personalChoiceRequired = false,
     this.firstLesson,
     this.entryCheckReason,
     this.entryCheckAvailable = false,
@@ -190,13 +247,15 @@ class HomeSnapshot {
   final RoadmapDailyGoalSummary roadmap;
   final int dueCount;
   final String? continuingDeck;
+  final PersonalDeckResume? personalResume;
+  final bool personalChoiceRequired;
   final int continuingIndex;
   final FirstLessonSuggestion? firstLesson;
   final String? entryCheckReason;
   final bool entryCheckAvailable;
 }
 
-class HomeFoundation extends StatelessWidget {
+class HomeFoundation extends StatefulWidget {
   const HomeFoundation({
     super.key,
     required this.data,
@@ -204,6 +263,16 @@ class HomeFoundation extends StatelessWidget {
   });
   final HomeSnapshot data;
   final Future<void> Function()? onActivityReturned;
+
+  @override
+  State<HomeFoundation> createState() => _HomeFoundationState();
+}
+
+class _HomeFoundationState extends State<HomeFoundation> {
+  HomeSnapshot get data => widget.data;
+  Future<void> Function()? get onActivityReturned => widget.onActivityReturned;
+  bool _openingPersonal = false;
+
   @override
   Widget build(BuildContext context) {
     final r = data.roadmap;
@@ -218,17 +287,71 @@ class HomeFoundation extends StatelessWidget {
     final image = AvatarHelper.imageProvider(data.avatar);
     final hasContinuing = data.continuingDeck != null;
     final hasReview = data.dueCount > 0;
-    final firstLesson = !hasContinuing && !hasReview ? data.firstLesson : null;
+    final personalChoice =
+        !hasContinuing && !hasReview && data.personalChoiceRequired;
+    final firstLesson =
+        !hasContinuing && !hasReview && !personalChoice ? data.firstLesson : null;
     final primaryAction = hasContinuing
         ? 'Học tiếp'
         : hasReview
             ? 'Ôn ngay'
-            : firstLesson != null
-                ? 'Học bài này'
-                : 'Chọn bài';
+            : personalChoice
+                ? 'Chọn bộ thẻ'
+                : firstLesson != null
+                    ? 'Học bài này'
+                    : 'Chọn bài';
     final showReviewShortcut = hasContinuing || !hasReview;
 
+    Future<void> openPersonal() async {
+      if (_openingPersonal) return;
+      final selected = data.personalResume;
+      if (selected != null && !selected.lease.isCurrent) return;
+      _openingPersonal = true;
+      try {
+        final current = selected == null
+            ? null
+            : await FlashcardProgressService()
+                .resolvePersonalHomeResume(selected.deckId);
+        if (!context.mounted ||
+            selected?.lease.isCurrent == false ||
+            GoRouter.of(context).routerDelegate.currentConfiguration.uri.path !=
+                '/') {
+          return;
+        }
+        if (current == null) {
+          // The exact checkpoint may have expired or the deck was deleted.
+          // Never fall through to a mixed PERSONAL session with a stale index.
+          await context.push('/personal-decks');
+        } else {
+          await context.push('/flashcard-review', extra: {
+            'level': 'PERSONAL',
+            'personalDeckId': current.deckId,
+            'personalLease': current.lease,
+            'levelTitle': current.title,
+            'customWords': current.words,
+            'mode': 'study',
+            'startIndex': current.index,
+          });
+        }
+        if (context.mounted) await onActivityReturned?.call();
+      } on UserScopeException {
+        // The captured account is no longer current.
+      } catch (_) {
+        if (context.mounted && selected?.lease.isCurrent != false) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
+            content: Text('Chưa đọc được bộ thẻ. Vui lòng thử lại.'),
+          ));
+        }
+      } finally {
+        _openingPersonal = false;
+      }
+    }
+
     Future<void> openCards({required bool due}) async {
+      if (!due && data.continuingDeck == 'PERSONAL') {
+        await openPersonal();
+        return;
+      }
       await context.push(
         '/flashcard-review',
         extra: {
@@ -246,6 +369,8 @@ class HomeFoundation extends StatelessWidget {
         openCards(due: false);
       } else if (hasReview) {
         openCards(due: true);
+      } else if (personalChoice) {
+        openPersonal();
       } else if (firstLesson != null) {
         context.push(firstLesson.route, extra: firstLesson.extra).then((_) {
           if (context.mounted) onActivityReturned?.call();
@@ -322,22 +447,26 @@ class HomeFoundation extends StatelessWidget {
                       ? 'Tiếp tục bộ thẻ đang học'
                       : hasReview
                           ? 'Ôn lại từ vựng đến hạn'
-                          : firstLesson != null && data.warmup
-                              ? 'Thử một bài khởi động'
-                              : firstLesson?.title ??
-                                  'Tự chọn bài trong Học tập',
+                          : personalChoice
+                              ? 'Tiếp tục một bộ thẻ cá nhân'
+                              : firstLesson != null && data.warmup
+                                  ? 'Thử một bài khởi động'
+                                  : firstLesson?.title ??
+                                      'Tự chọn bài trong Học tập',
                   style: type.headlineSmall!.copyWith(color: colors.onSurface),
                 ),
                 const SizedBox(height: AppSpace.s8),
                 Text(
                   hasContinuing
-                      ? 'Bộ ${data.continuingDeck} · Tiếp nối từ vị trí đã lưu.'
+                      ? '${data.personalResume?.title ?? 'Bộ ${data.continuingDeck}'} · Tiếp nối từ vị trí đã lưu.'
                       : hasReview
                           ? '${data.dueCount} thẻ đến hạn đang chờ bạn ôn lại.'
-                          : data.entryCheckReason ??
-                              (firstLesson != null
-                                  ? 'Bắt đầu với một bài học trong thư viện.'
-                                  : 'Khám phá học liệu và chọn nội dung bạn muốn học.'),
+                          : personalChoice
+                              ? 'Chọn đúng bộ thẻ để tiếp tục.'
+                              : data.entryCheckReason ??
+                                  (firstLesson != null
+                                      ? 'Bắt đầu với một bài học trong thư viện.'
+                                      : 'Khám phá học liệu và chọn nội dung bạn muốn học.'),
                   style: type.bodyMedium!.copyWith(
                     color: colors.onSurfaceVariant,
                   ),

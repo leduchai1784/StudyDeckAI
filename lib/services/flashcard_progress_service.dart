@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import '../core/storage/user_scoped_storage.dart';
+import '../core/storage/user_scope.dart';
 import '../models/edu_word.dart';
 import '../models/user_deck_progress.dart';
 import '../models/user_custom_deck.dart';
@@ -19,6 +20,32 @@ class FlashcardDueSummary {
     required this.dueWords,
     required this.statusMessage,
   });
+}
+
+/// A current, exact personal-deck checkpoint. Never derived from the shared
+/// PERSONAL aggregate, whose last index may belong to a different deck.
+class PersonalDeckResume {
+  PersonalDeckResume({
+    required this.deckId,
+    required this.title,
+    required this.lease,
+    required this.wordId,
+    required this.index,
+    required List<EduWord> words,
+    this.viewedAt,
+  }) : words = List.unmodifiable(words);
+
+  final String deckId, title;
+  final UserLease lease;
+  final int wordId, index;
+  final List<EduWord> words;
+  final DateTime? viewedAt;
+}
+
+class PersonalHomeResume {
+  const PersonalHomeResume({this.latest, this.needsSelection = false});
+  final PersonalDeckResume? latest;
+  final bool needsSelection;
 }
 
 class FlashcardProgressService {
@@ -222,6 +249,119 @@ class FlashcardProgressService {
   Future<int?> getPersonalResume(String id) => _storage
       .run(() async => (await _storage.open()).getInt(_personalResumeKey(id)));
 
+  String _personalResumeTimeKey(String id) =>
+      'studydeck_personal_resume_viewed_at_v1_$id';
+
+  // Unlike getCustomDecks(), this read must not initialize or write metadata.
+  // An explicitly empty list means the learner deleted their current decks.
+  Future<Map<String, String>> _personalDeckLabels() async {
+    final raw = (await _storage.open()).getString(_customDecksKey);
+    if (raw == null || raw.isEmpty) {
+      return {'default_personal': 'Bộ từ mặc định'};
+    }
+    try {
+      final records = jsonDecode(raw) as List;
+      final labels = <String, String>{};
+      final duplicates = <String>{};
+      for (final record in records) {
+        final deck = UserCustomDeck.fromJson(record as Map<String, dynamic>);
+        if (deck.id.isEmpty) continue;
+        if (labels.containsKey(deck.id)) duplicates.add(deck.id);
+        labels[deck.id] = deck.name;
+      }
+      for (final id in duplicates) {
+        labels.remove(id);
+      }
+      return labels;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<({List<PersonalDeckResume> candidates, bool hasIncompleteDeck})>
+      _personalResumeCandidates() async {
+    final prefs = await _storage.open();
+    final labels = await _personalDeckLabels();
+    final grouped = <String, List<EduWord>>{};
+    for (final word in await getCustomWords()) {
+      final id = word.customDeckId ?? 'default_personal';
+      if (labels.containsKey(id)) (grouped[id] ??= []).add(word);
+    }
+    final answers = await _personalAnswers();
+    final candidates = <PersonalDeckResume>[];
+    var hasIncompleteDeck = false;
+    for (final entry in grouped.entries) {
+      final id = entry.key;
+      final words = entry.value;
+      final members = words.map((word) => word.id).toSet();
+      // A deleted, empty, ambiguous or finished deck is not a resume target.
+      if (members.length != words.length ||
+          (answers[id]?.answered.containsAll(members) ?? false)) {
+        continue;
+      }
+      hasIncompleteDeck = true;
+      final wordId = prefs.getInt(_personalResumeKey(id));
+      if (wordId == null) continue;
+      final index = words.indexWhere((word) => word.id == wordId);
+      if (index < 0) continue;
+      final ticks = prefs.getInt(_personalResumeTimeKey(id));
+      final viewedAt = ticks != null && ticks > 0 &&
+              ticks <= DateTime.now().microsecondsSinceEpoch
+          ? DateTime.fromMicrosecondsSinceEpoch(ticks, isUtc: true)
+          : null;
+      candidates.add(PersonalDeckResume(
+        deckId: id,
+        title: labels[id]!,
+        lease: _storage.lease,
+        wordId: wordId,
+        index: index,
+        words: words,
+        viewedAt: viewedAt,
+      ));
+    }
+    return (
+      candidates: candidates,
+      hasIncompleteDeck: hasIncompleteDeck,
+    );
+  }
+
+  /// Older #74 checkpoints have no timestamp. A single valid checkpoint can
+  /// still be resumed, but do not invent an ordering for multiple old decks.
+  Future<PersonalHomeResume> getPersonalHomeResume() =>
+      _storage.run(() async {
+        if (_storage.lease.owner == null) return const PersonalHomeResume();
+        final result = await _personalResumeCandidates();
+        final dated = result.candidates.where((c) => c.viewedAt != null).toList()
+          ..sort((a, b) {
+            final time = b.viewedAt!.compareTo(a.viewedAt!);
+            return time != 0 ? time : a.deckId.compareTo(b.deckId);
+          });
+        final latest = dated.isNotEmpty
+            ? dated.first
+            : result.candidates.length == 1
+                ? result.candidates.single
+                : null;
+        final legacyActive =
+            (await getDeckProgress('PERSONAL'))?.status == DeckStatus.inProgress;
+        return PersonalHomeResume(
+          latest: latest,
+          needsSelection: latest == null &&
+              (result.candidates.isNotEmpty ||
+                  (legacyActive && result.hasIncompleteDeck)),
+        );
+      });
+
+  /// Re-resolve the exact deck against current membership at the Home tap.
+  /// The caller passes the returned owner lease through the existing route.
+  Future<PersonalDeckResume?> resolvePersonalHomeResume(String deckId) =>
+      _storage.run(() async {
+        if (_storage.lease.owner == null) return null;
+        final result = await _personalResumeCandidates();
+        return result.candidates
+            .where((candidate) => candidate.deckId == deckId)
+            .firstOrNull;
+      });
+
   /// Viewing saves a stable checkpoint without answering, completing or
   /// awarding activity/streak credit. Uses the existing account-scoped record.
   Future<void> saveDeckCheckpoint(
@@ -244,8 +384,10 @@ class FlashcardProgressService {
           if (deckId != 'PERSONAL' || personalDeckId.isEmpty) {
             throw const FormatException('Invalid personal deck checkpoint');
           }
-          await (await _storage.open())
-              .setInt(_personalResumeKey(personalDeckId), wordIds[index]);
+          final prefs = await _storage.open();
+          await prefs.setInt(_personalResumeKey(personalDeckId), wordIds[index]);
+          await prefs.setInt(_personalResumeTimeKey(personalDeckId),
+              DateTime.now().microsecondsSinceEpoch);
           return;
         }
         final old = await getDeckProgress(deckId) ??
@@ -839,6 +981,11 @@ class FlashcardProgressService {
       final decks = await getCustomDecks();
       decks.removeWhere((d) => d.id == id);
       await saveCustomDecks(decks);
+      // Explicit deletion invalidates only this deck's presentation checkpoint.
+      // Do not erase mature card statistics or historical answers.
+      final prefs = await _storage.open();
+      await prefs.remove(_personalResumeKey(id));
+      await prefs.remove(_personalResumeTimeKey(id));
     });
   }
 
