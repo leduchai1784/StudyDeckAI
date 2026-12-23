@@ -121,11 +121,14 @@ void main() {
                 child: child!)));
         await tester.pumpAndSettle();
         await tester.tap(find.byIcon(Icons.person_outline));
-        await tester.pumpAndSettle();
-        // The real Profile route may start a separate network-backed panel.
-        await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-        });
+        // Do not advance the fake clock through the HTTP timeout before the
+        // mocked PostgREST request gets real asynchronous execution.
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await tester.runAsync(() async {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          });
+        }
         await tester.pumpAndSettle();
         return router;
       }
@@ -134,12 +137,13 @@ void main() {
       expect(first.state.uri.path, '/profile');
       expect(find.text('Điểm luyện tập theo kỹ năng'), findsOneWidget);
       expect(find.text('0/10 câu đúng'), findsOneWidget);
+      expect(requests.where((uri) =>
+          uri.queryParameters['user_id'] == 'eq.learner-$width').length, 2,
+          reason: requests.join('\n'));
       expect(find.text('4/6 câu đúng'), findsOneWidget);
       expect(find.text('1 lượt gần nhất (tối đa 20)'), findsOneWidget);
       expect(find.text('Chưa có điểm'), findsNWidgets(4));
       expect(find.textContaining('không quy đổi thành Band IELTS'), findsOneWidget);
-      expect(requests.where((uri) =>
-          uri.queryParameters['user_id'] == 'eq.learner-$width').length, 2);
       expect(requests.every((uri) =>
           uri.queryParameters['score_origin'] == 'eq.server_exact_v1' &&
           uri.queryParameters['limit'] == '20' &&
