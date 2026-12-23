@@ -242,6 +242,18 @@ class FlashcardProgressService {
             .length;
       });
 
+  /// Profile counts real personal decks individually. PERSONAL is a shared
+  /// study-session aggregate, not a separate deck; review sessions are not
+  /// new decks either.
+  Future<int> completedDeckCount() => _storage.run(() async {
+        final tracked = await getAllDeckProgress();
+        final catalog = tracked.entries.where((entry) =>
+            entry.key.toUpperCase() != 'PERSONAL' &&
+            entry.key.toUpperCase() != 'SM2_REVIEW' &&
+            entry.value.status == DeckStatus.completed).length;
+        return catalog + await completedPersonalDecks();
+      });
+
   // Keep the exact ID outside the uppercase, tracked progress namespace.
   // Legacy PERSONAL has no reliable owner deck, so never use it as fallback.
   String _personalResumeKey(String id) => 'studydeck_personal_resume_v1_$id';

@@ -11,6 +11,8 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/models/user_custom_deck.dart';
+import 'package:studydeck_ai/features/profile/screens/profile_screen.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -143,6 +145,89 @@ void main() {
       expect(find.text('Quiz $deck'), findsNothing);
       await tap(find.byTooltip('Quay lại'));
       expect(fresh.state.uri.path, '/profile');
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Profile refreshes exact completed deck count on return at $width',
+        (tester) async {
+      await tester.runAsync(() async {
+        await signIn('profile-personal-$width');
+        final progress = FlashcardProgressService();
+        await progress.recordDeckCompletion('A1', 10);
+        await progress.saveCustomDecks([
+          for (final id in ['personal-a', 'personal-b'])
+            UserCustomDeck(id: id, name: id, createdAt: DateTime.utc(2026))
+        ]);
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          await (await storage.open()).setString(
+            'studydeck_custom_flashcards_v1',
+            jsonEncode([
+              for (final (deck, id) in [
+                ('personal-a', 101),
+                ('personal-b', 201),
+              ])
+                {
+                  'id': id,
+                  'custom_deck_id': deck,
+                  'level': 'PERSONAL',
+                  'title': 'Card $id',
+                  'viword': 'fixture',
+                },
+            ]),
+          );
+        });
+      });
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final router = GoRouter(initialLocation: '/profile', routes: userRoutes);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme, routerConfig: router));
+      await tester.pumpAndSettle();
+
+      int count() =>
+          tester.widget<ProfileFoundation>(find.byType(ProfileFoundation))
+              .data.completedDecks;
+      Future<void> openDecks() async {
+        final link = find.text('Bộ thẻ cá nhân');
+        await tester.ensureVisible(link);
+        await tester.pumpAndSettle();
+        await tester.tap(link);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/personal-decks');
+      }
+      Future<void> back() async {
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/profile');
+      }
+
+      expect(count(), 1);
+      await openDecks();
+      final progress = FlashcardProgressService();
+      // Use the real answer persistence path while the child route is open.
+      for (final deck in ['personal-a', 'personal-b']) {
+        final word = (await progress.getWordsForCustomDeck(deck)).single;
+        await progress.recordStudyResponse(
+            word: word,
+            deckId: 'PERSONAL',
+            totalCards: 1,
+            cardIndex: 0,
+            isMastered: true,
+            studyMode: true,
+            personalWordIds: {word.id},
+            completesSession: true);
+      }
+      await back();
+      expect(count(), 3);
+      await openDecks();
+      await progress.deleteCustomDeck('personal-b');
+      await back();
+      expect(count(), 2);
     });
   }
 }
