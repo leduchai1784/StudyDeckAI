@@ -151,7 +151,7 @@ class _Server {
         answers = Map<String, dynamic>.from(body['p_answers'] as Map);
         return _reply(request, {
           'result_id': 'fixture-result',
-          'score': 3,
+          'score': mode == 'blank' ? 0 : 3,
           'total_questions': 40,
           'band_score': null,
           'score_origin': 'server_exact_v1',
@@ -290,9 +290,53 @@ void main() {
     expect(find.text('Đúng 3/40 câu'), findsOneWidget);
     expect(find.text('Sai 2 • Bỏ trống 35'), findsOneWidget);
     await waitFor(tester, find.text('Tải lại đáp án'));
+    expect(find.text('Ôn đáp án'), findsNothing);
+    expect(find.text('Cần ôn (37)'), findsNothing);
     await tap(find.text('Tải lại đáp án'));
-    await waitFor(tester, find.text('Đáp án: TRUE'));
+    await waitFor(tester, find.text('Ôn đáp án'));
+    await tester.scrollUntilVisible(find.text('Đáp án: TRUE'), 120, scrollable: list);
+    await tester.pumpAndSettle();
     expect(find.text('Đáp án: TRUE'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Đúng 3/40 câu'), -160, scrollable: list);
+    await tester.pumpAndSettle();
+    final rpcCalls = List<String>.of(server.calls);
+    expect(find.text('Tất cả (40)'), findsOneWidget);
+    expect(find.text('Câu sai (2)'), findsOneWidget);
+    expect(find.text('Bỏ trống (35)'), findsOneWidget);
+    expect(find.text('Cần ôn (37)'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('reading-review-incorrect')));
+    expect(find.text('Đang xem 2/40 câu'), findsOneWidget);
+    expect(find.text('Câu 1 · Đúng'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Câu 2 · Sai'), 120, scrollable: list);
+    await tester.pumpAndSettle();
+    expect(find.text('Câu 2 · Sai'), findsOneWidget);
+    expect(find.text('Bạn chọn: river'), findsOneWidget);
+    expect(find.text('Đáp án: bridge'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('reading-review-unanswered')),
+        -160, scrollable: list);
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('reading-review-unanswered')));
+    expect(find.text('Đang xem 35/40 câu'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Câu 3 · Bỏ trống'), 120, scrollable: list);
+    await tester.pumpAndSettle();
+    expect(find.text('Câu 2 · Sai'), findsNothing);
+    expect(find.text('Bạn chưa trả lời câu này.'), findsWidgets);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('reading-review-needsReview')),
+        -160, scrollable: list);
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('reading-review-needsReview')));
+    expect(find.text('Đang xem 37/40 câu'), findsOneWidget);
+    expect(find.text('Câu 1 · Đúng'), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('reading-review-all')),
+        -160, scrollable: list);
+    await tester.pumpAndSettle();
+    await tap(find.byKey(const ValueKey('reading-review-all')));
+    await tester.scrollUntilVisible(find.text('Đúng 3/40 câu'), -160, scrollable: list);
+    await tester.pumpAndSettle();
+    expect(find.text('Đang xem 40/40 câu'), findsOneWidget);
+    expect(find.text('Đúng 3/40 câu'), findsOneWidget);
+    expect(find.text('Sai 2 • Bỏ trống 35'), findsOneWidget);
+    expect(server.calls, rpcCalls);
     expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
         hasLength(1));
     UserScope.instance.selectForTesting('another-fixture-reader');
@@ -303,4 +347,39 @@ void main() {
     expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('full Reading no answers keeps zero receipt and empty wrong filter',
+      (tester) async {
+    server.mode = 'blank';
+    server.failReviewOnce = false;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 740);
+    addTearDown(tester.view.reset);
+    await open(tester);
+    await waitFor(tester, find.text('Làm đề 40 câu'));
+    await tester.tap(find.text('Làm đề 40 câu'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+    await tester.tap(find.text('Nộp đề'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Còn 40 câu bỏ trống hoặc chưa chọn đủ.'), findsOneWidget);
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await waitFor(tester, find.text('Câu sai (0)'));
+    await tester.tap(find.byKey(const ValueKey('reading-review-incorrect')));
+    await tester.pumpAndSettle();
+    expect(find.text('Đúng 0/40 câu'), findsOneWidget);
+    expect(find.text('Sai 0 • Bỏ trống 40'), findsOneWidget);
+    expect(find.text('Đang xem 0/40 câu'), findsOneWidget);
+    expect(find.text('Không có câu nào trong mục này.'), findsOneWidget);
+    expect(find.textContaining('Đáp án:'), findsNothing);
+    expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+        hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
 }
