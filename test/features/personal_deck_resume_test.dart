@@ -257,7 +257,8 @@ void main() {
     await mount(t);
     await open(t, 'A');
     expect((await s.getDeckProgress('PERSONAL'))!.toJson(), legacy);
-    expect(await s.getActiveStudyDates(), {'2020-01-01'});
+    // A legacy checkpoint timestamp alone is not proof of study.
+    expect(await s.getActiveStudyDates(), isEmpty);
     await answer(t);
     final partial = (await s.getDeckProgress('PERSONAL'))!;
     expect(partial.completedCards, 1);
@@ -278,7 +279,8 @@ void main() {
             .completedDecks,
         1);
     expect(finished.lastStudiedAt!.isAfter(DateTime(2020)), isTrue);
-    expect(await s.getActiveStudyDates(), hasLength(1));
+    final today = DateTime.now().toIso8601String().split('T').first;
+    expect(await s.getActiveStudyDates(), {today});
     expect(await s.getStreakDays(), 1);
     expect((await s.getCardStats(deckA)).keys, unorderedEquals([101, 102]));
     expect(await s.getCardStats(deckB), isEmpty);
