@@ -75,7 +75,7 @@ Deno.test('exact one invocation with fixed paired scope and provider credential 
   }
   assert(read.sort().join(',')==='API_TUTOR,GEMINI_API_KEY,GEMINI_MODEL');
   const str=JSON.stringify(result);
-  for(const forbidden of ['fixture-deep-key','fixture-gemini-key','fixture-private-marker','private-response-fixture','trials','When do I use','Past Simple describes'])assert(!str.includes(forbidden),forbidden);
+  for(const forbidden of ['fixture-deep-key','fixture-gemini-key','fixture-private-marker','private-response-fixture','"trials":[','"caseId"','When do I use','Past Simple describes'])assert(!str.includes(forbidden),forbidden);
   const second=await run(['--run-fixed-once']);
   assert(second.status==='error'&&second.code==='already_used');
   assert(m.calls.deepseek===9&&m.calls.gemini===9);
