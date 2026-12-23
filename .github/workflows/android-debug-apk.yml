@@ -1,0 +1,74 @@
+name: StudyDeck Android Debug APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-debug-apk.yml'
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build Android debug APK (no deployment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17 and pinned Flutter SDK
+        shell: bash
+        run: |
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Resolve locked dependencies
+        run: |
+          java -version
+          flutter --version
+          flutter config --jdk-dir "$JAVA_HOME"
+          flutter pub get --enforce-lockfile
+      - name: Build debug APK without release credentials
+        run: flutter build apk --debug --no-pub
+      - name: Verify and record build artifact
+        shell: bash
+        run: |
+          source_sha="$(git rev-parse HEAD)"
+          test "$source_sha" = "$GITHUB_SHA"
+          apk="build/app/outputs/flutter-apk/app-debug.apk"
+          test -s "$apk"
+          unzip -tq "$apk"
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$signer"
+          "$signer" verify "$apk"
+          mkdir -p apk-artifact
+          cp "$apk" apk-artifact/
+          printf '%s\n' "$source_sha" > apk-artifact/source-revision.txt
+          flutter --version > apk-artifact/flutter-version.txt
+          (cd apk-artifact && sha256sum app-debug.apk > SHA256SUMS)
+          cat apk-artifact/source-revision.txt apk-artifact/SHA256SUMS
+      - name: Upload debug APK and checksums
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: studydeck-debug-${{ github.sha }}
+          path: apk-artifact/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
