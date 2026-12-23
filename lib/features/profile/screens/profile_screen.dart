@@ -108,7 +108,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final band = await _progress.getTargetBand();
       final streak = await _progress.getStreakDays();
       final favorites = await _progress.getFavoriteWordIds();
-      final decks = await _progress.getAllDeckProgress();
+      final completedDecks = await _progress.completedDeckCount();
       var history = <QuizSession>[];
       var historyUnavailable = false;
       try {
@@ -125,9 +125,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           favoriteCount: favorites.length,
           activityDays: dates.length,
           studyDates: Set.unmodifiable(dates),
-          completedDecks: decks.values
-              .where((d) => d.status == DeckStatus.completed)
-              .length,
+          completedDecks: completedDecks,
           history: history,
           historyUnavailable: historyUnavailable));
     } catch (_) {
@@ -362,7 +360,10 @@ class ProfileFoundation extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
           _libraryItem(context, Icons.style_outlined, 'Bộ thẻ cá nhân',
-              onTap: () => context.push('/personal-decks')),
+              onTap: () async {
+            await context.push('/personal-decks');
+            if (context.mounted) await onActivityReturned?.call();
+          }),
           _libraryDivider(),
           _libraryItem(
               context, Icons.favorite_border_rounded, 'Từ vựng yêu thích',

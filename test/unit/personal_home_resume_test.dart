@@ -192,4 +192,44 @@ void main() {
     });
     expect(await s.resolvePersonalHomeResume(a), isNull);
   });
+
+  test('Profile counts distinct completed personal decks, not their aggregate',
+      () async {
+    await seed();
+    final service = FlashcardProgressService();
+    await service.recordDeckCompletion('A1', 10);
+    expect(await service.completedDeckCount(), 1);
+    for (final deck in [a, b]) {
+      final words = await service.getWordsForCustomDeck(deck);
+      for (var i = 0; i < words.length; i++) {
+        await service.recordStudyResponse(
+          word: words[i],
+          deckId: 'PERSONAL',
+          totalCards: words.length,
+          cardIndex: i,
+          isMastered: true,
+          studyMode: true,
+          personalWordIds: words.map((w) => w.id).toSet(),
+          completesSession: i == words.length - 1,
+        );
+      }
+    }
+    expect(await service.completedPersonalDecks(), 2);
+    expect(await service.completedDeckCount(), 3);
+    // Change membership: prior answered words cannot complete a new card.
+    await setWords({
+      a: [101, 103],
+      b: [201, 202],
+    });
+    expect(await service.completedDeckCount(), 2);
+    await service.deleteCustomDeck(b);
+    expect(await service.completedDeckCount(), 1);
+    // The legacy aggregate still shows its last session completed.
+    expect((await service.getDeckProgress('PERSONAL'))!.status,
+        DeckStatus.completed);
+    UserScope.instance.selectForTesting('owner-c');
+    expect(await FlashcardProgressService().completedDeckCount(), 0);
+    await expectLater(service.completedDeckCount(),
+        throwsA(isA<UserScopeException>()));
+  });
 }
