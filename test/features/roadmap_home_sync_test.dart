@@ -22,8 +22,8 @@ class _RoadmapFixture extends MaterialProgressRepository {
   _RoadmapFixture() : super(loadIpa: false);
 
   @override
-  Future<MaterialProgressSnapshot> load() async => MaterialProgressSnapshot(
-        modules: const [],
+  Future<MaterialProgressSnapshot> load() async => const MaterialProgressSnapshot(
+        modules: [],
         dueCards: 0,
         reviewedToday: 0,
         completedDecks: 0,
@@ -192,9 +192,12 @@ void main() {
         );
         addTearDown(router.dispose);
 
-        Future<void> settle() async {
+        Future<void> settle(Future<void> Function() action) async {
+          // Start the action in the real async zone so the Supabase JSON
+          // decoder can deliver its isolate result before fake time advances.
           await tester.runAsync(() async {
-            for (var i = 0; i < 20; i++) {
+            await action();
+            for (var i = 0; i < 60; i++) {
               await tester.pump(const Duration(milliseconds: 50));
               await Future<void>.delayed(const Duration(milliseconds: 10));
             }
@@ -203,16 +206,19 @@ void main() {
         }
 
         Future<void> tap(Finder finder) async {
-          await tester.ensureVisible(finder);
-          await tester.tap(finder);
-          await settle();
+          await settle(() async {
+            await tester.ensureVisible(finder);
+            await tester.tap(finder);
+          });
         }
 
-        await tester.pumpWidget(
+        String visibleText() => tester.widgetList<Text>(find.byType(Text))
+            .map((widget) => widget.data).whereType<String>().join(' | ');
+
+        await settle(() => tester.pumpWidget(
           MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
-        );
-        await settle();
-        expect(find.text('10 phút/ngày'), findsOneWidget);
+        ));
+        expect(find.text('10 phút/ngày'), findsOneWidget, reason: visibleText());
         expect(find.text('Reading fixture'), findsOneWidget);
         expect(find.text('0/1 bài'), findsOneWidget);
         await tap(find.byIcon(Icons.person_outline));
@@ -224,10 +230,9 @@ void main() {
         await tap(find.widgetWithText(FilterChip, 'Nghe'));
         await tap(find.text('Lưu kế hoạch'));
         expect(find.text('30 phút/ngày · Nghe'), findsOneWidget);
-        router.pop();
-        await settle();
+        await settle(() async { router.pop(); });
         await tap(find.byIcon(Icons.home_outlined));
-        expect(find.text('30 phút/ngày'), findsOneWidget);
+        expect(find.text('30 phút/ngày'), findsOneWidget, reason: visibleText());
         expect(find.text('10 phút/ngày'), findsNothing);
         expect(find.text('0/3 bài'), findsOneWidget);
         expect(find.text('Listening fixture'), findsOneWidget);
