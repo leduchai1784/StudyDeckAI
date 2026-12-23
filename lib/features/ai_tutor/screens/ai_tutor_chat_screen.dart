@@ -335,12 +335,18 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               if (!lease.isCurrent || request != _requestId) return;
               try {
                 await service.clearHistory();
-              } on UserScopeException {
-                if (lease.isCurrent) rethrow;
+              } catch (_) {
+                if (mounted && lease.isCurrent && request == _requestId) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Chưa xóa được lịch sử. Vui lòng thử lại.'),
+                  ));
+                }
                 return;
               }
               if (mounted && lease.isCurrent && request == _requestId) {
-                setState(() {});
+                setState(() {
+                  _lastError = _failedPrompt = _failedMode = null;
+                });
               }
             },
             style: ElevatedButton.styleFrom(
