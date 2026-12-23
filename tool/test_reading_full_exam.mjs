@@ -313,15 +313,31 @@ print(json.dumps({'hashes': hashes, 'answers': answers, 'meta': meta, 'rows': ro
     step = 'conservative alternative forms';
     const alternatives = Object.entries(exact.answers).filter(([,v]) => v.alternatives.length > 0);
     assert.equal(alternatives.length, 2);
-    const alternatePicks = Object.fromEntries(alternatives.map(([qid,v]) => [qid, ` ${v.alternatives[0].toUpperCase()} `]));
-    const alternateAttempt = await getSource(begin, [test,'98a777b0-801b-4db7-99ca-0cb35e337130']);
-    assert.equal((await getSource(submit,[alternateAttempt,JSON.stringify(alternatePicks)])).score,2);
+    assert(alternatives.every(([,v]) => v.alternatives.length === 2));
+    // The canonical 40/40 result above already includes one prefixed form per
+    // question. Exercise both remaining explicitly listed forms independently.
+    for (const [index, submissionKey] of [
+      [0,'98a777b0-801b-4db7-99ca-0cb35e337130'],
+      [1,'98a777b0-801b-4db7-99ca-0cb35e337131'],
+    ]) {
+      const alternatePicks = Object.fromEntries(alternatives.map(([qid,v]) => [
+        qid, ` ${v.alternatives[index].toUpperCase()} `,
+      ]));
+      const alternateAttempt = await getSource(begin, [test,submissionKey]);
+      assert.equal((await getSource(submit,[alternateAttempt,JSON.stringify(alternatePicks)])).score,2);
+    }
+    step = 'unreviewed bare stems';
+    const barePicks = Object.fromEntries(alternatives.map(([qid,v]) => [
+      qid, v.answer.split(' ').at(-1),
+    ]));
+    const bareAttempt = await getSource(begin,[test,'98a777b0-801b-4db7-99ca-0cb35e337132']);
+    assert.equal((await getSource(submit,[bareAttempt,JSON.stringify(barePicks)])).score,0);
     step = 'blank attempt and cross-account review';
-    const blank = await getSource(begin,[test,'98a777b0-801b-4db7-99ca-0cb35e337131']);
+    const blank = await getSource(begin,[test,'98a777b0-801b-4db7-99ca-0cb35e337133']);
     assert.equal((await getSource(submit,[blank,'{}'])).score,0);
     await setIdentity(other);
     await assert.rejects(getSource(review,[attempt]),/review unavailable/);
-    console.log('PASS: source-derived preflight equality, 3 passages/40 questions, 40/40 canonical, 2/2 conservative alternatives, 0/40 blank, owner-only review. No live database used; optional prefixes not approved.');
+    console.log('PASS: source-derived preflight equality, 3 passages/40 questions, 40/40 canonical, 4/4 additional explicit alternatives, 0/2 unreviewed bare stems, 0/40 blank, owner-only review. No live database used; optional prefixes not approved.');
   } catch (_) {
     // Raw subprocess, SQL or assertion errors can contain source content.
     throw new Error(`Offline source fixture failed at ${step}; source details suppressed.`);

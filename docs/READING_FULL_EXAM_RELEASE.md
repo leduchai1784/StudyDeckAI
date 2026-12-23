@@ -15,7 +15,8 @@ StudyDeck practice and the separate QA screen are not changed.
    The schema USAGE fields are informational: existing app-role USAGE on the
    shared private schema alone does not grant table data or function execution.
    Do not revoke USAGE on the shared schema or alter other features' grants.
-   Review the optional-prefix convention in the two source alternatives.
+   Use the [reviewed explicit-prefix policy](READING_PREFIX_POLICY.md) for the
+   two source alternatives; do not infer unapproved bare stems.
    No service credentials or keys are needed in
    browser code, Git, CI, or this document.
 3. After separate approval, apply only the pending Reading SQL. Its transaction
@@ -27,7 +28,7 @@ StudyDeck practice and the separate QA screen are not changed.
    investigate the named object/role and review a narrow remediation separately;
    do not broadly revoke or retry with elevated bypasses. Generate
    `--write-private-sql` outside the checkout with restricted file mode after
-   the reviewer confirms optional-prefix handling. Stage privately; the only
+   explicit confirmation of the reviewed prefix policy. Stage privately; the only
    result to retain in release evidence is the returned release SHA. The
    release remains disabled until the operator explicitly approves that same
    SHA. Before enabling for QA, add only the designated learner through the

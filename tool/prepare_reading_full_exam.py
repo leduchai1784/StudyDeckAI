@@ -18,6 +18,8 @@ from prepare_reading_import import prepare
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'assets/data/reading_tests.json'
 TEST_ID = 'cam-15-4'
+EXPLICIT_PREFIX_POLICY = 'explicit_prefixed_forms_only'
+OPTIONAL_PREFIX_POLICY = 'optional_bare_stem'
 
 
 def digest(value):
@@ -93,6 +95,7 @@ def prepare_private(source_bytes, optional_prefix=False):
 
     answers = {}
     alternate_questions = 0
+    alternate_form_variants = 0
     for q in source_questions:
         number = int(q.get('number', q['id']))
         qid = f'{TEST_ID}_q{number}'
@@ -125,7 +128,13 @@ def prepare_private(source_bytes, optional_prefix=False):
                 variants = matches
             else:
                 variants = word_variants(answer, optional_prefix=optional_prefix)
-                alternate_questions += int(len(variants) > 1)
+                if len(variants) > 1:
+                    # This exact source has three explicit prefixed forms per
+                    # alternate question; the optional stem requires review.
+                    if len(variants) != (4 if optional_prefix else 3):
+                        raise ValueError('The expected alternate forms changed')
+                    alternate_questions += 1
+                    alternate_form_variants += len(variants)
         else:
             raise ValueError('Unsupported source question type in this release')
         answers[qid] = {
@@ -154,19 +163,25 @@ def prepare_private(source_bytes, optional_prefix=False):
     metadata = {
         'exam_id': TEST_ID, 'passages': len(parts), 'verified_mapping_rows': len(answers),
         'alternate_form_questions': alternate_questions,
+        'alternate_form_variants': alternate_form_variants,
         'source_sha256': hashlib.sha256(source_bytes).hexdigest(),
         'optional_prefix_reviewed': optional_prefix,
+        'prefix_policy': OPTIONAL_PREFIX_POLICY if optional_prefix else EXPLICIT_PREFIX_POLICY,
+        'prefix_policy_confirmed': False,
         'live_database': 'not contacted',
         'activation': 'not performed',
     }
     return hashes, answers, metadata
 
 
-def private_sql(hashes, answers, source_sha):
+def private_sql(hashes, answers, source_sha, *, prefix_policy):
+    if prefix_policy not in {EXPLICIT_PREFIX_POLICY, OPTIONAL_PREFIX_POLICY}:
+        raise ValueError('Unrecognized prefix policy')
     def literal(value):
         return "'" + json.dumps(value, ensure_ascii=False, separators=(',', ':')).replace("'", "''") + "'::jsonb"
 
     return (
+        f"-- Reviewed prefix policy: {prefix_policy}\n"
         "begin;\nset local standard_conforming_strings = on;\n"
         "select studydeck_private.stage_reading_full_exam(\n"
         f"{literal(hashes)},\n{literal(answers)},\n'{source_sha}'\n) as staged_release_sha;\n"
@@ -179,20 +194,26 @@ def main():
     parser.add_argument('--write-private-sql', type=Path)
     parser.add_argument('--inventory-hashes', action='store_true',
                         help='Print only stable catalog identifiers and content hashes.')
-    parser.add_argument('--confirm-optional-prefixes', action='store_true',
+    policy = parser.add_mutually_exclusive_group()
+    policy.add_argument('--confirm-explicit-prefix-alternatives', action='store_true',
+                        help='Operator confirms only the explicitly recorded prefixed forms; no inferred bare stems.')
+    policy.add_argument('--confirm-optional-prefixes', action='store_true',
                         help='Operator confirms that this exact source accepts optional prefixes.')
     args = parser.parse_args()
     hashes, answers, metadata = prepare_private(
         SOURCE.read_bytes(), optional_prefix=args.confirm_optional_prefixes)
+    metadata['prefix_policy_confirmed'] = bool(
+        args.confirm_explicit_prefix_alternatives or args.confirm_optional_prefixes)
     if args.write_private_sql:
-        if not args.confirm_optional_prefixes:
-            raise SystemExit('Review the alternate forms before generating the private SQL.')
+        if not metadata['prefix_policy_confirmed']:
+            raise SystemExit('Confirm one reviewed prefix policy before generating the private SQL.')
         destination = args.write_private_sql
         if destination.resolve().is_relative_to(ROOT) or destination.is_symlink():
             raise SystemExit('Private output must be outside the checkout.')
         fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as private:
-            private.write(private_sql(hashes, answers, metadata['source_sha256']))
+            private.write(private_sql(hashes, answers, metadata['source_sha256'],
+                                      prefix_policy=metadata['prefix_policy']))
     print(json.dumps(hashes if args.inventory_hashes else metadata,
                      ensure_ascii=False, sort_keys=True))
 
