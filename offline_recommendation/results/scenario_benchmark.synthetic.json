@@ -1,0 +1,555 @@
+{
+  "schema_version": "rec-synthetic-scenario-report-v1",
+  "label_source": "technical_scenario_oracle_not_human_reviewed",
+  "human_reviewed": false,
+  "real_learner_count": 0,
+  "algorithm_version": "rec-offline-v1.0.0",
+  "evaluation_as_of": "2026-12-23T00:00:00+00:00",
+  "k": 3,
+  "precision_denominator": "fixed K, even when fewer than K items eligible",
+  "binary_relevance_min_grade": 2,
+  "graded_gain": "2^grade-1",
+  "python": "3.12.16",
+  "sklearn": "1.8.0",
+  "catalog_sha256": "75f07a6428d849c98c387d059712bf1af09e60f48d333ea01596dced02ff751c",
+  "scenario_sha256": "802b838d092b0ed305a9a45f58952a1e4d0938e5c2c038fd08a54016cf0d2457",
+  "real_snapshot_sha256": "4dfea8aed4e5798db028cdd730bd63c2e47c6039944e32a1d5ddff6c318efe9e",
+  "engine_sha256": "4c10c1c97de8dc019fd1f4e02c68878d763713e58f4af007566668b592d9a6aa",
+  "weights_sha256": "051db8d9727bbddabfef6ec2d6d6f660129374876dc5039e944b9a8d7a39bbd4",
+  "metric_helper_sha256": "897ec72c57084c1e38145e73b67ed23f99363870a9a18ca77b52adfb782eba58",
+  "harness_sha256": "3ed26b35bc641d9f3301939e73eb4e489b534e5754e12d52fb9a9b509551c05d",
+  "synthetic_catalog_size": 12,
+  "synthetic_profiles": 9,
+  "eligible_labeled_pairs": 34,
+  "empty_eligible_profiles": 1,
+  "production_snapshot_audit": {
+    "input": "existing historical catalog.real.json; not a live DB query",
+    "catalog_size": 94,
+    "eligible_by_synthetic_profile": {
+      "rec.oracle.cold.a1-vocabulary": 0,
+      "rec.oracle.cold.a2-grammar": 0,
+      "rec.oracle.cold.b2-mixed": 0,
+      "rec.oracle.cold.unknown-short": 0,
+      "rec.oracle.return.a2-due-resume": 0,
+      "rec.oracle.return.b1-vocabulary": 0,
+      "rec.oracle.return.c1-mixed": 0,
+      "rec.oracle.return.a1-short": 0,
+      "rec.oracle.return.no-eligible": 0
+    },
+    "profiles_with_eligible_items": 0,
+    "live_production_eligibility_verified": false
+  },
+  "methods": {
+    "knowledge": {
+      "eligibility_violations": 0,
+      "reversed_input_mismatches": 0,
+      "overall": {
+        "profiles": 9,
+        "served_profiles": 8,
+        "quality_evaluated_profiles": 8,
+        "quality": {
+          "precision_at_3": 0.5416666666666666,
+          "recall_at_3": 0.7916666666666666,
+          "ndcg_at_3": 0.7931896894829107
+        }
+      },
+      "cold_start": {
+        "profiles": 4,
+        "served_profiles": 4,
+        "quality_evaluated_profiles": 4,
+        "quality": {
+          "precision_at_3": 0.3333333333333333,
+          "recall_at_3": 0.5833333333333334,
+          "ndcg_at_3": 0.5863793789658215
+        }
+      },
+      "returning": {
+        "profiles": 5,
+        "served_profiles": 4,
+        "quality_evaluated_profiles": 4,
+        "quality": {
+          "precision_at_3": 0.75,
+          "recall_at_3": 1.0,
+          "ndcg_at_3": 1.0
+        }
+      },
+      "scenarios": [
+        {
+          "profile_id": "rec.oracle.cold.a1-vocabulary",
+          "cohort": "cold_start",
+          "scenario": "Cold A1 travel vocabulary foundations first; nearby vocabulary is useful; grammar is not the stated priority.",
+          "eligible_count": 4,
+          "ranked": [
+            "fixture.a1.vocabulary",
+            "fixture.a2.vocabulary",
+            "fixture.a1.grammar"
+          ],
+          "quality": {
+            "precision_at_3": 0.6666666666666666,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.cold.a2-grammar",
+          "cohort": "cold_start",
+          "scenario": "Cold A2 education grammar; A1 grammar is a useful prerequisite refresher, B1 grammar a stretch. Other skill has low relevance.",
+          "eligible_count": 6,
+          "ranked": [
+            "fixture.a1.vocabulary",
+            "fixture.a2.vocabulary",
+            "fixture.b1.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 0.0,
+            "recall_at_3": 0.0,
+            "ndcg_at_3": 0.06717171396683416
+          }
+        },
+        {
+          "profile_id": "rec.oracle.cold.b2-mixed",
+          "cohort": "cold_start",
+          "scenario": "Cold B2 learner prefers travel vocabulary, but explicitly self-reports grammar weakness. Give exact-level grammar strongest priority, exact-level vocabulary and lower grammar useful.",
+          "eligible_count": 6,
+          "ranked": [
+            "fixture.b1.vocabulary",
+            "fixture.b2.vocabulary",
+            "fixture.c1.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 0.3333333333333333,
+            "recall_at_3": 0.3333333333333333,
+            "ndcg_at_3": 0.2783458018964516
+          }
+        },
+        {
+          "profile_id": "rec.oracle.cold.unknown-short",
+          "cohort": "cold_start",
+          "scenario": "Uncalibrated cold learner, five-minute budget; only A1 vocabulary fits the strict eligibility gate.",
+          "eligible_count": 1,
+          "ranked": [
+            "fixture.a1.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 0.3333333333333333,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.a2-due-resume",
+          "cohort": "returning",
+          "scenario": "Returning A2: due completed A2 words and partially studied A2 grammar are both top priorities; A1 grammar useful to review; other candidates lower.",
+          "eligible_count": 6,
+          "ranked": [
+            "fixture.a2.grammar",
+            "fixture.a2.vocabulary",
+            "fixture.a1.grammar"
+          ],
+          "quality": {
+            "precision_at_3": 1.0,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.b1-vocabulary",
+          "cohort": "returning",
+          "scenario": "Returning B1 vocabulary: overdue A2 deck and current partially studied B1 deck useful before B2 stretch; completed B1 grammar not due is excluded.",
+          "eligible_count": 5,
+          "ranked": [
+            "fixture.a2.vocabulary",
+            "fixture.b1.vocabulary",
+            "fixture.b2.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 1.0,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.c1-mixed",
+          "cohort": "returning",
+          "scenario": "Returning C1 grammar: overdue C1 words and partly studied B2 grammar are priorities; C1 grammar completed and not due is excluded; C2 grammar is a stretch.",
+          "eligible_count": 5,
+          "ranked": [
+            "fixture.c1.vocabulary",
+            "fixture.b2.grammar",
+            "fixture.c2.grammar"
+          ],
+          "quality": {
+            "precision_at_3": 0.6666666666666666,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.a1-short",
+          "cohort": "returning",
+          "scenario": "Returning A1 with only five minutes; A1 vocabulary complete and not due. A2 vocabulary has some progress and is the only eligible stretch.",
+          "eligible_count": 1,
+          "ranked": [
+            "fixture.a2.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 0.3333333333333333,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.no-eligible",
+          "cohort": "returning",
+          "scenario": "Returning A1 with five minutes; both eligible vocabulary decks are complete without due reviews. Correct result is no recommendation; no ranking-quality metric.",
+          "eligible_count": 0,
+          "ranked": [],
+          "quality": null
+        }
+      ]
+    },
+    "content": {
+      "eligibility_violations": 0,
+      "reversed_input_mismatches": 0,
+      "overall": {
+        "profiles": 9,
+        "served_profiles": 8,
+        "quality_evaluated_profiles": 8,
+        "quality": {
+          "precision_at_3": 0.5833333333333333,
+          "recall_at_3": 0.875,
+          "ndcg_at_3": 0.8763298932365855
+        }
+      },
+      "cold_start": {
+        "profiles": 4,
+        "served_profiles": 4,
+        "quality_evaluated_profiles": 4,
+        "quality": {
+          "precision_at_3": 0.5,
+          "recall_at_3": 0.8333333333333334,
+          "ndcg_at_3": 0.8373425233227975
+        }
+      },
+      "returning": {
+        "profiles": 5,
+        "served_profiles": 4,
+        "quality_evaluated_profiles": 4,
+        "quality": {
+          "precision_at_3": 0.6666666666666666,
+          "recall_at_3": 0.9166666666666666,
+          "ndcg_at_3": 0.9153172631503734
+        }
+      },
+      "scenarios": [
+        {
+          "profile_id": "rec.oracle.cold.a1-vocabulary",
+          "cohort": "cold_start",
+          "scenario": "Cold A1 travel vocabulary foundations first; nearby vocabulary is useful; grammar is not the stated priority.",
+          "eligible_count": 4,
+          "ranked": [
+            "fixture.a1.vocabulary",
+            "fixture.a2.vocabulary",
+            "fixture.a1.grammar"
+          ],
+          "quality": {
+            "precision_at_3": 0.6666666666666666,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.cold.a2-grammar",
+          "cohort": "cold_start",
+          "scenario": "Cold A2 education grammar; A1 grammar is a useful prerequisite refresher, B1 grammar a stretch. Other skill has low relevance.",
+          "eligible_count": 6,
+          "ranked": [
+            "fixture.a2.grammar",
+            "fixture.a1.grammar",
+            "fixture.b1.grammar"
+          ],
+          "quality": {
+            "precision_at_3": 0.6666666666666666,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.cold.b2-mixed",
+          "cohort": "cold_start",
+          "scenario": "Cold B2 learner prefers travel vocabulary, but explicitly self-reports grammar weakness. Give exact-level grammar strongest priority, exact-level vocabulary and lower grammar useful.",
+          "eligible_count": 6,
+          "ranked": [
+            "fixture.b2.vocabulary",
+            "fixture.b1.vocabulary",
+            "fixture.c1.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 0.3333333333333333,
+            "recall_at_3": 0.3333333333333333,
+            "ndcg_at_3": 0.34937009329118995
+          }
+        },
+        {
+          "profile_id": "rec.oracle.cold.unknown-short",
+          "cohort": "cold_start",
+          "scenario": "Uncalibrated cold learner, five-minute budget; only A1 vocabulary fits the strict eligibility gate.",
+          "eligible_count": 1,
+          "ranked": [
+            "fixture.a1.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 0.3333333333333333,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.a2-due-resume",
+          "cohort": "returning",
+          "scenario": "Returning A2: due completed A2 words and partially studied A2 grammar are both top priorities; A1 grammar useful to review; other candidates lower.",
+          "eligible_count": 6,
+          "ranked": [
+            "fixture.a2.grammar",
+            "fixture.a1.grammar",
+            "fixture.b1.grammar"
+          ],
+          "quality": {
+            "precision_at_3": 0.6666666666666666,
+            "recall_at_3": 0.6666666666666666,
+            "ndcg_at_3": 0.7271926019583823
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.b1-vocabulary",
+          "cohort": "returning",
+          "scenario": "Returning B1 vocabulary: overdue A2 deck and current partially studied B1 deck useful before B2 stretch; completed B1 grammar not due is excluded.",
+          "eligible_count": 5,
+          "ranked": [
+            "fixture.b1.vocabulary",
+            "fixture.a2.vocabulary",
+            "fixture.b2.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 1.0,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.c1-mixed",
+          "cohort": "returning",
+          "scenario": "Returning C1 grammar: overdue C1 words and partly studied B2 grammar are priorities; C1 grammar completed and not due is excluded; C2 grammar is a stretch.",
+          "eligible_count": 5,
+          "ranked": [
+            "fixture.b2.grammar",
+            "fixture.c2.grammar",
+            "fixture.c1.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 0.6666666666666666,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 0.9340764506431116
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.a1-short",
+          "cohort": "returning",
+          "scenario": "Returning A1 with only five minutes; A1 vocabulary complete and not due. A2 vocabulary has some progress and is the only eligible stretch.",
+          "eligible_count": 1,
+          "ranked": [
+            "fixture.a2.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 0.3333333333333333,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.no-eligible",
+          "cohort": "returning",
+          "scenario": "Returning A1 with five minutes; both eligible vocabulary decks are complete without due reviews. Correct result is no recommendation; no ranking-quality metric.",
+          "eligible_count": 0,
+          "ranked": [],
+          "quality": null
+        }
+      ]
+    },
+    "hybrid": {
+      "eligibility_violations": 0,
+      "reversed_input_mismatches": 0,
+      "overall": {
+        "profiles": 9,
+        "served_profiles": 8,
+        "quality_evaluated_profiles": 8,
+        "quality": {
+          "precision_at_3": 0.5833333333333333,
+          "recall_at_3": 0.875,
+          "ndcg_at_3": 0.8845703369061966
+        }
+      },
+      "cold_start": {
+        "profiles": 4,
+        "served_profiles": 4,
+        "quality_evaluated_profiles": 4,
+        "quality": {
+          "precision_at_3": 0.5,
+          "recall_at_3": 0.8333333333333334,
+          "ndcg_at_3": 0.8373425233227975
+        }
+      },
+      "returning": {
+        "profiles": 5,
+        "served_profiles": 4,
+        "quality_evaluated_profiles": 4,
+        "quality": {
+          "precision_at_3": 0.6666666666666666,
+          "recall_at_3": 0.9166666666666666,
+          "ndcg_at_3": 0.9317981504895956
+        }
+      },
+      "scenarios": [
+        {
+          "profile_id": "rec.oracle.cold.a1-vocabulary",
+          "cohort": "cold_start",
+          "scenario": "Cold A1 travel vocabulary foundations first; nearby vocabulary is useful; grammar is not the stated priority.",
+          "eligible_count": 4,
+          "ranked": [
+            "fixture.a1.vocabulary",
+            "fixture.a2.vocabulary",
+            "fixture.a1.grammar"
+          ],
+          "quality": {
+            "precision_at_3": 0.6666666666666666,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.cold.a2-grammar",
+          "cohort": "cold_start",
+          "scenario": "Cold A2 education grammar; A1 grammar is a useful prerequisite refresher, B1 grammar a stretch. Other skill has low relevance.",
+          "eligible_count": 6,
+          "ranked": [
+            "fixture.a2.grammar",
+            "fixture.a1.grammar",
+            "fixture.b1.grammar"
+          ],
+          "quality": {
+            "precision_at_3": 0.6666666666666666,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.cold.b2-mixed",
+          "cohort": "cold_start",
+          "scenario": "Cold B2 learner prefers travel vocabulary, but explicitly self-reports grammar weakness. Give exact-level grammar strongest priority, exact-level vocabulary and lower grammar useful.",
+          "eligible_count": 6,
+          "ranked": [
+            "fixture.b2.vocabulary",
+            "fixture.b1.vocabulary",
+            "fixture.c1.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 0.3333333333333333,
+            "recall_at_3": 0.3333333333333333,
+            "ndcg_at_3": 0.34937009329118995
+          }
+        },
+        {
+          "profile_id": "rec.oracle.cold.unknown-short",
+          "cohort": "cold_start",
+          "scenario": "Uncalibrated cold learner, five-minute budget; only A1 vocabulary fits the strict eligibility gate.",
+          "eligible_count": 1,
+          "ranked": [
+            "fixture.a1.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 0.3333333333333333,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.a2-due-resume",
+          "cohort": "returning",
+          "scenario": "Returning A2: due completed A2 words and partially studied A2 grammar are both top priorities; A1 grammar useful to review; other candidates lower.",
+          "eligible_count": 6,
+          "ranked": [
+            "fixture.a2.grammar",
+            "fixture.a1.grammar",
+            "fixture.b1.grammar"
+          ],
+          "quality": {
+            "precision_at_3": 0.6666666666666666,
+            "recall_at_3": 0.6666666666666666,
+            "ndcg_at_3": 0.7271926019583823
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.b1-vocabulary",
+          "cohort": "returning",
+          "scenario": "Returning B1 vocabulary: overdue A2 deck and current partially studied B1 deck useful before B2 stretch; completed B1 grammar not due is excluded.",
+          "eligible_count": 5,
+          "ranked": [
+            "fixture.b1.vocabulary",
+            "fixture.a2.vocabulary",
+            "fixture.b2.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 1.0,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.c1-mixed",
+          "cohort": "returning",
+          "scenario": "Returning C1 grammar: overdue C1 words and partly studied B2 grammar are priorities; C1 grammar completed and not due is excluded; C2 grammar is a stretch.",
+          "eligible_count": 5,
+          "ranked": [
+            "fixture.b2.grammar",
+            "fixture.c1.vocabulary",
+            "fixture.c2.grammar"
+          ],
+          "quality": {
+            "precision_at_3": 0.6666666666666666,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.a1-short",
+          "cohort": "returning",
+          "scenario": "Returning A1 with only five minutes; A1 vocabulary complete and not due. A2 vocabulary has some progress and is the only eligible stretch.",
+          "eligible_count": 1,
+          "ranked": [
+            "fixture.a2.vocabulary"
+          ],
+          "quality": {
+            "precision_at_3": 0.3333333333333333,
+            "recall_at_3": 1.0,
+            "ndcg_at_3": 1.0
+          }
+        },
+        {
+          "profile_id": "rec.oracle.return.no-eligible",
+          "cohort": "returning",
+          "scenario": "Returning A1 with five minutes; both eligible vocabulary decks are complete without due reviews. Correct result is no recommendation; no ranking-quality metric.",
+          "eligible_count": 0,
+          "ranked": [],
+          "quality": null
+        }
+      ]
+    }
+  },
+  "limitations": [
+    "Scenario expectations are predeclared technical fixtures by the implementer, not independent expert judgments.",
+    "Results measure agreement with these labels only, not learner relevance, clicks, retention, or learning outcomes.",
+    "The catalog has twelve synthetic CEFR vocabulary/grammar items; it omits many live skills and uses overlapping goal tags.",
+    "Knowledge is the implemented REC-01 feature baseline, not the separate Flutter Home rule planner.",
+    "No change to runtime Recommendation, user data, approvals, or backend configuration."
+  ]
+}
