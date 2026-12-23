@@ -1,0 +1,60 @@
+name: Speaking session visual fixture
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/features/skills/speaking/**'
+      - 'lib/core/storage/user_scope.dart'
+      - 'lib/core/storage/scoped_temporary_files.dart'
+      - 'test/features/speaking_recording_flow_test.dart'
+      - '.github/workflows/speaking-session.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speaking-session-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  fixture:
+    name: Speaking 320/390 mock media and visual checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Exercise actual widget with fake platform media and capture
+        run: |
+          export SPEAKING_CAPTURE_DIR="$RUNNER_TEMP/speaking-capture"
+          mkdir -p "$SPEAKING_CAPTURE_DIR"
+          flutter test --no-pub test/features/speaking_recording_flow_test.dart
+          for width in 320 390; do
+            for frame in 03-practice 05-recording 07-answer 10-basic-audio 14c-full-summary 16-summary; do
+              test -s "$SPEAKING_CAPTURE_DIR/$width-$frame.png"
+            done
+          done
+      - name: Upload synthetic fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: speaking-fixture-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/speaking-capture/*-03-practice.png
+            ${{ runner.temp }}/speaking-capture/*-05-recording.png
+            ${{ runner.temp }}/speaking-capture/*-07-answer.png
+            ${{ runner.temp }}/speaking-capture/*-10-basic-audio.png
+            ${{ runner.temp }}/speaking-capture/*-14c-full-summary.png
+            ${{ runner.temp }}/speaking-capture/*-16-summary.png
+          if-no-files-found: error
+          retention-days: 7
