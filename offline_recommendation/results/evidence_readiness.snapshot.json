@@ -1,0 +1,209 @@
+{
+  "format": "rec-evidence-readiness-audit-v1",
+  "observation": "Historical repository snapshot only; no live DB or learner access checked.",
+  "catalog_sha256": "4dfea8aed4e5798db028cdd730bd63c2e47c6039944e32a1d5ddff6c318efe9e",
+  "inventory_sha256": "6efdc7f25666cac66b8414a712a9e1121984a113f13b021edb397bee963a0586",
+  "source_snapshot_sha256": "dca7e5810975fb03734476b14164fa7a7d2b20f78c5a3c69b2f2f0185c488956",
+  "gate_source_sha256": "047ef98ad6ecab909f07770652a72a3c186812b1b4c464b1a64799a0fb5cbc05",
+  "evaluated_items": 94,
+  "admitted": 0,
+  "blocked": 94,
+  "reason_counts": {
+    "source_review_pending_or_rejected": 42,
+    "curator_record_missing": 94,
+    "request_access_record_missing": 94,
+    "review_approval_unverified": 94,
+    "rights_unverified": 94,
+    "usability_unverified": 94,
+    "app_route_unverified": 94,
+    "expert_approval_unverified": 94,
+    "cefr_unverified": 94,
+    "duration_unverified": 94,
+    "prerequisites_unverified_or_invalid": 94,
+    "current_request_access_unverified": 94,
+    "source_release_not_ready": 23
+  },
+  "by_source": {
+    "studydeck.catalog.v1.ielts_open": {
+      "items": 19,
+      "admitted": 0,
+      "blocked": 19,
+      "declared_cefr": 0,
+      "declared_positive_minutes": 0,
+      "declared_prerequisites": 0,
+      "review_status": {
+        "pending_review": 19
+      },
+      "release_state": {
+        "ready": 19
+      },
+      "reasons": {
+        "source_review_pending_or_rejected": 19,
+        "curator_record_missing": 19,
+        "request_access_record_missing": 19,
+        "review_approval_unverified": 19,
+        "rights_unverified": 19,
+        "usability_unverified": 19,
+        "app_route_unverified": 19,
+        "expert_approval_unverified": 19,
+        "cefr_unverified": 19,
+        "duration_unverified": 19,
+        "prerequisites_unverified_or_invalid": 19,
+        "current_request_access_unverified": 19
+      }
+    },
+    "studydeck.catalog.v1.grammar": {
+      "items": 31,
+      "admitted": 0,
+      "blocked": 31,
+      "declared_cefr": 0,
+      "declared_positive_minutes": 31,
+      "declared_prerequisites": 0,
+      "review_status": {
+        "unknown": 31
+      },
+      "release_state": {
+        "ready": 31
+      },
+      "reasons": {
+        "curator_record_missing": 31,
+        "request_access_record_missing": 31,
+        "review_approval_unverified": 31,
+        "rights_unverified": 31,
+        "usability_unverified": 31,
+        "app_route_unverified": 31,
+        "expert_approval_unverified": 31,
+        "cefr_unverified": 31,
+        "duration_unverified": 31,
+        "prerequisites_unverified_or_invalid": 31,
+        "current_request_access_unverified": 31
+      }
+    },
+    "studydeck.catalog.v1.expanded_topic": {
+      "items": 19,
+      "admitted": 0,
+      "blocked": 19,
+      "declared_cefr": 0,
+      "declared_positive_minutes": 0,
+      "declared_prerequisites": 0,
+      "review_status": {
+        "pending_review": 19
+      },
+      "release_state": {
+        "pending_review": 19
+      },
+      "reasons": {
+        "source_release_not_ready": 19,
+        "source_review_pending_or_rejected": 19,
+        "curator_record_missing": 19,
+        "request_access_record_missing": 19,
+        "review_approval_unverified": 19,
+        "rights_unverified": 19,
+        "usability_unverified": 19,
+        "app_route_unverified": 19,
+        "expert_approval_unverified": 19,
+        "cefr_unverified": 19,
+        "duration_unverified": 19,
+        "prerequisites_unverified_or_invalid": 19,
+        "current_request_access_unverified": 19
+      }
+    },
+    "studydeck.catalog.v1.cefr": {
+      "items": 6,
+      "admitted": 0,
+      "blocked": 6,
+      "declared_cefr": 6,
+      "declared_positive_minutes": 0,
+      "declared_prerequisites": 0,
+      "review_status": {
+        "unknown": 6
+      },
+      "release_state": {
+        "ready": 6
+      },
+      "reasons": {
+        "curator_record_missing": 6,
+        "request_access_record_missing": 6,
+        "review_approval_unverified": 6,
+        "rights_unverified": 6,
+        "usability_unverified": 6,
+        "app_route_unverified": 6,
+        "expert_approval_unverified": 6,
+        "cefr_unverified": 6,
+        "duration_unverified": 6,
+        "prerequisites_unverified_or_invalid": 6,
+        "current_request_access_unverified": 6
+      }
+    },
+    "studydeck.catalog.v1.ielts_legacy": {
+      "items": 15,
+      "admitted": 0,
+      "blocked": 15,
+      "declared_cefr": 0,
+      "declared_positive_minutes": 0,
+      "declared_prerequisites": 0,
+      "review_status": {
+        "unknown": 15
+      },
+      "release_state": {
+        "ready": 15
+      },
+      "reasons": {
+        "curator_record_missing": 15,
+        "request_access_record_missing": 15,
+        "review_approval_unverified": 15,
+        "rights_unverified": 15,
+        "usability_unverified": 15,
+        "app_route_unverified": 15,
+        "expert_approval_unverified": 15,
+        "cefr_unverified": 15,
+        "duration_unverified": 15,
+        "prerequisites_unverified_or_invalid": 15,
+        "current_request_access_unverified": 15
+      }
+    },
+    "studydeck.catalog.v1.expanded_cefr": {
+      "items": 4,
+      "admitted": 0,
+      "blocked": 4,
+      "declared_cefr": 4,
+      "declared_positive_minutes": 0,
+      "declared_prerequisites": 0,
+      "review_status": {
+        "pending_review": 4
+      },
+      "release_state": {
+        "pending_review": 4
+      },
+      "reasons": {
+        "source_release_not_ready": 4,
+        "source_review_pending_or_rejected": 4,
+        "curator_record_missing": 4,
+        "request_access_record_missing": 4,
+        "review_approval_unverified": 4,
+        "rights_unverified": 4,
+        "usability_unverified": 4,
+        "app_route_unverified": 4,
+        "expert_approval_unverified": 4,
+        "cefr_unverified": 4,
+        "duration_unverified": 4,
+        "prerequisites_unverified_or_invalid": 4,
+        "current_request_access_unverified": 4
+      }
+    }
+  },
+  "requirements": [
+    "Existing content UUID/type and revision-bound source payload SHA256.",
+    "Current release ready and no pending/rejected/draft source status.",
+    "Separate verified review approval, rights, usability, app route and expert approval references.",
+    "Verified CEFR, positive duration and explicit prerequisite list (empty only if verified).",
+    "Trusted authenticated current-request access proof for the same revision.",
+    "Then apply existing Ranker profile, budget, prerequisite and review rules."
+  ],
+  "limitations": [
+    "A raw ready release or word owner approval is not the complete recommendation contract.",
+    "Positive evidence fixtures in tests are not real approval records.",
+    "Evidence references are validated structurally, not cryptographically or via RLS.",
+    "No runtime activation; existing app's rule fallback is untouched."
+  ]
+}
