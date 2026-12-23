@@ -5,6 +5,7 @@ import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../services/skill_evidence_service.dart';
+import '../../../services/grammar_score_repository.dart';
 
 class SkillEvidencePanel extends StatefulWidget {
   const SkillEvidencePanel({
@@ -22,7 +23,7 @@ class SkillEvidencePanel extends StatefulWidget {
 
 class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
   final _lease = UserScope.instance.capture();
-  PracticeEvidence? _reading, _listening;
+  PracticeEvidence? _reading, _listening, _grammar;
   bool _loading = false;
   int _version = 0;
 
@@ -39,6 +40,7 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
       setState(() {
         _reading = null;
         _listening = null;
+        _grammar = null;
         _loading = false;
       });
     }
@@ -50,17 +52,23 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
     setState(() => _loading = true);
     try {
       final service = SkillEvidenceService(SupabaseService.instance.client);
-      final evidence = await Future.wait([service.reading(), service.listening()]);
+      final evidence = await Future.wait([
+        service.reading(),
+        service.listening(),
+        GrammarScoreRepository().readEvidence(),
+      ]);
       if (!mounted || !_lease.isCurrent || version != _version) return;
       setState(() {
         _reading = evidence[0];
         _listening = evidence[1];
+        _grammar = evidence[2];
       });
     } catch (_) {
       if (mounted && _lease.isCurrent && version == _version) {
         setState(() {
           _reading = const PracticeEvidence(unavailable: true);
           _listening = const PracticeEvidence(unavailable: true);
+          _grammar = const PracticeEvidence(unavailable: true);
         });
       }
     } finally {
@@ -109,7 +117,8 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             const Divider(),
             _row(context, 'Viết', null, 'Chưa có nguồn điểm kỹ năng này'),
             const Divider(),
-            _row(context, 'Ngữ pháp', null, 'Chưa có nguồn điểm kỹ năng này'),
+            _row(context, 'Ngữ pháp', _grammar,
+                'Lượt chấm máy chủ đã lưu trên máy'),
             if (_lease.owner != null)
               Align(
                 alignment: Alignment.centerLeft,

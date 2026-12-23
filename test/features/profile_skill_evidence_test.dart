@@ -13,6 +13,7 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/skill_evidence_service.dart';
+import 'package:studydeck_ai/services/grammar_score_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -120,6 +121,17 @@ void main() {
             correctAnswers: 0,
             score: 0,
             completedAt: DateTime.utc(2026, 12, 23)));
+        await GrammarScoreRepository().record(GrammarPracticeScore.fromOutcome(
+            attemptId: 'grammar-A',
+            expectedTotal: 3,
+            receivedAt: DateTime.utc(2026, 12, 23),
+            outcome: {
+              'result_id': 'grammar-A',
+              'score': 1,
+              'total_questions': 3,
+              'band_score': null,
+              'score_origin': 'server_exact_v1',
+            }));
       });
       tester.view.physicalSize = Size(width, 800);
       tester.view.devicePixelRatio = 1;
@@ -161,7 +173,9 @@ void main() {
           reason: 'Không tải được: ${find.text("Chưa tải được kết quả").evaluate().length}; '
               'chưa có: ${find.text("Chưa có điểm").evaluate().length}');
       expect(find.text('1 lượt gần nhất (tối đa 20)'), findsOneWidget);
-      expect(find.text('Chưa có điểm'), findsNWidgets(4));
+      expect(find.text('1/3 câu đúng'), findsOneWidget);
+      expect(find.text('Lượt chấm máy chủ đã lưu trên máy'), findsOneWidget);
+      expect(find.text('Chưa có điểm'), findsNWidgets(3));
       expect(find.textContaining('không quy đổi thành Band IELTS'), findsOneWidget);
       expect(requests.every((uri) =>
           uri.queryParameters['score_origin'] == 'eq.server_exact_v1' &&
@@ -173,12 +187,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('4/6 câu đúng'), findsNothing);
       expect(find.text('0/10 câu đúng'), findsNothing);
+      expect(find.text('1/3 câu đúng'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       final second = await openProfile();
       expect(second.state.uri.path, '/profile');
       expect(find.text('2/4 câu đúng'), findsOneWidget);
       expect(find.text('4/6 câu đúng'), findsNothing);
       expect(find.text('0/10 câu đúng'), findsNothing);
+      expect(find.text('1/3 câu đúng'), findsNothing);
       expect(find.text('Chưa có điểm'), findsNWidgets(5));
       expect(tester.takeException(), isNull);
     });
