@@ -349,9 +349,40 @@ class _ReadingFullResult extends StatefulWidget {
   State<_ReadingFullResult> createState() => _ReadingFullResultState();
 }
 
+enum _ReadingReviewFilter { all, incorrect, unanswered, needsReview }
+
 class _ReadingFullResultState extends State<_ReadingFullResult> {
   Map<String, ({String answer, String explanation, bool correct})>? _review;
   bool _loading = false;
+  var _filter = _ReadingReviewFilter.all;
+
+  bool _visible(ReadingFullQuestion question) {
+    final answered = widget.answers.containsKey(question.id);
+    final correct = _review![question.id]!.correct;
+    return switch (_filter) {
+      _ReadingReviewFilter.all => true,
+      _ReadingReviewFilter.incorrect => answered && !correct,
+      _ReadingReviewFilter.unanswered => !answered,
+      _ReadingReviewFilter.needsReview => !correct,
+    };
+  }
+
+  int get _incorrectCount => widget.answers.length - widget.score;
+  int get _unansweredCount => ReadingFullExam.length - widget.answers.length;
+
+  int _count(_ReadingReviewFilter filter) => switch (filter) {
+        _ReadingReviewFilter.all => ReadingFullExam.length,
+        _ReadingReviewFilter.incorrect => _incorrectCount,
+        _ReadingReviewFilter.unanswered => _unansweredCount,
+        _ReadingReviewFilter.needsReview => _incorrectCount + _unansweredCount,
+      };
+
+  String _label(_ReadingReviewFilter filter) => switch (filter) {
+        _ReadingReviewFilter.all => 'Tất cả',
+        _ReadingReviewFilter.incorrect => 'Câu sai',
+        _ReadingReviewFilter.unanswered => 'Bỏ trống',
+        _ReadingReviewFilter.needsReview => 'Cần ôn',
+      };
 
   @override
   void initState() {
@@ -442,13 +473,40 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
                       const Text('Chưa tải được đáp án và giải thích.'),
                       SecondaryButton(label: 'Tải lại đáp án', onPressed: _loadReview),
                     ],
-                    if (_review != null)
-                      for (final part in widget.exam.parts) ...[
-                        Text('Phần ${part.number} · ${part.title}',
-                            style: Theme.of(context).textTheme.titleLarge),
-                        for (final question in part.questions)
-                          _reviewQuestion(context, question),
-                      ],
+                    if (_review != null) ...[
+                      _ReadingPanel(children: [
+                        Text('Ôn đáp án',
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const Text('Chỉ xem lại bài đã nộp; điểm không thay đổi.'),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            for (final filter in _ReadingReviewFilter.values)
+                              ChoiceChip(
+                                key: ValueKey('reading-review-${filter.name}'),
+                                label: Text('${_label(filter)} (${_count(filter)})'),
+                                selected: _filter == filter,
+                                selectedColor: LearnHub.sky,
+                                labelStyle: _filter == filter
+                                    ? const TextStyle(color: LearnHub.ink)
+                                    : null,
+                                onSelected: (_) => setState(() => _filter = filter),
+                              ),
+                          ],
+                        ),
+                        Text('Đang xem ${_count(_filter)}/${ReadingFullExam.length} câu'),
+                      ]),
+                      if (_count(_filter) == 0)
+                        const Text('Không có câu nào trong mục này.'),
+                      for (final part in widget.exam.parts)
+                        if (part.questions.any(_visible)) ...[
+                          Text('Phần ${part.number} · ${part.title}',
+                              style: Theme.of(context).textTheme.titleLarge),
+                          for (final question in part.questions.where(_visible))
+                            _reviewQuestion(context, question),
+                        ],
+                    ],
                   ],
                 ),
         ),
@@ -471,7 +529,8 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
             : row.correct ? LearnHub.mint : colors.errorContainer,
       ),
       if (question.prompt.isNotEmpty) Text(question.prompt),
-      if (answer != null) Text('Bạn chọn: $answer'),
+      if (answer != null) Text('Bạn chọn: $answer')
+      else const Text('Bạn chưa trả lời câu này.'),
       Text('Đáp án: ${row.answer}'),
       if (row.explanation.isNotEmpty) Text(row.explanation),
     ]);
