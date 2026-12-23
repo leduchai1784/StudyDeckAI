@@ -12,6 +12,7 @@ import '../../../services/roadmap_progress_service.dart';
 import '../../../services/assessment_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/grammar_study_checkpoint_repository.dart';
+import '../../../services/grammar_score_repository.dart';
 import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scoped_storage.dart';
 import '../data/grammar_lessons_repository.dart';
@@ -69,6 +70,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   final Map<String, String> _attemptIds = {};
   final Map<String, Map<String, dynamic>> _serverReviews = {};
   final _submitted = <String>{};
+  late final _scoreHistory = GrammarScoreRepository(storage: _draftStorage);
+  final _pendingScoreReceipts = <String, GrammarPracticeScore>{};
   bool _recording = false;
   bool _submitting = false;
   String? _submissionError;
@@ -126,11 +129,22 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       if (!mounted || !_draftStorage.lease.isCurrent) return;
       // A failed review fetch must not submit the same attempt again.
       if (!_submitted.contains(sub.id)) {
-        await service.submitAnswers(attempt, {
+        final outcome = await service.submitAnswers(attempt, {
           for (final entry in answers.entries)
             sub.questions[entry.key].id: entry.value.toString(),
         });
+        if (!mounted || !_draftStorage.lease.isCurrent) return;
         _submitted.add(sub.id);
+        try {
+          _pendingScoreReceipts[sub.id] = GrammarPracticeScore.fromOutcome(
+              attemptId: attempt,
+              expectedTotal: sub.questions.length,
+              outcome: outcome,
+              receivedAt: DateTime.now());
+        } catch (_) {
+          // An inconsistent receipt is never shown as a persisted score.
+        }
+        await _rememberScore(sub.id);
         await _saveDraft();
       }
       if (!mounted || !_draftStorage.lease.isCurrent) return;
@@ -145,6 +159,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           throw const FormatException('Invalid grammar review');
         }
       }
+      if (!mounted || !_draftStorage.lease.isCurrent) return;
+      // Retry a failed device-local receipt write independently of the review.
+      await _rememberScore(sub.id);
       if (!mounted || !_draftStorage.lease.isCurrent) return;
       setState(() {
         _serverReviews[sub.id] = review;
@@ -161,6 +178,18 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _rememberScore(String subtopicId) async {
+    final score = _pendingScoreReceipts[subtopicId];
+    if (score == null || !_draftStorage.lease.isCurrent) return;
+    try {
+      await _scoreHistory.record(score);
+      _pendingScoreReceipts.remove(subtopicId);
+    } catch (_) {
+      // Keep the score in this session for retry; a failed receipt write must
+      // not hide the successful server result or trigger another submission.
     }
   }
 
@@ -1777,6 +1806,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       if (!reviewed.hasAnswerKey || !answers.containsKey(i)) return;
       if (answers[i] != reviewed.correctIndex) wrong.add((i, reviewed));
     }
+    unawaited(_rememberScore(sub.id));
     final action = await Navigator.of(context, rootNavigator: true)
         .push<_GrammarResultAction>(
           MaterialPageRoute(

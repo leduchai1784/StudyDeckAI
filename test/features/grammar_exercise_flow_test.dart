@@ -15,9 +15,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/grammar_study_checkpoint_repository.dart';
+import 'package:studydeck_ai/services/grammar_score_repository.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
 
 import 'dart:io';
@@ -198,7 +200,7 @@ void main() {
             'q3': '2',
           });
           result = {
-            'result_id': 'fixture-result',
+            'result_id': 'attempt-fixture',
             'score': allCorrect ? 3 : 2,
             'total_questions': 3,
             'band_score': null,
@@ -579,6 +581,7 @@ void main() {
       expect(find.byTooltip('Câu trước'), findsNothing);
       await tap(tester, find.text('Câu tiếp theo'));
       await tap(tester, option.at(2));
+      expect((await GrammarScoreRepository().readEvidence()).correct, isNull);
       if (scale == 1.0) {
         failReview = true;
         await tap(tester, submit);
@@ -590,6 +593,10 @@ void main() {
           tester.widget<GrammarAnswerOption>(option.at(2)).selected,
           isTrue,
         );
+        // The scored attempt exists even though the review cannot be opened.
+        final receipt = await GrammarScoreRepository().readEvidence();
+        expect(receipt.correct, 2);
+        expect(receipt.count, 1);
         failReview = false;
       }
       await rapidTaps(tester, scale == 1 ? find.text('Thử lại') : submit);
@@ -664,6 +671,19 @@ void main() {
       await tap(tester, find.byTooltip('Quay lại').last);
       expect(find.byType(GrammarLessonDetailScreen), findsNothing);
       expect(find.byType(CourseListScreen), findsOneWidget);
+      final receipt = await GrammarScoreRepository().readEvidence();
+      expect(receipt.correct, 2);
+      expect(receipt.total, 3);
+      expect(receipt.count, 1);
+      final storage = UserScopedStorage();
+      await storage.run(() async {
+        await (await storage.open()).setString('user_name', 'Test learner');
+      });
+      // The actual Profile route consumes the receipt, not draft completion.
+      router.go('/profile');
+      await settle(tester);
+      expect(find.text('2/3 câu đúng'), findsOneWidget);
+      expect(find.text('Lượt chấm máy chủ đã lưu trên máy'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
