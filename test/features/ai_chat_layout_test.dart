@@ -193,7 +193,7 @@ void main() {
       {
         'grounding': 'reference_used',
         'citations': [source],
-        'text': prefix + 'Invented quote.',
+        'text': '${prefix}Invented quote.',
       },
     ]) {
       output = {'text': 'Invented answer', ...fields};
@@ -207,15 +207,15 @@ void main() {
       {...source, 'excerpt': '$excerpt $other'},
     ]) {
       output = {
-        'text': prefix + excerpt,
+        'text': '$prefix$excerpt',
         'grounding': 'reference_used',
         'citations': [citation],
       };
-      expect(await send(), prefix + excerpt);
+      expect(await send(), '$prefix$excerpt');
       expect(tutor.messages.last.citations.single.excerpt, excerpt);
     }
     output = {
-      'text': prefix + excerpt + '\n\n' + other,
+      'text': '$prefix$excerpt\n\n$other',
       'grounding': 'reference_used',
       'citations': [{...source, 'excerpt': '$excerpt $other'}],
     };
