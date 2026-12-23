@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/network/supabase_service.dart';
+import '../../core/storage/user_scope.dart';
 import '../../services/learner_setup.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
@@ -342,7 +343,16 @@ List<RouteBase> get userRoutes => [
                 : null,
         builder: (context, state) {
           final extra = RouteArguments(state.extra);
+          final personalDeckId = extra.text('level') == 'PERSONAL'
+              ? extra.value<String>('personalDeckId')
+              : null;
+          // The account may have changed between tapping the deck and routing.
+          if (personalDeckId != null &&
+              extra.value<UserLease>('personalLease')?.isCurrent != true) {
+            return const PersonalDecksScreen();
+          }
           return FlashcardReviewScreen(
+            personalDeckId: personalDeckId,
             level: extra.text('level')!,
             levelTitle: extra.text('levelTitle') ?? 'Bộ thẻ học tập',
             mode: extra.text('mode') ?? 'study',
