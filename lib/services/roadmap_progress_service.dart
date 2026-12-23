@@ -1,8 +1,9 @@
 import 'dart:math';
+
 import '../core/storage/user_scoped_storage.dart';
 import '../features/grammar/data/grammar_lessons_repository.dart';
 import 'flashcard_progress_service.dart';
-import 'survey_service.dart';
+import 'roadmap_preferences_service.dart';
 
 class RoadmapDailyGoalSummary {
   final int targetLessons;
@@ -33,7 +34,7 @@ class RoadmapProgressService {
 
   RoadmapProgressService();
 
-  final SurveyService _surveyService = SurveyService();
+  final _preferences = RoadmapPreferencesService();
   final FlashcardProgressService _flashcardProgressService =
       FlashcardProgressService();
 
@@ -95,15 +96,20 @@ class RoadmapProgressService {
     });
   }
 
-  Future<RoadmapDailyGoalSummary> getDailyGoalSummary(
-      {bool includeNextLesson = true}) async {
+  Future<RoadmapDailyGoalSummary> getDailyGoalSummary({
+    bool includeNextLesson = true,
+    RoadmapPreferences? preferences,
+  }) async {
     return _storage.run(() async {
-      await _surveyService.loadSurveyData();
-      final target = _surveyService.dailyLessonTarget ?? 0;
+      final minutes = (preferences ?? await _preferences.load()).minutes;
+      // Keep the existing lesson-count goal conversion (not measured time).
+      final target =
+          minutes == null ? 0 : (minutes < 15 ? 1 : (minutes < 30 ? 2 : 3));
       final completed = await getTodayCompletedLessonsCount();
       final remaining = max(0, target - completed);
       final percent = target > 0 ? (completed / target).clamp(0.0, 1.0) : 0.0;
-      final timeLabel = _surveyService.studyTimeLabel;
+      final timeLabel =
+          minutes == null ? 'Chưa chọn thời lượng' : '$minutes phút';
 
       String subtitle;
       if (target == 0) {
