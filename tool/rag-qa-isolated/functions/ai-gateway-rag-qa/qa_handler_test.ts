@@ -17,13 +17,15 @@ function fixture({
   sections = [1, 2],
   sourceId = 'sd-grammar-tense-01',
   env = {}, user = learner, production = false,
+  now = () => Date.parse('2026-12-23T05:00:00Z'),
 }: {
   question?: string; sections?: number[] | null; sourceId?: string;
-  env?: Record<string, string>; user?: string; production?: boolean;
+  env?: Record<string, string>; user?: string; production?: boolean; now?: () => number;
 } = {}) {
   const events: string[] = [];
   const handler = createIsolatedRagQaHandler({
     production,
+    now,
     env: name => ({
       SUPABASE_URL: 'https://example.invalid',
       SUPABASE_ANON_KEY: 'synthetic-public',
@@ -76,6 +78,7 @@ function fixture({
 }
 
 const enabled = { ENABLE_TUTOR_RAG_QA: 'true', TUTOR_RAG_QA_USER_ID: learner };
+const productionEnabled = { ...enabled, TUTOR_RAG_QA_EXPIRES_AT: '2026-12-23T06:00:00Z' };
 
 Deno.test('QA ignores the normal product flag and allowlist by default', async () => {
   const f = fixture();
@@ -117,13 +120,13 @@ Deno.test('QA rejects production origin, allows localhost preflight and canonica
 
 Deno.test('production origin and signed-in account are both required, probe costs no quota', async () => {
   const origin = 'https://studydeck-ai-omega.vercel.app';
-  const allowed = fixture({ env: enabled, production: true });
+  const allowed = fixture({ env: productionEnabled, production: true });
   check((await allowed.send('rag_availability')).status === 403);
   check(allowed.events.length === 0);
   const yes = await allowed.send('rag_availability', origin);
   check(yes.status === 200 && (await yes.json()).output.available === true);
   check(allowed.events.join() === 'auth');
-  const no = fixture({ env: enabled, user: other, production: true });
+  const no = fixture({ env: productionEnabled, user: other, production: true });
   const denied = await no.send('rag_availability', origin);
   check(denied.status === 200 && (await denied.json()).output.available === false);
   check((await no.send('rag_chat', origin)).status === 422);
@@ -195,4 +198,29 @@ Deno.test('noncanonical query gets a related excerpt without sending learner que
   check(output.grounding === 'reference_used' && output.citations.length === 1);
   check(output.text.includes('không xác nhận toàn bộ câu hỏi'));
   check(f.events.join() === 'auth,quota');
+});
+
+Deno.test('production expiry denies absent, malformed, normalized-invalid or elapsed grants without quota', async () => {
+  const origin = 'https://studydeck-ai-omega.vercel.app';
+  for (const env of [enabled,
+    ...['', 'never', '2026-12-23T06:00:00+00:00', '2026-02-30T00:00:00Z',
+      '2026-12-23T05:00:00Z', '2026-12-23T04:59:59Z'].map(value =>
+        ({ ...enabled, TUTOR_RAG_QA_EXPIRES_AT: value }))]) {
+    const f = fixture({ env, production: true });
+    const probe = await f.send('rag_availability', origin);
+    check(probe.status === 200 && (await probe.json()).output.available === false);
+    check((await f.send('rag_chat', origin)).status === 422);
+    check(f.events.join() === 'auth,auth');
+  }
+});
+
+Deno.test('a valid grant automatically stops accepting chat after expiry', async () => {
+  const origin = 'https://studydeck-ai-omega.vercel.app';
+  let time = Date.parse('2026-12-23T05:59:59Z');
+  const f = fixture({ env: productionEnabled, production: true, now: () => time });
+  const probe = await f.send('rag_availability', origin);
+  check(probe.status === 200 && (await probe.json()).output.available === true);
+  time += 1000;
+  check((await f.send('rag_chat', origin)).status === 422);
+  check(f.events.join() === 'auth,auth');
 });

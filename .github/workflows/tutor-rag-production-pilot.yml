@@ -3,7 +3,7 @@ on:
   push:
     branches: ['release/rag-account-pilot']
   pull_request:
-    paths: ['lib/features/ai_tutor/**', 'tool/rag-qa-isolated/**', 'tool/rag_pilot_web_define.sh', '.github/workflows/tutor-rag-production-pilot.yml']
+    paths: ['lib/features/ai_tutor/**', 'tool/rag-qa-isolated/**', 'tool/rag_pilot_web_define.sh', 'tool/package_rag_production_pilot.sh', '.github/workflows/tutor-rag-production-pilot.yml']
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,16 @@ jobs:
           test "$(VERCEL_TARGET_ENV=preview bash "$script")" = '--dart-define=ENABLE_TUTOR_RAG=false'
           test "$(VERCEL_PROJECT_PRODUCTION_URL=other.vercel.app bash "$script")" = '--dart-define=ENABLE_TUTOR_RAG=false'
       - run: npm exec --yes --package=deno@2.5.6 -- deno test tool/rag-qa-isolated/functions
+      - name: Package and typecheck the isolated production function (no deploy)
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/studydeck-rag-bundle"
+          target="$(bash tool/package_rag_production_pilot.sh "$out")"
+          test "$(basename "$target")" = ai-gateway-rag-pilot
+          test "$(find "$target" -maxdepth 1 -type f | wc -l)" -eq 5
+          (cd "$target" && sha256sum -c "$out/SHA256SUMS")
+          npm exec --yes --package=deno@2.5.6 -- deno check "$target/index.ts"
+          if bash tool/package_rag_production_pilot.sh "$out"; then exit 1; fi
   flutter:
     name: Verify Tutor layout, isolation and release build
     runs-on: ubuntu-latest
