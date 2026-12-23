@@ -36,6 +36,17 @@ void main() {
         'user_metadata': {'full_name': 'Fixture Learner'},
       };
   setUpAll(() async {
+    // Load the app's actual theme fonts instead of Flutter's test-only Ahem
+    // font, as in the existing personal deck 320/390 layout regression.
+    final fonts = FontLoader('BeVietnamPro');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      fonts.addFont(rootBundle
+          .load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+    }
+    await fonts.load();
+    await (FontLoader('MaterialIcons')
+          ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+        .load();
     SharedPreferences.setMockInitialValues({});
     await Supabase.initialize(
       url: 'https://home-resume.invalid',
