@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
-import '../../../core/storage/user_scoped_storage.dart';
 import '../../../models/edu_word.dart';
 import '../../../models/material_progress.dart';
 import '../../../models/roadmap_section_progress.dart';
@@ -13,8 +12,7 @@ import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/grammar_study_checkpoint_repository.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../services/study_plan_service.dart';
-import '../../../services/learner_setup.dart';
-import '../../../services/survey_service.dart';
+import '../../../services/roadmap_preferences_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/material_progress_widgets.dart';
 
@@ -46,22 +44,14 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   Map<String, dynamic>? _topic;
   String? _error, _topicError;
   bool _loading = true, _opening = false, _showAll = false, _materials = false;
-  final _storage = UserScopedStorage();
-  static const _labels = {
-    'cefr': 'Từ vựng CEFR',
-    'grammar': 'Ngữ pháp',
-    'listening': 'Nghe',
-    'reading': 'Đọc',
-    'speaking': 'Nói',
-    'writing': 'Viết',
-    'ielts': 'Từ vựng IELTS',
-    'ipa': 'Luyện âm IPA',
-  };
-  static const _goals = ['Xây nền tảng', 'Giao tiếp', 'Luyện thi IELTS'];
-  static const _minutes = [5, 10, 15, 30];
+  final _preferences = RoadmapPreferencesService();
+  static const _labels = RoadmapPreferencesService.skillLabels;
+  static const _goals = RoadmapPreferencesService.goals;
+  static const _minutes = RoadmapPreferencesService.durations;
   RoadmapProgressSnapshot? _counts;
   String? _goal;
   int _duration = 10;
+  bool _durationSelected = false;
   Set<String> _skills = {};
   StudyPlan? _studyPlan;
   ({GrammarStudyCheckpoint checkpoint, int minutes})? _grammarSession;
@@ -135,36 +125,12 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           counts = null;
         }
         if (!mounted || !_lease.isCurrent || request != _request) return;
-        await _storage.run(() async {
-          final prefs = await _storage.open();
-          final goal = prefs.getString('roadmap.goal');
-          final minutes = prefs.getInt('roadmap.minutes');
-          final survey = SurveyService();
-          final ownSurvey =
-              _lease.owner != null && survey.selectedAccountId == _lease.owner;
-          final surveyGoal = ownSurvey ? LearnerSetup.instance.savedGoal : null;
-          _goal = _goals.contains(goal)
-              ? goal
-              : switch (surveyGoal) {
-                  'Giao tiếp hàng ngày trôi chảy' => 'Giao tiếp',
-                  // Do not reinterpret a generic certificate goal as IELTS.
-                  _ => null,
-                };
-          final surveyMinutes = ownSurvey ? survey.studyMinutes : null;
-          _duration = _minutes.contains(minutes)
-              ? minutes!
-              : (_minutes.contains(surveyMinutes) ? surveyMinutes! : 10);
-          final surveySkill = ownSurvey ? survey.practicePriority : null;
-          final skillDefaults = switch (surveySkill) {
-            PracticePriority.vocabulary => ['cefr'],
-            null || PracticePriority.noPreference => <String>[],
-            _ => [surveySkill.code],
-          };
-          _skills = (prefs.getStringList('roadmap.skills') ?? skillDefaults)
-              .where(_labels.containsKey)
-              .toSet();
-        });
+        final plan = await _preferences.load();
         if (!mounted || !_lease.isCurrent || request != _request) return;
+        _goal = plan.profileGoal;
+        _duration = plan.minutes ?? 10;
+        _durationSelected = plan.minutes != null;
+        _skills = plan.skills;
         _counts = counts;
       }
       setState(() => _data = data);
@@ -473,7 +439,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     return _panel([
       _text(
         'Gợi ý ôn thẻ đến hạn, học tiếp bài đang dở hoặc mở bài có thời lượng. '
-        'Chưa lưu thành lịch.',
+        'Chưa lưu thành lịch.'
+        '${_durationSelected ? '' : ' Thử với quỹ 10 phút; chưa đặt mục tiêu thời gian.'}',
       ),
       const SizedBox(height: 8),
       if (plan != null) ...[
@@ -569,16 +536,12 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       if (saving || !_lease.isCurrent) return;
       update(() => saving = true);
       try {
-        await _storage.run(() async {
-          final prefs = await _storage.open();
-          await prefs.setString('roadmap.goal', goal);
-          await prefs.setInt('roadmap.minutes', minutes);
-          await prefs.setStringList('roadmap.skills', skills.toList());
-        });
+        await _preferences.save(goal: goal, minutes: minutes, skills: skills);
         if (mounted && _lease.isCurrent) {
           setState(() {
             _goal = goal;
             _duration = minutes;
+            _durationSelected = true;
             _skills = skills;
             _clearStudyPlan();
           });
@@ -859,7 +822,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             Text('Mục tiêu IELTS ${data.targetBand!.toStringAsFixed(1)}'),
           const SizedBox(height: 8),
           Text(
-            '$_duration phút/ngày · ${_skills.isEmpty ? 'Tất cả kỹ năng' : _skills.map((k) => _labels[k]).join(', ')}',
+            '${_durationSelected ? '$_duration phút/ngày' : 'Chưa chọn thời lượng'} · ${_skills.isEmpty ? 'Tất cả kỹ năng' : _skills.map((k) => _labels[k]).join(', ')}',
           ),
           if (_goal == null || _goal == _goals.first) ...[
             const Divider(height: 24),
