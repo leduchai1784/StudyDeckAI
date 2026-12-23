@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme.dart';
 import '../../../../services/listening_service.dart';
 import '../models/dictation_model.dart';
+import '../models/dictation_practice_evidence.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 
@@ -46,8 +47,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   String _selectedAccent = 'en-GB'; // 'en-GB' (UK) or 'en-US' (US)
 
   // Track progress and answers across sentences
-  final Map<int, String> _userAnswers = {};
-  final Map<int, bool> _completedMap = {};
+  final Map<int, String> _userAnswers = {}; // editable drafts only
+  final Map<int, String> _feedbackAnswers = {};
+  final _originalFeedback = <int>{};
+  final _revealedIndices = <int>{};
+  final _evidence = DictationPracticeEvidence();
+  bool _reviewOpening = false;
 
   @override
   void initState() {
@@ -225,16 +230,19 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   void _checkAnswer() {
+    if (_isFinished || _isChecked) return;
     final current = _exercise.sentences[_currentIndex];
     final text = _inputController.text.trim();
     if (text.isEmpty) return;
 
     final accuracy = current.calculateAccuracy(text);
-    final isAccurate = current.isAccurate(text);
-
     _userAnswers[_currentIndex] = text;
-    if (isAccurate || accuracy >= 0.7) {
-      _completedMap[_currentIndex] = true;
+    _feedbackAnswers[_currentIndex] = text;
+    _revealedIndices.remove(_currentIndex);
+    if (_evidence.checked(_currentIndex, text)) {
+      _originalFeedback.add(_currentIndex);
+    } else {
+      _originalFeedback.remove(_currentIndex);
     }
 
     setState(() {
@@ -247,6 +255,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   void _revealAnswer() {
     final current = _exercise.sentences[_currentIndex];
+    _evidence.revealed(_currentIndex);
+    _revealedIndices.add(_currentIndex);
     setState(() {
       _isChecked = true;
       _isRevealed = true;
@@ -261,9 +271,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     setState(() {
       _inputController.text = current.targetText;
       _userAnswers[_currentIndex] = current.targetText;
-      _completedMap[_currentIndex] = true;
-      _lastAccuracy = 1.0;
-      _isRevealed = false;
+      _evidence.revealed(_currentIndex);
+      _revealedIndices.add(_currentIndex);
+      _isRevealed = true;
       _isChecked = true;
     });
     _unfocus();
@@ -277,7 +287,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _lastAccuracy = 0.0;
       _inputController.clear();
       _userAnswers.remove(_currentIndex);
-      _completedMap.remove(_currentIndex);
+      _feedbackAnswers.remove(_currentIndex);
+      _originalFeedback.remove(_currentIndex);
+      _revealedIndices.remove(_currentIndex);
     });
     _playCurrentSentence(isSlow: false);
     _unfocus();
@@ -310,10 +322,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   void _loadSentenceState() {
     final existingAnswer = _userAnswers[_currentIndex] ?? '';
     _inputController.text = existingAnswer;
-    _isChecked = _completedMap[_currentIndex] == true;
-    _isRevealed = false;
-    _showHint = false;
-    if (existingAnswer.isNotEmpty) {
+    _isRevealed = _revealedIndices.contains(_currentIndex);
+    _isChecked = _isRevealed ||
+        (_feedbackAnswers[_currentIndex] == existingAnswer &&
+            existingAnswer.isNotEmpty);
+    _showHint = _isRevealed;
+    if (_isChecked && existingAnswer.isNotEmpty) {
       _lastAccuracy =
           _exercise.sentences[_currentIndex].calculateAccuracy(existingAnswer);
     } else {
@@ -331,16 +345,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     return null;
   }
 
-  void _practiceIncorrectSentences() {
-    final incorrect = <DictationSentence>[];
-    for (int i = 0; i < _exercise.sentences.length; i++) {
-      final s = _exercise.sentences[i];
-      final ans = _userAnswers[i] ?? '';
-      if (!s.isAccurate(ans)) {
-        incorrect.add(s);
-      }
-    }
+  Future<void> _practiceIncorrectSentences() async {
+    if (_reviewOpening) return;
+    final incorrect = _evidence.toReview(_exercise.sentences);
     if (incorrect.isEmpty) return;
+    _reviewOpening = true;
     final reviewEx = DictationExercise(
       id: '${_exercise.id}_review',
       title: '${_exercise.title} (Luyện câu sai)',
@@ -354,12 +363,19 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           .clamp(1, 15),
       sentences: incorrect,
     );
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ListeningDictationScreen(exercise: reviewEx),
-      ),
-    );
+    try {
+      await _stopAllAudio();
+      if (!mounted) return;
+      // The retry has its own session evidence; Back restores this result.
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ListeningDictationScreen(exercise: reviewEx),
+        ),
+      );
+    } finally {
+      _reviewOpening = false;
+    }
   }
 
   bool _confirmingFinish = false;
@@ -368,7 +384,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     if (_isFinished || _confirmingFinish) return;
     _confirmingFinish = true;
     _stopAllAudio();
-    final completedCount = _completedMap.length;
+    final completedCount = _evidence.checkedCount;
     final total = _exercise.sentences.length;
 
     await showDialog<void>(
@@ -426,7 +442,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _isFinished = false;
       _inputController.clear();
       _userAnswers.clear();
-      _completedMap.clear();
+      _feedbackAnswers.clear();
+      _originalFeedback.clear();
+      _revealedIndices.clear();
+      _evidence.clear();
     });
     _playCurrentSentence(isSlow: false);
     _unfocus();
@@ -475,7 +494,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
     final displayedIndex = _currentIndex;
     final currentSentence = _exercise.sentences[displayedIndex];
-    final feedbackBorder = _isChecked
+    final feedbackBorder = _isChecked && !_isRevealed
         ? OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppRadius.input),
             borderSide: BorderSide(
@@ -487,7 +506,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           )
         : null;
     final totalSentences = _exercise.sentences.length;
-    final completedCount = _completedMap.length;
+    final completedCount = _evidence.checkedCount;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
@@ -566,7 +585,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   runSpacing: AppSpace.s8,
                   children: List.generate(totalSentences, (idx) {
                     final isCurrent = idx == _currentIndex;
-                    final isDone = _completedMap[idx] == true;
+                    final isDone = _evidence.answerAt(idx) != null;
+                    final isExact = _evidence.isExact(idx, _exercise.sentences[idx]);
 
                     Color bg = AppColors.of(context).surfaceContainerHigh;
                     Color text = AppColors.of(context).onSurfaceVariant;
@@ -576,9 +596,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       bg = AppColors.of(context).primary;
                       text = Colors.white;
                     } else if (isDone) {
-                      bg = const Color(0xFFDCFCE7);
-                      text = const Color(0xFF15803D);
-                      border = Border.all(color: const Color(0xFF86EFAC));
+                      bg = isExact ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2);
+                      text = isExact ? const Color(0xFF15803D) : const Color(0xFFB91C1C);
+                      border = Border.all(color: isExact
+                          ? const Color(0xFF86EFAC) : const Color(0xFFFCA5A5));
                     }
 
                     return Padding(
@@ -598,11 +619,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                             runSpacing: AppSpace.s8,
                             children: [
                               if (isDone && !isCurrent)
-                                const Padding(
-                                  padding: EdgeInsets.only(right: 4),
-                                  child: Icon(Icons.check,
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: Icon(isExact ? Icons.check : Icons.close,
                                       size: AppDimensions.iconExtraSmall,
-                                      color: Color(0xFF16A34A)),
+                                      color: text),
                                 ),
                               Text(
                                 'Câu ${idx + 1}',
@@ -934,7 +955,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   // Rebuild to update button enable state and clear icon
                   setState(() {
                     if (_isChecked && !_isRevealed) {
-                      _completedMap.remove(_currentIndex);
+                      _feedbackAnswers.remove(_currentIndex);
+                      _originalFeedback.remove(_currentIndex);
                       _isChecked = false;
                     }
                   });
@@ -958,7 +980,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           onPressed: () {
                             _inputController.clear();
                             setState(() {
-                              _completedMap.remove(_currentIndex);
+                              _feedbackAnswers.remove(_currentIndex);
+                              _originalFeedback.remove(_currentIndex);
+                              _revealedIndices.remove(_currentIndex);
                               _isChecked = false;
                               _isRevealed = false;
                             });
@@ -1040,6 +1064,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         ],
                       ),
                       const SizedBox(height: 6),
+                      const Text('Xem hoặc điền đáp án không đổi kết quả lần kiểm tra đầu tiên.'),
+                      const SizedBox(height: 6),
                       Text(
                         currentSentence.targetText,
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
@@ -1060,13 +1086,25 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
               ],
 
               if (_isRevealed)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    onPressed: _resetCurrentSentence,
-                    icon: const Icon(Icons.replay_rounded),
-                    label: const Text('Làm lại'),
-                  ),
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _resetCurrentSentence,
+                      icon: const Icon(Icons.replay_rounded),
+                      label: const Text('Làm lại'),
+                    ),
+                    const SizedBox(width: AppSpace.s8),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: displayedIndex < totalSentences - 1
+                            ? () => _moveFrom(displayedIndex, 1)
+                            : _showFinishConfirmation,
+                        child: Text(displayedIndex < totalSentences - 1
+                            ? 'Câu tiếp theo'
+                            : 'Hoàn thành bài tập'),
+                      ),
+                    ),
+                  ],
                 ),
 
               // 7. Feedback & Word Diff Box (When checked)
@@ -1136,6 +1174,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpace.s8),
+                      if (!_originalFeedback.contains(_currentIndex))
+                        const Text('Luyện lại · không đổi kết quả lần kiểm tra đầu tiên.'),
                       Text(
                         'So sánh câu nghe được:',
                         style: Theme.of(context)
@@ -1258,34 +1298,21 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   Widget _buildFinishedScreen() {
     final total = _exercise.sentences.length;
-    final done = _completedMap.length;
+    final done = _evidence.checkedCount;
 
-    // Calculate accuracy and counts
-    int perfectCount = 0;
-    double totalAccuracy = 0.0;
-
-    for (int i = 0; i < total; i++) {
-      final s = _exercise.sentences[i];
-      final ans = _userAnswers[i] ?? '';
-      final acc = s.calculateAccuracy(ans);
-      totalAccuracy += acc;
-
-      if (s.isAccurate(ans)) {
-        perfectCount++;
-      }
-    }
-
-    final avgAccuracy = total > 0 ? (totalAccuracy / total * 100).toInt() : 0;
+    final perfectCount = _evidence.exactCount(_exercise.sentences);
+    final average = _evidence.average(_exercise.sentences);
+    final avgAccuracy = average == null ? null : (average * 100).toInt();
     final nextExercise = _getNextExercise();
     final hasErrorsToReview = (total - perfectCount) > 0;
 
-    String feedbackBadge = 'Cần luyện tập thêm';
-    Color feedbackColor = const Color(0xFFD97706);
-    if (avgAccuracy >= 85) {
-      feedbackBadge = 'Xuất sắc! Phản xạ rất tốt 🔥';
+    final String feedbackBadge = avgAccuracy == null
+        ? 'Chưa kiểm tra câu nào'
+        : 'Kết quả lần kiểm tra đầu tiên';
+    Color feedbackColor = AppColors.of(context).onSurfaceVariant;
+    if (avgAccuracy != null && avgAccuracy >= 85) {
       feedbackColor = const Color(0xFF059669);
-    } else if (avgAccuracy >= 65) {
-      feedbackBadge = 'Khá tốt! Cần chú ý âm nối 👏';
+    } else if (avgAccuracy != null && avgAccuracy >= 65) {
       feedbackColor = AppColors.of(context).primary;
     }
 
@@ -1310,6 +1337,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           // 1. Header Card with score
           const Text(
               'Kết quả tự luyện trên thiết bị · Không phải điểm đánh giá chính thức.'),
+          const SizedBox(height: AppSpace.s8),
+          const Text('Độ khớp từ tính trên lần kiểm tra đầu tiên của mỗi câu đã kiểm tra. '
+              'Câu chưa kiểm tra, xem đáp án hoặc luyện lại không tăng điểm.'),
           const SizedBox(height: AppSpace.s8),
           Container(
             padding: const EdgeInsets.all(20),
@@ -1337,7 +1367,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 ),
                 const SizedBox(height: AppSpace.s12),
                 Text(
-                  'Hoàn Thành Bài Tập!',
+                  'Kết quả lượt luyện',
                   style: Theme.of(context).textTheme.titleLarge!.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.of(context).onSurface),
@@ -1375,9 +1405,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   children: [
                     Expanded(
                       child: _buildResultStatBox(
-                        title: 'Độ chính xác',
-                        value: '$avgAccuracy%',
-                        color: avgAccuracy >= 75
+                        title: 'Độ khớp từ',
+                        value: avgAccuracy == null ? '—' : '$avgAccuracy%',
+                        color: avgAccuracy != null && avgAccuracy >= 75
                             ? const Color(0xFF059669)
                             : const Color(0xFFD97706),
                       ),
@@ -1385,7 +1415,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                     const SizedBox(width: AppSpace.s8),
                     Expanded(
                       child: _buildResultStatBox(
-                        title: 'Đã hoàn thành',
+                        title: 'Đã kiểm tra',
                         value: '$done/$total',
                         color: AppColors.of(context).primary,
                       ),
@@ -1394,7 +1424,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                     Expanded(
                       child: _buildResultStatBox(
                         title: 'Đúng 100%',
-                        value: '$perfectCount câu',
+                        value: done == 0 ? '—' : '$perfectCount câu',
                         color: const Color(0xFF059669),
                       ),
                     ),
@@ -1524,17 +1554,16 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           // List of sentence cards
           ...List.generate(total, (idx) {
             final s = _exercise.sentences[idx];
-            final ans = _userAnswers[idx] ?? '';
-            final isAccurate = s.isAccurate(ans);
-            final acc = s.calculateAccuracy(ans);
-            final pct = (acc * 100).toInt();
+            final ans = _evidence.answerAt(idx);
+            final isAccurate = _evidence.isExact(idx, s);
+            final acc = _evidence.accuracyAt(idx, s);
+            final pct = acc == null ? null : (acc * 100).toInt();
 
-            Color badgeColor = const Color(0xFF10B981);
-            if (!isAccurate) {
-              badgeColor = acc >= 0.5
-                  ? const Color(0xFFF59E0B)
-                  : const Color(0xFFEF4444);
-            }
+            final badgeColor = acc == null
+                ? AppColors.of(context).onSurfaceVariant
+                : isAccurate
+                    ? const Color(0xFF10B981)
+                    : const Color(0xFFEF4444);
 
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
@@ -1562,7 +1591,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          'Câu ${idx + 1} • $pct%',
+                          pct == null
+                              ? 'Câu ${idx + 1} • Chưa kiểm tra'
+                              : 'Câu ${idx + 1} • $pct%',
                           style: Theme.of(context)
                               .textTheme
                               .labelMedium!
@@ -1590,7 +1621,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         fontWeight: FontWeight.bold,
                         color: AppColors.of(context).onSurface),
                   ),
-                  if (ans.isNotEmpty && !isAccurate) ...[
+                  if (ans != null && !isAccurate) ...[
                     const SizedBox(height: AppSpace.s4),
                     Text(
                       'Bạn gõ: $ans',
