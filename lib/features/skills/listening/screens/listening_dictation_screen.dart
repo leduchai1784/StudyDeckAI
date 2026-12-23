@@ -364,8 +364,17 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       sentences: incorrect,
     );
     try {
-      await _stopAllAudio();
+      // Request both stops at once. The player can be unavailable or a native
+      // stop event can be delayed; never let media teardown strand the learner
+      // on the result screen. No delayed second stop is started after push.
+      try {
+        await Future.wait([_audioPlayer.stop(), _flutterTts.stop()])
+            .timeout(const Duration(seconds: 1));
+      } catch (_) {
+        // The retry can still open even when audio is unavailable.
+      }
       if (!mounted) return;
+      setState(() => _isPlaying = false);
       // The retry has its own session evidence; Back restores this result.
       await Navigator.push(
         context,
