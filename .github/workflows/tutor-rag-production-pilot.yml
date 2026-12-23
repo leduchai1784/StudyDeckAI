@@ -3,7 +3,7 @@ on:
   push:
     branches: ['release/rag-account-pilot']
   pull_request:
-    paths: ['lib/features/ai_tutor/**', 'tool/rag-qa-isolated/**', 'tool/rag_pilot_web_define.sh', 'tool/package_rag_production_pilot.sh', '.github/workflows/tutor-rag-production-pilot.yml']
+    paths: ['lib/features/ai_tutor/**', 'tool/rag-qa-isolated/**', 'tool/rag-paired-eval/**', 'tool/rag_pilot_web_define.sh', 'tool/package_rag_production_pilot.sh', '.github/workflows/tutor-rag-production-pilot.yml']
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,8 @@ jobs:
           test "$(VERCEL_TARGET_ENV=preview bash "$script")" = '--dart-define=ENABLE_TUTOR_RAG=false'
           test "$(VERCEL_PROJECT_PRODUCTION_URL=other.vercel.app bash "$script")" = '--dart-define=ENABLE_TUTOR_RAG=false'
       - run: npm exec --yes --package=deno@2.5.6 -- deno test tool/rag-qa-isolated/functions
+      - name: Verify paired fixed-source evaluation with injected mocks only
+        run: npm exec --yes --package=deno@2.5.6 -- deno test tool/rag-paired-eval
       - name: Package and typecheck the isolated production function (no deploy)
         run: |
           set -euo pipefail

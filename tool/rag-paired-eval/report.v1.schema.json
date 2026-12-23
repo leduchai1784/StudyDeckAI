@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rag-paired-report.v1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "measurementMode",
+    "fixtureSha256",
+    "corpusSha256",
+    "fixtureCaseCount",
+    "corpusNoteCount",
+    "repetitions",
+    "modelsRequested",
+    "providerBuildIdsVerified",
+    "latencyScope",
+    "metrics",
+    "trials"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "rag-paired-report.v1"
+    },
+    "measurementMode": {
+      "enum": [
+        "mock",
+        "authorized_provider"
+      ]
+    },
+    "fixtureSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "corpusSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "fixtureCaseCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "corpusNoteCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "repetitions": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "modelsRequested": {
+      "type": "object",
+      "required": [
+        "deepseek",
+        "gemini"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "deepseek": {
+          "const": "deepseek-flash"
+        },
+        "gemini": {
+          "type": "string",
+          "pattern": "^gemini-[a-z0-9.-]{1,64}$"
+        }
+      }
+    },
+    "providerBuildIdsVerified": {
+      "const": false
+    },
+    "latencyScope": {
+      "const": "transport_and_bounded_response_read_ms"
+    },
+    "metrics": {
+      "type": "object",
+      "required": [
+        "deepseek",
+        "gemini"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "deepseek": {
+          "$ref": "#/$defs/metrics"
+        },
+        "gemini": {
+          "$ref": "#/$defs/metrics"
+        }
+      }
+    },
+    "trials": {
+      "type": "object",
+      "required": [
+        "deepseek",
+        "gemini"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "deepseek": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trial"
+          }
+        },
+        "gemini": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trial"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "metrics": {
+      "type": "object",
+      "required": [
+        "trials",
+        "answerable",
+        "abstentionCases",
+        "providerCalls",
+        "retrievalCorrect",
+        "rawExactSelections",
+        "expectedSections",
+        "selectedSections",
+        "supportedSections",
+        "exactSourceQuotes",
+        "answerableFallback",
+        "correctAbstentions",
+        "negativeProviderCalls",
+        "unexpectedOutput",
+        "providerHttpErrors",
+        "providerTransportErrors",
+        "invalidProviderResponses",
+        "latencySamples",
+        "supportedSectionPrecision",
+        "supportedSectionRecall",
+        "exactQuoteCoverage",
+        "abstentionRate",
+        "latencyP50Ms",
+        "latencyP95Ms"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "trials": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answerable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "abstentionCases": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "providerCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retrievalCorrect": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rawExactSelections": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expectedSections": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "selectedSections": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "supportedSections": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exactSourceQuotes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answerableFallback": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "correctAbstentions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "negativeProviderCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unexpectedOutput": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "providerHttpErrors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "providerTransportErrors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "invalidProviderResponses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "latencySamples": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "supportedSectionPrecision": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "supportedSectionRecall": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "exactQuoteCoverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "abstentionRate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "latencyP50Ms": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "latencyP95Ms": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "trial": {
+      "type": "object",
+      "required": [
+        "caseId",
+        "answerable",
+        "expectedSections",
+        "retrievalCorrect",
+        "providerCalled",
+        "providerStatus",
+        "latencyMs",
+        "selectedSections",
+        "supportedSections",
+        "rawExact",
+        "final",
+        "correctAbstention"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "caseId": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "answerable": {
+          "type": "boolean"
+        },
+        "expectedSections": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retrievalCorrect": {
+          "type": "boolean"
+        },
+        "providerCalled": {
+          "type": "boolean"
+        },
+        "providerStatus": {
+          "enum": [
+            "not_called",
+            "http_error",
+            "transport_error",
+            "invalid_response",
+            "selection"
+          ]
+        },
+        "latencyMs": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "selectedSections": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "supportedSections": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rawExact": {
+          "type": "boolean"
+        },
+        "final": {
+          "enum": [
+            "exact_quote",
+            "related_only",
+            "missing_evidence",
+            "unexpected"
+          ]
+        },
+        "correctAbstention": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
