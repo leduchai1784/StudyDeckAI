@@ -49,7 +49,7 @@ Map<String, dynamic> valid(Map<String, dynamic> request) => {
             'feedback': 'Nhận xét giả lập theo đoạn nguồn.',
           },
       ],
-      'line_corrections': [
+      'line_corrections': <Map<String, dynamic>>[
         {
           'original_sentence': excerpt,
           'corrected_sentence': 'Public transport can reduce traffic.',
