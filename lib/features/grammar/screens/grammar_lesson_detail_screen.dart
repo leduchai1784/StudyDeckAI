@@ -13,6 +13,7 @@ import '../../../services/assessment_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/grammar_study_checkpoint_repository.dart';
 import '../../../services/grammar_score_repository.dart';
+import '../../../services/grammar_timebox_service.dart';
 import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scoped_storage.dart';
 import '../data/grammar_lessons_repository.dart';
@@ -26,6 +27,7 @@ class GrammarLessonDetailScreen extends StatefulWidget {
   final String lessonId;
   final int initialSubtopicIndex;
   final String? resumeSubtopicId;
+  final String? startSubtopicId;
   final int? sessionMinutes;
 
   const GrammarLessonDetailScreen({
@@ -33,6 +35,7 @@ class GrammarLessonDetailScreen extends StatefulWidget {
     required this.lessonId,
     this.initialSubtopicIndex = 0,
     this.resumeSubtopicId,
+    this.startSubtopicId,
     this.sessionMinutes,
   });
 
@@ -61,6 +64,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   Timer? _sessionTimer;
   int? _remainingSeconds;
   bool _resumeUnavailable = false;
+  bool _startUnavailable = false;
   bool _showExerciseTopics = false;
   bool _theoryOpen = true;
 
@@ -213,8 +217,16 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     setState(() {
       _isLoading = true;
       _loadError = false;
+      _startUnavailable = false;
     });
     try {
+      final fresh = widget.startSubtopicId != null &&
+          widget.resumeSubtopicId == null;
+      if (fresh && CloudLearningCatalog.enabled) {
+        // An old proposal does not grant catalog access. Re-fetch the current
+        // public release before opening the requested exercise section.
+        GrammarLessonsRepository.instance.clearCache();
+      }
       final repoLesson = await GrammarLessonsRepository.instance
           .getLessonById(widget.lessonId)
           .timeout(const Duration(seconds: 20));
@@ -235,7 +247,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         });
         await _restoreDraft();
         if (!mounted) return;
-        _openResumedSession();
+        if (fresh) {
+          await _openNewSession();
+        } else {
+          _openResumedSession();
+        }
+        if (!mounted) return;
         setState(() => _isLoading = false);
         _checkInitialCompletion();
       }
@@ -273,6 +290,43 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       unawaited(_discardCheckpoint(targetId));
       return;
     }
+    _beginTimedSession(index, targetId, minutes);
+  }
+
+  Future<void> _openNewSession() async {
+    final targetId = widget.startSubtopicId;
+    final minutes = widget.sessionMinutes;
+    final index = _effectiveSubtopics.indexWhere((sub) => sub.id == targetId);
+    if (!CloudLearningCatalog.enabled ||
+        !_draftStorage.lease.isCurrent ||
+        _draftStorage.lease.owner == null ||
+        targetId == null ||
+        minutes == null ||
+        minutes < 1 ||
+        minutes > 30 ||
+        index < 0 ||
+        _lesson?.id != widget.lessonId ||
+        _finished(_effectiveSubtopics[index])) {
+      _startUnavailable = true;
+      return;
+    }
+    try {
+      final rows = await CloudLearningCatalog.instance.load('grammar');
+      final approved = GrammarTimeboxTarget.candidates(rows).any((target) =>
+          target.lessonId == widget.lessonId && target.subtopicId == targetId);
+      final completed = await _roadmapService.getAllCompletedLessonIds();
+      if (!mounted || !_draftStorage.lease.isCurrent) return;
+      if (!approved || completed.contains(widget.lessonId)) {
+        _startUnavailable = true;
+        return;
+      }
+      _beginTimedSession(index, targetId, minutes);
+    } catch (_) {
+      _startUnavailable = true;
+    }
+  }
+
+  void _beginTimedSession(int index, String targetId, int minutes) {
     _activeSubtopicIndex = index;
     _currentQuestionIndex = _questionPositions[targetId] ?? 0;
     _tabController.index = 1;
@@ -759,6 +813,13 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: Text(
                   'Không mở được phần đã lưu. Bạn vẫn có thể chọn phần để học.',
+                ),
+              ),
+            if (_startUnavailable)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Text(
+                  'Không mở được phiên học đã chọn. Bạn vẫn có thể chọn phần để học.',
                 ),
               ),
             if (_remainingSeconds case final int remaining)

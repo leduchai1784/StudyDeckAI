@@ -20,6 +20,10 @@ import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.da
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/grammar_study_checkpoint_repository.dart';
 import 'package:studydeck_ai/services/grammar_score_repository.dart';
+import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
+import 'package:studydeck_ai/services/material_progress_repository.dart';
+import 'package:studydeck_ai/models/material_progress.dart';
+import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
 
 import 'dart:io';
@@ -29,6 +33,19 @@ import 'package:flutter/rendering.dart';
 import 'package:studydeck_ai/features/grammar/screens/grammar_lesson_detail_screen.dart';
 import 'package:studydeck_ai/features/grammar/widgets/grammar_answer_option.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
+
+class _TimeboxPlanRepo extends MaterialProgressRepository {
+  _TimeboxPlanRepo(this.dueCards) : super(loadIpa: false);
+  final int dueCards;
+  @override
+  Future<MaterialProgressSnapshot> load() async => MaterialProgressSnapshot(
+      modules: const [MaterialModuleProgress(MaterialModule.grammar, [])],
+      dueCards: dueCards, reviewedToday: 0, completedDecks: 0);
+
+  @override
+  Future<RoadmapProgressSnapshot> loadRoadmapProgress() async =>
+      RoadmapProgressSnapshot({});
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,6 +86,7 @@ void main() {
         'category': 'reference',
         'partNumber': 1,
         'questionCount': 3,
+        'durationMinutes': 120,
         'theorySections': [],
         'questions': [],
         'subtopics': [
@@ -346,8 +364,9 @@ void main() {
     WidgetTester tester,
     String path,
     Size size,
-    double scale,
-  ) async {
+    double scale, {
+    List<RouteBase>? routes,
+  }) async {
     await tester.runAsync(() async {
       final fonts = FontLoader('BeVietnamPro');
       for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
@@ -365,7 +384,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final router = GoRouter(initialLocation: path, routes: userRoutes);
+    final router = GoRouter(initialLocation: path, routes: routes ?? userRoutes);
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(
@@ -420,6 +439,84 @@ void main() {
 
   Future<void> toPractice(WidgetTester tester) async {
     await tap(tester, find.text('Bài tập'));
+  }
+
+  if (CloudLearningCatalog.enabled) {
+    for (final width in [320.0, 390.0]) {
+      testWidgets('Open real long Grammar timebox and resume draft at $width',
+          (tester) async {
+        final due = width == 320 ? 2 : 0;
+        final budget = width == 320 ? 10 : 15;
+        final remaining = width == 320 ? 5 : 15;
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          final prefs = await storage.open();
+          await prefs.setInt('roadmap.minutes', budget);
+          await prefs.setStringList('roadmap.skills', ['grammar']);
+        });
+        final grammarRoute = userRoutes.whereType<GoRoute>()
+            .singleWhere((r) => r.path == '/grammar/lesson');
+        final router = await open(
+            tester, '/profile/roadmap', Size(width, 844), 1,
+            routes: [
+              GoRoute(path: '/profile/roadmap', builder: (_, __) =>
+                  MaterialRoadmapScreen(repository: _TimeboxPlanRepo(due))),
+              grammarRoute,
+            ]);
+        await tap(tester, find.text('Xem gợi ý hôm nay'));
+        expect(find.text('Học trong $remaining phút'), findsOneWidget);
+        expect(find.textContaining('không phải ước tính hoàn thành bài'),
+            findsOneWidget);
+        expect(find.text('Ôn thẻ đến hạn'), due == 2 ? findsOneWidget : findsNothing);
+        expect(find.text('$budget/$budget phút đề xuất'), findsNothing);
+        expect(find.text('5/10 phút đề xuất'), due == 2 ? findsOneWidget : findsNothing);
+        await tap(tester, find.text('Học trong $remaining phút'));
+        final opened = tester.widget<GrammarLessonDetailScreen>(
+            find.byType(GrammarLessonDetailScreen));
+        expect(router.state.uri.path, '/grammar/lesson');
+        expect(opened.lessonId, 'grm_test');
+        expect(opened.startSubtopicId, 'test-sub');
+        expect(opened.resumeSubtopicId, isNull);
+        expect(opened.sessionMinutes, remaining);
+        expect(find.textContaining('Phiên học · Còn'), findsOneWidget);
+        expect(find.text('CÂU 1 / 3'), findsOneWidget);
+        expect(await GrammarStudyCheckpointRepository().load(), isNull);
+        expect((await GrammarScoreRepository().readEvidence()).correct, isNull);
+        await tap(tester, find.byType(GrammarAnswerOption).first);
+        await tap(tester, find.text('Câu tiếp theo'));
+        expect(find.text('CÂU 2 / 3'), findsOneWidget);
+        await tester.pump(Duration(minutes: remaining));
+        await tester.pumpAndSettle();
+        expect(find.text('Đã hết giờ phiên học'), findsOneWidget);
+        await tap(tester, find.text('Dừng và giữ tiến độ'));
+        expect(router.state.uri.path, '/profile/roadmap');
+        expect((await RoadmapProgressService().getAllCompletedLessonIds())
+            .contains('grm_test'), isFalse);
+        expect((await GrammarScoreRepository().readEvidence()).correct, isNull);
+        await tap(tester, find.text('Xem gợi ý hôm nay'));
+        expect(find.text('Học trong $remaining phút'), findsNothing);
+        await tap(tester, find.text('Dành $remaining phút học tiếp'));
+        final resumed = tester.widget<GrammarLessonDetailScreen>(
+            find.byType(GrammarLessonDetailScreen));
+        expect(resumed.resumeSubtopicId, 'test-sub');
+        expect(find.text('CÂU 2 / 3'), findsOneWidget);
+        expect(find.textContaining('Phiên học · Còn'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('Invalid fresh timebox target cannot start a timer', (tester) async {
+      final router = await open(tester, '/learning', const Size(390, 844), 1);
+      router.push('/grammar/lesson', extra: {
+        'lessonId': 'grm_empty',
+        'startSubtopicId': 'theory-only',
+        'sessionMinutes': 10,
+      });
+      await settle(tester);
+      expect(find.textContaining('Không mở được phiên học đã chọn'), findsOneWidget);
+      expect(find.textContaining('Phiên học · Còn'), findsNothing);
+      expect(await GrammarStudyCheckpointRepository().load(), isNull);
+    });
   }
 
   testWidgets('Tap real Learning, Grammar catalog, and exact sample subtopic', (
