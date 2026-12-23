@@ -265,13 +265,15 @@ void main() {
         expect(find.text('30 phút/ngày · Nghe'), findsOneWidget);
         expect(find.text(profileGoal ?? 'Chưa thiết lập lộ trình cá nhân'),
             findsOneWidget);
-        final updated = await RoadmapPreferencesService().load();
-        expect(updated.goal, expectedGoal);
-        expect(updated.savedGoal, prior);
-        expect(updated.surveyGoal, historical);
-        final storage = UserScopedStorage();
-        expect(await storage.run(() async =>
-            (await storage.open()).getString('roadmap.goal')), prior);
+        await tester.runAsync(() async {
+          final updated = await RoadmapPreferencesService().load();
+          expect(updated.goal, expectedGoal);
+          expect(updated.savedGoal, prior);
+          expect(updated.surveyGoal, historical);
+          final storage = UserScopedStorage();
+          expect(await storage.run(() async =>
+              (await storage.open()).getString('roadmap.goal')), prior);
+        });
         await settle(() async { router.pop(); });
         await tap(find.byIcon(Icons.home_outlined));
         expect(find.textContaining('30 phút/ngày'), findsOneWidget, reason: visibleText());
@@ -289,13 +291,17 @@ void main() {
           await tap(find.widgetWithText(ChoiceChip, 'Luyện thi IELTS'));
           await tap(find.text('Lưu kế hoạch'));
           expect(find.text('Luyện thi IELTS'), findsOneWidget);
-          expect((await RoadmapPreferencesService().load()).savedGoal,
-              'Luyện thi IELTS');
+          await tester.runAsync(() async {
+            expect((await RoadmapPreferencesService().load()).savedGoal,
+                'Luyện thi IELTS');
+          });
           await settle(() async { router.pop(); });
           await tap(find.byIcon(Icons.home_outlined));
           expect(homeGoal(), 'Luyện thi IELTS');
-          expect((await RoadmapPreferencesService().load()).surveyGoal,
-              historical);
+          await tester.runAsync(() async {
+            expect((await RoadmapPreferencesService().load()).surveyGoal,
+                historical);
+          });
         }
         expect(SurveyService().studyMinutes, 10);
         expect(SurveyService().practicePriority, PracticePriority.reading);
