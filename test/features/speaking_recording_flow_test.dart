@@ -35,6 +35,7 @@ void main() {
       var starts = 0;
       var stops = 0;
       var plays = 0;
+      var playerStops = 0;
       String? recordedPath;
       final messenger = tester.binding.defaultBinaryMessenger;
 
@@ -59,6 +60,7 @@ void main() {
       handle('xyz.luan/audioplayers.global/events', (_) async => null);
       handle('xyz.luan/audioplayers', (call) async {
         if (call.method == 'resume') plays++;
+        if (call.method == 'stop') playerStops++;
         if (call.method == 'setSourceUrl') {
           final id = (call.arguments as Map)['playerId'];
           await messenger.handlePlatformMessage(
@@ -188,7 +190,7 @@ void main() {
 
       void expectMatchingAudioButtons({required bool submitted}) {
         final record = find.widgetWithText(OutlinedButton, 'Ghi âm');
-        final upload = find.widgetWithText(OutlinedButton, 'Tải tệp âm thanh');
+        final upload = find.widgetWithText(OutlinedButton, 'Chọn tệp âm thanh');
         final recordWidget = tester.widget<OutlinedButton>(record);
         final uploadWidget = tester.widget<OutlinedButton>(upload);
         final states = <WidgetState>{
@@ -242,7 +244,7 @@ void main() {
       await startRecording();
       expect(find.textContaining('Đang ghi âm'), findsOneWidget);
       expect(starts, 1);
-      final submit = find.widgetWithText(FilledButton, 'Lưu câu và tiếp tục');
+      final submit = find.byKey(const ValueKey('speaking-save-answer'));
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       expect(find.text('Nhận phản hồi AI'), findsNothing);
       await frame('05-recording');
@@ -280,6 +282,7 @@ void main() {
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       final progress = find.byType(LinearProgressIndicator);
       expect(tester.widget<LinearProgressIndicator>(progress).value, 0);
+      expect(find.text('Tiến độ phiên: 0/${topic.questions.length} câu đã lưu'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '   ');
       await tester.pumpAndSettle();
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
@@ -327,7 +330,14 @@ void main() {
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
           isEmpty);
+      expect(find.text('Tiến độ phiên: 1/${topic.questions.length} câu đã lưu'), findsOneWidget);
       await frame('09-next');
+      // Explicitly warn before leaving a session whose answers are not durable.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Rời phiên luyện nói?'), findsOneWidget);
+      await press('Tiếp tục luyện');
+      expect(find.textContaining('Câu 2/'), findsOneWidget);
 
       Future<void> back() async {
         Navigator.of(tester.element(find.byType(Scaffold).first)).pop();
@@ -346,8 +356,12 @@ void main() {
         await tester.enterText(find.byType(TextField), 'Example ${i + 1}.');
         tester.testTextInput.hide();
         await tester.pumpAndSettle();
-        await press('Lưu câu và tiếp tục');
+        await press(i == topic.questions.length - 1
+            ? 'Lưu câu và xem tổng kết'
+            : 'Lưu câu và tiếp tục');
       }
+      expect(find.text('Bạn đã hoàn thành phiên luyện nói!'), findsOneWidget);
+      expect(find.text('Không chấm điểm IELTS · Không đồng bộ tài khoản'), findsOneWidget);
       expect(
           find.text(
               '0 câu có âm thanh · ${topic.questions.length} câu có văn bản'),
@@ -457,7 +471,9 @@ void main() {
             find.byType(TextField), 'Discussion example ${i + 1}.');
         tester.testTextInput.hide();
         await tester.pumpAndSettle();
-        await press('Lưu câu và tiếp tục');
+        await press(i == questions.length - 1
+            ? 'Lưu câu và xem tổng kết'
+            : 'Lưu câu và tiếp tục');
       }
       expect(find.text('Đã lưu ${questions.length}/${questions.length} câu'),
           findsOneWidget);
@@ -489,7 +505,8 @@ void main() {
       await tester.enterText(find.byType(TextField), 'One example.');
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      await press('Lưu câu và tiếp tục');
+      expect(find.text('Tiến độ phiên: 0/1 câu đã lưu'), findsOneWidget);
+      await press('Lưu câu và xem tổng kết');
       expect(find.text('Đã lưu 1/1 câu'), findsOneWidget);
       expect(find.text(last.questionText), findsOneWidget);
       await frame('16-summary');
@@ -498,6 +515,60 @@ void main() {
       await press('Về tổng kết');
       await press('Về danh sách chủ đề');
       expect(find.byType(SpeakingPracticeScreen), findsNothing);
+
+      // Native upload selection stub copies a real fixture into account-scoped
+      // temporary storage. Audio playback is the mocked platform channel.
+      final selected = File('${temporary.path}/selected-fixture.m4a')
+        ..writeAsBytesSync([1, 2, 3]);
+      final scopeTopic = SpeakingForecastRepository.getAllTopics()
+          .firstWhere((t) => t.partNumber == 2);
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+        MaterialPageRoute<void>(builder: (_) => SpeakingPracticeScreen(
+          topic: scopeTopic,
+          initialQuestionIndex: scopeTopic.questions.length - 1,
+          audioPicker: () async => (path: selected.path, name: 'selected-fixture.m4a'),
+        )),
+      );
+      await tester.pumpAndSettle();
+      await press('Chọn tệp âm thanh');
+      for (var i = 0; i < 50 && find.text('selected-fixture.m4a').evaluate().isEmpty; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('selected-fixture.m4a'), findsOneWidget);
+      expect(find.text('Đã chọn tệp âm thanh · Có thể nghe lại'), findsOneWidget);
+      expect(find.text('Tệp âm thanh · Chưa rõ thời lượng'), findsOneWidget);
+      expect(find.text('00:00 / --:--'), findsOneWidget);
+      expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+      await tester.enterText(find.byType(TextField), 'Private answer from account A.');
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await press('Lưu câu và xem tổng kết');
+      expect(find.text('1 câu có âm thanh · 1 câu có văn bản'), findsOneWidget);
+      await press(scopeTopic.questions.last.questionText);
+      expect(find.text('Private answer from account A.'), findsOneWidget);
+      expect(find.text('selected-fixture.m4a'), findsOneWidget);
+      final beforePlays = plays;
+      await tester.ensureVisible(find.byIcon(Icons.play_arrow_rounded));
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(plays, beforePlays + 1);
+      final beforeStops = playerStops;
+      UserScope.instance.selectForTesting('speaking-other-fixture');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Phiên luyện nói đã kết thúc.'), findsOneWidget);
+      expect(find.text('Private answer from account A.'), findsNothing);
+      expect(find.text('selected-fixture.m4a'), findsNothing);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+      expect(playerStops, greaterThan(beforeStops));
+      // Switching back must not resurrect the old scope's answers.
+      UserScope.instance.selectForTesting('speaking-widget-fixture');
+      await tester.pumpAndSettle();
+      expect(find.text('Private answer from account A.'), findsNothing);
+      expect(find.text('selected-fixture.m4a'), findsNothing);
 
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
