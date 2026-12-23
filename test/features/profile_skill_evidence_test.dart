@@ -12,6 +12,7 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/skill_evidence_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -90,6 +91,21 @@ void main() {
     });
   }
 
+  test('PostgREST transport reads trusted score outside fake UI clock', () async {
+    await signIn('learner-transport');
+    final service = SkillEvidenceService(Supabase.instance.client);
+    final rows = await Supabase.instance.client.from('reading_results')
+        .select('id,user_id,score_origin,completed_at,score,total_questions')
+        .eq('user_id', 'learner-transport')
+        .eq('score_origin', 'server_exact_v1')
+        .limit(20);
+    expect(rows.single['score'], 4);
+    final result = await service.reading();
+    expect(result.correct, 4, reason: 'unavailable=${result.unavailable}');
+    expect(result.total, 6);
+    expect((await service.listening()).correct, isNull);
+  });
+
   for (final width in [320.0, 390.0]) {
     testWidgets('Profile skill evidence uses current owner at $width',
         (tester) async {
@@ -130,6 +146,17 @@ void main() {
           });
         }
         await tester.pumpAndSettle();
+        // Re-run one real-user refresh with network microtasks outside the
+        // Flutter test's simulated time zone.
+        final refresh = find.text('Làm mới kết quả');
+        await tester.ensureVisible(refresh);
+        await tester.pumpAndSettle();
+        await tester.runAsync(() async {
+          await tester.tap(refresh);
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pumpAndSettle();
         return router;
       }
 
@@ -138,9 +165,11 @@ void main() {
       expect(find.text('Điểm luyện tập theo kỹ năng'), findsOneWidget);
       expect(find.text('0/10 câu đúng'), findsOneWidget);
       expect(requests.where((uri) =>
-          uri.queryParameters['user_id'] == 'eq.learner-$width').length, 2,
+          uri.queryParameters['user_id'] == 'eq.learner-$width').length, 4,
           reason: requests.join('\n'));
-      expect(find.text('4/6 câu đúng'), findsOneWidget);
+      expect(find.text('4/6 câu đúng'), findsOneWidget,
+          reason: 'Không tải được: ${find.text("Chưa tải được kết quả").evaluate().length}; '
+              'chưa có: ${find.text("Chưa có điểm").evaluate().length}');
       expect(find.text('1 lượt gần nhất (tối đa 20)'), findsOneWidget);
       expect(find.text('Chưa có điểm'), findsNWidgets(4));
       expect(find.textContaining('không quy đổi thành Band IELTS'), findsOneWidget);
