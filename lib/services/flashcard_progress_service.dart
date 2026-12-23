@@ -49,6 +49,10 @@ class PersonalHomeResume {
 }
 
 class FlashcardProgressService {
+  FlashcardProgressService({DateTime Function()? now})
+      : _now = now ?? DateTime.now;
+
+  final DateTime Function() _now;
   final UserScopedStorage _storage = UserScopedStorage();
   static const String _customWordsKey = 'studydeck_custom_flashcards_v1';
   static const String _customDecksKey = 'studydeck_custom_decks_v1';
@@ -88,6 +92,11 @@ class FlashcardProgressService {
         if (studyMode) {
           await recordDeckCardStudied(deckId, totalCards, cardIndex, isMastered,
               personalWordIds: personalWordIds);
+        }
+        if (!studyMode) {
+          // An answered review card is activity even if the learner exits
+          // before finishing a session with a tracked deck.
+          await recordTodayStudyActivity();
         }
         if (completesSession) {
           if (studyMode &&
@@ -1115,7 +1124,8 @@ class FlashcardProgressService {
   static const String _streakDaysKey = 'studydeck_streak_days_v1';
   static const String _activeDatesKey = 'studydeck_active_dates_v1';
 
-  static String _formatDateOnly(DateTime dt) {
+  static String _formatDateOnly(DateTime date) {
+    final dt = date.toLocal();
     return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
   }
 
@@ -1123,22 +1133,37 @@ class FlashcardProgressService {
     return _storage.run(() async {
       final prefs = await _storage.open();
       final list = prefs.getStringList(_activeDatesKey) ?? [];
-      final set = list.toSet();
+      final dates = list.toSet();
 
-      // Populate from deck progress and quiz history so historical real-time data is included
-      try {
-        final decks = await getAllDeckProgress();
-        for (final p in decks.values) {
-          if (p.lastStudiedAt != null) {
-            set.add(_formatDateOnly(p.lastStudiedAt!));
-          }
-          if (p.completedAt != null) {
-            set.add(_formatDateOnly(p.completedAt!));
+      // Retain every existing activity-ledger day. A deck's lastStudiedAt
+      // is also changed by checkpoint browsing, so it is not evidence of
+      // learning. Explicit completions remain valid historical evidence.
+      final decks = await getAllDeckProgress();
+      for (final deck in decks.values) {
+        if (deck.completedAt != null) {
+          dates.add(_formatDateOnly(deck.completedAt!));
+        }
+      }
+
+      // Older histories can still have actual card review timestamps.
+      // Scan a tracked deck only for a missing ledger or its unaccounted
+      // latest activity date. Never trust the browsing timestamp itself.
+      // Once today's activity is recorded, ordinary answers do not rescan
+      // all historical cards.
+      for (final entry in decks.entries) {
+        final latest = entry.value.lastStudiedAt;
+        if (list.isNotEmpty &&
+            (latest == null || dates.contains(_formatDateOnly(latest)))) {
+          continue;
+        }
+        final stats = await getCardStats(entry.key);
+        for (final stat in stats.values) {
+          if (stat.lastReviewedAt != null) {
+            dates.add(_formatDateOnly(stat.lastReviewedAt!));
           }
         }
-      } catch (_) {}
-
-      return set;
+      }
+      return dates;
     });
   }
 
@@ -1146,37 +1171,35 @@ class FlashcardProgressService {
     return _storage.run(() async {
       final prefs = await _storage.open();
       final dates = await getActiveStudyDates();
-      final todayStr = _formatDateOnly(DateTime.now());
+      final todayStr = _formatDateOnly(_now());
       dates.add(todayStr);
       await prefs.setStringList(_activeDatesKey, dates.toList());
 
       final streak = calculateRealTimeStreak(dates);
+      // Retain this existing derived cache for compatibility, but never
+      // use it as proof of a current streak after a date has passed.
       await prefs.setInt(_streakDaysKey, streak);
     });
   }
 
+  /// Current consecutive local calendar days, including yesterday's run
+  /// before today's first activity. This is not a lifetime best streak.
   int calculateRealTimeStreak(Set<String> activeDates) {
     if (activeDates.isEmpty) return 0;
-    final now = DateTime.now();
-    final todayStr = _formatDateOnly(now);
-    final yesterdayStr = _formatDateOnly(now.subtract(const Duration(days: 1)));
-
-    // If neither today nor yesterday has study activity, streak is 0
-    if (!activeDates.contains(todayStr) &&
-        !activeDates.contains(yesterdayStr)) {
-      return 0;
-    }
-
-    int streak = 0;
-    DateTime checkDate = activeDates.contains(todayStr)
-        ? now
-        : now.subtract(const Duration(days: 1));
-
-    while (activeDates.contains(_formatDateOnly(checkDate))) {
+    final local = _now().toLocal();
+    // Civil-day arithmetic in UTC avoids a 23/25-hour daylight-saving day
+    // skipping or repeating a local calendar date.
+    final today = DateTime.utc(local.year, local.month, local.day);
+    String dayKey(DateTime date) =>
+        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    const day = Duration(days: 1);
+    final yesterday = today.subtract(day);
+    var checkDate = activeDates.contains(dayKey(today)) ? today : yesterday;
+    var streak = 0;
+    while (activeDates.contains(dayKey(checkDate))) {
       streak++;
-      checkDate = checkDate.subtract(const Duration(days: 1));
+      checkDate = checkDate.subtract(day);
     }
-
     return streak;
   }
 
@@ -1195,16 +1218,7 @@ class FlashcardProgressService {
   }
 
   Future<int> getStreakDays() async {
-    return _storage.run(() async {
-      final prefs = await _storage.open();
-      final dates = await getActiveStudyDates();
-      if (dates.isNotEmpty) {
-        final realStreak = calculateRealTimeStreak(dates);
-        final storedStreak = prefs.getInt(_streakDaysKey) ?? 0;
-        return max(realStreak, storedStreak > 0 ? storedStreak : 1);
-      }
-      return prefs.getInt(_streakDaysKey) ?? 0;
-    });
+    return calculateRealTimeStreak(await getActiveStudyDates());
   }
 
   Future<Set<int>> getStudiedDaysForMonth(int year, int month) async {
@@ -1219,15 +1233,6 @@ class FlashcardProgressService {
           if (dayPart != null) {
             result.add(dayPart);
           }
-        }
-      }
-
-      // Include today if streak > 0
-      final now = DateTime.now();
-      if (now.year == year && now.month == month) {
-        final streak = await getStreakDays();
-        if (streak > 0) {
-          result.add(now.day);
         }
       }
 
