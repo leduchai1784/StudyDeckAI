@@ -1,0 +1,213 @@
+[
+  {
+    "name": "rule with review and greedy published order",
+    "budgetMinutes": 15,
+    "dueCards": 2,
+    "catalog": [
+      {
+        "id": "actual-a",
+        "title": "A",
+        "skill": "grammar",
+        "minutes": 6,
+        "order": 1
+      },
+      {
+        "id": "actual-b",
+        "title": "B",
+        "skill": "grammar",
+        "minutes": 5,
+        "order": 2
+      },
+      {
+        "id": "actual-c",
+        "title": "C",
+        "skill": "grammar",
+        "minutes": 5,
+        "order": 3
+      }
+    ],
+    "preferredSkills": [],
+    "completedIds": [],
+    "ruleIds": [
+      "actual-a"
+    ],
+    "slots": [
+      "s1",
+      "s2"
+    ],
+    "modelIds": [
+      "actual-b",
+      "actual-c"
+    ],
+    "reviewMinutes": 5,
+    "modelUsedMinutes": 15
+  },
+  {
+    "name": "filtered and exact duplicate catalog",
+    "budgetMinutes": 10,
+    "dueCards": 0,
+    "catalog": [
+      {
+        "id": "ready",
+        "title": "R",
+        "skill": "vocabulary",
+        "minutes": 4,
+        "order": 1
+      },
+      {
+        "id": "ready",
+        "title": "R",
+        "skill": "vocabulary",
+        "minutes": 4,
+        "order": 1
+      },
+      {
+        "id": "done",
+        "title": "D",
+        "skill": "vocabulary",
+        "minutes": 2,
+        "order": 0
+      },
+      {
+        "id": "other",
+        "title": "G",
+        "skill": "grammar",
+        "minutes": 1,
+        "order": 0
+      },
+      {
+        "id": "conflict",
+        "title": "C",
+        "skill": "vocabulary",
+        "minutes": 3,
+        "order": 0
+      },
+      {
+        "id": "conflict",
+        "title": "C",
+        "skill": "grammar",
+        "minutes": 3,
+        "order": 0
+      },
+      {
+        "id": "long",
+        "title": "L",
+        "skill": "vocabulary",
+        "minutes": 20,
+        "order": 2
+      },
+      {
+        "id": "second",
+        "title": "S",
+        "skill": "vocabulary",
+        "minutes": 6,
+        "order": 3
+      }
+    ],
+    "preferredSkills": [
+      "vocabulary"
+    ],
+    "completedIds": [
+      "done"
+    ],
+    "ruleIds": [
+      "ready",
+      "second"
+    ],
+    "slots": [
+      "s1"
+    ],
+    "modelIds": [
+      "second"
+    ],
+    "reviewMinutes": 0,
+    "modelUsedMinutes": 6
+  },
+  {
+    "name": "published order tie by ID",
+    "budgetMinutes": 15,
+    "dueCards": 0,
+    "catalog": [
+      {
+        "id": "b",
+        "title": "B",
+        "skill": "grammar",
+        "minutes": 5,
+        "order": 1
+      },
+      {
+        "id": "a",
+        "title": "A",
+        "skill": "grammar",
+        "minutes": 4,
+        "order": 1
+      },
+      {
+        "id": "c",
+        "title": "C",
+        "skill": "grammar",
+        "minutes": 6,
+        "order": 2
+      }
+    ],
+    "preferredSkills": [],
+    "completedIds": [],
+    "ruleIds": [
+      "a",
+      "b",
+      "c"
+    ],
+    "slots": [
+      "s0",
+      "s2"
+    ],
+    "modelIds": [
+      "a",
+      "c"
+    ],
+    "reviewMinutes": 0,
+    "modelUsedMinutes": 10
+  },
+  {
+    "name": "review takes whole budget",
+    "budgetMinutes": 5,
+    "dueCards": 1,
+    "catalog": [
+      {
+        "id": "a",
+        "title": "A",
+        "skill": "grammar",
+        "minutes": 1,
+        "order": 1
+      }
+    ],
+    "preferredSkills": [],
+    "completedIds": [],
+    "ruleIds": [],
+    "slots": [],
+    "modelIds": [],
+    "reviewMinutes": 5,
+    "modelUsedMinutes": 5
+  },
+  {
+    "name": "real long lesson no fit",
+    "budgetMinutes": 30,
+    "dueCards": 0,
+    "catalog": [
+      {
+        "id": "a",
+        "title": "A",
+        "skill": "grammar",
+        "minutes": 120,
+        "order": 1
+      }
+    ],
+    "preferredSkills": [],
+    "completedIds": [],
+    "ruleIds": [],
+    "slots": [],
+    "modelIds": [],
+    "reviewMinutes": 0,
+    "modelUsedMinutes": 0
+  }
+]
