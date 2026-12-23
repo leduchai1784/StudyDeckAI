@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { PGlite } from '../scratch/phase3-db/node_modules/@electric-sql/pglite/dist/index.js';
 
 const db = new PGlite();
@@ -20,8 +21,7 @@ async function identity(user, consent = 'yes', anonymous = 'false') {
   );
 }
 
-try {
-  await db.exec(`
+const fixtureSchema = `
     create role anon;
     create role authenticated;
     create schema auth;
@@ -39,6 +39,11 @@ try {
     create table public.reading_questions (id text primary key,
       passage_id text references public.reading_passages, question_number integer, question_type text,
       question_text text, group_id text, group_html text, question_html text);
+`;
+
+try {
+  await db.exec(fixtureSchema);
+  await db.exec(`
     insert into public.reading_tests values ('cam-15-4','owner_reading_preview_v1',40);
     insert into public.reading_passages
       select 'part' || i, 'cam-15-4', i, 'Synthetic Part '||i, '<p>Original test fixture</p>' from generate_series(1,3) i;
@@ -167,3 +172,108 @@ try {
 } finally {
   await db.close();
 }
+
+// Exercise the real *offline* source projection against the same SQL and the
+// operator preflight, in memory only. The subprocess output is captured and
+// never printed; do not expose content, answer keys or raw SQL errors on failure.
+async function exerciseSourceCatalog() {
+  const sourceDb = new PGlite();
+  let step = 'source preparation';
+  try {
+    const exact = JSON.parse(execFileSync('python', ['-c', `
+import json
+from prepare_reading_full_exam import SOURCE, TEST_ID, prepare_private
+from prepare_reading_import import prepare
+source = SOURCE.read_bytes()
+hashes, answers, meta = prepare_private(source, optional_prefix=False)
+rows = prepare([exam for exam in json.loads(source) if exam['testId'] == TEST_ID])
+print(json.dumps({'hashes': hashes, 'answers': answers, 'meta': meta, 'rows': rows}))
+`], {cwd: new URL('.', import.meta.url), encoding: 'utf8',
+      maxBuffer: 4 * 1024 * 1024, stdio: ['ignore','pipe','pipe']}));
+    const getSource = async (sql, args) => (await sourceDb.query(sql, args)).rows[0]?.value;
+    step = 'local fixture schema';
+    await sourceDb.exec(fixtureSchema);
+    await sourceDb.exec('revoke execute on function public.has_current_learner_consent() from public, anon; grant execute on function public.has_current_learner_consent() to authenticated');
+    await sourceDb.query('insert into auth.users values ($1),($2)', [owner, other]);
+    await sourceDb.query('insert into public.reading_tests select id,category,total_questions from jsonb_to_recordset($1::jsonb) as t(id text,category text,total_questions integer)', [JSON.stringify(exact.rows.reading_tests)]);
+    await sourceDb.query('insert into public.reading_passages select id,test_id,part_number,title,content_html from jsonb_to_recordset($1::jsonb) as t(id text,test_id text,part_number integer,title text,content_html text)', [JSON.stringify(exact.rows.reading_passages)]);
+    await sourceDb.query('insert into public.reading_questions select id,passage_id,question_number,question_type,question_text,group_id,group_html,question_html from jsonb_to_recordset($1::jsonb) as t(id text,passage_id text,question_number integer,question_type text,question_text text,group_id text,group_html text,question_html text)', [JSON.stringify(exact.rows.reading_questions)]);
+    step = 'operator preflight fingerprint parity';
+    const preflight = await sourceDb.exec(await readFile(new URL(
+      './reading_scoring_drafts/reading_full_exam_preflight.sql', import.meta.url), 'utf8'));
+    const preflightRows = preflight.flatMap(result => result.rows);
+    assert.deepEqual(preflightRows.find(row => row.prerequisites)?.prerequisites, {
+      private_schema_exists: true, test_table_exists: true, passage_table_exists: true,
+      question_table_exists: true, authenticated_can_check_consent: true,
+      anon_can_check_consent: false, anonymous_private_schema_usage: false,
+      authenticated_private_schema_usage: false,
+    });
+    assert.deepEqual(preflightRows.find(row => row.reading_catalog_fingerprints)
+      ?.reading_catalog_fingerprints, exact.hashes);
+    step = 'source-derived private release';
+    await sourceDb.exec(await readFile(new URL(
+      './reading_scoring_drafts/20261221013000_reading_full_exam_v1.sql.pending', import.meta.url), 'utf8'));
+    const release = await getSource('select studydeck_private.stage_reading_full_exam($1::jsonb,$2::jsonb,$3) as value',
+      [JSON.stringify(exact.hashes), JSON.stringify(exact.answers), exact.meta.source_sha256]);
+    assert.match(release, /^[a-f0-9]{64}$/);
+    const setIdentity = async user => {
+      await sourceDb.exec('reset role; set role authenticated');
+      await sourceDb.query("select set_config('request.test.user',$1,false), set_config('request.test.consent','yes',false), set_config('request.test.anonymous','false',false)", [user]);
+    };
+    const content = 'select public.get_reading_full_exam($1) as value';
+    const begin = 'select public.begin_reading_full_exam($1,$2) as value';
+    const submit = 'select public.submit_reading_full_exam($1,$2::jsonb) as value';
+    const review = 'select public.get_reading_full_exam_review($1) as value';
+    step = 'off-by-default audience';
+    await setIdentity(owner);
+    await assert.rejects(getSource(content, [test]), /unavailable/);
+    await sourceDb.exec('reset role');
+    await sourceDb.query('select studydeck_private.set_reading_full_audience($1,$2,true)', [release, owner]);
+    await sourceDb.query('select studydeck_private.set_reading_full_release($1,true)', [release]);
+    await setIdentity(other);
+    await assert.rejects(getSource(content, [test]), /unavailable/);
+    await setIdentity(owner);
+    step = 'public contract';
+    const advertised = await getSource(content, [test]);
+    assert.equal(advertised.sections.length, 3);
+    assert.equal(advertised.questions.length, 40);
+    assert.deepEqual(advertised.questions.map(q => q.id), Array.from({length:40}, (_,i) => id(i+1)));
+    for (const q of advertised.questions) {
+      assert.deepEqual(Object.keys(q).sort(), ['id','number','options','prompt','type']);
+      if (q.options) {
+        assert.deepEqual(q.options, exact.answers[q.id].options);
+        for (const opt of q.options) assert.deepEqual(Object.keys(opt).sort(), ['label','value']);
+      }
+    }
+    step = 'all 40 canonical keys and owner review';
+    const picks = Object.fromEntries(Object.entries(exact.answers).map(([qid, v]) => [qid, v.answer]));
+    const attempt = await getSource(begin, [test, key]);
+    await assert.rejects(getSource(review, [attempt]), /review unavailable/);
+    const result = await getSource(submit, [attempt, JSON.stringify(picks)]);
+    assert.equal(result.score, 40);
+    assert.equal(result.total_questions, 40);
+    assert.equal(result.band_score, null);
+    const reviewed = await getSource(review, [attempt]);
+    assert.deepEqual(reviewed.submitted_answers,picks);
+    assert.equal(Object.keys(reviewed.questions).length,40);
+    step = 'conservative alternative forms';
+    const alternatives = Object.entries(exact.answers).filter(([,v]) => v.alternatives.length > 0);
+    assert.equal(alternatives.length, 2);
+    const alternatePicks = Object.fromEntries(alternatives.map(([qid,v]) => [qid, ` ${v.alternatives[0].toUpperCase()} `]));
+    const alternateAttempt = await getSource(begin, [test,'98a777b0-801b-4db7-99ca-0cb35e337130']);
+    assert.equal((await getSource(submit,[alternateAttempt,JSON.stringify(alternatePicks)])).score,2);
+    step = 'blank attempt and cross-account review';
+    const blank = await getSource(begin,[test,'98a777b0-801b-4db7-99ca-0cb35e337131']);
+    assert.equal((await getSource(submit,[blank,'{}'])).score,0);
+    await setIdentity(other);
+    await assert.rejects(getSource(review,[attempt]),/review unavailable/);
+    console.log('PASS: source-derived preflight equality, 3 passages/40 questions, 40/40 canonical, 2/2 conservative alternatives, 0/40 blank, owner-only review. No live database used; optional prefixes not approved.');
+  } catch (_) {
+    // Raw subprocess, SQL or assertion errors can contain source content.
+    throw new Error(`Offline source fixture failed at ${step}; source details suppressed.`);
+  } finally {
+    await sourceDb.close();
+  }
+}
+
+await exerciseSourceCatalog();
