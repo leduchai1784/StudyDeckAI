@@ -199,18 +199,12 @@ void main() {
 
       Future<void> press(String text) async {
         final button = find.text(text);
-        // The themed summary card can place later answers outside ListView's
-        // built viewport at large text. Scroll as a learner would.
-        if (button.evaluate().isEmpty &&
-            find.text('Tổng kết phiên nói').evaluate().isNotEmpty) {
-          await tester.scrollUntilVisible(button, 120,
-              scrollable: find.byType(Scrollable).first);
-        }
         await tester.ensureVisible(button);
-        await tester.pumpAndSettle();
-        // ensureVisible changes the scroll position before its next layout.
-        // Tap only after the intended row/button is actually hit-testable.
-        expect(button.hitTestable(), findsOneWidget);
+        // Apply the new scroll geometry before tapping; do not wait for
+        // indefinite platform-media frame updates.
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(button.hitTestable(), findsOneWidget,
+            reason: '$width/$scale: $text must be tappable');
         await tester.tap(button);
         await tester.pumpAndSettle();
       }

@@ -503,8 +503,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       )),
       body: SafeArea(
           child: ResponsiveContent(
-              child: ListView(
+              child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
+        child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('Bạn đã hoàn thành phiên luyện nói!', style: text.titleLarge),
           const SizedBox(height: AppSpace.s12),
@@ -556,7 +558,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               ),
             ),
         ],
-      ))),
+      )))),
     );
   }
 
