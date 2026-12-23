@@ -250,4 +250,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('real-fixture'), findsOneWidget);
   });
+
+  testWidgets('ambiguous catalog identity does not offer either duration', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('conflicting-plan-fixture');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+    await tester.pumpWidget(MaterialApp(
+      home: MaterialRoadmapScreen(
+        repository: _PlanRepo(),
+        grammarCheckpointLoader: () async => null,
+        planGrammarLoader: () async => const [
+          StudyPlanLesson(
+            id: 'same-identity',
+            title: 'Bài có hai thời lượng',
+            skill: 'grammar',
+            minutes: 4,
+          ),
+          StudyPlanLesson(
+            id: 'same-identity',
+            title: 'Bài có hai thời lượng',
+            skill: 'grammar',
+            minutes: 35,
+          ),
+        ],
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final propose = find.text('Xem gợi ý hôm nay');
+    await tester.ensureVisible(propose);
+    await tester.tap(propose);
+    await tester.pumpAndSettle();
+    expect(find.text('Ôn thẻ đến hạn'), findsOneWidget);
+    expect(find.text('5/10 phút đề xuất'), findsOneWidget);
+    expect(find.text('Bài có hai thời lượng'), findsNothing);
+    expect(find.textContaining('Chưa lưu thành lịch.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -101,4 +101,168 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  const conflicting = StudyPlanLesson(
+    id: 'g1',
+    title: 'Bài 1',
+    skill: 'grammar',
+    minutes: 4,
+    order: 1,
+  );
+
+  test('conflicting catalog identities cannot supply a guessed duration', () {
+    // Previously the row ordering could determine which estimate was used.
+    for (final catalog in [
+      [...lessons, conflicting],
+      [conflicting, ...lessons.reversed],
+    ]) {
+      final plan = service.propose(
+        budgetMinutes: 15,
+        catalog: catalog,
+        preferredSkills: {'grammar'},
+        dueCards: 1,
+      );
+      expect(plan.lessons, isEmpty);
+      expect(plan.usedMinutes, 5);
+      expect(plan.shortestEligibleLessonMinutes, 15);
+    }
+  });
+
+  test('validated draft uses only trusted titles and estimates', () {
+    final plan = service.validateDraft(
+      proposedLessonIds: ['g1', 'v1'],
+      budgetMinutes: 30,
+      catalog: [...lessons.reversed, lessons[1]],
+      dueCards: 3,
+    );
+    expect(plan.lessons.map((lesson) => lesson.id), ['g1', 'v1']);
+    expect(plan.lessons.first, same(lessons[1]));
+    expect(plan.lessons.first.title, 'Bài 1');
+    expect(plan.lessons.map((lesson) => lesson.minutes), [12, 5]);
+    expect(plan.usedMinutes, 22);
+    expect(plan.remainingMinutes, 8);
+    expect(() => plan.lessons.clear(), throwsUnsupportedError);
+  });
+
+  test('the rules and external draft use the same materialization', () {
+    final rule = service.propose(
+      budgetMinutes: 30,
+      catalog: lessons,
+      preferredSkills: {'grammar'},
+      dueCards: 1,
+    );
+    final validated = service.validateDraft(
+      proposedLessonIds: rule.lessons.map((lesson) => lesson.id).toList(),
+      budgetMinutes: 30,
+      catalog: lessons,
+      preferredSkills: {'grammar'},
+      dueCards: 1,
+    );
+    expect(validated.usedMinutes, rule.usedMinutes);
+    expect(validated.reviewMinutes, rule.reviewMinutes);
+    expect(validated.shortestEligibleLessonMinutes,
+        rule.shortestEligibleLessonMinutes);
+    expect(validated.lessons, rule.lessons);
+  });
+
+  Matcher failsWith(StudyPlanDraftError reason) => throwsA(
+      isA<StudyPlanDraftException>().having((error) => error.reason, 'reason', reason));
+
+  test('rejects forged, empty, invalid-duration and ambiguous IDs', () {
+    for (final id in ['not-in-catalog', '', ' g1', 'bad', 'g1']) {
+      expect(
+        () => service.validateDraft(
+          proposedLessonIds: [id],
+          budgetMinutes: 30,
+          catalog: [...lessons, conflicting],
+        ),
+        failsWith(StudyPlanDraftError.unavailableLesson),
+      );
+    }
+  });
+
+  test('rejects completed and unrelated activities rather than repairing output',
+      () {
+    expect(
+      () => service.validateDraft(
+        proposedLessonIds: ['g1'],
+        budgetMinutes: 30,
+        catalog: lessons,
+        completedIds: {'g1'},
+      ),
+      failsWith(StudyPlanDraftError.unavailableLesson),
+    );
+    expect(
+      () => service.validateDraft(
+        proposedLessonIds: ['v1'],
+        budgetMinutes: 30,
+        catalog: lessons,
+        preferredSkills: {'grammar'},
+      ),
+      failsWith(StudyPlanDraftError.unavailableLesson),
+    );
+  });
+
+  test('rejects duplicate, out-of-order and oversized drafts', () {
+    expect(
+      () => service.validateDraft(
+        proposedLessonIds: ['g1', 'g1'],
+        budgetMinutes: 30,
+        catalog: lessons,
+      ),
+      failsWith(StudyPlanDraftError.duplicateLesson),
+    );
+    expect(
+      () => service.validateDraft(
+        proposedLessonIds: ['v1', 'g1'],
+        budgetMinutes: 30,
+        catalog: lessons,
+      ),
+      failsWith(StudyPlanDraftError.outOfOrder),
+    );
+    expect(
+      () => service.validateDraft(
+        proposedLessonIds: List.filled(31, 'g1'),
+        budgetMinutes: 30,
+        catalog: lessons,
+      ),
+      failsWith(StudyPlanDraftError.tooManyLessons),
+    );
+  });
+
+  test('revalidating against fresh evidence catches an exhausted budget', () {
+    final proposed = service.validateDraft(
+      proposedLessonIds: ['g1', 'g2'],
+      budgetMinutes: 30,
+      catalog: lessons,
+    );
+    expect(proposed.usedMinutes, 27);
+    // The same draft no longer fits after due review becomes necessary.
+    expect(
+      () => service.validateDraft(
+        proposedLessonIds: ['g1', 'g2'],
+        budgetMinutes: 30,
+        catalog: lessons,
+        dueCards: 2,
+      ),
+      failsWith(StudyPlanDraftError.overBudget),
+    );
+    // Invalid external budgets are checked even for an empty draft.
+    expect(
+      () => service.validateDraft(
+        proposedLessonIds: [],
+        budgetMinutes: 60,
+        catalog: lessons,
+      ),
+      throwsArgumentError,
+    );
+    final empty = service.validateDraft(
+      proposedLessonIds: [],
+      budgetMinutes: 5,
+      catalog: lessons,
+      dueCards: 2,
+    );
+    expect(empty.lessons, isEmpty);
+    expect(empty.usedMinutes, 5);
+  });
 }

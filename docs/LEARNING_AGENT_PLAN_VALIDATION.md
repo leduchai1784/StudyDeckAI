@@ -1,0 +1,63 @@
+# Learning Agent: validated daily-plan draft prerequisite
+
+## App now, versus Agent
+
+The existing route is Profile → Lộ trình & học liệu → Xem gợi ý hôm nay.
+`MaterialRoadmapScreen` reads the current scoped learner preferences and material
+progress, offers a five-minute due-review timebox, then prefers a real unfinished
+Grammar checkpoint or uses published Grammar duration estimates. The screen
+shows an unsaved suggestion and the learner taps an individual activity.
+Other skills without verified estimates are not silently filled in.
+
+`StudyPlanService` remains a deterministic, read-only rule planner. It is neither
+an LLM planner nor a saved schedule. The existing UI now shares a deterministic
+draft validator with the proposed future model path.
+
+## Implemented boundary
+
+- The trusted caller supplies its current eligible catalog, preferred skills,
+  completed IDs, due-card count and one of the supported 5/10/15/30 minute
+  budgets. The proposed plan supplies an ordered list of lesson IDs only.
+- The validator materializes every ID from the trusted catalog; LLM-provided
+  titles, durations, scores or user identities are never accepted. Unknown,
+  completed, wrong-skill, invalid-duration and conflicting catalog identities
+  are unavailable. Exact duplicate catalog rows may be deduplicated;
+  conflicting rows are excluded rather than choosing a convenient estimate.
+- Duplicate proposed IDs, more than 30 new lessons, reversed published order
+  and totals exceeding the remaining budget are rejected with a typed reason.
+  No partial repair is hidden from the caller. The returned draft is immutable.
+  The existing rule planner goes through the same code; it can leave unused
+  time rather than invent a shorter lesson. Review remains a timebox, not a
+  fabricated estimate of time to finish all cards.
+- Validation is pure and performs no writes, provider calls, mastery estimates
+  or calendar operations. The app still labels suggestions as unsaved.
+
+## Before a real Learning Agent
+
+Do not wire an LLM to client preferences, raw keys or Supabase mutation RPCs.
+The runtime needs the verified session-scoped tools and current consent
+described in [Agent tool compatibility](dataset-integration/AGENT_TOOL_COMPATIBILITY.md),
+including trusted assessment/mastery evidence and bounded eligible lesson
+search. Missing evidence must be unknown, not zero or an invented score.
+
+A backend planner can later pass only candidate IDs to an equivalent
+server-side validation boundary. Its result is a proposal, not authorization:
+revalidate against fresh owner/catalog evidence and a current version when the
+learner acts. A durable create/update needs an explicit confirmation binding
+the owner, exact proposal hash, scope and expiry, plus owner-bound idempotency
+and expected-version concurrency control. No such execution or confirmation
+runtime is supplied by this patch.
+
+## Evaluation
+
+The focused service fixtures exercise valid drafts, forged or ambiguous IDs,
+wrong skill, completed work, duplicate and reversed order, bounded payload,
+fresh due-review budget and empty plans. The widget fixture uses the actual
+Roadmap suggestion entry and checks that contradictory durations cannot make a
+new lesson appear. These tests establish constraint handling only. They are
+not a Gemini/DeepSeek comparison, user learning outcomes or a working Agent.
+
+When an Agent exists, compare it against the same deterministic rule planner
+on identical frozen learner snapshots and eligible catalog versions; report
+constraint violations, valid candidate rate, correct abstention and explicit
+confirmation/write outcomes separately from latency and human learning results.
