@@ -46,6 +46,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   int _requestId = 0;
   GeminiAiTutorService? _sendingService;
+  ChatMessageModel? _pendingMessage;
   bool get _isLoading => _sendingService != null;
   bool _historyLoading = true;
   bool _historyLoadFailed = false;
@@ -152,7 +153,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   Future<void> _sendMessage(String text, {String? mode}) async {
-    if (!_aiService.isAvailable || text.trim().isEmpty || _isLoading) return;
+    if (!_aiService.isAvailable ||
+        text.trim().isEmpty ||
+        _isLoading ||
+        _historyLoading ||
+        _historyLoadFailed) return;
 
     final lease = _draftLease;
     final resolvedMode = mode ?? _selectedMode;
@@ -169,10 +174,21 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     final messageText = text.trim();
     // A cancelled service can still be busy until its transport completes.
     final service = _createService();
-    _textController.clear();
+    // Keep a newer draft when retrying a different failed message.
+    if (_textController.text.trim() == messageText) {
+      _textController.clear();
+    }
+    final now = DateTime.now();
     setState(() {
       _sendingService = service;
-      _lastError = null;
+      _pendingMessage = ChatMessageModel(
+        id: 'pending_$request',
+        text: messageText,
+        isUser: true,
+        timestamp: now,
+        modeTag: resolvedMode,
+      );
+      _lastError = _failedPrompt = _failedMode = null;
     });
     _scrollToBottom();
 
@@ -191,7 +207,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       });
     } finally {
       if (ownsRequest()) {
-        setState(() => _sendingService = null);
+        setState(() {
+          _sendingService = null;
+          _pendingMessage = null;
+        });
         _scrollToBottom();
       }
     }
@@ -201,6 +220,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     ++_requestId;
     _sendingService?.cancelCurrentRequest();
     _sendingService = null;
+    _pendingMessage = null;
   }
 
   void _onUserChanged() {
@@ -246,7 +266,24 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   void _stopGeneration() {
-    setState(_invalidateRequest);
+    // A stopped request has not produced a completed exchange. Keep the
+    // learner's question recoverable without replacing a draft typed since.
+    final pending = _pendingMessage;
+    if (!_draftLease.isCurrent) {
+      _onUserChanged();
+      return;
+    }
+    setState(() {
+      _invalidateRequest();
+      if (pending != null) {
+        if (_textController.text.isEmpty) {
+          _textController.text = pending.text;
+        }
+        _lastError = 'Đã dừng trả lời.';
+        _failedPrompt = pending.text;
+        _failedMode = pending.modeTag;
+      }
+    });
     _scrollToBottom();
   }
 
@@ -322,7 +359,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   @override
   Widget build(BuildContext context) {
     if (widget.centerOverview) return const AiCenterOverview();
-    final messages = _aiService.messages;
+    final messages = [
+      ..._aiService.messages,
+      if (_draftLease.isCurrent && _pendingMessage != null) _pendingMessage!,
+    ];
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
@@ -411,6 +451,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   void _showHistory() {
+    final lease = _draftLease;
     final messages = _aiService.messages;
     showModalBottomSheet<void>(
         context: context,
@@ -421,29 +462,36 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               initialChildSize: .6,
               minChildSize: .3,
               maxChildSize: .9,
-              builder: (context, controller) => ListView(
-                controller: controller,
-                padding: const EdgeInsets.all(AppSpace.s20),
-                children: [
-                  Text('Lịch sử hội thoại',
-                      style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: AppSpace.s16),
-                  if (messages.isEmpty) const Text('Chưa có tin nhắn đã lưu.'),
-                  for (final message in messages)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpace.s16),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(message.isUser ? 'Bạn' : 'StudyDeck AI',
-                                style: Theme.of(context).textTheme.titleSmall),
-                            const SizedBox(height: AppSpace.s4),
-                            SelectableText(message.text,
-                                style: Theme.of(context).textTheme.bodyMedium),
-                          ..._buildCitations(message),
-                          ]),
-                    ),
-                ],
+              builder: (context, controller) => ListenableBuilder(
+                listenable: UserScope.instance,
+                builder: (context, _) => ListView(
+                  controller: controller,
+                  padding: const EdgeInsets.all(AppSpace.s20),
+                  children: [
+                    Text('Lịch sử hội thoại',
+                        style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: AppSpace.s16),
+                    if (!lease.isCurrent || messages.isEmpty)
+                      const Text('Chưa có tin nhắn đã lưu.'),
+                    for (final message in lease.isCurrent
+                        ? messages
+                        : const <ChatMessageModel>[])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpace.s16),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(message.isUser ? 'Bạn' : 'StudyDeck AI',
+                                  style:
+                                      Theme.of(context).textTheme.titleSmall),
+                              const SizedBox(height: AppSpace.s4),
+                              SelectableText(message.text,
+                                  style: Theme.of(context).textTheme.bodyMedium),
+                              ..._buildCitations(message),
+                            ]),
+                      ),
+                  ],
+                ),
               ),
             ));
   }
@@ -640,6 +688,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   Widget _buildInputBar() {
     final available = _aiService.isAvailable;
+    final ready = available && !_historyLoading && !_historyLoadFailed;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final compact = keyboardOpen ||
         MediaQuery.sizeOf(context).height < 640 ||
@@ -669,7 +718,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                         child: Text(_lastError!,
                             style: Theme.of(context).textTheme.bodySmall))),
                 TextButton(
-                    onPressed: available && !_isLoading && _failedPrompt != null
+                    onPressed: ready && !_isLoading && _failedPrompt != null
                         ? () => _sendMessage(_failedPrompt!, mode: _failedMode)
                         : null,
                     child: const Text('Thử lại')),
@@ -690,7 +739,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 hintText: 'Viết câu hỏi của bạn…',
                 prefixIcon: IconButton(
                   tooltip: 'Gợi ý câu hỏi',
-                  onPressed: available && !_isLoading ? _showSuggestions : null,
+                  onPressed: ready && !_isLoading ? _showSuggestions : null,
                   icon: const Icon(Icons.lightbulb_outline_rounded),
                 ),
                 contentPadding: const EdgeInsets.all(AppSpace.s12),
@@ -701,7 +750,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     tooltip: _isLoading ? 'Dừng trả lời' : 'Gửi câu hỏi',
                     onPressed: _isLoading
                         ? _stopGeneration
-                        : available && value.text.trim().isNotEmpty
+                        : ready && value.text.trim().isNotEmpty
                             ? () => _sendMessage(value.text)
                             : null,
                     icon: Icon(_isLoading

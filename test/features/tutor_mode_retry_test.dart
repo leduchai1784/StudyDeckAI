@@ -56,6 +56,7 @@ void main() {
         await tester.tap(submit);
         await tester.pump();
         expect(stop, findsOneWidget);
+        expect(find.text(text), findsOneWidget);
       }
 
       final sameAccount = scenario == 'stop and switch';
@@ -74,6 +75,9 @@ void main() {
       if (sameAccount) {
         await tester.tap(stop);
         await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(input).controller!.text,
+            'First prompt');
+        expect(find.text('Thử lại'), findsOneWidget);
         await tester.tap(find.text('Tắt'));
         await tester.pumpAndSettle();
         await tester.ensureVisible(materials);
@@ -103,6 +107,7 @@ void main() {
       expect(stop, findsOneWidget);
       expect(find.text('Thử lại'), findsNothing);
       expect(find.text('Old answer'), findsNothing);
+      expect(find.text('First prompt'), findsNothing);
       expect(tester.widget<TextField>(input).controller!.text,
           sameAccount || scenario == 'empty draft' ? '' : 'Next draft');
       expect(calls.length, 2);
@@ -112,6 +117,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(stop, findsNothing);
       expect(find.text('Current answer'), findsOneWidget);
+      expect(find.text('Second prompt'), findsOneWidget);
       expect(find.text('First prompt'), findsNothing);
     });
   }
@@ -195,4 +201,107 @@ void main() {
       expect(draft(), isEmpty);
     });
   }
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Pending, stopped and retried prompts at ${width}dp',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting('pending-$width');
+      await tester.binding.setSurfaceSize(Size(width, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final requests = <Completer<AiGatewayReply>>[];
+      final gateway = AiGateway.forTesting(
+        userId: () => UserScope.instance.owner,
+        transport: (_, __) {
+          final response = Completer<AiGatewayReply>();
+          requests.add(response);
+          return response.future;
+        },
+      );
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => AiTutorChatScreen(testGateway: gateway),
+        ),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        routerConfig: router,
+      ));
+      await tester.pumpAndSettle();
+
+      final input = find.byType(TextField);
+      final submit = find.byKey(const ValueKey('ai-chat-submit'));
+      final retry = find.text('Thử lại');
+      Finder bubble(String text) => find.byWidgetPredicate(
+          (widget) => widget is SelectableText && widget.data == text);
+      String draft() => tester.widget<TextField>(input).controller!.text;
+      Future<void> settlePending() async {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+      }
+
+      await tester.enterText(input, 'Question one');
+      await tester.pump();
+      await tester.tap(submit);
+      await settlePending();
+      expect(requests, hasLength(1));
+      expect(bubble('Question one'), findsOneWidget);
+      expect(draft(), isEmpty);
+
+      // Stop must not destroy a new draft. The stopped question can be
+      // retried even when another question has already been typed.
+      await tester.enterText(input, 'Next draft');
+      await tester.pump();
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(bubble('Question one'), findsNothing);
+      expect(retry, findsOneWidget);
+      expect(draft(), 'Next draft');
+      requests[0].complete(const AiGatewayReply(200, {
+        'output': {'text': 'Cancelled answer'}
+      }));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancelled answer'), findsNothing);
+
+      await tester.tap(retry);
+      await settlePending();
+      expect(requests, hasLength(2));
+      expect(bubble('Question one'), findsOneWidget);
+      expect(draft(), 'Next draft');
+      requests[1].completeError(StateError('Transport failed'));
+      await tester.pumpAndSettle();
+      expect(bubble('Question one'), findsNothing);
+      expect(draft(), 'Next draft');
+      expect(retry, findsOneWidget);
+
+      await tester.tap(retry);
+      await settlePending();
+      expect(requests, hasLength(3));
+      expect(bubble('Question one'), findsOneWidget);
+      requests[2].complete(const AiGatewayReply(200, {
+        'output': {'text': 'Successful answer'}
+      }));
+      await tester.pumpAndSettle();
+      expect(bubble('Question one'), findsOneWidget);
+      expect(find.text('Successful answer'), findsOneWidget);
+      expect(draft(), 'Next draft');
+      expect(retry, findsNothing);
+
+      // An already-open history sheet must not continue showing A's
+      // private transcript after the account lease expires.
+      await tester.tap(find.byTooltip('Lịch sử hội thoại'));
+      await tester.pumpAndSettle();
+      expect(
+          find.descendant(
+              of: find.byType(DraggableScrollableSheet),
+              matching: bubble('Question one')),
+          findsOneWidget);
+      UserScope.instance.selectForTesting('new-account-$width');
+      await tester.pumpAndSettle();
+      expect(bubble('Question one'), findsNothing);
+      expect(find.text('Successful answer'), findsNothing);
+    });
+  }
+
 }
