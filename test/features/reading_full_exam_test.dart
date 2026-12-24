@@ -281,16 +281,33 @@ void main() {
 
     await tap(find.text('Làm đề 40 câu'));
     await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+    LinearProgressIndicator progress(String scope) =>
+        tester.widget(find.byKey(ValueKey('reading-full-progress-$scope')));
+    void expectProgress(int global, int part, int partTotal, int partNumber) {
+      expect(progress('total').value, global / 40);
+      expect(progress('part').value, part / partTotal);
+      expect(progress('total').semanticsValue, isNull);
+      expect(progress('part').semanticsValue, isNull);
+      expect(progress('total').semanticsLabel,
+          'Tiến độ toàn đề Reading: $global/40 câu');
+      expect(progress('part').semanticsLabel,
+          'Tiến độ phần $partNumber: $part/$partTotal câu');
+      expect(find.text('Phần $partNumber: $part/$partTotal câu'), findsOneWidget);
+    }
+    expectProgress(0, 0, 13, 1);
     await tap(find.text('Câu hỏi'));
     expect(find.textContaining('Đáp án:'), findsNothing);
     await tap(option(1, 'TRUE'));
+    expectProgress(1, 1, 13, 1);
     final input = find.byKey(const ValueKey('reading-full-answer-2'));
     await tester.scrollUntilVisible(input, 140, scrollable: list);
     await tester.pumpAndSettle();
     await tester.enterText(input, 'river');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
+    expectProgress(2, 2, 13, 1);
     await tap(find.text('Phần 2'));
+    expectProgress(2, 0, 13, 2);
     await tap(option(14, 'YES'));
     await tester.scrollUntilVisible(option(15, 'A'), 140, scrollable: list);
     await tester.pumpAndSettle();
@@ -298,9 +315,14 @@ void main() {
     await tap(find.text('Bài đọc'));
     expect(find.text('Public practice passage 2.'), findsOneWidget);
     await tap(find.text('Câu hỏi'));
+    expectProgress(4, 2, 13, 2);
     await tap(find.text('Phần 3'));
+    expectProgress(4, 0, 14, 3);
     await tap(option(27, 'D'));
+    // A partially selected two-answer item does not count as answered.
+    expectProgress(4, 0, 14, 3);
     await tap(option(27, 'A'));
+    expectProgress(5, 1, 14, 3);
     expect(find.text('Đã trả lời 5/40 câu'), findsOneWidget);
     await tap(find.text('Nộp đề'));
     expect(find.text('Còn 35 câu bỏ trống hoặc chưa chọn đủ.'), findsOneWidget);
