@@ -9,6 +9,7 @@ import '../../../app/theme.dart';
 import '../../../models/edu_word.dart';
 import '../../../services/eduwords_service.dart';
 import '../../../services/flashcard_progress_service.dart';
+import '../../../services/smart_review_queue.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../shared/widgets/learning_ui.dart';
@@ -188,18 +189,16 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     });
     try {
       final levelKey = widget.level.toUpperCase();
-      final grouped = widget.customWords != null && levelKey != 'SM2_REVIEW'
-          ? <String, List<EduWord>>{}
-          : await _eduwordsService
-              .fetchWordsByLevel()
-              .timeout(const Duration(seconds: 20));
+      final list = levelKey == 'SM2_REVIEW'
+          ? await smartReviewQueue(_progressService, _lease)
+              .timeout(const Duration(seconds: 20))
+          : widget.customWords ??
+              wordsForDeck(
+                  await _eduwordsService
+                      .fetchWordsByLevel()
+                      .timeout(const Duration(seconds: 20)),
+                  levelKey);
       final favIds = await _progressService.getFavoriteWordIds();
-      var list = wordsForDeck(grouped, levelKey);
-      if (levelKey == 'SM2_REVIEW') {
-        final due = await _progressService.getGlobalDueFlashcardsSummary(
-            groupedWords: grouped);
-        list = due.totalDueCount > 0 ? due.dueWords : [];
-      }
 
       final prefs = await SharedPreferences.getInstance();
       final savedFrontVi = prefs.getBool('flashcard_front_vietnamese') ?? false;
@@ -208,10 +207,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
 
       if (!mounted) return;
 
-      List<EduWord> initialWords =
-          levelKey != 'SM2_REVIEW' && widget.customWords != null
-              ? List<EduWord>.from(widget.customWords!)
-              : List<EduWord>.from(list);
+      final initialWords = List<EduWord>.from(list);
 
       final originalList = List<EduWord>.from(initialWords);
 

@@ -11,6 +11,7 @@ class FlashcardDueSummary {
   final int periodicDueCount;
   final int totalDueCount;
   final List<EduWord> dueWords;
+  final List<int> orderedIds;
   final String statusMessage;
 
   const FlashcardDueSummary({
@@ -18,6 +19,7 @@ class FlashcardDueSummary {
     required this.periodicDueCount,
     required this.totalDueCount,
     required this.dueWords,
+    this.orderedIds = const [],
     required this.statusMessage,
   });
 }
@@ -732,6 +734,7 @@ class FlashcardProgressService {
 
   Future<FlashcardDueSummary> getGlobalDueFlashcardsSummary({
     Map<String, List<EduWord>>? groupedWords,
+    bool strict = false,
   }) async {
     return _storage.run(() async {
       final prefs = await _storage.open();
@@ -748,7 +751,7 @@ class FlashcardProgressService {
       final Set<int> periodicDueIds = {};
 
       for (final deckId in allDeckIds) {
-        final stats = await getCardStats(deckId);
+        final stats = await getCardStats(deckId, strict: strict);
         for (final stat in stats.values) {
           final bool isDuePeriodically = stat.lastReviewedAt != null &&
               stat.nextReviewDue != null &&
@@ -822,6 +825,7 @@ class FlashcardProgressService {
         periodicDueCount: periodicDueCount,
         totalDueCount: totalCount,
         dueWords: dueWords,
+        orderedIds: List.unmodifiable([...unmasteredIds, ...periodicDueIds]),
         statusMessage: statusMsg,
       );
     });
