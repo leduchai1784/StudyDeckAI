@@ -475,14 +475,18 @@ List<RouteBase> get userRoutes => [
           final lessonId = extra.text('lessonId')!;
           final initialSubtopicIndex = extra.index('initialSubtopicIndex');
           final minutes = extra.value<int>('sessionMinutes');
-          return _studyPage(state, GrammarLessonDetailScreen(
-            lessonId: lessonId,
-            initialSubtopicIndex: initialSubtopicIndex,
-            resumeSubtopicId: extra.text('resumeSubtopicId'),
-            startSubtopicId: extra.text('startSubtopicId'),
-            sessionMinutes:
-                minutes != null && minutes > 0 && minutes <= 30 ? minutes : null,
-          ));
+          // Grammar's own phase starts only after material is actually loaded.
+          return MaterialPage<void>(
+            key: state.pageKey,
+            child: GrammarLessonDetailScreen(
+              lessonId: lessonId,
+              initialSubtopicIndex: initialSubtopicIndex,
+              resumeSubtopicId: extra.text('resumeSubtopicId'),
+              startSubtopicId: extra.text('startSubtopicId'),
+              sessionMinutes:
+                  minutes != null && minutes > 0 && minutes <= 30 ? minutes : null,
+            ),
+          );
         },
       ),
 
