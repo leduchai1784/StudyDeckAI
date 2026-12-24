@@ -85,6 +85,19 @@ void main() {
     },
   );
 
+  test('completed lesson with catalog duration never invents measured minutes', () async {
+    final prefs = service();
+    final goal = await prefs.load();
+    final progress = RoadmapProgressService();
+    await progress.recordLessonCompleted('fixture-lesson', durationMinutes: 30);
+    final daily = await progress.getDailyGoalSummary(
+      includeNextLesson: false, preferences: goal,
+    );
+    expect(daily.studyTime.goalMinutes, 10);
+    expect(daily.studyTime.milliseconds, 0);
+    expect(daily.completedLessons, 1);
+  });
+
   test(
     'explicitly cleared priority does not restore old survey skill',
     () async {

@@ -532,7 +532,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                       color: LearnHub.ink,
                       backgroundColor: LearnHub.mint,
                       value: '${r.completedLessons} bài',
-                      label: 'Hoàn thành hôm nay',
+                      label: 'Bài ngữ pháp hôm nay',
                     ),
                     _HomeMetric(
                       icon: Icons.local_fire_department_outlined,

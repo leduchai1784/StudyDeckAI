@@ -1,3 +1,4 @@
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
@@ -239,6 +240,7 @@ class _SpeakingPart1CompulsoryScreenState
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: activeStudyRouteSettings,
                                 builder: (context) => SpeakingPracticeScreen(
                                   topic: topic,
                                   initialQuestionIndex: 0,
@@ -316,6 +318,7 @@ class _SpeakingPart1CompulsoryScreenState
                           Navigator.push(
                             context,
                             MaterialPageRoute(
+                              settings: activeStudyRouteSettings,
                               builder: (context) => SpeakingPracticeScreen(
                                 topic: topic,
                                 initialQuestionIndex: qIdx,

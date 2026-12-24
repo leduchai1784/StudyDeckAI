@@ -1,3 +1,4 @@
+import '../../../../app/routes/study_time_tracking.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -189,6 +190,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
     if (ready == null || !ready.lease.isCurrent) return;
     Navigator.of(context).push<void>(
       MaterialPageRoute(
+        settings: activeStudyRouteSettings,
         builder: (_) => ReadingFullExamScreen(
           exam: ready.exam,
           service: ready.service,
@@ -497,6 +499,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push<void>(
                   MaterialPageRoute(
+                    settings: activeStudyRouteSettings,
                     builder: (_) => const ReadingOriginalPracticeScreen(),
                   ),
                 ),
@@ -565,7 +568,9 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                 .toLowerCase()
                 .contains(_search.text.trim().toLowerCase()))
         .toList();
-    return PopScope(
+    return StudyTimeRoutePhase(
+      active: _selected != null && !_loading && _error == null && _sections.isNotEmpty,
+      child: PopScope(
         canPop: _selected == null,
         onPopInvokedWithResult: (didPop, result) {
           if (!didPop && _selected != null && !_loading) _backFromDetail();
@@ -618,6 +623,6 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                           : _reviewOpen
                               ? _review()
                               : _exercise()),
-        ));
+        )));
   }
 }

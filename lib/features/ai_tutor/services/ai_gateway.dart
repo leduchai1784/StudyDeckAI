@@ -127,6 +127,73 @@ class AiGateway {
     }
   }
 
+  /// Distinct pilot for Task 2. It never routes essays to ordinary chat.
+  /// Both the compile gate and live account capability are required by the UI.
+  static bool get writingPilotEnabled =>
+      const bool.fromEnvironment('ENABLE_WRITING_RUBRIC') &&
+      tutorRagProductionHost(Uri.base);
+
+  AiGateway.supabaseWritingRubric()
+      : _transport = writingPilotEnabled ? _writingTransport : null,
+        _userId = (() => UserScope.instance.owner),
+        timeout = const Duration(seconds: 30);
+
+  static Future<AiGatewayReply> _writingTransport(
+      String operation, Map<String, dynamic> input) async {
+    if (!writingPilotEnabled || operation != 'writing_rubric_v1') {
+      throw const AiException(AiErrorCode.serviceUnavailable);
+    }
+    final lease = UserScope.instance.capture();
+    final client = SupabaseService.instance.client;
+    final session = client.auth.currentSession;
+    if (lease.owner == null || session == null || session.isExpired ||
+        session.user.id != lease.owner) {
+      throw const AiException(AiErrorCode.unauthorized);
+    }
+    try {
+      final reply = await client.functions.invoke('ai-writing-rubric-pilot',
+          headers: {'Authorization': 'Bearer ${session.accessToken}'},
+          body: {
+            'operation': operation,
+            'input': input,
+            'consent': 'writing_essay_to_provider_v1',
+          });
+      lease.validate();
+      return AiGatewayReply(
+          reply.status,
+          reply.data is Map<String, dynamic>
+              ? reply.data
+              : <String, dynamic>{});
+    } on FunctionException catch (error) {
+      return AiGatewayReply(error.status, const {});
+    } on UserScopeException {
+      throw const AiException(AiErrorCode.cancelled);
+    }
+  }
+
+  /// Metadata only. No essay or provider request is sent by this check.
+  static Future<bool> mayUseWritingRubric() async {
+    if (!writingPilotEnabled) return false;
+    try {
+      final lease = UserScope.instance.capture();
+      final client = SupabaseService.instance.client;
+      final session = client.auth.currentSession;
+      if (lease.owner == null || session == null || session.isExpired ||
+          session.user.id != lease.owner) {
+        return false;
+      }
+      final reply = await client.functions.invoke('ai-writing-rubric-pilot',
+          headers: {'Authorization': 'Bearer ${session.accessToken}'},
+          body: {'operation': 'writing_availability'}).timeout(
+              const Duration(seconds: 8));
+      final data = reply.data;
+      return lease.isCurrent && reply.status == 200 && data is Map &&
+          data['output'] is Map && data['output']['available'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Metadata-only server probe. This does not enable learning/assessment AI.
   static Future<void> checkConnection() async {
     try {

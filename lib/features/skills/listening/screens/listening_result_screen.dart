@@ -1,3 +1,4 @@
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -1127,6 +1128,7 @@ class _ListeningResultScreenState extends State<ListeningResultScreen>
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
+                      settings: activeStudyRouteSettings,
                       builder: (context) => ListeningTestScreen(
                         test: widget.test,
                         isRealTest: false,

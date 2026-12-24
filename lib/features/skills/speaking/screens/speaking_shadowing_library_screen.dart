@@ -1,3 +1,4 @@
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
@@ -270,6 +271,7 @@ class _SpeakingShadowingLibraryScreenState
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: activeStudyRouteSettings,
                       builder: (context) =>
                           SpeakingShadowingScreen(exercise: exercise),
                     ),

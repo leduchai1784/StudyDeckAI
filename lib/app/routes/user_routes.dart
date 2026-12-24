@@ -93,8 +93,12 @@ bool _hasVocabularyTopic(GoRouterState state) {
           word['title'] is String);
 }
 
-MaterialPage<void> _studyPage(GoRouterState state, Widget child) =>
-    MaterialPage<void>(key: state.pageKey, name: activeStudyRouteName, child: child);
+MaterialPage<void> _studyPage(GoRouterState state, Widget child,
+        {bool requiresInput = false}) =>
+    MaterialPage<void>(
+        key: state.pageKey,
+        name: requiresInput ? activeStudyInteractionRouteName : activeStudyRouteName,
+        child: child);
 
 List<RouteBase> get userRoutes => [
       GoRoute(
@@ -281,11 +285,11 @@ List<RouteBase> get userRoutes => [
           redirect: (context, state) => '/learning/vocabulary'),
       GoRoute(
           path: '/ai-tutor',
-          builder: (context, state) {
+          pageBuilder: (context, state) {
             final extra = RouteArguments(state.extra);
-            return AiTutorChatScreen(
+            return _studyPage(state, AiTutorChatScreen(
                 initialPrompt: extra.text('initialPrompt'),
-                initialMode: extra.text('initialMode'));
+                initialMode: extra.text('initialMode')), requiresInput: true);
           }),
 
       // Profile extensions
@@ -495,12 +499,12 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/ai-tutor/chat',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = RouteArguments(state.extra);
-          return AiTutorChatScreen(
+          return _studyPage(state, AiTutorChatScreen(
             initialPrompt: extra.text('initialPrompt'),
             initialMode: extra.text('initialMode'),
-          );
+          ), requiresInput: true);
         },
       ),
 

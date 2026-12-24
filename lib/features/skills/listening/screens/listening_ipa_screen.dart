@@ -1,3 +1,4 @@
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import 'dart:async';
 
@@ -400,7 +401,11 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
+    return StudyTimeRoutePhase(
+      active: !_loading && _loadError == null && _pair != null &&
+          (_page == _IpaPage.detail ||
+              ((_page == _IpaPage.practice || _page == _IpaPage.result) && _attempt != null)),
+      child: PopScope(
       canPop: _page == _IpaPage.catalog ||
           (_approvedReview && _page == _IpaPage.detail && !_saving),
       onPopInvokedWithResult: (didPop, _) {
@@ -464,7 +469,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             ? _practiceFooter()
             : null,
       ),
-    );
+    ));
   }
 
   Widget _scroll(List<Widget> children) => SingleChildScrollView(

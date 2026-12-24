@@ -36,6 +36,13 @@ class StudyTimeLedger {
   static const _prefix = 'studydeck_active_study_ms_v1_';
   static final _changes = ValueNotifier<int>(0);
   static Listenable get changes => _changes;
+  String get currentDateKey => dateKey(_now());
+
+  /// Keep an already-open Home/Profile display honest after a local midnight.
+  /// No activity or time is written by refreshing the display.
+  void refreshDisplay() {
+    if (lease.isCurrent && lease.owner != null) _changes.value++;
+  }
 
   static String dateKey(DateTime time) {
     final d = time.toLocal();
@@ -142,11 +149,14 @@ class StudyTimeMeter {
     return result;
   }
 
-  Map<String, int> learning(bool value) {
+  Map<String, int> learning(bool value, {
+    bool restart = false,
+    bool startOnEnter = true,
+  }) {
     final credit = sample();
-    if (value == _learning) return credit;
+    if (value == _learning && !restart) return credit;
     _learning = value;
-    _lastInteraction = value && _foreground ? _lastMs : null;
+    _lastInteraction = value && _foreground && startOnEnter ? _lastMs : null;
     return credit;
   }
 

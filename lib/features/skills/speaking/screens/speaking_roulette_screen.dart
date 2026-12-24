@@ -1,3 +1,4 @@
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -444,6 +445,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: activeStudyRouteSettings,
                       builder: (context) => SpeakingPracticeScreen(
                         topic: topic,
                         initialQuestionIndex: 0,

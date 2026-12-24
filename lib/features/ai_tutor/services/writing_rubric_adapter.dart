@@ -40,13 +40,16 @@ class WritingRubricFeedback {
   final List<WritingLineCorrection> corrections;
 }
 
-/// Isolated contract. No live endpoint supports this operation yet. Only the
-/// explicit test constructor takes a mock transport; the normal adapter is
-/// disabled, so it cannot send essays to the existing chat endpoint.
+/// Task 2 contract. The normal adapter stays disabled; an explicitly gated
+/// pilot routes to its dedicated endpoint, never to existing chat.
 class WritingRubricAdapter {
   WritingRubricAdapter({UserScope? scope})
       : _lease = (scope ?? UserScope.instance).capture(),
         _gateway = const AiGateway.disabled();
+
+  WritingRubricAdapter.pilot({UserScope? scope})
+      : _lease = (scope ?? UserScope.instance).capture(),
+        _gateway = AiGateway.supabaseWritingRubric();
 
   WritingRubricAdapter.forTesting({
     required AiGateway gateway,
