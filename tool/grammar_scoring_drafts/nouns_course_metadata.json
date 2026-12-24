@@ -1,0 +1,8 @@
+{
+  "state": "ready",
+  "format": "studydeck.catalog.release.v1",
+  "review": "owner_authorized_demo; original translation review states retained",
+  "lesson_count": 31,
+  "authorization": "Owner explicitly confirms ownership and requests upload in chat on 2026-12-14",
+  "source_sha256": "5d30e555af7044bf4bab32ccdf08f19cfe2eda762961081a28bc119003aa7821"
+}
