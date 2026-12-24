@@ -129,8 +129,9 @@ void main() {
   test('late exact section response cannot cross accounts', () async {
     final started = Completer<void>();
     final pending = Completer<http.Response>();
+    late http.Request sent;
     final other = SupabaseClient('https://synthetic.invalid', 'test-public',
-        httpClient: MockClient((r) { started.complete(); return pending.future; }));
+        httpClient: MockClient((r) { sent = r; started.complete(); return pending.future; }));
     try {
       final transport = GrammarNounsAssessmentService(other, scope: scope);
       final request = transport.checkSection(lesson, unit);
@@ -138,7 +139,7 @@ void main() {
       await started.future;
       scope.selectForTesting('B');
       pending.complete(http.Response(jsonEncode(projection()), 200,
-          headers: {'content-type': 'application/json'}));
+          request: sent, headers: {'content-type': 'application/json'}));
       await assertion;
     } finally {
       await other.dispose();
