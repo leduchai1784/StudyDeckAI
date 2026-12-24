@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
+import '../../../app/routes/study_time_tracking.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../../services/assessment_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
@@ -867,7 +868,22 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => StudyTimeRoutePhase(
+        // Match the content collections this screen actually renders. Loading,
+        // failed and empty lessons carry no observed learning time.
+        active: !_isLoading &&
+            !_loadError &&
+            _lesson != null &&
+            _effectiveSubtopics.any((section) =>
+                section.questions.isNotEmpty ||
+                section.theoryContent.isNotEmpty ||
+                section.theoryTables.isNotEmpty ||
+                section.theoryRows.isNotEmpty ||
+                section.examTips.isNotEmpty),
+        child: _buildPage(context),
+      );
+
+  Widget _buildPage(BuildContext context) {
     if (_loadError) {
       return LearningPage(
         title: 'Bài học ngữ pháp',
