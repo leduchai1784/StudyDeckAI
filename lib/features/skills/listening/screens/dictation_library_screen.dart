@@ -2,6 +2,7 @@ import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../services/listening_service.dart';
 import '../models/dictation_model.dart';
 import 'listening_dictation_screen.dart';
@@ -679,6 +680,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: activeStudyRouteSettings,
                 builder: (context) =>
                     ListeningDictationScreen(exercise: exercise),
               ),
