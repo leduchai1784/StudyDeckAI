@@ -24,6 +24,7 @@ import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/smart_review_queue.dart';
+import 'package:studydeck_ai/services/catalog_study_resume.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
 
 Map<String, dynamic> word(int id, String title, String level, {String? deck}) =>
@@ -430,6 +431,18 @@ void main() {
           .widget<FlashcardReviewScreen>(find.byType(FlashcardReviewScreen));
       expect(screen.level, id);
       expect(screen.startIndex, 1);
+      if (id == 'IELTS_OPEN_TEST') {
+        // Regression: the original Home no-customWords route opened this
+        // pending raw catalog payload. It must now keep the old checkpoint
+        // unchanged until the current server-owned binding allows the topic.
+        expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+        expect(find.text('Open word 1'), findsNothing);
+        expect((await service.getDeckProgress(id))!.toJson(), before.toJson());
+        bindOpen = true;
+        openReview = 'approved';
+        await tester.tap(find.text('Thử lại'));
+        await settle(tester);
+      }
       expect(find.text('Đang xem 2/3'), findsOneWidget);
       expect(
           find.text(id == 'A2' ? 'A2 word 1' : 'Open word 1'), findsOneWidget);
@@ -476,6 +489,164 @@ void main() {
     expect(find.text('Đang xem 1/1'), findsOneWidget);
     expect(find.text('Open word 1'), findsOneWidget);
   });
+
+  test('normal CEFR resume retains proven base and locks combined expansion', () async {
+    final service = FlashcardProgressService();
+    final lease = UserScope.instance.capture();
+    topics['expanded_cefr'] = [
+      {
+        'id': 'CEFR_A1',
+        'title': 'CEFR A1',
+        'words': [
+          {
+            ...word(7777, 'Pending expansion', 'A1'),
+            'review_status': 'pending',
+          }
+        ],
+      },
+    ];
+    addTearDown(() {
+      topics['expanded_cefr'] = [];
+    });
+    await service.saveDeckCheckpoint('A1',
+        wordIds: const [1000, 1001, 1002], index: 1);
+    final original = (await service.getDeckProgress('A1'))!.toJson();
+    final base = await resolveCatalogStudyDeck('A1', service, lease);
+    expect(base.map((word) => word.id), [1000, 1001, 1002]);
+    expect((await service.getDeckProgress('A1'))!.toJson(), original);
+
+    // A prior combined route cannot drop the locked source and resume base.
+    await service.saveDeckCheckpoint('A1',
+        wordIds: const [1000, 1001, 1002, 7777],
+        index: 3, catalogCollection: 'cefr');
+    final combined = (await service.getDeckProgress('A1'))!.toJson();
+    await expectLater(resolveCatalogStudyDeck('A1', service, lease),
+        throwsFormatException);
+    expect((await service.getDeckProgress('A1'))!.toJson(), combined);
+
+    // If a historical combined opening lacks its reference, its saved
+    // membership still cannot be treated as the smaller base deck.
+    await service.saveDeckProgress(UserDeckProgress(
+        deckId: 'A1', totalCards: 4, contentWordIds: const [1000, 1001, 1002, 7777],
+        lastViewedWordId: 7777, lastStudiedIndex: 3,
+        status: DeckStatus.inProgress));
+    final ambiguous = (await service.getDeckProgress('A1'))!.toJson();
+    await expectLater(resolveCatalogStudyDeck('A1', service, lease),
+        throwsFormatException);
+    expect((await service.getDeckProgress('A1'))!.toJson(), ambiguous);
+  });
+
+  test('normal resume rejects mismatched saved binding and preserves legacy', () async {
+    final service = FlashcardProgressService();
+    final lease = UserScope.instance.capture();
+    await service.saveDeckProgress(UserDeckProgress(
+        deckId: 'IELTS_TEST', totalCards: 1, status: DeckStatus.inProgress));
+    expect((await resolveCatalogStudyDeck('IELTS_TEST', service, lease)).single.id,
+        800001);
+    bindLegacy = true;
+    legacyReview = 'approved';
+    expect((await resolveCatalogStudyDeck('IELTS_TEST', service, lease)).single.id,
+        800001);
+    legacyReview = 'rejected';
+    await expectLater(resolveCatalogStudyDeck('IELTS_TEST', service, lease),
+        throwsFormatException);
+
+    await service.saveDeckProgress(UserDeckProgress(
+        deckId: 'IELTS_OPEN_TEST', totalCards: 3, status: DeckStatus.inProgress,
+        catalogLessonId: 'ielts_legacy-0', catalogCollection: 'ieltsLegacy'));
+    final before = (await service.getDeckProgress('IELTS_OPEN_TEST'))!.toJson();
+    bindOpen = true;
+    openReview = 'approved';
+    legacyReview = 'approved';
+    // A perfectly playable topic with the wrong external ID cannot replace
+    // this saved checkpoint, even if its collection and UUID are valid.
+    await expectLater(resolveCatalogStudyDeck('IELTS_OPEN_TEST', service, lease),
+        throwsFormatException);
+    expect((await service.getDeckProgress('IELTS_OPEN_TEST'))!.toJson(), before);
+  });
+
+  test('normal resume loses its lease during a review decision read', () async {
+    final service = FlashcardProgressService();
+    await service.saveDeckProgress(UserDeckProgress(
+        deckId: 'IELTS_OPEN_TEST', totalCards: 3, status: DeckStatus.inProgress,
+        catalogLessonId: 'ielts_open-0', catalogCollection: 'ieltsOpen'));
+    bindOpen = true;
+    openReview = 'approved';
+    reviewGate = Completer<void>();
+    final request = resolveCatalogStudyDeck(
+        'IELTS_OPEN_TEST', service, UserScope.instance.capture());
+    for (var i = 0; i < 200 && !calls.contains('/rest/v1/vocabulary'); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(calls, contains('/rest/v1/vocabulary'));
+    final check = expectLater(request, throwsA(isA<UserScopeException>()));
+    await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+    reviewGate!.complete();
+    await check;
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Home Open resume requires current approval at $width',
+        (tester) async {
+      await tester.runAsync(() async {
+        final font = FontLoader('BeVietnamPro');
+        for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+          font.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+        }
+        await font.load();
+      });
+      final service = FlashcardProgressService();
+      const id = 'IELTS_OPEN_TEST';
+      await service.saveDeckCheckpoint(id,
+          wordIds: const [1081683338143, 1081683338144, 1081683338145],
+          index: 1,
+          title: 'Open topic',
+          catalogLessonId: 'ielts_open-0',
+          catalogCollection: 'ieltsOpen');
+      final saved = (await service.getDeckProgress(id))!;
+      await service.saveDeckProgress(saved.copyWith(status: DeckStatus.inProgress));
+      final before = (await service.getDeckProgress(id))!.toJson();
+      bindOpen = true;
+      openReview = 'pending';
+      final router = await open(tester, '/');
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pump();
+
+      Future<void> openResume() async {
+        final start = find.text('Học tiếp');
+        await tester.ensureVisible(start);
+        await tester.tap(start);
+        await settle(tester);
+      }
+
+      await openResume();
+      expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+      expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+      expect(find.text('Open word 1'), findsNothing);
+      expect((await service.getDeckProgress(id))!.toJson(), before);
+
+      openReview = 'approved';
+      await tester.tap(find.text('Thử lại'));
+      await settle(tester);
+      expect(find.text('Đang xem 2/3'), findsOneWidget);
+      expect(find.text('Open word 1'), findsOneWidget);
+      final after = (await service.getDeckProgress(id))!;
+      expect(after.lastViewedWordId, 1081683338144);
+      expect(after.lastStudiedIndex, 1);
+      expect(after.completedCards, saved.completedCards);
+      expect(after.progress, saved.progress);
+
+      router.pop();
+      await settle(tester);
+      final retained = (await service.getDeckProgress(id))!.toJson();
+      openReview = 'rejected';
+      await openResume();
+      expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+      expect(find.text('Open word 1'), findsNothing);
+      expect((await service.getDeckProgress(id))!.toJson(), retained);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   const openId = 1081683338144;
   Future<FlashcardProgressService> seedDue() async {

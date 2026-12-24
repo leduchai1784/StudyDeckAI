@@ -10,6 +10,7 @@ import '../../../models/edu_word.dart';
 import '../../../services/eduwords_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/smart_review_queue.dart';
+import '../../../services/catalog_study_resume.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../shared/widgets/learning_ui.dart';
@@ -189,15 +190,25 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     });
     try {
       final levelKey = widget.level.toUpperCase();
-      final list = levelKey == 'SM2_REVIEW'
-          ? await smartReviewQueue(_progressService, _lease)
-              .timeout(const Duration(seconds: 20))
-          : widget.customWords ??
-              wordsForDeck(
-                  await _eduwordsService
-                      .fetchWordsByLevel()
-                      .timeout(const Duration(seconds: 20)),
-                  levelKey);
+      final List<EduWord> list;
+      if (levelKey == 'SM2_REVIEW') {
+        list = await smartReviewQueue(_progressService, _lease)
+            .timeout(const Duration(seconds: 20));
+      } else if (widget.customWords case final words?) {
+        list = words;
+      } else if (CloudLearningCatalog.enabled &&
+          !const {'PERSONAL', 'SAMPLE_LIBRARY'}.contains(levelKey)) {
+        // Home and older direct routes carry only a deck ID/checkpoint.
+        // Resolve the current playable topic, never the raw bulk payload.
+        list = await resolveCatalogStudyDeck(levelKey, _progressService, _lease)
+            .timeout(const Duration(seconds: 20));
+      } else {
+        list = wordsForDeck(
+            await _eduwordsService
+                .fetchWordsByLevel()
+                .timeout(const Duration(seconds: 20)),
+            levelKey);
+      }
       final favIds = await _progressService.getFavoriteWordIds();
 
       final prefs = await SharedPreferences.getInstance();
