@@ -1150,7 +1150,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LearningStatePanel(
+        const LearningStatePanel(
           kind: LearningStateKind.empty,
           title: 'Không tìm thấy chủ đề nào',
           message: 'Thử từ khóa khác hoặc xóa tìm kiếm.',
