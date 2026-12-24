@@ -129,35 +129,42 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
         _frozen = answers;
         _error = null;
       });
-      final outcome = await widget.service
+      // Back may dispose this State while the server is grading.
+      final exam = widget.exam;
+      final lease = widget.lease;
+      final service = widget.service;
+      final outcome = await service
           .submitFullReading(attempt, answers)
           .timeout(const Duration(seconds: 20));
-      widget.lease.validate(writing: true);
+      lease.validate(writing: true);
       if (outcome['result_id'] != attempt ||
           outcome['total_questions'] != ReadingFullExam.length ||
           (outcome['score'] as int) > answers.length) {
         throw const FormatException('Reading total changed');
       }
-      final receipt = widget.exam.id == ReadingFullPracticeScore.testId
+      final receipt = exam.id == ReadingFullPracticeScore.testId
           ? ReadingFullPracticeScore.fromOutcome(
-              examId: widget.exam.id,
+              examId: exam.id,
               attemptId: attempt,
               answeredCount: answers.length,
               outcome: outcome,
               receivedAt: DateTime.now())
           : null;
+      // Start once even if the result route will never be built.
+      final initialSave = receipt == null ? null : _recordReceipt(_scores, receipt);
       if (!mounted) return;
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
           settings: activeStudyRouteSettings,
           builder: (_) => _ReadingFullResult(
-            exam: widget.exam,
-            lease: widget.lease,
-            service: widget.service,
+            exam: exam,
+            lease: lease,
+            service: service,
             attempt: attempt,
             answers: answers,
             score: outcome['score'] as int,
             receipt: receipt,
+            initialSave: initialSave,
             scores: _scores,
           ),
         ),
@@ -344,6 +351,17 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
   }
 }
 
+// Handle local failures even if there is no longer a screen to observe them.
+Future<bool> _recordReceipt(
+    ReadingFullScoreRepository scores, ReadingFullPracticeScore receipt) async {
+  try {
+    await scores.record(receipt);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 class _ReadingFullResult extends StatefulWidget {
   const _ReadingFullResult({
     required this.exam,
@@ -353,6 +371,7 @@ class _ReadingFullResult extends StatefulWidget {
     required this.answers,
     required this.score,
     required this.receipt,
+    required this.initialSave,
     required this.scores,
   });
 
@@ -363,6 +382,7 @@ class _ReadingFullResult extends StatefulWidget {
   final Map<String, String> answers;
   final int score;
   final ReadingFullPracticeScore? receipt;
+  final Future<bool>? initialSave;
   final ReadingFullScoreRepository scores;
 
   @override
@@ -411,7 +431,7 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
     super.initState();
     widget.lease.scope.addListener(_ownerChanged);
     _loadReview();
-    _saveReceipt();
+    _saveReceipt(initialSave: widget.initialSave);
   }
 
   @override
@@ -424,22 +444,18 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
 
   // A local storage failure cannot erase an acknowledged server score.
   // Retry saves this immutable receipt; it never calls the grader again.
-  Future<void> _saveReceipt() async {
+  Future<void> _saveReceipt({Future<bool>? initialSave}) async {
     final receipt = widget.receipt;
     if (receipt == null || _savingReceipt || _receiptSaved == true) return;
+    final lease = widget.lease;
+    if (!lease.isCurrent) return;
     setState(() => _savingReceipt = true);
-    try {
-      widget.lease.validate(writing: true);
-      await widget.scores.record(receipt);
-      widget.lease.validate(writing: true);
-      if (mounted) setState(() => _receiptSaved = true);
-    } catch (_) {
-      if (mounted && widget.lease.isCurrent) {
-        setState(() => _receiptSaved = false);
-      }
-    } finally {
-      if (mounted) setState(() => _savingReceipt = false);
-    }
+    final saved = await (initialSave ?? _recordReceipt(widget.scores, receipt));
+    if (!mounted || !lease.isCurrent) return;
+    setState(() {
+      _receiptSaved = saved;
+      _savingReceipt = false;
+    });
   }
 
   Future<void> _loadReview() async {
