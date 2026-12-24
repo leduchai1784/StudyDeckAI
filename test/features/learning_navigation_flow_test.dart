@@ -1,4 +1,5 @@
 // Synthetic local HTTP fixtures only; exercises production routes and widgets.
+import 'dart:async';
 import 'dart:convert';
 import 'catalog_fixture.dart' show publicCatalogContent;
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/smart_review_queue.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
 
 Map<String, dynamic> word(int id, String title, String level, {String? deck}) =>
@@ -39,6 +41,12 @@ Map<String, dynamic> word(int id, String title, String level, {String? deck}) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var offline = false;
+  var bindOpen = false;
+  var bindLegacy = false;
+  String? legacyReview;
+  String? openReview;
+  Completer<void>? reviewGate;
+  var reviewOffline = false;
   var testCase = 0;
   var owner = 'navigation-owner';
   final calls = <String>[];
@@ -157,7 +165,23 @@ void main() {
                 request: request,
                 headers: {'content-type': 'application/json'});
           }
-          if (request.url.path == '/auth/v1/user') {
+          if (request.url.path.endsWith('/vocabulary')) {
+            final legacy = request.url.queryParameters['lesson_id'] == 'eq.ielts_legacy-0';
+            expect(request.url.queryParameters['lesson_id'],
+                legacy ? 'eq.ielts_legacy-0' : 'eq.ielts_open-0');
+            expect(request.url.queryParameters['select'], 'id,review_status');
+            await reviewGate?.future;
+            if (reviewOffline) {
+              return http.Response('{"message":"offline"}', 400, request: request);
+            }
+            result = [
+              if (legacy && legacyReview != null)
+                {'id': 'legacy-binding', 'review_status': legacyReview},
+              if (!legacy && openReview != null)
+                for (var i = 0; i < 3; i++)
+                  {'id': 'bound-$i', 'review_status': openReview},
+            ];
+          } else if (request.url.path == '/auth/v1/user') {
             result = {
               'id': owner,
               'aud': 'authenticated',
@@ -212,6 +236,15 @@ void main() {
                     'kind':
                         ns == 'grammar' ? 'grammar_lesson' : 'vocabulary_topic',
                     'external_id': rows[i]['id'],
+                    if (bindLegacy && ns == 'ielts_legacy')
+                      'vocabulary_bindings': [
+                        {'original_id': 800001, 'vocabulary_id': 'legacy-binding'}
+                      ],
+                    if (bindOpen && ns == 'ielts_open')
+                      'vocabulary_bindings': [
+                        for (var n = 0; n < 3; n++)
+                          {'original_id': 1081683338143 + n, 'vocabulary_id': 'bound-$n'}
+                      ],
                     'payload': publicCatalogContent(rows[i])
                   }),
                 }
@@ -226,6 +259,10 @@ void main() {
   setUp(() async {
     offline = false;
     calls.clear();
+    bindLegacy = bindOpen = reviewOffline = false;
+    legacyReview = null;
+    openReview = null;
+    reviewGate = null;
     SharedPreferences.setMockInitialValues({});
     // Resolve the shared preferences future in the real zone, before widgets
     // and the SDK can access it from different test clocks.
@@ -412,6 +449,8 @@ void main() {
   testWidgets(
       'Home due entry opens the existing SM2 review and only the due card',
       (tester) async {
+    bindOpen = true;
+    openReview = 'approved';
     await FlashcardProgressService().saveDeckProgress(UserDeckProgress(
         deckId: 'IELTS_OPEN_TEST',
         totalCards: 3,
@@ -435,6 +474,155 @@ void main() {
     expect(find.text('Đang xem 1/1'), findsOneWidget);
     expect(find.text('Open word 1'), findsOneWidget);
   });
+
+  const openId = 1081683338144;
+  Future<FlashcardProgressService> seedDue() async {
+    final service = FlashcardProgressService();
+    await service.recordDeckCardStudied('IELTS_OPEN_TEST', 3, 0, false);
+    await service.updateCardAnswerGlobal(openId, false, targetDeckId: 'IELTS_OPEN_TEST');
+    return service;
+  }
+
+  test('SM2 revalidates Open on each entry and keeps the old due ID', () async {
+    final service = await seedDue();
+    final lease = UserScope.instance.capture();
+    final before = (await service.getCardStats('IELTS_OPEN_TEST'))[openId]!.toJson();
+    bindOpen = true;
+    openReview = 'approved';
+    expect((await smartReviewQueue(service, lease)).single.id, openId);
+    for (final status in ['pending', 'rejected', null]) {
+      openReview = status;
+      await expectLater(smartReviewQueue(service, lease), throwsFormatException);
+    }
+    bindOpen = false;
+    openReview = 'approved';
+    await expectLater(smartReviewQueue(service, lease), throwsFormatException);
+    expect((await service.getCardStats('IELTS_OPEN_TEST'))[openId]!.toJson(), before);
+    bindOpen = true;
+    expect((await smartReviewQueue(service, lease)).single.id, openId);
+    expect(calls.where((path) => path.endsWith('/vocabulary')), hasLength(5));
+  });
+
+  test('SM2 keeps due order, ignores missing IDs and reads each matched approval once', () async {
+    final service = await seedDue();
+    await service.updateCardAnswerGlobal(openId - 1, false, targetDeckId: 'IELTS_OPEN_TEST');
+    await service.updateCardAnswerGlobal(99112233, false, targetDeckId: 'A1');
+    bindOpen = true;
+    openReview = 'approved';
+    final queue = await smartReviewQueue(service, UserScope.instance.capture());
+    expect(queue.map((word) => word.id), [openId, openId - 1]);
+    expect(calls.where((path) => path.endsWith('/vocabulary')), hasLength(1));
+    expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount, 3);
+  });
+
+  test('SM2 preserves unbound base CEFR and legacy in due order', () async {
+    final service = await seedDue();
+    final lease = UserScope.instance.capture();
+    await service.updateCardAnswerGlobal(800001, false, targetDeckId: 'A1');
+    await service.updateCardAnswerGlobal(1000, false, targetDeckId: 'A1');
+    Future<List<int>> ids() async =>
+        (await smartReviewQueue(service, lease)).map((w) => w.id).toList();
+
+    expect(await ids(), [800001, 1000]);
+    bindOpen = true;
+    openReview = 'approved';
+    expect(await ids(), [800001, 1000, openId]);
+    bindLegacy = true;
+    for (final status in ['pending', 'rejected', null]) {
+      legacyReview = status;
+      expect(await ids(), [1000, openId]);
+    }
+    legacyReview = 'approved';
+    expect(await ids(), [800001, 1000, openId]);
+    expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount, 3);
+  });
+
+  test('SM2 excludes a pending sibling and ambiguous catalog IDs', () async {
+    final service = await seedDue();
+    final lease = UserScope.instance.capture();
+    await service.updateCardAnswerGlobal(1000, false, targetDeckId: 'A1');
+    final sibling = (topics['cefr']!.first['words'] as List)[1] as Map;
+    final legacy = (topics['ielts_legacy']!.single['words'] as List).single as Map;
+    addTearDown(() {
+      sibling.remove('review_status');
+      legacy['id'] = 800001;
+    });
+    sibling['review_status'] = 'pending';
+    await expectLater(smartReviewQueue(service, lease), throwsFormatException);
+    sibling.remove('review_status');
+    legacy['id'] = openId;
+    expect((await smartReviewQueue(service, lease)).single.id, 1000);
+    expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount, 2);
+  });
+
+  test('SM2 loses its lease during an approval read', () async {
+    final service = await seedDue();
+    bindOpen = true;
+    openReview = 'approved';
+    reviewGate = Completer<void>();
+    final request = smartReviewQueue(service, UserScope.instance.capture());
+    for (var i = 0; i < 200 && !calls.contains('/rest/v1/vocabulary'); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(calls, contains('/rest/v1/vocabulary'));
+    final check = expectLater(request, throwsA(isA<UserScopeException>()));
+    await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+    reviewGate!.complete();
+    await check;
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('SM2 approved subset, retry and revocation at $width', (tester) async {
+      await tester.runAsync(() async {
+        final font = FontLoader('BeVietnamPro');
+        for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+          font.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+        }
+        await font.load();
+      });
+      final service = await seedDue();
+      await service.updateCardAnswerGlobal(800001, false, targetDeckId: 'A1');
+      expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount, 2);
+      bindLegacy = true;
+      legacyReview = 'rejected';
+      bindOpen = true;
+      openReview = 'approved';
+      reviewOffline = width == 390;
+      if (!reviewOffline) reviewGate = Completer<void>();
+      final router = await open(tester, '/learning');
+      tester.view.physicalSize = Size(width, 844);
+      const args = {'level': 'SM2_REVIEW', 'mode': 'smart_review', 'levelTitle': 'Ôn đến hạn'};
+      router.push('/flashcard-review', extra: args);
+      if (reviewGate != null) {
+        for (var i = 0; i < 120 && !calls.contains('/rest/v1/vocabulary'); i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+          await tester.pump(const Duration(milliseconds: 25));
+        }
+        expect(calls, contains('/rest/v1/vocabulary'));
+        await tester.pump(const Duration(seconds: 21));
+        reviewGate!.complete();
+        reviewGate = null;
+      }
+      await settle(tester);
+      expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+      expect(find.text('Không có thẻ cần học hoặc ôn'), findsNothing);
+      reviewOffline = false;
+      await tester.tap(find.text('Thử lại'));
+      await settle(tester);
+      expect(find.text('Đang xem 1/1'), findsOneWidget);
+      expect(find.text('Open word 1'), findsOneWidget);
+      expect(find.text('legacy'), findsNothing);
+      expect(tester.takeException(), isNull);
+      router.pop();
+      await settle(tester);
+      openReview = 'rejected';
+      router.push('/flashcard-review', extra: args);
+      await settle(tester);
+      expect(find.text('Open word 1'), findsNothing);
+      expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+      expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount, 2);
+    });
+  }
 
   testWidgets('empty due review never displays starter/sample cards',
       (tester) async {
