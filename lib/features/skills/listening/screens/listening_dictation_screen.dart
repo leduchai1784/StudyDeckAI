@@ -486,7 +486,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   void _retainOriginalScore() {
     if (!_current || widget.isWrongReview || _lease.owner == null ||
-        _exercise.id.trim().isEmpty || _evidence.checkedCount == 0) return;
+        _exercise.id.trim().isEmpty || _evidence.checkedCount == 0) {
+      return;
+    }
     try {
       _originalScore ??= DictationPracticeScore.fromEvidence(_exercise, _evidence);
       unawaited(_saveOriginalScore());
