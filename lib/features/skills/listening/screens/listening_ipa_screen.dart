@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/storage/user_scope.dart';
 import '../../../../services/ipa_progress_service.dart';
+import '../../../../services/ipa_scoring_fingerprint.dart';
 import '../../../../services/listening_service.dart';
 import '../../../../services/tts_service.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -63,6 +64,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   int _historyOffset = 0, _historyVisible = 20;
   bool _moreHistory = false, _historyLoading = false;
   String? _fallbackLocale, _failedQuestionId;
+  String? _heardFingerprint;
   String _failedWord = '';
   TtsVoice _voice = TtsVoice.us;
   IpaPracticeAttempt? get _attempt =>
@@ -215,6 +217,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   Future<void> _stopAudio() async {
     final generation = ++_audioGeneration;
     _fallbackLocale = null;
+    _heardFingerprint = null;
     _browserPlayback.stop();
     await _tts.stop();
     if (mounted && generation == _audioGeneration) {
@@ -225,6 +228,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   Future<void> _play(String word,
       {bool target = false, String? questionId}) async {
     final generation = ++_audioGeneration;
+    final playedAttempt = target ? _attempt : null;
+    final playedPair = target ? _pair : null;
+    if (target) _heardFingerprint = null;
     setState(() {
       _fallbackLocale = null;
       _playing = true;
@@ -233,18 +239,42 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     });
     try {
       _voice = _tts.voice;
+      final requestedLocale = _voice.locale;
+      final rate = _tts.speechRate;
+      final settingsVersion = _tts.settingsVersionNotifier.value;
+      var returnedLocale = requestedLocale;
       if (kIsWeb) {
-        final locale = await _browserPlayback.play(word,
-            locale: _voice.locale, rate: _tts.speechRate);
+        returnedLocale = await _browserPlayback.play(word,
+            locale: requestedLocale, rate: rate);
         if (mounted &&
             generation == _audioGeneration &&
-            locale.toLowerCase() != _voice.locale.toLowerCase()) {
-          _fallbackLocale = locale;
+            returnedLocale.toLowerCase() != requestedLocale.toLowerCase()) {
+          _fallbackLocale = returnedLocale;
         }
       } else {
         await _tts.speakAndWait(word);
       }
       if (mounted && generation == _audioGeneration && target) {
+        // Optional local identity is stricter than ordinary practice.
+        // Successful fallback or changed TTS configuration still permits
+        // the learner to answer, but cannot certify a uniform snapshot.
+        final current = _attempt;
+        if (playedPair != null &&
+            identical(playedPair, _pair) &&
+            playedAttempt != null &&
+            current?.id == playedAttempt.id &&
+            current?.currentId == playedAttempt.currentId &&
+            playedAttempt.selectedWord == null &&
+            playedAttempt.targetWords[playedAttempt.currentId] == word &&
+            returnedLocale.toLowerCase() == requestedLocale.toLowerCase() &&
+            _tts.voice.locale == requestedLocale &&
+            _tts.speechRate == rate &&
+            _tts.settingsVersionNotifier.value == settingsVersion) {
+          _heardFingerprint = ipaScoringContentFingerprint(
+            playedPair, playedAttempt,
+            locale: requestedLocale, rate: rate, browserTts: kIsWeb,
+          );
+        }
         setState(() => _heard = true);
       }
     } catch (error) {
@@ -375,6 +405,15 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     }
   }
 
+  String? _currentFingerprint(IpaPracticeAttempt attempt) {
+    final pair = _pair;
+    if (pair == null) return null;
+    return ipaScoringContentFingerprint(
+      pair, attempt, locale: _tts.voice.locale,
+      rate: _tts.speechRate, browserTts: kIsWeb,
+    );
+  }
+
   Future<void> _start({IpaPracticeAttempt? retry}) => _act(() async {
         ++_navigationGeneration;
         final pair = _pair!;
@@ -382,20 +421,27 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         final missed = retry?.missed(pair).map((q) => q.id).toList();
         final attempt = IpaPracticeAttempt.start(pair,
             questionIds: missed, parentId: retry?.id);
-        await _progress.save(attempt);
+        await _progress.save(attempt,
+            contentFingerprint: _currentFingerprint(attempt));
         await _openAttempt(attempt);
       });
 
   Future<void> _answer(IpaQuestion q, String word) => _act(() async {
         if (!_heard || _attempt == null) return;
-        final next = _attempt!.answer(q, word);
-        await _progress.save(next);
+        final attempt = _attempt!;
+        final fingerprint = _currentFingerprint(attempt);
+        final next = attempt.answer(q, word);
+        await _progress.save(next,
+            contentFingerprint: fingerprint == _heardFingerprint
+                ? fingerprint
+                : null);
         if (mounted) setState(() {});
       });
 
   Future<void> _next() => _act(() async {
         final next = _attempt!.next();
-        await _progress.save(next);
+        await _progress.save(next,
+            contentFingerprint: _currentFingerprint(next));
         await _openAttempt(next);
       });
 
@@ -453,6 +499,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                   final generation = ++_audioGeneration;
                   _browserPlayback.stop();
                   _fallbackLocale = null;
+                  _heardFingerprint = null;
                   try {
                     await _tts.setVoice(voice);
                   } finally {

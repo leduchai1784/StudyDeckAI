@@ -6,7 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/storage/user_scope.dart';
 import '../core/storage/user_scoped_storage.dart';
+import '../features/skills/listening/models/dictation_model.dart';
 import '../features/skills/listening/models/ipa_practice_attempt.dart';
+import 'ipa_scoring_fingerprint.dart';
 import 'listening_service.dart';
 import 'skill_evidence_service.dart';
 
@@ -95,19 +97,62 @@ class SupabaseIpaProgressRemote implements IpaProgressRemote {
   }
 }
 
+/// Optional device-local evidence only. Server state and account-scoped
+/// historical scores remain unchanged; no media bytes or extra answers stored.
+class IpaExactPracticeReceipt {
+  IpaExactPracticeReceipt._(this._snapshot, this._fingerprint, this._lease);
+
+  final IpaPracticeAttempt _snapshot;
+  final String _fingerprint;
+  final UserLease _lease;
+
+  IpaPracticeAttempt get _attempt {
+    _lease.validate(writing: true);
+    return _snapshot;
+  }
+
+  String get contentFingerprint {
+    _lease.validate(writing: true);
+    return _fingerprint;
+  }
+
+  String get attemptId => _attempt.id;
+  String get categoryId => _attempt.categoryId;
+  DateTime get completedAt => _attempt.completedAt!;
+  int get total => _attempt.questionIds.length;
+  int get correct => _attempt.answers.entries
+      .where((entry) => entry.value == _attempt.targetWords[entry.key])
+      .length;
+
+  /// This is content parity, not current publication/access authorization.
+  bool matchesPair(IpaMinimalPairCategory pair,
+          {required String locale,
+          required double rate,
+          required bool browserTts}) =>
+      _lease.owner != null &&
+      _lease.isCurrent &&
+      ipaScoringContentFingerprint(
+        pair, _snapshot, locale: locale, rate: rate, browserTts: browserTts,
+      ) == _fingerprint;
+}
+
 class _Entry {
   _Entry(this.attempt, this.revision, this.operationId, this.pending,
-      {this.conflict = false});
+      {this.conflict = false, this.contentFingerprint});
   IpaPracticeAttempt attempt;
   int revision;
   String operationId;
   bool pending, conflict;
+  // Local candidate metadata only; never emitted in the RPC state payload.
+  String? contentFingerprint;
   Map<String, Object?> toJson() => {
         'state': attempt.toJson(),
         'revision': revision,
         'operation_id': operationId,
         'pending': pending,
         'conflict': conflict,
+        if (contentFingerprint != null)
+          'content_fingerprint': contentFingerprint,
       };
 }
 
@@ -155,6 +200,22 @@ class IpaProgressService extends ChangeNotifier {
     if (!canSave) return const [];
     if (localError != null) throw StateError('IPA cache is unavailable');
     return List.unmodifiable(_originalScores().map(_score));
+  }
+
+  /// New, locally bound originals only. Legacy/remote-only progress keeps its
+  /// ordinary score but must never become an exact-input review receipt.
+  /// Conflicts, child reviews, and incomplete sessions are excluded.
+  List<IpaExactPracticeReceipt> get localExactPracticeHistory {
+    if (!canSave) return const [];
+    if (localError != null) throw StateError('IPA cache is unavailable');
+    final result = <IpaExactPracticeReceipt>[];
+    for (final attempt in _originalScores()) {
+      final hash = _entries[attempt.id]?.contentFingerprint;
+      if (hash != null && isIpaScoringFingerprint(hash)) {
+        result.add(IpaExactPracticeReceipt._(attempt, hash, lease));
+      }
+    }
+    return List.unmodifiable(result);
   }
 
   static ({DateTime completedAt, int correct, int total}) _score(
@@ -240,9 +301,16 @@ class IpaProgressService extends ChangeNotifier {
       final e = item as Map;
       final state = IpaPracticeAttempt.fromJson(
           Map<String, dynamic>.from(e['state'] as Map));
+      final hash = e['content_fingerprint'];
+      final duplicate = entries.containsKey(state.id);
       entries[state.id] = _Entry(state, e['revision'] as int,
           e['operation_id'] as String, e['pending'] as bool,
-          conflict: e['conflict'] == true);
+          conflict: e['conflict'] == true,
+          contentFingerprint: !duplicate &&
+                  state.parentId == null &&
+                  isIpaScoringFingerprint(hash)
+              ? hash as String
+              : null);
     }
     return entries;
   }
@@ -315,10 +383,29 @@ class IpaProgressService extends ChangeNotifier {
           (!local.pending && row.revision > local.revision) ||
           (local.operationId == row.operationId &&
               _same(local.attempt, row.attempt))) {
-        entries[row.attempt.id] =
-            _Entry(row.attempt, row.revision, row.operationId, false);
+        // Only the exact acknowledgement of our own operation may keep
+        // local metadata. Remote progress can never grant exact identity.
+        final retained = local != null &&
+                !local.conflict &&
+                row.operationId == local.operationId &&
+                _same(local.attempt, row.attempt) &&
+                (row.revision == local.revision ||
+                    (local.pending && row.revision == local.revision + 1))
+            ? local.contentFingerprint
+            : null;
+        entries[row.attempt.id] = _Entry(
+          row.attempt, row.revision, row.operationId, false,
+          contentFingerprint: retained,
+        );
       } else if (local.revision != row.revision) {
         local.conflict = true;
+        local.contentFingerprint = null;
+      } else if (!local.pending &&
+          (local.operationId != row.operationId ||
+              !_same(local.attempt, row.attempt))) {
+        // Ambiguous same-revision remote state cannot certify exact inputs.
+        // Preserve the existing progress/conflict behavior.
+        local.contentFingerprint = null;
       }
     }
   }
@@ -338,7 +425,11 @@ class IpaProgressService extends ChangeNotifier {
     }
   }
 
-  Future<void> save(IpaPracticeAttempt attempt) async {
+  /// [contentFingerprint] is optional UI evidence from a pristine original
+  /// start and each exact continuation. Missing/drifting evidence is terminal
+  /// for that attempt, never backfilled. Ordinary progress/sync is unchanged.
+  Future<void> save(IpaPracticeAttempt attempt,
+      {String? contentFingerprint}) async {
     lease.validate(writing: true);
     if (localError != null) throw StateError('IPA cache is unavailable');
     if (_disposed) throw StateError('IPA practice is closed');
@@ -350,15 +441,45 @@ class IpaProgressService extends ChangeNotifier {
           throw StateError('IPA practice has newer or conflicting progress');
         }
       }
+      final pristine = old == null &&
+          attempt.cursor == 0 &&
+          attempt.answers.isEmpty &&
+          !attempt.completed;
+      final retainFingerprint = attempt.parentId == null &&
+          isIpaScoringFingerprint(contentFingerprint) &&
+          (pristine ||
+              (old != null &&
+                  !old.conflict &&
+                  old.contentFingerprint == contentFingerprint &&
+                  _exactStep(old.attempt, attempt)));
       entries[attempt.id] = _Entry(
           attempt, old?.revision ?? 0, newIpaPracticeId(), true,
-          conflict: old?.conflict ?? false);
+          conflict: old?.conflict ?? false,
+          contentFingerprint: retainFingerprint ? contentFingerprint : null);
     });
     _status = _entries[attempt.id]?.conflict == true
         ? IpaSyncStatus.conflict
         : IpaSyncStatus.pending;
     _notify();
     unawaited(sync());
+  }
+
+  // The UI acknowledges a single explicit answer or a separate cursor/finish
+  // transition. The existing progress contract also accepts multi-answer
+  // extensions (e.g. device history); those cannot claim local exact input.
+  static bool _exactStep(IpaPracticeAttempt prior, IpaPracticeAttempt next) {
+    final delta = next.answers.length - prior.answers.length;
+    if (delta == 1) {
+      return prior.selectedWord == null &&
+          next.selectedWord != null &&
+          prior.cursor == next.cursor &&
+          !next.completed;
+    }
+    if (delta != 0 || prior.selectedWord == null) return false;
+    return next.completed
+        ? prior.cursor == prior.questionIds.length - 1 &&
+            next.cursor == prior.cursor
+        : next.cursor == prior.cursor + 1;
   }
 
   Future<void> sync() {
@@ -405,6 +526,7 @@ class IpaProgressService extends ChangeNotifier {
                 latest.revision = ack.revision;
               } else if (latest.pending) {
                 latest.conflict = true;
+                latest.contentFingerprint = null;
               }
             });
           } catch (error) {
@@ -419,6 +541,7 @@ class IpaProgressService extends ChangeNotifier {
                     latest.revision == expectedRevision &&
                     latest.operationId == operationId) {
                   latest.conflict = true;
+                  latest.contentFingerprint = null;
                 } else {
                   // A different operation may already have succeeded or be
                   // in flight. Do not mark its receipt conflicted based on an

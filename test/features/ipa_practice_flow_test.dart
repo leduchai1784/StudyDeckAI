@@ -238,6 +238,7 @@ void main() {
       final q = pair.questions.first;
       expect(progress.attempts.single.cursor, 0);
       expect(progress.localPracticeEvidence.correct, isNull);
+      expect(progress.localExactPracticeHistory, isEmpty);
       expect(find.byTooltip('Nghe từ cần chọn'), findsOneWidget);
       expect(find.byTooltip('Nghe từ bad'), findsNothing);
       final speaker = find.byIcon(Icons.volume_up_rounded);
@@ -266,6 +267,7 @@ void main() {
       expect(find.text('Chính xác!'), findsNothing);
       await tap(tester, choice('bed'));
       expect(progress.attempts.single.answers, {'q1': 'bed'});
+      expect(progress.localExactPracticeHistory, isEmpty);
       expect(find.textContaining('Chưa đúng.'), findsOneWidget);
       expect(tester.widget<Icon>(find.byIcon(Icons.check_circle)).color,
           AppTheme.success);
@@ -290,6 +292,12 @@ void main() {
       expect(progress.localPracticeEvidence.correct, 1);
       expect(progress.localPracticeEvidence.total, 2);
       expect(progress.localPracticeEvidence.count, 1);
+      final exact = progress.localExactPracticeHistory.single;
+      expect(exact.correct, 1);
+      expect(exact.total, 2);
+      expect(exact.matchesPair(pair,
+          locale: TtsService().voice.locale,
+          rate: TtsService().speechRate, browserTts: false), isTrue);
       await capture(tester, '$prefix-05-summary');
       expect(speaker, findsNWidgets(2));
       audioAvailable = false;
@@ -316,6 +324,8 @@ void main() {
       expect(progress.localPracticeEvidence.correct, 1);
       expect(progress.localPracticeEvidence.total, 2);
       expect(progress.localPracticeEvidence.count, 1);
+      expect(progress.localExactPracticeHistory.single.attemptId,
+          exact.attemptId);
       expect(tester.takeException(), isNull);
     });
   }
@@ -435,6 +445,7 @@ void main() {
 
   testWidgets('changing accent invalidates a completed listen', (tester) async {
     await pump(tester);
+    await TtsService().setVoice(TtsVoice.us);
     await tap(tester, find.text(pair.wordPairLabel));
     await tap(tester, find.byIcon(Icons.volume_up_rounded));
     await tap(tester, find.byTooltip('Giọng đọc'));
@@ -444,6 +455,14 @@ void main() {
     await tap(tester, find.byTooltip('Nghe từ cần chọn'));
     await tap(tester, choice('bad'));
     expect(progress.attempts.single.answers, hasLength(1));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+    await tap(tester, choice('bed'));
+    await tap(tester, find.text('Xem kết quả'));
+    expect(progress.localPracticeHistory.single.correct, 2);
+    // Voice change did not break practice or score, but cannot certify a
+    // uniform exact representation of the original full round.
+    expect(progress.localExactPracticeHistory, isEmpty);
     await TtsService().setVoice(TtsVoice.us);
   });
 
