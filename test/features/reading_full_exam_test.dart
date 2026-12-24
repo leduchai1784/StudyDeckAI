@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -110,6 +111,7 @@ class _Server {
   final calls = <String>[];
   Map<String, dynamic>? answers;
   bool failReviewOnce = true;
+  Completer<void>? submitGate;
 
   static http.Response _reply(http.Request request, Object data,
           [int status = 200]) =>
@@ -153,6 +155,7 @@ class _Server {
         expect(body.keys.toSet(), {'p_attempt_id', 'p_answers'});
         expect(body['p_attempt_id'], _attempt);
         answers = Map<String, dynamic>.from(body['p_answers'] as Map);
+        await submitGate?.future;
         return _reply(request, {
           'result_id': _attempt,
           'score': mode == 'blank' ? 0 : 3,
@@ -183,14 +186,20 @@ class _Server {
 }
 
 class _FailReceiptOnce extends InMemorySharedPreferencesStore {
-  _FailReceiptOnce() : super.empty();
+  _FailReceiptOnce({this.throwOnFailure = false}) : super.empty();
+  final bool throwOnFailure;
+  final writes = <Object>[];
   bool failNext = true;
 
   @override
   Future<bool> setValue(String type, String key, Object value) async {
-    if (failNext && key == 'flutter.user:fixture-reader:private:v1') {
-      failNext = false;
-      return false;
+    if (key == 'flutter.user:fixture-reader:private:v1') {
+      writes.add(value);
+      if (failNext) {
+        failNext = false;
+        if (throwOnFailure) throw StateError('Fixture write failed');
+        return false;
+      }
     }
     return super.setValue(type, key, value);
   }
@@ -375,15 +384,11 @@ void main() {
     });
   }
 
-  testWidgets('full Reading keeps zero score while retrying local save, no resubmit',
-      (tester) async {
+  Future<void> submitBlank(WidgetTester tester, double width) async {
     server.mode = 'blank';
     server.failReviewOnce = false;
-    final originalStore = SharedPreferencesStorePlatform.instance;
-    SharedPreferencesStorePlatform.instance = _FailReceiptOnce();
-    addTearDown(() => SharedPreferencesStorePlatform.instance = originalStore);
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(320, 740);
+    tester.view.physicalSize = Size(width, 740);
     addTearDown(tester.view.reset);
     await open(tester);
     await waitFor(tester, find.text('Làm đề 40 câu'));
@@ -399,33 +404,85 @@ void main() {
         of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    await waitFor(tester, find.text('Lưu lại kết quả'));
-    expect(find.text('Đúng 0/40 câu'), findsOneWidget);
-    final unsaved = await tester.runAsync(
-        () => ReadingFullScoreRepository().readEvidence());
-    expect(unsaved?.count, 0);
-    final callsBeforeSave = server.calls.where(
-        (name) => name == 'submit_reading_full_exam').length;
-    await tester.tap(find.text('Lưu lại kết quả'));
-    await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
-    expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
-        hasLength(callsBeforeSave));
-    final saved = await tester.runAsync(
-        () => ReadingFullScoreRepository().readEvidence());
-    expect(saved?.correct, 0);
-    expect(saved?.total, 40);
-    expect(saved?.count, 1);
-    await waitFor(tester, find.text('Câu sai (0)'));
-    await tester.tap(find.byKey(const ValueKey('reading-review-incorrect')));
-    await tester.pumpAndSettle();
-    expect(find.text('Đúng 0/40 câu'), findsOneWidget);
-    expect(find.text('Sai 0 • Bỏ trống 40'), findsOneWidget);
-    expect(find.text('Đang xem 0/40 câu'), findsOneWidget);
-    expect(find.text('Không có câu nào trong mục này.'), findsOneWidget);
-    expect(find.textContaining('Đáp án:'), findsNothing);
-    expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
-        hasLength(1));
-    expect(tester.takeException(), isNull);
-  });
+  }
 
+  for (final switchOwner in [false, true]) {
+    testWidgets('Back during server grading, switch owner: $switchOwner',
+        (tester) async {
+      final gate = server.submitGate = Completer<void>();
+      await submitBlank(tester, switchOwner ? 390 : 320);
+      for (var i = 0; i < 100 && server.answers == null; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      expect(server.answers, isEmpty);
+      await tester.tap(find.byTooltip('Quay lại').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Làm đề 40 câu'), findsOneWidget);
+      if (switchOwner) UserScope.instance.selectForTesting('second-reader');
+      gate.complete();
+      // Allow the mock client's real decode isolate to return the response.
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      }
+      expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+          hasLength(1));
+      expect(server.calls, isNot(contains('get_reading_full_exam_review')));
+      final rows = await tester.runAsync(
+          () => ReadingFullScoreRepository().readReceipts());
+      if (switchOwner) {
+        expect(rows, isEmpty);
+        UserScope.instance.selectForTesting('fixture-reader');
+        expect(await tester.runAsync(
+            () => ReadingFullScoreRepository().readReceipts()), isEmpty);
+      } else {
+        expect(rows!.single.attemptId, _attempt);
+        expect(rows.single.correct, 0);
+      }
+    });
+  }
+
+  for (final throwOnFailure in [false, true]) {
+    testWidgets('retry local save without resubmit, throw: $throwOnFailure',
+        (tester) async {
+      final originalStore = SharedPreferencesStorePlatform.instance;
+      final store = _FailReceiptOnce(throwOnFailure: throwOnFailure);
+      SharedPreferencesStorePlatform.instance = store;
+      addTearDown(() => SharedPreferencesStorePlatform.instance = originalStore);
+      await submitBlank(tester, throwOnFailure ? 390 : 320);
+      await waitFor(tester, find.text('Lưu lại kết quả'));
+      expect(find.text('Đúng 0/40 câu'), findsOneWidget);
+      final unsaved = await tester.runAsync(
+          () => ReadingFullScoreRepository().readEvidence());
+      expect(unsaved?.count, 0);
+      final callsBeforeSave = server.calls.where(
+          (name) => name == 'submit_reading_full_exam').length;
+      await tester.tap(find.text('Lưu lại kết quả'));
+      await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
+      expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+          hasLength(callsBeforeSave));
+      final saved = await tester.runAsync(
+          () => ReadingFullScoreRepository().readEvidence());
+      expect(saved?.correct, 0);
+      expect(saved?.total, 40);
+      expect(saved?.count, 1);
+      expect(store.writes, hasLength(2));
+      expect(store.writes.last, store.writes.first);
+      await waitFor(tester, find.text('Câu sai (0)'));
+      await tester.tap(find.byKey(const ValueKey('reading-review-incorrect')));
+      await tester.pumpAndSettle();
+      expect(find.text('Đúng 0/40 câu'), findsOneWidget);
+      expect(find.text('Sai 0 • Bỏ trống 40'), findsOneWidget);
+      expect(find.text('Đang xem 0/40 câu'), findsOneWidget);
+      expect(find.text('Không có câu nào trong mục này.'), findsOneWidget);
+      expect(find.textContaining('Đáp án:'), findsNothing);
+      expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+          hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+
+  }
 }
