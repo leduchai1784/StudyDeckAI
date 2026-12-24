@@ -81,6 +81,26 @@ void main() {
     expect(row['receivedAt'], DateTime.utc(2026, 12, 1).toIso8601String());
   });
 
+  test('receipt lookup is exact by attempt and account, no identity promotion',
+      () async {
+    final repo = GrammarScoreRepository();
+    final hash = List.filled(64, 'a').join();
+    await repo.record(score('legacy', 0));
+    await repo.record(score('exact', 2, lesson: 'lesson-a', section: 'part',
+        fingerprint: hash));
+    expect(await repo.readReceiptForAttempt('missing'), isNull);
+    final legacy = (await repo.readReceiptForAttempt('legacy'))!;
+    expect(legacy.hasExactSection, isFalse);
+    expect(legacy.correct, 0);
+    final exact = (await repo.readReceiptForAttempt('exact'))!;
+    expect(exact.contentFingerprint, hash);
+    expect(exact.correct, 2);
+    UserScope.instance.selectForTesting('learner-B');
+    expect(await GrammarScoreRepository().readReceiptForAttempt('exact'), isNull);
+    await expectLater(repo.readReceiptForAttempt('exact'),
+        throwsA(isA<UserScopeException>()));
+  });
+
   test('latest 20 receipts capped with no stale attempt promotion', () async {
     final repo = GrammarScoreRepository();
     for (var i = 1; i <= 22; i++) {

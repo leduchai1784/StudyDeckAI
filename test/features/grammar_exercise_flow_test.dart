@@ -1,6 +1,7 @@
 import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
 
 import 'dart:convert';
+import 'dart:async';
 
 import 'catalog_fixture.dart' show publicCatalogContent;
 
@@ -11,6 +12,8 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -20,6 +23,7 @@ import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.da
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/grammar_study_checkpoint_repository.dart';
 import 'package:studydeck_ai/services/grammar_score_repository.dart';
+import 'package:studydeck_ai/services/skill_evidence_service.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
@@ -33,6 +37,28 @@ import 'package:flutter/rendering.dart';
 import 'package:studydeck_ai/features/grammar/screens/grammar_lesson_detail_screen.dart';
 import 'package:studydeck_ai/features/grammar/widgets/grammar_answer_option.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
+
+class _FailGrammarReceiptOnce extends InMemorySharedPreferencesStore {
+  _FailGrammarReceiptOnce({required this.throwOnFailure}) : super.empty();
+  final bool throwOnFailure;
+  final receiptWrites = <String>[];
+
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (key.startsWith('flutter.user:') && value is String) {
+      final envelope = jsonDecode(value);
+      final receipt = (envelope['values'] as Map?)?[GrammarScoreRepository.key];
+      if (receipt is String) {
+        receiptWrites.add(receipt);
+        if (receiptWrites.length == 1) {
+          if (throwOnFailure) throw StateError('Fixture receipt write failed');
+          return false;
+        }
+      }
+    }
+    return super.setValue(type, key, value);
+  }
+}
 
 class _TimeboxPlanRepo extends MaterialProgressRepository {
   _TimeboxPlanRepo(this.dueCards) : super(loadIpa: false);
@@ -50,7 +76,9 @@ class _TimeboxPlanRepo extends MaterialProgressRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var offline = false, failReview = false, allCorrect = false;
+  var zeroCorrect = false;
   var failSubmit = false, mismatchBegin = false;
+  Completer<void>? submitGate;
   var nounsReleased = false, nounsMismatch = false;
   const nounAttempt = '10000000-0000-0000-0000-000000000003';
   final beginRequests = <Map<String, dynamic>>[];
@@ -246,6 +274,7 @@ void main() {
           final submitted = body['p_answers'] as Map;
           expect(submitted.length, nounQuestions.length);
           expect(nounQuestions.every((q) => submitted[q['id']] == q['correctIndex'].toString()), isTrue);
+          await submitGate?.future;
           result = {
             'result_id': nounAttempt,
             'score': nounQuestions.length,
@@ -283,12 +312,13 @@ void main() {
           final requestJson = jsonDecode(request.body) as Map;
           expect(requestJson['p_answers'], {
             'q1': allCorrect ? '0' : '2',
-            'q2': '1',
-            'q3': '2',
+            'q2': zeroCorrect ? '0' : '1',
+            'q3': zeroCorrect ? '0' : '2',
           });
+          await submitGate?.future;
           result = {
             'result_id': 'attempt-fixture',
-            'score': allCorrect ? 3 : 2,
+            'score': zeroCorrect ? 0 : allCorrect ? 3 : 2,
             'total_questions': 3,
             'band_score': null,
             'score_origin': 'server_exact_v1',
@@ -307,8 +337,8 @@ void main() {
             'transcripts': {},
             'submitted_answers': {
               'q1': allCorrect ? '0' : '2',
-              'q2': '1',
-              'q3': '2',
+              'q2': zeroCorrect ? '0' : '1',
+              'q3': zeroCorrect ? '0' : '2',
             },
             'questions': {
               'q1': {'answer': '0', 'explanation': 'Dùng quieter than.'},
@@ -382,10 +412,12 @@ void main() {
     offline = false;
     failReview = false;
     failSubmit = false;
+    submitGate = null;
     mismatchBegin = false;
     nounsReleased = false;
     nounsMismatch = false;
     allCorrect = false;
+    zeroCorrect = false;
     calls.clear();
     beginRequests.clear();
     SharedPreferences.setMockInitialValues({});
@@ -1017,6 +1049,132 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final scenario in [(false, false, 320.0, false), (true, false, 390.0, false),
+      (false, true, 390.0, false), (false, false, 390.0, true)]) {
+    final (nouns, switchOwner, width, zero) = scenario;
+    testWidgets('Delayed Grammar score after Back (nouns=$nouns switch=$switchOwner zero=$zero)',
+        (tester) async {
+      if (!CloudLearningCatalog.enabled) return;
+      nounsReleased = nouns;
+      zeroCorrect = zero;
+      final lessonId = nouns ? 'grm_02_nouns' : 'grm_test';
+      final sectionId = nouns ? 'grm-nouns_sub_1' : 'test-sub';
+      final rpc = nouns ? '/rpc/submit_grammar_nouns_answers'
+          : '/rpc/submit_assessment_answers';
+      final beginRpc = nouns ? '/rpc/begin_grammar_nouns_attempt'
+          : '/rpc/begin_assessment_attempt';
+      final router = await open(tester, '/learning', Size(width, 844), 1);
+      void openLesson() => router.push('/grammar/lesson', extra: {'lessonId': lessonId});
+      openLesson();
+      await settle(tester);
+      await toPractice(tester);
+      final options = find.byType(GrammarAnswerOption);
+      if (nouns) {
+        for (var i=0; i<nounQuestions.length; i++) {
+          await tap(tester, options.at(nounQuestions[i]['correctIndex'] as int));
+          if (i+1<nounQuestions.length) await tap(tester, find.text('Câu tiếp theo'));
+        }
+      } else {
+        await tap(tester, options.at(2));
+        await tap(tester, find.text('Câu tiếp theo'));
+        await tap(tester, options.at(zero ? 0 : 1));
+        await tap(tester, find.text('Câu tiếp theo'));
+        await tap(tester, options.at(zero ? 0 : 2));
+      }
+      final gate = submitGate = Completer<void>();
+      final submit = find.text('Nộp bài để kiểm tra');
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      for (var i=0; i<100 && !calls.any((p)=>p.endsWith(rpc)); i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds:100));
+      }
+      expect(calls.where((p)=>p.endsWith(rpc)), hasLength(1));
+      router.pop();
+      await settle(tester);
+      expect(find.byType(GrammarLessonDetailScreen), findsNothing);
+      final firstOwner = owner;
+      Future<void> selectOwner(String next) async {
+        owner = next;
+        final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
+        await tester.runAsync(() => Supabase.instance.client.auth.setInitialSession(
+          jsonEncode({
+            'access_token':'e30.$payload.test', 'refresh_token':'test-refresh',
+            'token_type':'bearer', 'expires_in':3600,
+            'user':{'id':owner,'aud':'authenticated','role':'authenticated',
+               'email':'navigation@example.test','created_at':'2026-01-01T00:00:00Z',
+               'app_metadata':{},'user_metadata':{'full_name':'Test learner'}},
+          }),
+        ));
+        await settle(tester);
+        expect(UserScope.instance.owner, next);
+      }
+      if (switchOwner) await selectOwner('$firstOwner-b');
+      gate.complete();
+      for (var i=0;i<20;i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await tester.pump(const Duration(milliseconds:100));
+      }
+      Future<PracticeEvidence?> readReceipt() => tester.runAsync(() =>
+          GrammarScoreRepository().readEvidenceForLesson(lessonId,subtopicId:sectionId));
+      final receipt = (await readReceipt())!;
+      if (switchOwner) {
+        expect(receipt.count, 0);
+        await selectOwner(firstOwner);
+        expect((await readReceipt())!.count, 0);
+        return;
+      }
+      final expected = nouns ? 49 : zero ? 0 : 2;
+      expect((receipt.correct, receipt.total, receipt.count), (expected,nouns ? 49 : 3,1));
+      expect(calls.where((p)=>p.endsWith(rpc)), hasLength(1));
+      openLesson();
+      await settle(tester);
+      await toPractice(tester);
+      await tap(tester, find.text('Thử lại'));
+      expect(calls.where((p)=>p.endsWith(beginRpc)), hasLength(1));
+      expect(calls.where((p)=>p.endsWith(rpc)), hasLength(1));
+      expect(tester.widget<GrammarAnswerOption>(options.first).answered, isTrue);
+      expect((await readReceipt())!.count, 1);
+    });
+  }
+
+  for (final throwOnFailure in [false, true]) {
+    testWidgets('Grammar retries original receipt after write failure ($throwOnFailure)',
+        (tester) async {
+      if (!CloudLearningCatalog.enabled) return;
+      final originalStore = SharedPreferencesStorePlatform.instance;
+      final store = _FailGrammarReceiptOnce(throwOnFailure: throwOnFailure);
+      SharedPreferencesStorePlatform.instance = store;
+      addTearDown(() => SharedPreferencesStorePlatform.instance = originalStore);
+      final router = await open(tester, '/learning',
+          Size(throwOnFailure ? 390 : 320, 844), 1);
+      router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+      await settle(tester);
+      await toPractice(tester);
+      final options = find.byType(GrammarAnswerOption);
+      await tap(tester, options.at(2));
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, options.at(1));
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, options.at(2));
+      failReview = true;
+      await tap(tester, find.text('Nộp bài để kiểm tra'));
+      expect(find.textContaining('Chưa thể xác nhận kết quả'), findsOneWidget);
+      expect((await GrammarScoreRepository().readEvidence()).count, 0);
+      expect(store.receiptWrites, hasLength(1));
+      failReview = false;
+      await tap(tester, find.text('Thử lại'));
+      final receipt = await GrammarScoreRepository().readEvidenceForLesson(
+          'grm_test', subtopicId: 'test-sub');
+      expect((receipt.correct, receipt.total, receipt.count), (2, 3, 1));
+      expect(beginRequests, hasLength(1));
+      expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')),
+          hasLength(1));
+      expect(store.receiptWrites.length, greaterThanOrEqualTo(2));
+      expect(store.receiptWrites.toSet(), hasLength(1));
+    });
+  }
 
   testWidgets('restored unsubmitted Grammar attempt rebinds the same key before scoring',
       (tester) async {
