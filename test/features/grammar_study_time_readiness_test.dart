@@ -13,7 +13,6 @@ import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
-import 'package:studydeck_ai/features/grammar/screens/grammar_lesson_detail_screen.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/shared/widgets/learning_ui.dart';
