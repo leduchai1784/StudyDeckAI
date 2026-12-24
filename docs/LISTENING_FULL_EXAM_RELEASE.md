@@ -21,13 +21,17 @@ and review after submission only. No official IELTS band is computed.
 - Another top structural candidate, Cambridge 19 Test 2, likewise has mismatched
   multiple-choice key labels at questions 12 and 29 and matching-format questions
   25–28 requiring review. Its four repository transcript fields are also placeholders.
-- The repository's reference fixture for that candidate has four placeholder
+- The repository's Cam17 reference fixture also has four placeholder
   transcript strings, not full transcripts. The live audit counted nonempty
   transcript metadata only; that does not establish transcript content or
   quality. Audio URLs have not been played or independently checked.
 - The private Listening key/transcript tables and general secure assessment
-  source were absent in that live read-only audit. Do not toggle the existing
-  client-scored legacy route or apply broad unrelated migrations.
+  source were absent in that live read-only audit. The additional effective ACL
+  audit confirmed **anon and authenticated can each directly SELECT all four
+  legacy question columns** (correct_answer, alternative_answers, explanation,
+  transcript_evidence) and **full_transcript** on listening_sections. No key
+  contents were read. The pending stage refuses this state. Do not toggle the
+  existing client-scored legacy route or apply broad unrelated migrations.
 
 No external material was fetched or copied for this change. No actual questions,
 keys, URLs or transcripts from the candidate are included in the new tests.
@@ -45,8 +49,9 @@ exact-candidate proposal, not an automatic migration. Before any stage:
    SHA-256 hashes. A hash is an operator binding, not proof review occurred.
 2. Inspect effective access to legacy sensitive answer/alternative/explanation/
    transcript columns for anon/authenticated, including inherited roles. If
-   any access remains, a separately authorized scoped remediation is needed.
-   This pending SQL never changes the shared ACL or existing learning data.
+   any access remains, a separately authorized Listening-only remediation is needed.
+   Actual reference query compatibility must be verified; do not revoke schema
+   usage or unrelated grants. This pending SQL never changes the shared ACL or existing learning data.
 3. Require all test/section/question review_status fields approved, 4 numbered
    sections with real media/transcripts, exact 1–40 question mapping and
    complete validated keys/variants. Compute the private catalogue SHA without
