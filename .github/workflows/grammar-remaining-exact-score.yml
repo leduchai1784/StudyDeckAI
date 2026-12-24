@@ -1,0 +1,30 @@
+name: Remaining Grammar exact-score isolated draft
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/grammar-remaining-exact-score.yml'
+      - 'tool/grammar_scoring_drafts/**'
+      - 'tool/test_grammar_remaining_exact_scoring.mjs'
+      - 'assets/data/grammar_lessons.json'
+      - 'docs/sql/GRAMMAR_CATALOG_READ_PROPOSAL.sql'
+permissions:
+  contents: read
+concurrency:
+  group: grammar-remaining-exact-score-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  isolated-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test pending draft only on local PGlite
+        run: |
+          npm install --prefix "$RUNNER_TEMP/grammar-db" --no-save --ignore-scripts @electric-sql/pglite@0.6.3
+          STUDYDECK_PGLITE_NODE_MODULES="$RUNNER_TEMP/grammar-db/node_modules" node tool/test_grammar_remaining_exact_scoring.mjs
