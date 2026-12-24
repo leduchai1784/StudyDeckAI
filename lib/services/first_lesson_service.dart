@@ -27,26 +27,35 @@ class FirstLessonService {
   Future<FirstLessonSuggestion?> suggest(PracticePriority? priority,
       {bool hasContinuing = false,
       int dueCount = 0,
-      bool allowOtherPriorities = false}) async {
-    if (hasContinuing || dueCount > 0) return null;
+      bool allowOtherPriorities = false,
+      PracticeReviewDeadline? deadline}) async {
+    if (hasContinuing || dueCount > 0 || deadline?.expired == true) {
+      return null;
+    }
     final selected = priority == PracticePriority.noPreference ? null : priority;
     if (selected != null) {
-      final candidate = await _tryLoad(selected);
+      final candidate = await _tryLoad(selected, deadline);
+      if (deadline?.expired == true) return null;
       if (candidate != null || !allowOtherPriorities) return candidate;
     }
     final priorities = PracticePriority.values
         .where((p) => p != PracticePriority.noPreference && p != selected);
-    final candidates = await Future.wait(priorities.map(_tryLoad));
+    final candidates = await Future.wait(
+        priorities.map((priority) => _tryLoad(priority, deadline)));
+    if (deadline?.expired == true) return null;
     for (final candidate in candidates) {
       if (candidate != null) return candidate;
     }
     return null;
   }
 
-  Future<FirstLessonSuggestion?> _tryLoad(PracticePriority priority) async {
+  Future<FirstLessonSuggestion?> _tryLoad(
+      PracticePriority priority, PracticeReviewDeadline? deadline) async {
     try {
-      final lesson = await _load(priority).timeout(const Duration(seconds: 6));
-      return lesson != null &&
+      Future<FirstLessonSuggestion?> load() =>
+          _load(priority).timeout(const Duration(seconds: 6));
+      final lesson = await (deadline == null ? load() : deadline.run(load));
+      return deadline?.expired != true && lesson != null &&
               lesson.id.trim().isNotEmpty &&
               lesson.title.trim().isNotEmpty &&
               lesson.route.startsWith('/') &&
