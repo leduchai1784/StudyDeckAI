@@ -16,7 +16,16 @@ membership and incomplete card history; it reuses the existing publication
 gate and revalidates the same checkpoint/content on tap. No learner progress
 is written by proposing it. Actual study time remains tracked separately.
 Unknown, pending, revoked, changed or ambiguous checkpoints are not promoted
-into suggestions; other skills without verified estimates remain unfilled.
+into suggestions. If these earlier allocations leave minutes and Reading is
+explicitly selected, the optional review can reuse the existing Cam15 Test 4
+exact resolver: latest retained original result in 14 days with at least two
+answered-but-not-correct responses, never blank-only or legacy unknown counts.
+This reuses one three-second deadline across receipt, current public catalog
+and ready RPC. It revalidates the same retained result, public view and current
+learner on tap and opens only the existing detail/preview; the learner chooses
+whether to start the forty-question exam afterward. The proposed minutes are
+neither a completion estimate nor a submission deadline. Preview choices are
+not graded or saved. Other skills without verified evidence remain unfilled.
 A local unfinished draft is only a resume hint. If the Grammar completion
 ledger is missing, ambiguous or reports a read error, neither the checkpoint
 nor new lessons are proposed; the real due-card timebox remains available.
