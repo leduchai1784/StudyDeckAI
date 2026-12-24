@@ -1,0 +1,352 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_error.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
+import 'package:studydeck_ai/features/skills/speaking/models/speaking_shadowing_model.dart';
+import 'package:studydeck_ai/features/skills/speaking/screens/speaking_hub_screen.dart';
+import 'package:studydeck_ai/shared/widgets/app_back_button.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('fixture');
+  });
+  tearDown(() => UserScope.instance.selectForTesting(null));
+  test(
+    'Audio bytes and reference reach only mock transport, no text fallback',
+    () async {
+      final dir = Directory.systemTemp.createTempSync();
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final bytes = [0, 0, 0, 20, 102, 116, 121, 112, 77, 52, 65, 32];
+      final file = File('${dir.path}/fixture.m4a')..writeAsBytesSync(bytes);
+      final calls = <String>[];
+      final service = GeminiAiTutorService.forTesting(
+        AiGateway.forTesting(
+          userId: () => 'fixture',
+          transport: (op, data) async {
+            calls.add(op);
+            expect(data, {
+              'reference': 'Hello',
+              'media': base64Encode(bytes),
+              'extension': 'm4a',
+            });
+            return const AiGatewayReply(422, {});
+          },
+        ),
+      );
+      final rejected = throwsA(
+        isA<AiException>().having(
+          (e) => e.code,
+          'code',
+          AiErrorCode.insufficientContext,
+        ),
+      );
+      await expectLater(
+        service.evaluateSpeaking(question: 'Why?', text: 'Text only'),
+        rejected,
+      );
+      await expectLater(
+        service.evaluateShadowingAudio(
+          audioFilePath: file.path,
+          sentence: const ShadowingSentence(
+            id: 'one',
+            englishText: 'Hello',
+            vietnameseTranslation: 'Xin chào',
+            phonetic: '',
+            stressWords: [],
+          ),
+        ),
+        rejected,
+      );
+      expect(calls, ['shadowing']);
+    },
+  );
+  testWidgets(
+    'Hub to Shadowing: local evidence, retries, Back and session isolation',
+    (tester) async {
+      for (final width in [320.0, 390.0]) {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final temporary = Directory.systemTemp.createTempSync();
+        addTearDown(() => temporary.deleteSync(recursive: true));
+        UserScope.instance.selectForTesting('fixture');
+        var starts = 0;
+        var plays = 0;
+        var mode = 'missing';
+        var path = '';
+        final delayedDuration = Completer<int>();
+        var waiting = false;
+        final lateStart = Completer<void>();
+        final capture = Platform.environment['SPEAKING_CAPTURE_DIR'];
+        final key = GlobalKey();
+        if (capture != null) {
+          await tester.runAsync(() async {
+            final font = FontLoader('BeVietnamPro');
+            for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+              font.addFont(rootBundle.load(
+                  'assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+            }
+            await font.load();
+            await (FontLoader('MaterialIcons')
+                  ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+                .load();
+          });
+        }
+        final messenger = tester.binding.defaultBinaryMessenger;
+        void handle(String channel, Future<dynamic> Function(MethodCall) fn) {
+          messenger.setMockMethodCallHandler(MethodChannel(channel), fn);
+          addTearDown(
+            () => messenger.setMockMethodCallHandler(
+              MethodChannel(channel),
+              null,
+            ),
+          );
+        }
+
+        handle('flutter_tts', (_) async => 1);
+        handle('plugins.flutter.io/path_provider', (_) async => temporary.path);
+        handle('xyz.luan/audioplayers.global', (_) async => null);
+        handle('xyz.luan/audioplayers.global/events', (_) async => null);
+        handle('xyz.luan/audioplayers', (call) async {
+          if (call.method == 'resume') plays++;
+          if (call.method == 'getDuration') {
+            if (mode == 'late') {
+              waiting = true;
+              return delayedDuration.future;
+            }
+            return mode == 'short' ? 1499 : 2000;
+          }
+          if (call.method == 'setSourceUrl') {
+            if (mode == 'unplayable') {
+              throw PlatformException(code: 'bad_format');
+            }
+            final id = call.arguments['playerId'];
+            await messenger.handlePlatformMessage(
+                'xyz.luan/audioplayers/events/$id',
+                const StandardMethodCodec().encodeSuccessEnvelope(
+                    {'event': 'audio.onPrepared', 'value': true}),
+                null);
+          }
+          if (call.method == 'create') {
+            handle(
+              'xyz.luan/audioplayers/events/${call.arguments['playerId']}',
+              (_) async => null,
+            );
+          }
+          return null;
+        });
+        handle('com.llfbandit.record/messages', (call) async {
+          if (call.method == 'create') {
+            handle(
+              'com.llfbandit.record/events/${call.arguments['recorderId']}',
+              (_) async => null,
+            );
+          }
+          if (call.method == 'hasPermission') return true;
+          if (call.method == 'stop') {
+            if (mode == 'failed') throw PlatformException(code: 'stop_failed');
+            if (mode != 'missing') {
+              // Container marker only. Decoder status and duration are mocked.
+              File(path).writeAsBytesSync(
+                  mode == 'empty' ? [] : [0, 0, 0, 20, 102, 116, 121, 112]);
+            }
+            return path;
+          }
+          if (call.method == 'start') {
+            starts++;
+            path = call.arguments['path'] as String;
+            if (starts == 3) await lateStart.future;
+            expect(call.arguments['path'], endsWith('.m4a'));
+            expect(call.arguments['encoder'], 'aacLc');
+            if (starts == 1) throw PlatformException(code: 'mic_busy');
+          }
+          return null;
+        });
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const SpeakingHubScreen(),
+            builder: (_, child) => RepaintBoundary(key: key, child: child),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (final target in [
+          find.text('Luyện Shadowing'),
+          find.text('Bắt đầu').first,
+        ]) {
+          await tester.ensureVisible(target);
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+        }
+        final mic = find.byIcon(Icons.mic_rounded).last;
+        Future<void> start(int count) async {
+          await tester.ensureVisible(mic);
+          await tester.tap(mic);
+          await tester.pump();
+          for (var i = 0; i < 50 && starts < count; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 10)),
+            );
+            await tester.pump();
+          }
+          expect(starts, count);
+          await tester.pump(const Duration(seconds: 1));
+        }
+
+        expect(find.textContaining('Không chấm điểm IELTS'), findsOneWidget);
+        expect(find.text('Câu tiếp theo'), findsOneWidget,
+            reason: 'Navigation must not require an AI score');
+        await start(1);
+        expect(find.textContaining('Đang lắng nghe'), findsNothing);
+        expect(find.textContaining('Không thể bắt đầu ghi âm'), findsOneWidget);
+        expect(find.textContaining('Phát âm:'), findsNothing);
+        Future<void> snapshot(String name) async {
+          if (capture != null) {
+            await tester.pump(const Duration(milliseconds: 300));
+            final layer =
+                key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+            await tester.runAsync(() async {
+              final image = await layer.toImage(pixelRatio: 2);
+              final data =
+                  await image.toByteData(format: ui.ImageByteFormat.png);
+              File('$capture/${width.toInt()}-shadowing-$name-fixture.png')
+                  .writeAsBytesSync(data!.buffer.asUint8List());
+              image.dispose();
+            });
+          }
+        }
+
+        await snapshot('mic-error');
+        await tester.pumpAndSettle();
+        await start(2);
+        expect(find.textContaining('Không thể bắt đầu ghi âm'), findsNothing);
+        expect(find.text('00:01'), findsOneWidget);
+        expect(find.textContaining('Đang lắng nghe'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.stop_rounded).last);
+        await tester.pumpAndSettle();
+        await start(3);
+        await tester.tap(mic);
+        await tester.pump();
+        expect(starts, 3);
+        await tester.tap(find.byType(AppBackButton));
+        await tester.pumpAndSettle();
+        lateStart.completeError(PlatformException(code: 'mic_closed'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Bắt đầu'), findsWidgets);
+        expect(find.textContaining('Không thể bắt đầu ghi âm'), findsNothing);
+        Future<void> tapText(String label) async {
+          final target = find.text(label).first;
+          await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> record(String result) async {
+          mode = result;
+          await start(starts + 1);
+          await tester.pump(const Duration(seconds: 2));
+          await tester.tap(find.byIcon(Icons.stop_rounded).last);
+          if (mode == 'unplayable') {
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 45));
+          }
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> finish(int expected) async {
+          await tapText('Câu tiếp theo');
+          await tapText('Câu tiếp theo');
+          await tapText('Hoàn tất bài luyện');
+          expect(find.textContaining('$expected/3 câu có bản ghi'),
+              findsOneWidget);
+          expect(find.textContaining('90%'), findsNothing);
+          expect(find.textContaining('xuất sắc'), findsNothing);
+          expect(
+              find.textContaining('Không chấm điểm phát âm'), findsOneWidget);
+        }
+
+        await tapText('Bắt đầu');
+        await finish(0);
+        expect(find.textContaining('Chưa có bản ghi hợp lệ'), findsOneWidget);
+        await snapshot('empty');
+        await tapText('Luyện lại từ đầu');
+        for (final failure in [
+          'failed',
+          'missing',
+          'empty',
+          'short',
+          'unplayable'
+        ]) {
+          await record(failure);
+          expect(find.text('Nghe lại bản ghi'), findsNothing, reason: failure);
+        }
+        await finish(0);
+        await tapText('Luyện lại từ đầu');
+        await record('valid');
+        await tester.ensureVisible(find.text('Nghe lại bản ghi'));
+        await tester.tap(find.text('Nghe lại bản ghi'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('Dừng nghe'));
+        await tester.pumpAndSettle();
+        expect(plays, 1);
+        await tapText('Luyện lại câu này');
+        await record('valid');
+        await record('empty');
+        expect(find.text('Nghe lại bản ghi'), findsOneWidget);
+        await finish(1);
+        await snapshot('partial');
+        await tapText('Luyện lại từ đầu');
+        await finish(0);
+        await tapText('Luyện lại từ đầu');
+        await record('valid');
+        File(path).deleteSync();
+        await finish(0);
+        await tapText('Luyện lại từ đầu');
+        await record('valid');
+        await tapText('Câu tiếp theo');
+        await record('valid');
+        await tapText('Câu tiếp theo');
+        await record('valid');
+        await tapText('Hoàn tất bài luyện');
+        expect(find.textContaining('3/3 câu có bản ghi'), findsOneWidget);
+        expect(find.textContaining('xuất sắc'), findsNothing);
+        await tapText('Luyện lại từ đầu');
+        await record('valid');
+        await finish(1);
+        UserScope.instance.selectForTesting('another');
+        await tester.pumpAndSettle();
+        expect(find.textContaining('1/3 câu có bản ghi'), findsNothing);
+        await tapText('Đóng');
+        await tester.tap(find.byType(AppBackButton));
+        await tester.pumpAndSettle();
+        await tapText('Bắt đầu');
+        await record('late');
+        expect(waiting, isTrue);
+        UserScope.instance.selectForTesting('fixture');
+        await tester.pumpAndSettle();
+        delayedDuration.complete(2000);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Phiên luyện đã kết thúc'), findsOneWidget);
+        expect(find.text('Nghe lại bản ghi'), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
+}
