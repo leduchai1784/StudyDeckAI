@@ -261,9 +261,13 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         if (_audioPlayer.state == PlayerState.paused) {
           await _audioPlayer.resume();
         } else {
+          // Replay from the start unless the learner moved the playhead.
+          final replay = _audioPlayer.state == PlayerState.completed &&
+              _currentSeconds >= _totalDurationSeconds;
+          final startSeconds = replay ? 0 : _currentSeconds;
           await _audioPlayer.play(UrlSource(audioUrl));
-          if (_currentSeconds > 0) {
-            await _audioPlayer.seek(Duration(seconds: _currentSeconds));
+          if (startSeconds > 0) {
+            await _audioPlayer.seek(Duration(seconds: startSeconds));
           }
         }
         setState(() => _isPlaying = true);
