@@ -291,22 +291,31 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      double? checkedProgress() => tester
+          .widget<LinearProgressIndicator>(find.byWidgetPredicate(
+              (widget) => widget is LinearProgressIndicator &&
+                  widget.semanticsLabel == 'Tiến độ kiểm tra câu'))
+          .value;
+
       await twice('Sau');
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.textContaining('Câu 2/2'), findsOneWidget);
-      expect(find.text('Đã làm: 0/2'), findsOneWidget);
+      expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
+      expect(checkedProgress(), 0);
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       await tap(find.text('Trước'));
       expect(tester.widget<TextField>(answer).controller!.text, 'Robots');
       await tester.enterText(answer, 'Robots assist humans.');
       await twice('Kiểm tra câu trả lời');
-      expect(find.text('Đã làm: 1/2'), findsOneWidget);
+      expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
+      expect(checkedProgress(), .5);
       await twice('Câu tiếp theo');
       expect(find.byType(AlertDialog), findsNothing);
       await tester.enterText(answer, 'People build robots.');
       await tap(find.text('Kiểm tra câu trả lời'));
-      expect(find.text('Đã làm: 2/2'), findsOneWidget);
+      expect(find.text('Đã kiểm tra: 2/2'), findsOneWidget);
+      expect(checkedProgress(), 1);
       await twice('Hoàn thành bài tập');
       await tap(find.text('Xem kết quả'));
       expect(find.textContaining('Không phải điểm đánh giá chính thức'),
@@ -315,7 +324,8 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tap(find.text('Robots & AI'));
-      expect(find.text('Đã làm: 0/2'), findsOneWidget);
+      expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
+      expect(checkedProgress(), 0);
       expect(tester.takeException(), isNull);
     });
   }
@@ -353,7 +363,7 @@ void main() {
       await tap(find.text('Robots & AI'));
       await type('Robots');
       await tap(find.text('Kiểm tra câu trả lời'));
-      expect(find.text('Đã làm: 1/2'), findsOneWidget);
+      expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
       expect(find.text('Độ chính xác: 33%'), findsOneWidget);
       await tap(find.text('Câu tiếp theo'));
       await tap(find.text('Trước'));
@@ -395,11 +405,11 @@ void main() {
         await tester.runAsync(() =>
             Future<void>.delayed(const Duration(milliseconds: 20)));
         await tester.pump(const Duration(milliseconds: 100));
-        if (find.textContaining('(Luyện câu sai)').evaluate().isNotEmpty) break;
+        if (find.textContaining('(Luyện câu cần ôn)').evaluate().isNotEmpty) break;
       }
       await tester.pumpAndSettle();
-      expect(find.textContaining('(Luyện câu sai)'), findsOneWidget);
-      expect(find.text('Đã làm: 0/2'), findsOneWidget);
+      expect(find.textContaining('(Luyện câu cần ôn)'), findsOneWidget);
+      expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
       await type('Robots assist humans.');
       await tap(find.text('Kiểm tra câu trả lời'));
       await tap(find.text('Câu tiếp theo'));
@@ -520,7 +530,7 @@ void main() {
     expect(find.byTooltip('Gợi ý'), findsOneWidget);
     expect(find.text('Gợi ý'), findsNothing);
     await tap(find.text('Kiểm tra câu trả lời'));
-    expect(find.text('Đã làm: 1/1'), findsOneWidget);
+    expect(find.text('Đã kiểm tra: 1/1'), findsOneWidget);
     expect(find.text('Độ chính xác: 100%'), findsOneWidget);
     expect(find.textContaining('Chẩn đoán lỗi nghe'), findsNothing);
     await tap(find.text('Hoàn thành bài tập'));

@@ -391,7 +391,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     _reviewOpening = true;
     final reviewEx = DictationExercise(
       id: '${_exercise.id}_review',
-      title: '${_exercise.title} (Luyện câu sai)',
+      title: '${_exercise.title} (Luyện câu cần ôn)',
       bandLevel: _exercise.bandLevel,
       sourceTopic: _exercise.sourceTopic,
       category: _exercise.category,
@@ -764,29 +764,53 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
               const SizedBox(height: 10),
 
               // Progress Bar
-              Row(
-                children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: (_currentIndex + 1) / totalSentences,
-                        minHeight: 4,
-                        backgroundColor: AppColors.of(context).outlineVariant,
-                        valueColor: AlwaysStoppedAnimation(
-                            AppColors.of(context).primary),
-                      ),
-                    ),
+              LayoutBuilder(builder: (context, constraints) {
+                final wording = 'Đã kiểm tra: $completedCount/$totalSentences';
+                final labelStyle = Theme.of(context)
+                    .textTheme
+                    .labelMedium!
+                    .copyWith(
+                      color: AppColors.of(context).onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    );
+                final measurer = TextPainter(
+                  text: TextSpan(text: wording, style: labelStyle),
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )..layout();
+                // Keep the normal compact row, but leave a usable bar even
+                // with large text or many digits on a narrow screen.
+                final fitsRow = measurer.width + 82 <= constraints.maxWidth;
+                measurer.dispose();
+                final label = Text(wording, style: labelStyle);
+                final bar = ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    // The cursor is shown separately in the app bar.
+                    // Visiting a sentence is not first-check evidence.
+                    value: completedCount / totalSentences,
+                    semanticsLabel: 'Tiến độ kiểm tra câu',
+                    minHeight: 4,
+                    backgroundColor: AppColors.of(context).outlineVariant,
+                    valueColor: AlwaysStoppedAnimation(
+                        AppColors.of(context).primary),
                   ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Đã làm: $completedCount/$totalSentences',
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        color: AppColors.of(context).onSurfaceVariant,
-                        fontWeight: FontWeight.w500),
-                  ),
-                ],
-              ),
+                );
+                return fitsRow
+                    ? Row(children: [
+                        Expanded(child: bar),
+                        const SizedBox(width: 10),
+                        label,
+                      ])
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          label,
+                          const SizedBox(height: AppSpace.s8),
+                          bar,
+                        ],
+                      );
+              }),
               const SizedBox(height: AppSpace.s12),
 
               // 2. Audio Card with Controls (Safe responsive layout)

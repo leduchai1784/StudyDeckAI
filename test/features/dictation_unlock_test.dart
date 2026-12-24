@@ -196,6 +196,21 @@ void main() {
       await tap(find.text('Higher band'));
       expect(await tester.runAsync(() => DictationScoreRepository().readHistory()),
           isEmpty);
+      LinearProgressIndicator progress() =>
+          tester.widget<LinearProgressIndicator>(find.byWidgetPredicate(
+            (widget) => widget is LinearProgressIndicator &&
+                widget.semanticsLabel == 'Tiến độ kiểm tra câu',
+          ));
+      // Merely moving to the last sentence must not show 100% completion.
+      expect(progress().value, 0);
+      expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
+      await tap(find.text('Sau'));
+      expect(find.textContaining('Câu 2/2'), findsOneWidget);
+      expect(progress().value, 0);
+      expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
+      await tap(find.text('Trước'));
+      expect(find.textContaining('Câu 1/2'), findsOneWidget);
+      expect(progress().value, 0);
       final field = find.byType(TextField);
       final check = find.text('Kiểm tra câu trả lời');
       ElevatedButton button() => tester
@@ -218,7 +233,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(decoration().enabledBorder!.borderSide.color,
           const Color(0xFFF59E0B));
+      expect(progress().value, .5);
+      expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
       await tap(find.text('Làm lại'));
+      expect(progress().value, .5);
       expect(button().enabled, isFalse);
       await tester.enterText(field, 'Real practice sentence.');
       await tester.pumpAndSettle();
@@ -226,14 +244,17 @@ void main() {
       expect(decoration().enabledBorder!.borderSide.color,
           const Color(0xFF10B981));
       expect(find.text('Độ chính xác: 100%'), findsOneWidget);
-      expect(find.text('Đã làm: 1/2'), findsOneWidget);
+      expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
+      expect(progress().value, .5);
 
       // Retrying clears the current editor/feedback but preserves the first
       // checked response for the session result.
       await tap(find.text('Làm lại'));
-      expect(find.text('Đã làm: 1/2'), findsOneWidget);
+      expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
       await tap(find.text('Sau'));
+      expect(progress().value, .5);
       await tap(find.text('Trước'));
+      expect(progress().value, .5);
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       expect(check, findsOneWidget);
       expect(button().enabled, isFalse);
@@ -253,6 +274,43 @@ void main() {
       expect(saved.checkedCount, 1);
       expect(saved.exactCount, 0);
       expect(saved.matchesExercise(exact!), isTrue);
+      final original = saved.toJson();
+      expect(find.text('1/2'), findsOneWidget);
+
+      // The review contains the originally wrong and unchecked sentences.
+      // It begins at zero, and ending without a check is not a zero score.
+      final review = find.textContaining('Luyện lại 2 câu chưa đạt 100%');
+      final resultScroll = find.descendant(
+          of: find.byType(ListView), matching: find.byType(Scrollable));
+      await tester.scrollUntilVisible(review.hitTestable(), 120,
+          scrollable: resultScroll);
+      await tester.pumpAndSettle();
+      expect(review.hitTestable(), findsOneWidget);
+      await tester.tap(review.hitTestable());
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('(Luyện câu cần ôn)'), findsOneWidget);
+      expect(progress().value, 0);
+      expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
+      await tap(find.text('Sau'));
+      expect(progress().value, 0);
+      await tap(find.text('Kết thúc'));
+      await tap(find.text('Xem kết quả'));
+      expect(find.text('Chưa kiểm tra câu nào'), findsOneWidget);
+      expect(find.text('—'), findsNWidgets(2));
+      final reviewStatus = find.text('Lượt ôn không tạo điểm gốc mới.');
+      await tester.scrollUntilVisible(reviewStatus.hitTestable(), 120,
+          scrollable: resultScroll);
+      expect(reviewStatus, findsOneWidget);
+      await tap(find.byTooltip('Quay lại'));
+      final originalBadge = find.text('Kết quả lần kiểm tra đầu tiên');
+      await tester.scrollUntilVisible(originalBadge.hitTestable(), -120,
+          scrollable: resultScroll);
+      expect(originalBadge, findsOneWidget);
+      expect(find.text('1/2'), findsOneWidget);
+      final afterReview = await tester.runAsync(
+          () => DictationScoreRepository().readHistory());
+      expect(afterReview!.map((score) => score.toJson()), [original]);
       expect(tester.takeException(), isNull);
     });
   }
