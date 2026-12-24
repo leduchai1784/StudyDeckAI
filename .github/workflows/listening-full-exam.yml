@@ -1,0 +1,25 @@
+name: Listening full exam private contract
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/listening-full-exam.yml'
+      - 'tool/listening_scoring_drafts/**'
+      - 'tool/test_listening_full_exam.mjs'
+permissions:
+  contents: read
+jobs:
+  isolated-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test exact pending SQL with disposable synthetic data
+        run: |
+          npm install --prefix scratch/phase3-db --no-save @electric-sql/pglite@0.6.3
+          node tool/test_listening_full_exam.mjs
