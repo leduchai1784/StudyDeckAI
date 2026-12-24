@@ -51,6 +51,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var offline = false, failReview = false, allCorrect = false;
   var failSubmit = false, mismatchBegin = false;
+  var nounsReleased = false, nounsMismatch = false;
+  const nounAttempt = '10000000-0000-0000-0000-000000000003';
   final beginRequests = <Map<String, dynamic>>[];
   var testCase = 0;
   var owner = 'navigation-owner';
@@ -163,6 +165,17 @@ void main() {
     ],
   });
 
+  // Actual authorized, pinned source; the HTTP transport remains a local
+  // fixture, not evidence that the secure production release is enabled.
+  final nouns = (jsonDecode(File('assets/data/grammar_lessons.json')
+          .readAsStringSync()) as List)
+      .cast<Map<String, dynamic>>()
+      .singleWhere((row) => row['id'] == 'grm_02_nouns');
+  final nounSections = (nouns['subtopics'] as List).cast<Map<String, dynamic>>();
+  final nounQuestions =
+      (nounSections.first['questions'] as List).cast<Map<String, dynamic>>();
+  topics['grammar']!.add(nouns);
+
   setUpAll(() async {
     // Synthetic preview inventory matches the existing production namespaces;
     // these counts are test fixtures, never claims about the real catalog.
@@ -207,6 +220,55 @@ void main() {
             'created_at': '2026-01-01T00:00:00Z',
             'app_metadata': {},
             'user_metadata': {'full_name': 'Test learner'},
+          };
+        } else if (request.url.path.endsWith('/rpc/get_grammar_nouns_section')) {
+          if (!nounsReleased) {
+            return http.Response('{"message":"release unavailable"}', 403,
+                request: request, headers: {'content-type': 'application/json'});
+          }
+          final body = jsonDecode(request.body) as Map;
+          final section = nounSections.singleWhere((s) => s['id'] == body['p_section']);
+          final projection = publicCatalogContent(section) as Map;
+          if (nounsMismatch) {
+            final question = (projection['questions'] as List).first as Map;
+            question['questionText'] = 'Changed fixture question';
+          }
+          result = projection;
+        } else if (request.url.path.endsWith('/rpc/begin_grammar_nouns_attempt')) {
+          final body = jsonDecode(request.body) as Map;
+          expect(body['p_section'], nounSections.first['id']);
+          expect(body['p_submission_key'], isA<String>());
+          beginRequests.add(Map<String, dynamic>.from(body));
+          result = {'attempt_id': nounAttempt, 'total_questions': nounQuestions.length};
+        } else if (request.url.path.endsWith('/rpc/submit_grammar_nouns_answers')) {
+          final body = jsonDecode(request.body) as Map;
+          expect(body['p_attempt_id'], nounAttempt);
+          final submitted = body['p_answers'] as Map;
+          expect(submitted.length, nounQuestions.length);
+          expect(nounQuestions.every((q) => submitted[q['id']] == q['correctIndex'].toString()), isTrue);
+          result = {
+            'result_id': nounAttempt,
+            'score': nounQuestions.length,
+            'total_questions': nounQuestions.length,
+            'band_score': null,
+            'score_origin': 'server_exact_v1',
+          };
+        } else if (request.url.path.endsWith('/rpc/get_grammar_nouns_review')) {
+          if (failReview) {
+            return http.Response('{"message":"review unavailable"}', 503,
+                request: request, headers: {'content-type': 'application/json'});
+          }
+          result = {
+            'attempt_id': nounAttempt,
+            'transcripts': {},
+            'submitted_answers': {for (final q in nounQuestions) q['id'] as String: q['correctIndex'].toString()},
+            'questions': {
+              for (final q in nounQuestions)
+                q['id'] as String: {
+                  'answer': q['correctIndex'].toString(),
+                  'explanation': q['explanation'],
+                },
+            },
           };
         } else if (request.url.path.endsWith('/rpc/begin_assessment_attempt')) {
           beginRequests.add(Map<String, dynamic>.from(jsonDecode(request.body) as Map));
@@ -321,6 +383,8 @@ void main() {
     failReview = false;
     failSubmit = false;
     mismatchBegin = false;
+    nounsReleased = false;
+    nounsMismatch = false;
     allCorrect = false;
     calls.clear();
     beginRequests.clear();
@@ -1003,6 +1067,71 @@ void main() {
     expect((receipt.correct, receipt.total, receipt.count), (2, 3, 1));
     expect(tester.takeException(), isNull);
   });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Exact Nouns gate and original 49-question score at $width', (tester) async {
+      if (!CloudLearningCatalog.enabled) return;
+      final router = await open(tester, '/learning', Size(width, 844), 1);
+      router.push('/grammar/lesson', extra: {'lessonId': 'grm_02_nouns'});
+      await settle(tester);
+      expect(find.text('Lý thuyết'), findsWidgets);
+      await toPractice(tester);
+      final unavailable = find.textContaining('Chưa mở chấm điểm phần này');
+      final retryRelease = find.text('Thử lại mở chấm điểm');
+      expect(unavailable, findsOneWidget);
+      expect((await GrammarScoreRepository().readEvidence()).correct, isNull);
+      final option = find.byType(GrammarAnswerOption);
+      expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNull);
+      await capture(tester, 'nouns-${width.toInt()}-unavailable');
+      nounsReleased = true;
+      nounsMismatch = true;
+      await tap(tester, retryRelease);
+      expect(unavailable, findsOneWidget);
+      expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNull);
+      nounsMismatch = false;
+      await tap(tester, retryRelease);
+      expect(unavailable, findsNothing);
+      expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNotNull);
+      for (var i = 0; i < nounQuestions.length; i++) {
+        expect(find.text('CÂU ${i + 1} / ${nounQuestions.length}'), findsOneWidget);
+        await tap(tester, option.at(nounQuestions[i]['correctIndex'] as int));
+        if (i + 1 < nounQuestions.length) {
+          await tap(tester, find.text('Câu tiếp theo'));
+        }
+      }
+      failReview = true;
+      await tap(tester, find.text('Nộp bài để kiểm tra'));
+      expect(find.textContaining('Đã nộp bài · Chưa tải được phần giải thích'), findsOneWidget);
+      var score = await GrammarScoreRepository().readEvidenceForLesson(
+          'grm_02_nouns', subtopicId: 'grm-nouns_sub_1');
+      expect((score.correct, score.total, score.count), (49, 49, 1));
+      failReview = false;
+      if (width == 390) {
+        // A persisted exact backend marker must route the old attempt to
+        // exact review after navigation, not begin a generic/new attempt.
+        router.pop();
+        await settle(tester);
+        router.push('/grammar/lesson', extra: {'lessonId': 'grm_02_nouns'});
+        await settle(tester);
+        await toPractice(tester);
+      } else {
+        await tap(tester, find.text('Thử lại kết nối'));
+      }
+      await tap(tester, find.text('Thử lại'));
+      score = await GrammarScoreRepository().readEvidenceForLesson(
+          'grm_02_nouns', subtopicId: 'grm-nouns_sub_1');
+      expect((score.correct, score.total, score.count), (49, 49, 1));
+      expect(calls.where((p) => p.endsWith('/rpc/begin_grammar_nouns_attempt')), hasLength(1));
+      expect(calls.where((p) => p.endsWith('/rpc/submit_grammar_nouns_answers')), hasLength(1));
+      expect(calls.where((p) => p.endsWith('/rpc/begin_assessment_attempt')), isEmpty);
+      expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')), isEmpty);
+      expect(tester.widget<GrammarAnswerOption>(option.first).answered, isTrue);
+      expect(await RoadmapProgressService().getAllCompletedLessonIds(),
+          isNot(contains('grm_02_nouns')));
+      await capture(tester, 'nouns-${width.toInt()}-reviewed');
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Timed route reopens the saved section without grading', (
     tester,
