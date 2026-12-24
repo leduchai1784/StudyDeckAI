@@ -205,7 +205,7 @@ void main() {
 
   test('actual daily remainder is a soft rank hint, not the configured total',
       () async {
-    final time = const DailyStudyTime(
+    const time = DailyStudyTime(
       milliseconds: 1340000, goalMinutes: 30);
     expect(time.remainingMinutes, 8);
     final service = RecommendationService(
@@ -249,7 +249,7 @@ void main() {
 
   test('goal already met preserves a next lesson and disables time ranking',
       () async {
-    final time = const DailyStudyTime(
+    const time = DailyStudyTime(
       milliseconds: 1801000, goalMinutes: 30);
     expect(time.remainingMinutes, 0);
     final service = RecommendationService(
