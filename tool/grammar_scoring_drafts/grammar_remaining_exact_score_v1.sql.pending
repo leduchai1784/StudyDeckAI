@@ -1,0 +1,586 @@
+-- PENDING ONLY: remaining 30 exact Grammar source lessons.
+-- No automatic migration, stage, catalog mutation, audience or activation.
+-- Nouns (grm_02_nouns) is intentionally excluded; existing objects untouched.
+begin;
+set local lock_timeout='5s';
+
+do $preflight$ begin
+ if to_regnamespace('studydeck_private') is null
+ or to_regprocedure('studydeck_private.grammar_public_json(jsonb)') is null
+ or to_regprocedure('public.get_catalog_lessons(uuid,integer,integer)') is null
+ or to_regprocedure('public.has_current_learner_consent()') is null
+ or to_regclass('public.courses') is null
+ or to_regclass('public.lessons') is null then
+  raise exception 'Remaining Grammar prerequisites unavailable'; end if;
+end $preflight$;
+
+create table studydeck_private.grammar_remaining_manifest (
+ external_id text primary key check(external_id<>'grm_02_nouns'),
+ lesson_id uuid unique not null check(lesson_id<>'cada0826-3698-4f96-8490-7088c89beb5d'),
+ order_index int unique not null check(order_index between 0 and 30 and order_index<>1),
+ question_count int not null check(question_count>0),
+ original_sha text not null check(original_sha~'^[a-f0-9]{64}$'),
+ public_sha text not null check(public_sha~'^[a-f0-9]{64}$')
+);
+create table studydeck_private.grammar_remaining_manifest_section (
+ section_id text primary key,
+ lesson_id uuid not null references studydeck_private.grammar_remaining_manifest(lesson_id),
+ question_count int not null check(question_count between 1 and 200),
+ section_sha text not null check(section_sha~'^[a-f0-9]{64}$'),
+ unique(lesson_id,section_id)
+);
+insert into studydeck_private.grammar_remaining_manifest values
+ ('grm_01_word_forms','63cf98fa-bc6b-4701-bcaf-8d47013c54c6',0,303,'dde697ac92e516c389700d656f0d0eee1250baa847d7a2db2d2d3f12ed22b821','f50e95631f0b5849e90541cf89bf0879526018bd4d29391cedbd81350cd88d80'),
+ ('grm_03_pronouns','afb670cc-227a-480b-ad46-56e77c95ba1d',2,196,'57e8dc8800003a0ac091f57abe8e1676dd20686205146ae73baa2ffdc2e7fdef','b927adfcb6efece8d3f14a83335a5789ed1719c64d2aa792eaa9176e5dae9189'),
+ ('grm_04_determiners','d9af264a-0f20-4e03-87d9-2db6f0463315',3,180,'bd716b8d8b2d747c3a156f0eff0d8d060cde5df3ba1aea7ae47432c38c969eca','0c167de40302aa39ce0de6b9f16fb7ce149911c03cd71a9f23ac9a0e9eadef94'),
+ ('grm_05_collocations','ae1a6e39-41ec-46b5-90c3-62c448ae0f6d',4,189,'8a42bc16284199c25667d258db111b158347021d0d4116e6387d7893b9e7f4cf','18ca1e3b15e8672521fd5b07e41759360b600e8444624db67683651fa23daa2d'),
+ ('grm_06_tenses','bd366923-5bcf-4edd-b2d2-b6bb44b27739',5,560,'bdbe5a4954176c7b47a052b757d554b5acd837f83cac5d24b18ef07a463dbe99','0816113760096da749bf3a925aa791d9a9c1a51a7d9aff28101ff58d6e863ee5'),
+ ('grm_07_passive','53cf7d99-9125-4425-8163-6bcce7efc452',6,298,'103c5317e99155f478b8e749124b442b7a425b95848a38678fd4c92dbe659acd','6553acb44fabe4affd70f21ccb2f240cbddaa96e50f229308e8935ad6b5add19'),
+ ('grm_08_modals','0c644dab-f3f6-4ccd-aeb8-eee6364dcf89',7,272,'ecd47dc1991f2027b168b66e6e5ffbe3b4cf6fe539d782dcfd7daf8ed606cfba','323ae13a26afdc37a0074f164be57ded05f7ff2f2438914e74676f99d552a89a'),
+ ('grm_09_sv_agreement','4391b7bf-d4c3-48c9-9690-75e320fb6df5',8,174,'e82943fc787a2fa3e3bdb2150c053e71b1abdbbb728a2711ad3026eddc72363c','eaa7d1dd9e22b399f373a87fd93bdb84796f94dcd49a2946ae13382ea7ae9be3'),
+ ('grm_10_imperatives','3d761231-d0f3-4c63-8ccc-44f969ed5a97',9,170,'e6912288dfd29279549d2b4b907c5a2d311660ca80286ccf09da76d73dba84d8','a666eb9aba096b21615040a0fa0f6a276a6640d9b403d27a1d7d85785d0cbf0e'),
+ ('grm_11_relative_clauses','0d92e9c7-6dbf-49d2-b851-7aedc29e742e',10,295,'d037aa048a1ac2389e14841272ed00c6c1be6abf115fc646079d9e5de71f0e22','319d562d4e9e0cb61d25224b7cfc515afa61ea1c0460bafe95b7f68d41ed6abb'),
+ ('grm_12_complex_sentences','33386252-8504-420e-97e7-2b3558e1415c',11,413,'47f0caff55f6ce2a0fde6a28dc09612b8e4cb5bd18cb3fd402bcdc0d4a282b7e','c7f6bba8167941431b470d87d118eb0c6638d810b92ffe0fb475415cd3aac719'),
+ ('grm_13_conditionals','cb75f93f-2ef0-424b-b9fc-22cf20953919',12,275,'02e40b76cf546f2be2c4705264cad1b0e673543d3c609e46359c8695ac1983d8','d52db12c972c2d3b191a6d6cb04c3ae8c7e9d0808042d4179d0ccd8076bcb054'),
+ ('grm_14_participle_clauses','321fa1f5-78a8-402f-8314-e1d492424a08',13,205,'86456cc7e81b3bf4fb1bc65c85d176b2b9f4b0c82cf5cefb178cbb03b63ea7de','11e99d82bd58c72fbc605f6764bc2dcfd3c5847b655f82990f2d1f0790977f25'),
+ ('grm_15_reported_speech','fbdb65b3-f1b5-4802-a9fe-2d7268a51d90',14,289,'235f7180666af283ba0b1af0d1b68d7a3f2519e33cabba790381a30440b0e2e3','4b2bde0d265857ea93b11cd197585057ea56495eeb96eaeb30c90fcd6ab4bb07'),
+ ('grm_16_comparatives','93c341db-0d76-400a-8cdf-b507df5e6c69',15,344,'a11c754ff95825640f5a81931aaa88c9772308ceb2ce1ba78b905e58bd2cc3f9','34b226a0557bf6544513e604165a4d1d319ca80127ee361c641dc1163b94eae4'),
+ ('grm_17_questions','16b6fc83-27a5-4965-9244-b11664137715',16,276,'85077a643124f47cf001ec13847e89bdc0059bd7da67473c2ecc71996124c20b','3b8c9fc3cd659fc8283d7105bef9a80ebe10e6fcbf163f13e71a8b6106737619'),
+ ('grm_18_cleft_emphasis','1ccdc582-8b00-4a04-99b4-1dac99125a87',17,164,'80b5ca39bfdc4fc2c58ba328e88c15a98afbcea09dcf8fdb51a5a46422e64781','8d42ab1a335901da68187125be077e353eb552653df71f6d1a15569fdbd0fcdc'),
+ ('grm_19_parallelism_ellipsis','f265bf59-69b8-4614-a9a8-c7e4052525f3',18,174,'401fadb6a67d878c738c7e2098badf6ab5c759c3b94f9a7de619886f48ce4797','778fc99b5e0c89c4c79c44442073b63b4bc6fe55b1b40254278f0101e7af14b7'),
+ ('grm_20_sentence_transformation','c7721f41-f244-46c1-b3af-7bcf9ee06852',19,208,'6768451f10e6a58e2687544a7698b7d90732811f233797c977f96786093fcc9a','b84d8dbafaabfb9cea16e27388de49ae0308255498910fd8313b3c30f4d4e74c'),
+ ('grm_21_linking_words','8194b4a3-1ae3-4905-b195-5fa26c9d2820',20,217,'8773c8c90635f01533c6dd1ddfbd720d81eac19e1322bbedd6d7a13a7ba76d29','2ce25dc5ec18c5555ab8216376111c29df425e6cd636d0584b757271d0d94807'),
+ ('grm_22_punctuation','a4efc56a-2bba-4e1e-a969-a6b6b6670471',21,174,'d13fc809fcc3aa2744b20e60f61876899bf3adcf06d4621f41fede370cb4eb3c','ee97710ddec88b75d92462d2f1081fa8c3a341fdd906b7c7318ab323fb93e41a'),
+ ('grm_23_advanced','fd318e47-64a3-4c75-838d-d38077502f7f',22,355,'9fae97f31671480e2ed7adf1e465f3b9a59f8d71fe7b1fb16b32fbd6a735f983','b3178f34e6cf2822bff9fb5bad4d7795c5baa10d2de22427145ea16ed1bd88fb'),
+ ('grm_24_common_mistakes','3e130ea3-5757-4db2-b182-f313fc326bdc',23,168,'0d5b9210cecadc70422ffd320735e1336e5b8fda2d058a45da6c94a3ef8ddb62','898931b5844cc6589deaa3254c717fecafaa15e708ba3fefa52094614fdbe85e'),
+ ('grm_25_ielts_structures','fc666fec-96c1-4104-b7c7-8aa94367d501',24,307,'32600528ec2311cdedf6d344a0ba9065af32a405215879628bbd75729e93d708','e3cfd94b0081b410c8c581a82dc1f8dc1cf5f3d7719acc1d4c763fea0747e913'),
+ ('b2_tenses_v2','714d693a-234b-49cd-8698-5d42bf721e39',25,200,'c876712189173b53f1b58133f364df35e73c0c0a2dfa706d856d45cc0850bd39','dd7a61120820a4daeb643fa475bec0288d4e34244bc0d03393b89acd066382e8'),
+ ('b7_gerund_infinitive','39e68c7b-d310-4539-957d-51b68ee56ff1',26,100,'fc037212fa9615ab19ae6f7ef0dc01fa56a4dfb582c2ef30afeec6d7f4af1803','fd549b24f0594cf50c76929ce092789eb995776e72a7bfea895e7a92ed3ea588'),
+ ('b8_inversion','af8889d5-c59b-4f00-8d33-aa77f1f3adb7',27,100,'6a1e98de186369eb48486cffd5d2d70e9515ab2200e51731d8e28c7f14e3dbb5','ac9b1806bdcb620ad9d18d3cc045183ac3427ddbfc7a89c5cbe0d7dc4380e28f'),
+ ('b9_quantifiers','7302f081-aac8-481d-95ec-c5b2e1ea94eb',28,100,'7c2e505268990d83999dcc2ad3c959484d930de8bb00c1acf7006b7a68f789d4','0f16d570b7a1ce9ae060b94ca9551dffde6b19429491fd87a3142554c6dbf0c5'),
+ ('b10_nominalization','6f90f15a-b6e8-441f-97b4-c424f63efb39',29,100,'4e3f3de9a13ea782c9cf694095495a8ad648ed3645678c7917cc47bb47e0346c','103a43f8bbefbcbea58127f68b7c4f5ade4ce345357a809b1ceedee826193fea'),
+ ('b11_prepositions','ce53ad7d-6318-40e3-9375-b3ac783424ba',30,100,'6645e00b4ddb6b37727fbb329bb4344df4413f8ab8e595051eb3af77b27228c1','5c6dc4c4a5180caa0c0567ed8b49042b92bb712b71f01838531193d6945f0fdb');
+insert into studydeck_private.grammar_remaining_manifest_section values
+ ('grm-word-forms_sub_1','63cf98fa-bc6b-4701-bcaf-8d47013c54c6',50,'8389032ee847ca5e2f631812c1dbfa45f32c07fd9b524534bd7acb42e4504e32'),
+ ('grm-word-forms_sub_2','63cf98fa-bc6b-4701-bcaf-8d47013c54c6',52,'81abe11452d64ccedaf89da90bc6dafaa610fae962c8b8d6c1f8e2f8fbcbaaa2'),
+ ('grm-word-forms_sub_3','63cf98fa-bc6b-4701-bcaf-8d47013c54c6',51,'997eefaa6c854901fccab6ebfb10ecfebe4dc187a94d77dcb0df9c740be5a65f'),
+ ('grm-word-forms_sub_4','63cf98fa-bc6b-4701-bcaf-8d47013c54c6',50,'9d2ca82e69a5747ffa0d63686ad6cfc37c3373afe500ffa099934fed51b0c977'),
+ ('grm-word-forms_sub_5','63cf98fa-bc6b-4701-bcaf-8d47013c54c6',100,'9935a8750e6153d1132f61737a83a790875e0e057cd46970ec75c1ce61bd1bd8'),
+ ('grm-pronouns_sub_1','afb670cc-227a-480b-ad46-56e77c95ba1d',34,'cadf8baeb2e9473802e075b8c13777fd0f64f15db4c54846fa7327e674a0b6f1'),
+ ('grm-pronouns_sub_2','afb670cc-227a-480b-ad46-56e77c95ba1d',33,'46af0d0ad791ddbb452a7209011e7b5c13c12eabd7b9b85459f290fb07aedf76'),
+ ('grm-pronouns_sub_3','afb670cc-227a-480b-ad46-56e77c95ba1d',31,'2fc49f9a092587f2287f4289a219bdbe09ed2b22b06632f0ccfa93e6d8134c5d'),
+ ('grm-pronouns_sub_4','afb670cc-227a-480b-ad46-56e77c95ba1d',98,'e0883bd49d477eafc20f5cc36bd5b0ddf64bda37b1d5f6573ffc2596a31fd7d1'),
+ ('grm-determiners_sub_1','d9af264a-0f20-4e03-87d9-2db6f0463315',30,'77ecf0cd1cd9b14917435dea35ff56f3f8f7fce6cba25372e4aaa57a3c5e8843'),
+ ('grm-determiners_sub_2','d9af264a-0f20-4e03-87d9-2db6f0463315',31,'dfb1017a184c41531087d6dba5828139f8a94fbf28c89fb87eaba139c5b2eff6'),
+ ('grm-determiners_sub_3','d9af264a-0f20-4e03-87d9-2db6f0463315',29,'fccc2334a99a159096e88787b35ddc1a5afe5be63a0b13cd3e322780d4ea8e85'),
+ ('grm-determiners_sub_4','d9af264a-0f20-4e03-87d9-2db6f0463315',90,'023dd9425ef1e673d0002d2ffa83ad3a931822a20861bcb11b2756c6f33f6c14'),
+ ('grm-collocations_sub_1','ae1a6e39-41ec-46b5-90c3-62c448ae0f6d',29,'286b484ba6c76d18427c2d5089325037e4422744d9bfbf8ce0fbac70a3a2a62d'),
+ ('grm-collocations_sub_2','ae1a6e39-41ec-46b5-90c3-62c448ae0f6d',29,'492522bce2acaf6bfb779567b390344907aab33ddac5bbdcd93dc9748c0e3ebd'),
+ ('grm-collocations_sub_3','ae1a6e39-41ec-46b5-90c3-62c448ae0f6d',29,'13577674e8e8d56676bb18d72356c3c41a805290efe214aa717a3b44c2a27722'),
+ ('grm-collocations_sub_4','ae1a6e39-41ec-46b5-90c3-62c448ae0f6d',102,'de4468d6c91345aec5e75641fb4f46b5fb3e952dcf9dde296fa8522a5f46b6f1'),
+ ('grm-tenses_sub_1','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'dfeaeec630108157e3c3b920f329e0c5983034369b13bd4714f5a0951f2d581a'),
+ ('grm-tenses_sub_2','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'bd8288fbc36642636183330fd8c3afe032ff829557d4404a6c705043362ece4e'),
+ ('grm-tenses_sub_3','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'2894cc9b75c0cbf975bb267b1e811d6da290b088a6324fa72abb57c7c433d207'),
+ ('grm-tenses_sub_4','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'86bd2808e5acab998258d7b343799a09b306b3dd7510f296fe1c97b571a31615'),
+ ('grm-tenses_sub_5','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'77e4fe12e8e5e6fb9181fab57c8ff3b0674ad95dee3042dd800581f8bf8094b9'),
+ ('grm-tenses_sub_6','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'110cf7bddf47026e104b29ad012a1cb9223a49ee92daf8902f5f4da2474afe26'),
+ ('grm-tenses_sub_7','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'ee907cd942531495c47b46b1f21a5302de17c6b223e5766c951f55bde70b70dd'),
+ ('grm-tenses_sub_8','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'b39415cbac74abf88012e51541e3046989fec57743c9b017f77912274aebcb58'),
+ ('grm-tenses_sub_9','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'4d74f0bb839d7a0920d8e75fffb50877a6483d6fd35a6f6e9598e2efa9e266c5'),
+ ('grm-tenses_sub_10','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'69def0f3c45d976a3894ecddf85be721adad2598307b4b5569e4a9062d8a1a17'),
+ ('grm-tenses_sub_11','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'001dd9e0d8a461f7c8e57b51e337fb81fe4932cc1601a209c3e204b592a52376'),
+ ('grm-tenses_sub_12','bd366923-5bcf-4edd-b2d2-b6bb44b27739',30,'7cc0cfbbbbba789f086288b0fa62a077328423e2c9a8aaf02470b1c92f1ed024'),
+ ('grm-tenses_sub_13','bd366923-5bcf-4edd-b2d2-b6bb44b27739',200,'8797220e9b7262d6b701f46969019439d0ba5f33ab969747be9b139d27ea4dab'),
+ ('grm-passive_sub_1','53cf7d99-9125-4425-8163-6bcce7efc452',50,'19a9434d97fcb32bc2a3486769b0a6959d97d334db48c44146444481be4251d0'),
+ ('grm-passive_sub_2','53cf7d99-9125-4425-8163-6bcce7efc452',50,'db3f97ae7b586413decda4cd6abaff890f51d1689b2bbdbba058e6fe205f518d'),
+ ('grm-passive_sub_3','53cf7d99-9125-4425-8163-6bcce7efc452',49,'555373902c986f35924dc84a27066752cde878011bb00a6e453167d7bfcc9719'),
+ ('grm-passive_sub_4','53cf7d99-9125-4425-8163-6bcce7efc452',49,'ce4db1d9d072d706ce87e7c4dff75d5ddec8090323dbd6885e82d277de88e176'),
+ ('grm-passive_sub_5','53cf7d99-9125-4425-8163-6bcce7efc452',100,'8574524cdae499f5d1089d74a2251ad5ef229454dde6161c1951474ac7193b48'),
+ ('grm-modals_sub_1','0c644dab-f3f6-4ccd-aeb8-eee6364dcf89',44,'793d6aa84824cb02f5f9ea0df848c84c16b41587ef56ef45f6a310b7338adb2c'),
+ ('grm-modals_sub_2','0c644dab-f3f6-4ccd-aeb8-eee6364dcf89',43,'d1b3e56698ae7f5d62ab4f4a8c5bc4d2ba8d5881055ef00d2cf658ab7d423b59'),
+ ('grm-modals_sub_3','0c644dab-f3f6-4ccd-aeb8-eee6364dcf89',43,'213dfa50144d57516486e7d64e97b20769b54c1187534ecd58fd0c5d3110ff92'),
+ ('grm-modals_sub_4','0c644dab-f3f6-4ccd-aeb8-eee6364dcf89',42,'ec84803ac17ad46e6f1d1ba8929140a79e51c8cf148ea10bc21eeeecaee3737e'),
+ ('grm-modals_sub_5','0c644dab-f3f6-4ccd-aeb8-eee6364dcf89',100,'62f83208f8b923168eec28c9354fdf37ee53940159bf69819fbb62514cde4efe'),
+ ('grm-sv-agreement_sub_1','4391b7bf-d4c3-48c9-9690-75e320fb6df5',29,'2781c588589fd2083d69d88aed1126af7769ec8ec0457147bf685bcf73f108ed'),
+ ('grm-sv-agreement_sub_2','4391b7bf-d4c3-48c9-9690-75e320fb6df5',29,'50e0b6a551f7446f3c39a4b5e3b5be220a30a9ee555f756ed5ec261d9596c97c'),
+ ('grm-sv-agreement_sub_3','4391b7bf-d4c3-48c9-9690-75e320fb6df5',29,'397ed1432975069c657b9e46a0eef2cf33f82a3ebab4873706896a58dfbe997a'),
+ ('grm-sv-agreement_sub_4','4391b7bf-d4c3-48c9-9690-75e320fb6df5',87,'598e8a36ecbc76a2d2e012ba48082acf04040adfcaca022e0008d1bf28e9a1a6'),
+ ('grm-imperatives_sub_1','3d761231-d0f3-4c63-8ccc-44f969ed5a97',28,'353c4e99acd314c9ef9e0b1c72340ec0b373d9538e750aa18a7f8907f684751d'),
+ ('grm-imperatives_sub_2','3d761231-d0f3-4c63-8ccc-44f969ed5a97',28,'695bca58e5261d2200f3bdc0eb8978df481718bfc8637324d49c71d10f14104c'),
+ ('grm-imperatives_sub_3','3d761231-d0f3-4c63-8ccc-44f969ed5a97',29,'8e3905877baa140cb0c21a1e1bac44b37282b26c9e5ced805ec10bc92636698f'),
+ ('grm-imperatives_sub_4','3d761231-d0f3-4c63-8ccc-44f969ed5a97',85,'045889424263396ce3991122e3688a7fd949e7ee6d8c4588590b752159ed7147'),
+ ('grm-relative-clauses_sub_1','0d92e9c7-6dbf-49d2-b851-7aedc29e742e',49,'a2da92b8449dc333b664a2a95a822a4034b8f0f6437cc6c6f81f8399ca4043a6'),
+ ('grm-relative-clauses_sub_2','0d92e9c7-6dbf-49d2-b851-7aedc29e742e',49,'c15771fe914f44fccfed20d6cea34c890a308412a527805715d3071939acfce0'),
+ ('grm-relative-clauses_sub_3','0d92e9c7-6dbf-49d2-b851-7aedc29e742e',48,'660cea3c76ffdbf0bca8e6b53cae5da5b0ea9f0e39ee3ea50648d4398b11c0ce'),
+ ('grm-relative-clauses_sub_4','0d92e9c7-6dbf-49d2-b851-7aedc29e742e',49,'490d17a365f933c4dfab2dfad68eb19735a850ee8019ee4aa59479771a87c896'),
+ ('grm-relative-clauses_sub_5','0d92e9c7-6dbf-49d2-b851-7aedc29e742e',100,'116ac0acc26634a3436fe04994091bbc9fb3b5be090c21de57e136f52f838219'),
+ ('grm-complex-sentences_sub_1','33386252-8504-420e-97e7-2b3558e1415c',40,'f1c8c9bf49e0f217346838f839b270e4f48f314576be95111449ebe87ed64d3e'),
+ ('grm-complex-sentences_sub_2','33386252-8504-420e-97e7-2b3558e1415c',39,'9adf57e6017f6fe7facbbac9ecfde66603e4da39785ed1ee2d641ee88e60a212'),
+ ('grm-complex-sentences_sub_3','33386252-8504-420e-97e7-2b3558e1415c',39,'905fd29394dc4ccde3b4264acb7741f7f21b281788f0afee7ab15b663e0892ac'),
+ ('grm-complex-sentences_sub_4','33386252-8504-420e-97e7-2b3558e1415c',39,'0182d8b4ae81dac517494da92f26b16938851c8213b604f7b5d74c11fabcfef2'),
+ ('grm-complex-sentences_sub_5','33386252-8504-420e-97e7-2b3558e1415c',39,'1e1541f5396efb03db1da50855a83ca348c32c3b7e2cad628ae3ace41ee95f68'),
+ ('grm-complex-sentences_sub_6','33386252-8504-420e-97e7-2b3558e1415c',39,'31634ec3b74c9e391af0204cb8b7d2d76325634fe2d5a6f8cb5f3dddf30d3c63'),
+ ('grm-complex-sentences_sub_7','33386252-8504-420e-97e7-2b3558e1415c',39,'661e26c99f1fa76aa1213ee0b665c24291c447d09bea5db5e39e834eca58cc28'),
+ ('grm-complex-sentences_sub_8','33386252-8504-420e-97e7-2b3558e1415c',39,'39ca9cc71999ac0b5797d95c9ef9b8cda1b1db535eec728ae0a6b9599831ec2c'),
+ ('grm-complex-sentences_sub_9','33386252-8504-420e-97e7-2b3558e1415c',100,'80b2eb61f17763e158a0e872d0b91a29db1fee1a0dd1401cf27c1dde0d5db82d'),
+ ('grm-conditionals_sub_1','cb75f93f-2ef0-424b-b9fc-22cf20953919',39,'03c586faa5b6dbd46f5c8c7beaa12d749fd76706769da1c39f4713477ced85cf'),
+ ('grm-conditionals_sub_2','cb75f93f-2ef0-424b-b9fc-22cf20953919',40,'39dbc2e10bef5d5f11d1cf0ddba3155f8420c2879e5740304f67cebb3253378e'),
+ ('grm-conditionals_sub_3','cb75f93f-2ef0-424b-b9fc-22cf20953919',39,'a7e5e53ed775e5e710e314e4a8c5bab806c956b20c4d743c4350f88e53800784'),
+ ('grm-conditionals_sub_4','cb75f93f-2ef0-424b-b9fc-22cf20953919',57,'24d4c513c1e7a3424ed231420cf66ed29f74c6b40cdb9d34fd23064ac5060988'),
+ ('grm-conditionals_sub_5','cb75f93f-2ef0-424b-b9fc-22cf20953919',100,'15ad862efbb70cf89628059f4ecd7f82034b770f9c83f7d6ca339a840e3be146'),
+ ('grm-participle-clauses_sub_1','321fa1f5-78a8-402f-8314-e1d492424a08',38,'2f0d5b6336f442ae2aa2636aa0acc5b0bcc3b517cbf45acc3613ce67ece9d0c9'),
+ ('grm-participle-clauses_sub_2','321fa1f5-78a8-402f-8314-e1d492424a08',37,'4e825122959ddfa7eeb90b38968c4ad3b6ce49e2e675e38baed5907b7c152a98'),
+ ('grm-participle-clauses_sub_3','321fa1f5-78a8-402f-8314-e1d492424a08',30,'128555b61a7b09a8b478c1e8d959f4c112d917a59613cc18d3f392c99bdfcef9'),
+ ('grm-participle-clauses_sub_4','321fa1f5-78a8-402f-8314-e1d492424a08',100,'37171d974fcaf770cbd5e1edc5cf33f80a6f286ccef89bd9bf2234dff8793368'),
+ ('grm-reported-speech_sub_1','fbdb65b3-f1b5-4802-a9fe-2d7268a51d90',49,'04bd83b6f8839b4420554c99791836b42bc9749a8c25e52a2c5eccb33ea88941'),
+ ('grm-reported-speech_sub_2','fbdb65b3-f1b5-4802-a9fe-2d7268a51d90',45,'47dae37c468b97c031eb32ad3ea20adf3fc1137075a4674b583076defdada38f'),
+ ('grm-reported-speech_sub_3','fbdb65b3-f1b5-4802-a9fe-2d7268a51d90',46,'88ab432b634bd2863c96ea5fd642e2b07e799967e22385579a2826b210a605fe'),
+ ('grm-reported-speech_sub_4','fbdb65b3-f1b5-4802-a9fe-2d7268a51d90',49,'1c9ee5a35e1745e22cf36973edd184718c84e7ce4cca5e0c4061a1c1d73b788d'),
+ ('grm-reported-speech_sub_5','fbdb65b3-f1b5-4802-a9fe-2d7268a51d90',100,'bd19a3ca6d4711da9cb6d0cc05b8dffbb9b3a67e0d96dc3db087536f036bac03'),
+ ('grm-comparatives_sub_1','93c341db-0d76-400a-8cdf-b507df5e6c69',49,'10e6bb73450470da8c9a55f105fd863539c7a3acc347f3cc6542750ab941f57d'),
+ ('grm-comparatives_sub_2','93c341db-0d76-400a-8cdf-b507df5e6c69',49,'cae26f27006c41343a0f869539ae5d0e14675d0dae37614ca4fbd63d6153bffe'),
+ ('grm-comparatives_sub_3','93c341db-0d76-400a-8cdf-b507df5e6c69',49,'dea9eefab1ae08d2568bc670e9c5ed85aaec3d686091323e8fbb3826bbb2d295'),
+ ('grm-comparatives_sub_4','93c341db-0d76-400a-8cdf-b507df5e6c69',48,'a2c399b0ed7ccb7f57f81646cf89ac7bccc67b459395fcebed61220ab392e24b'),
+ ('grm-comparatives_sub_5','93c341db-0d76-400a-8cdf-b507df5e6c69',49,'9f22c3de8558f97bcff6251105d58ed3c712f72800a2408e7eec731c55e007b6'),
+ ('grm-comparatives_sub_6','93c341db-0d76-400a-8cdf-b507df5e6c69',100,'563863c249fdfa843bbda184caa65c08fded44e9181a8549033f11f3a0d0379d'),
+ ('grm-questions_sub_1','16b6fc83-27a5-4965-9244-b11664137715',49,'8ea256b3f9cbfce3733939453e5996fdf55e4df803c0400057406606aceb9c96'),
+ ('grm-questions_sub_2','16b6fc83-27a5-4965-9244-b11664137715',44,'8e1992982c241f815bd9c56d29d4de1ce7dbaa0e1a32959b4f6bd4f4e83c03ac'),
+ ('grm-questions_sub_3','16b6fc83-27a5-4965-9244-b11664137715',44,'347102d39a87ce4587455bda609fbad5a66bbabea0acb455715b7ee4cf8fd577'),
+ ('grm-questions_sub_4','16b6fc83-27a5-4965-9244-b11664137715',39,'de7bda83e8b81094c417947b68b52dc3bfc7063d3b703dd5515d080980a823b2'),
+ ('grm-questions_sub_5','16b6fc83-27a5-4965-9244-b11664137715',100,'ea24218b2bf30b4800b9b7baf640767cecb4a0a260ae89e465732a0bc64a673a'),
+ ('grm-cleft-emphasis_sub_1','1ccdc582-8b00-4a04-99b4-1dac99125a87',29,'ac3dc45ad4e96805eea759786f24ae510eb3d1a90cc2394041854e796b78cc49'),
+ ('grm-cleft-emphasis_sub_2','1ccdc582-8b00-4a04-99b4-1dac99125a87',27,'d2c01ad2041f7a937c1904d5296834961e8914dcb5a2beb3ed839a5ce5592bc3'),
+ ('grm-cleft-emphasis_sub_3','1ccdc582-8b00-4a04-99b4-1dac99125a87',26,'d69e84c6248e15fbaa4022a19d324ebab14aada8a3f183c86dc8ff199d72d356'),
+ ('grm-cleft-emphasis_sub_4','1ccdc582-8b00-4a04-99b4-1dac99125a87',82,'ad3ece78fe7ca76f4122585e09ef21b95c76a35a13f0e7e82d073447d8cdf4ad'),
+ ('grm-parallelism-ellipsis_sub_1','f265bf59-69b8-4614-a9a8-c7e4052525f3',29,'a9f0f13c7513afd92adbf48d92821564a15aa86ff84b38edd2300ec4932bff22'),
+ ('grm-parallelism-ellipsis_sub_2','f265bf59-69b8-4614-a9a8-c7e4052525f3',29,'5dcd30a45385eec8250619ac65d16d17e44aaf73517cd46bbfc4bad91bc71f2d'),
+ ('grm-parallelism-ellipsis_sub_3','f265bf59-69b8-4614-a9a8-c7e4052525f3',29,'5c89e95e842ddde40bf57330c1bb03f052261129b67c5c2a549566c69242388c'),
+ ('grm-parallelism-ellipsis_sub_4','f265bf59-69b8-4614-a9a8-c7e4052525f3',87,'042767fca8fa5e9244b8c5e91b3ef5e7836a028011bdb500e1551d944fa919f5'),
+ ('grm-sentence-transformation_sub_1','c7721f41-f244-46c1-b3af-7bcf9ee06852',28,'0bae44eeb54d0752031a94365b5e430524543ed7a736ac3916ddb03987e8b3e4'),
+ ('grm-sentence-transformation_sub_2','c7721f41-f244-46c1-b3af-7bcf9ee06852',27,'1d941ca97be85d23a1d7389c50182fb5718b87b1f3dd876d85a3f8e8cbbf1e2f'),
+ ('grm-sentence-transformation_sub_3','c7721f41-f244-46c1-b3af-7bcf9ee06852',26,'67246edb2e8b33a2d3b249c878e3e72963a0a2a64737b35002bc462a8a9290a7'),
+ ('grm-sentence-transformation_sub_4','c7721f41-f244-46c1-b3af-7bcf9ee06852',27,'2c182314ffd0b99b17d2f05b0b6cfd7831d7112691c75bdb2bd87293aa71abfb'),
+ ('grm-sentence-transformation_sub_5','c7721f41-f244-46c1-b3af-7bcf9ee06852',100,'e3cffaa5cda8904795648cad388ca07d9403afa5e00176a700bc6a698223a686'),
+ ('grm-linking-words_sub_1','8194b4a3-1ae3-4905-b195-5fa26c9d2820',29,'5421ff3f6ec5d3b683f295d73564f0c5e7935aa789a456f03d95bcc8406e3c02'),
+ ('grm-linking-words_sub_2','8194b4a3-1ae3-4905-b195-5fa26c9d2820',29,'67fa53d959b8e89c1b1a3310989abae3e108ec8a054519e916021c188f960e4a'),
+ ('grm-linking-words_sub_3','8194b4a3-1ae3-4905-b195-5fa26c9d2820',29,'df200d50cd710d4e2932413f44ecf98290b3f848323ed88a7ba589f6c2bfab47'),
+ ('grm-linking-words_sub_4','8194b4a3-1ae3-4905-b195-5fa26c9d2820',30,'e4701131b21638976214e0b8d88e3d34a52e99386c9e54aa47bd8ecd6472cbb4'),
+ ('grm-linking-words_sub_5','8194b4a3-1ae3-4905-b195-5fa26c9d2820',100,'1b3d17accb2620b308bc9d9c84c3b4bd599f8c805ee1b877b59b87594eaad685'),
+ ('grm-punctuation_sub_1','a4efc56a-2bba-4e1e-a969-a6b6b6670471',29,'40774c04b861881ca93cb3fa714dfa765f4036b5552ddd213fb1bdcbcd035f4b'),
+ ('grm-punctuation_sub_2','a4efc56a-2bba-4e1e-a969-a6b6b6670471',29,'4ee14526e2a49514c3bd05c073d51861c1c90c16ac003dd32753573815456a34'),
+ ('grm-punctuation_sub_3','a4efc56a-2bba-4e1e-a969-a6b6b6670471',29,'2993b85cde4d436028a04e83698a65c257404e18ca76b0d64c9a747529c51a5e'),
+ ('grm-punctuation_sub_4','a4efc56a-2bba-4e1e-a969-a6b6b6670471',87,'6183bf3a017c17b04e196132a9a3cf28b9cc97b10861647a56380378814ef9d4'),
+ ('grm-advanced_sub_1','fd318e47-64a3-4c75-838d-d38077502f7f',43,'93175f4105b20ef16d64234f884f3a5d7fe9653db8b9a078ccd950f523a166c1'),
+ ('grm-advanced_sub_2','fd318e47-64a3-4c75-838d-d38077502f7f',43,'73095bc3cf07a34045a5985378d75077efc316d218de04dc86eb9f807f0f2275'),
+ ('grm-advanced_sub_3','fd318e47-64a3-4c75-838d-d38077502f7f',43,'dc4fe6a76bc71403ae5fd66dc26710d807827ca5672eaf6626ec1ee2c38c03ff'),
+ ('grm-advanced_sub_4','fd318e47-64a3-4c75-838d-d38077502f7f',43,'c760547f09dfee44da72e9f17bb0f6cc5eb00af5e468539341265f9b4a2bf099'),
+ ('grm-advanced_sub_5','fd318e47-64a3-4c75-838d-d38077502f7f',41,'9d54c46ff69499d86481b1f2f50b9945bf146b0a31eb024aefd070793a2c56c9'),
+ ('grm-advanced_sub_6','fd318e47-64a3-4c75-838d-d38077502f7f',42,'52915f8c565f9ae3adf6746d976a287a1ff276623120da961aa3d3b9d51046dd'),
+ ('grm-advanced_sub_7','fd318e47-64a3-4c75-838d-d38077502f7f',100,'e73b2b324879c0b3370287cc490cfa73687350f2a64811703f9d013a77e1e6a4'),
+ ('grm-common-mistakes_sub_1','3e130ea3-5757-4db2-b182-f313fc326bdc',29,'8148b5ef630171b9bb5a0edd7253e5c0fbca7801410fc72e3bdda056f3820f64'),
+ ('grm-common-mistakes_sub_2','3e130ea3-5757-4db2-b182-f313fc326bdc',29,'c4a71638558e10bed574338f0d8a66ff2899ceed087f903a58722d57786f7bfd'),
+ ('grm-common-mistakes_sub_3','3e130ea3-5757-4db2-b182-f313fc326bdc',26,'5a228cb819c6de3020859a5b53ae539907507d4cf90bd194e410014b9d0b8543'),
+ ('grm-common-mistakes_sub_4','3e130ea3-5757-4db2-b182-f313fc326bdc',84,'89ef3561db439c55996e3d240e02150ac2ee8cc5b0f299f4d4754dba3ad8bc30'),
+ ('grm-ielts-structures_sub_1','fc666fec-96c1-4104-b7c7-8aa94367d501',50,'5a2dc886f9ff839d27ef42f6570b67ac662eb591769e400c41eda95e49f9b3d1'),
+ ('grm-ielts-structures_sub_2','fc666fec-96c1-4104-b7c7-8aa94367d501',51,'eb33de2cf8666fb5bd68d5ce939c51ee5b9eb8995d2dda3ad40e57f5c2200cf4'),
+ ('grm-ielts-structures_sub_3','fc666fec-96c1-4104-b7c7-8aa94367d501',50,'432299767258db5718faefaad8539d4117823a2369ebc4dc1fd48c6d06a98aef'),
+ ('grm-ielts-structures_sub_4','fc666fec-96c1-4104-b7c7-8aa94367d501',50,'1a9f4904ced082bb0d19535301ceae61bd1ee1b4c5e69a23423d5a669e665d52'),
+ ('grm-ielts-structures_sub_5','fc666fec-96c1-4104-b7c7-8aa94367d501',106,'3115a8bad1b09f9002a8c7915d952e6cfa049f60337ff0fe9230c2fdac4aaa48'),
+ ('b2-tenses-v2_sub_1','714d693a-234b-49cd-8698-5d42bf721e39',20,'0d95cd8fefefb12decf3cbea3cd447338256d3556daca0a00f3c62dcc8e3d575'),
+ ('b2-tenses-v2_sub_2','714d693a-234b-49cd-8698-5d42bf721e39',20,'a18049e72f411b7c3a9ab5738de6d0baea263980dc8a9084a02e18ab025c0001'),
+ ('b2-tenses-v2_sub_3','714d693a-234b-49cd-8698-5d42bf721e39',20,'385fb73f2c0649f6bd826f2fca450be992a52d670a1617c0d8fe04be18fcca28'),
+ ('b2-tenses-v2_sub_4','714d693a-234b-49cd-8698-5d42bf721e39',20,'04211d5f2f8c5bf888172264455e6082f6d7c0f7f6aeefdbffa94e6c42c831ea'),
+ ('b2-tenses-v2_sub_5','714d693a-234b-49cd-8698-5d42bf721e39',20,'d19b2b163e8b7b9ef0db3ee8dcb6c72ec6143bacdbf8d0ca0349959065818b98'),
+ ('b2-tenses-v2_sub_6','714d693a-234b-49cd-8698-5d42bf721e39',20,'3cf7e3413a1b9aa6419eedb73f517439e829e03fd960605f3740b3370d6df67e'),
+ ('b2-tenses-v2_sub_7','714d693a-234b-49cd-8698-5d42bf721e39',20,'568d01f48a3074d585d653701d859c7a33c94fabddc6954562df80847aa7356d'),
+ ('b2-tenses-v2_sub_8','714d693a-234b-49cd-8698-5d42bf721e39',20,'068e9bd16c0e3493761448002c66be6753f18258f42fabecc6f04e3e4e3e26f2'),
+ ('b2-tenses-v2_sub_9','714d693a-234b-49cd-8698-5d42bf721e39',20,'e3ceb081a90a7adbe2adcbbed2f20bb00e369503212ee7ce013ec098b8c68fed'),
+ ('b2-tenses-v2_sub_10','714d693a-234b-49cd-8698-5d42bf721e39',20,'4314c74138214cc0b6ab9c4e084d05b86ef4f1e5a5560c1c58adadb64d9d83ee'),
+ ('b7-gerund-infinitive_sub_1','39e68c7b-d310-4539-957d-51b68ee56ff1',20,'f8ab488c9cdd0b924a3dcb03bb8eb3dbbbff4bf7becccc172c376e6dd4dc6052'),
+ ('b7-gerund-infinitive_sub_2','39e68c7b-d310-4539-957d-51b68ee56ff1',20,'4e169774e61c8dd64fe361df0203f2ebdd39c96086117bff26cb925dbbda4292'),
+ ('b7-gerund-infinitive_sub_3','39e68c7b-d310-4539-957d-51b68ee56ff1',15,'fa05c1ec8ae4b650ffe2e5675e68f522c3be67ebe871b2b7ca7f8709b71ff753'),
+ ('b7-gerund-infinitive_sub_4','39e68c7b-d310-4539-957d-51b68ee56ff1',15,'5f4db709b734c5b88ec4c39b2252c7567b609ae12d23bebfdc235c60d1e1ff86'),
+ ('b7-gerund-infinitive_sub_5','39e68c7b-d310-4539-957d-51b68ee56ff1',15,'256fdafa72a93a591373b701c6ce7ff4ee1758719143a4006311e23f13d50cb5'),
+ ('b7-gerund-infinitive_sub_6','39e68c7b-d310-4539-957d-51b68ee56ff1',15,'075f40b4d24a8b50185f25122535f0d93aea9dfdf0a9c8f92d2ee7131106e30e'),
+ ('b8-inversion_sub_1','af8889d5-c59b-4f00-8d33-aa77f1f3adb7',20,'b689b3c6d699c94249a86659edaa2a84fb619e25d9536575809f124740b0a1c3'),
+ ('b8-inversion_sub_2','af8889d5-c59b-4f00-8d33-aa77f1f3adb7',20,'8bd299325f71222188c33f8823b80820add5c54877c35d2a9ee42b9c6c48b29d'),
+ ('b8-inversion_sub_3','af8889d5-c59b-4f00-8d33-aa77f1f3adb7',20,'ea5bdf6ae003e5fda1afc5f1c3314f7ae04c5699d9f84a7052417370652e9f88'),
+ ('b8-inversion_sub_4','af8889d5-c59b-4f00-8d33-aa77f1f3adb7',20,'0c33764e74119d93e54224e76407ac5353cd38a3cae151fc4d27c019de8cf9e9'),
+ ('b8-inversion_sub_5','af8889d5-c59b-4f00-8d33-aa77f1f3adb7',20,'5e6d43c8ccdb176e8505712afb8755c65bf473dce10dc192c2b898adde28971d'),
+ ('b9-quantifiers_sub_1','7302f081-aac8-481d-95ec-c5b2e1ea94eb',20,'f5f91273ead3e1de0dc2eb6a1bdacc81f25b1be9963a59b8aa52cd260ee5b0a2'),
+ ('b9-quantifiers_sub_2','7302f081-aac8-481d-95ec-c5b2e1ea94eb',20,'4bc332cabb502e861839f19085fd1d25be8df52bf217a608ea2eefa5d179bff0'),
+ ('b9-quantifiers_sub_3','7302f081-aac8-481d-95ec-c5b2e1ea94eb',20,'6a083ad1c34c8b451e929ceae735fb056c25fce9abc1afb7c1cf137a81d33222'),
+ ('b9-quantifiers_sub_4','7302f081-aac8-481d-95ec-c5b2e1ea94eb',20,'e35e0a13d95f3c9ff40c11608c21d3e4b80b622f41a32a97138a3a6b01790aa4'),
+ ('b9-quantifiers_sub_5','7302f081-aac8-481d-95ec-c5b2e1ea94eb',20,'592a51e13323ff53a446f3aae3a50d8460ada7754f9fe6a2cb8bdf0072790619'),
+ ('b10-nominalization_sub_1','6f90f15a-b6e8-441f-97b4-c424f63efb39',20,'a73f4bcc79fa149124409edc5f1010dfb57cd267a3da197494cdd8564cfbfa62'),
+ ('b10-nominalization_sub_2','6f90f15a-b6e8-441f-97b4-c424f63efb39',20,'0663bba53c217a871d5f850cce8b552f8e1fc056ca60a496694585ba8b9d7495'),
+ ('b10-nominalization_sub_3','6f90f15a-b6e8-441f-97b4-c424f63efb39',20,'e7371183695a9bc3090cdccc94173c2f528f7a5dd04a6b7e08df245f6a2ec6c6'),
+ ('b10-nominalization_sub_4','6f90f15a-b6e8-441f-97b4-c424f63efb39',20,'ea40110c9636574b802814c5b8d9e0073dd7b76109d7ab174bc8486ff4dc5080'),
+ ('b10-nominalization_sub_5','6f90f15a-b6e8-441f-97b4-c424f63efb39',20,'c86ee4201ee9f9188133c5553dcbb620f72e47cb033831bc5f68736f00aefb50'),
+ ('b11-prepositions_sub_1','ce53ad7d-6318-40e3-9375-b3ac783424ba',18,'7bf13bc10a5217cd6831fe874dc9f2eb44256170f44195bc81c4da4af0ed9ca5'),
+ ('b11-prepositions_sub_2','ce53ad7d-6318-40e3-9375-b3ac783424ba',12,'243c75ca6fe6e7262e6484a617a09809d1c61999a84494546fa9bc883306a2de'),
+ ('b11-prepositions_sub_3','ce53ad7d-6318-40e3-9375-b3ac783424ba',12,'012ffe79c2acdc1cf2c8be3657557e479d1f3c7983528e8c9aaeb0948f36acf8'),
+ ('b11-prepositions_sub_4','ce53ad7d-6318-40e3-9375-b3ac783424ba',22,'cb753f2c958a83781652d5b1a963e53921ba453671519409f2f50fa20ebfc538'),
+ ('b11-prepositions_sub_5','ce53ad7d-6318-40e3-9375-b3ac783424ba',16,'16d3f4b85d979474ad4e2c2128f763398aba3e3b3d7330f251ff1563f45cba6e'),
+ ('b11-prepositions_sub_6','ce53ad7d-6318-40e3-9375-b3ac783424ba',20,'471c847d9724a1f733d57dd82a768b1d08aa9cc9b9a537304492b94d0af8c3ad');
+
+create table studydeck_private.grammar_remaining_source (
+ lesson_id uuid primary key references studydeck_private.grammar_remaining_manifest(lesson_id),
+ original_content text not null,
+ original_sha text not null check(original_sha~'^[a-f0-9]{64}$'),
+ public_sha text not null check(public_sha~'^[a-f0-9]{64}$')
+);
+create table studydeck_private.grammar_remaining_release (
+ section_id text primary key,
+ lesson_id uuid not null references studydeck_private.grammar_remaining_source(lesson_id),
+ section_sha text not null check(section_sha~'^[a-f0-9]{64}$'),
+ question_count int not null check(question_count between 1 and 200),
+ release_sha text unique not null check(release_sha~'^[a-f0-9]{64}$'),
+ enabled boolean not null default false,
+ public_access boolean not null default false,
+ foreign key(lesson_id,section_id) references studydeck_private.grammar_remaining_manifest_section(lesson_id,section_id),
+ check(not public_access or enabled)
+);
+create table studydeck_private.grammar_remaining_audience (
+ section_id text references studydeck_private.grammar_remaining_release(section_id),
+ user_id uuid references auth.users(id) on delete cascade,
+ primary key(section_id,user_id)
+);
+create table studydeck_private.grammar_remaining_attempt (
+ id uuid primary key default gen_random_uuid(),
+ owner_id uuid not null references auth.users(id) on delete cascade,
+ section_id text not null references studydeck_private.grammar_remaining_release(section_id),
+ release_sha text not null,
+ submission_key uuid not null,
+ question_count int not null check(question_count between 1 and 200),
+ created_at timestamptz not null default now(),
+ submitted_at timestamptz,
+ answers jsonb,
+ score int check(score between 0 and question_count),
+ unique(owner_id,submission_key),
+ check((submitted_at is null and answers is null and score is null) or
+       (submitted_at is not null and answers is not null and score is not null))
+);
+create index grammar_remaining_attempt_owner_time
+ on studydeck_private.grammar_remaining_attempt(owner_id,created_at);
+
+do $manifest$ begin
+ if (select count(*) from studydeck_private.grammar_remaining_manifest)<>30
+ or (select count(*) from studydeck_private.grammar_remaining_manifest_section)<>162
+ or (select sum(question_count) from studydeck_private.grammar_remaining_manifest)<>6906
+ or (select sum(question_count) from studydeck_private.grammar_remaining_manifest_section)<>6906
+ or exists(select 1 from studydeck_private.grammar_remaining_manifest m
+   where m.question_count is distinct from (select sum(s.question_count)::int
+      from studydeck_private.grammar_remaining_manifest_section s where s.lesson_id=m.lesson_id))
+ then raise exception 'Exact manifest count mismatch'; end if;
+end $manifest$;
+
+alter table studydeck_private.grammar_remaining_manifest enable row level security;
+alter table studydeck_private.grammar_remaining_manifest_section enable row level security;
+alter table studydeck_private.grammar_remaining_source enable row level security;
+alter table studydeck_private.grammar_remaining_release enable row level security;
+alter table studydeck_private.grammar_remaining_audience enable row level security;
+alter table studydeck_private.grammar_remaining_attempt enable row level security;
+revoke all on studydeck_private.grammar_remaining_manifest,studydeck_private.grammar_remaining_manifest_section,
+ studydeck_private.grammar_remaining_source,studydeck_private.grammar_remaining_release,
+ studydeck_private.grammar_remaining_audience,studydeck_private.grammar_remaining_attempt
+ from public,anon,authenticated;
+
+create function studydeck_private.grammar_remaining_hash(p text) returns text
+language sql immutable strict set search_path='' as $$
+ select encode(sha256(convert_to(p,'UTF8')),'hex')
+$$;
+
+create function studydeck_private.grammar_remaining_release_hash(p_lesson uuid,p_external text,
+ p_original text,p_public text,p_section text,p_section_sha text,p_count int)
+returns text language sql immutable strict set search_path='' as $$
+ select studydeck_private.grammar_remaining_hash(jsonb_build_array(
+ 'grammar_remaining_exact_v1',p_lesson,p_external,p_original,p_public,p_section,p_section_sha,p_count)::text)
+$$;
+
+create function studydeck_private.grammar_remaining_catalog_pin(p_lesson uuid,p_hash text)
+returns boolean language sql stable set search_path='' as $$
+ select count(*)=1
+ from studydeck_private.grammar_remaining_manifest m
+ join public.lessons l on l.id=m.lesson_id
+ join public.courses c on c.id=l.course_id
+ where m.lesson_id=p_lesson and l.order_index=m.order_index
+ and c.id='75b34a76-7492-499e-a123-56bfc82ad887'
+ and c.topic='studydeck.catalog.v1.grammar'
+ and c.review_status in('pending','approved') and l.review_status in('pending','approved')
+ and (c.review_status='approved' or c.catalog_access='reference')
+ and (l.review_status='approved' or l.catalog_access='reference')
+ and c.description::jsonb->>'format'='studydeck.catalog.release.v1'
+ and c.description::jsonb->>'source_sha256'='5d30e555af7044bf4bab32ccdf08f19cfe2eda762961081a28bc119003aa7821'
+ and c.description::jsonb->>'state'='ready'
+ and c.description::jsonb->>'authorization'='Owner explicitly confirms ownership and requests upload in chat on 2026-12-14'
+ and studydeck_private.grammar_remaining_hash(c.description::jsonb::text)='7af89527e874209346b3096ebca74c4c9b22141a8f130d4e2e33e989d05d2604'
+ and studydeck_private.grammar_remaining_hash(l.content::jsonb::text)=p_hash
+$$;
+
+-- Operator only, one explicit exact lesson per transaction. Existing catalog
+-- permissions/flags remain unchanged; the original envelope is retained in
+-- private storage before exactly one public content field is redacted.
+create function studydeck_private.stage_grammar_remaining_lesson(
+ p_external text,p_original_sha text,p_public_sha text)
+returns jsonb language plpgsql set search_path='' as $$
+declare m studydeck_private.grammar_remaining_manifest%rowtype;
+ src studydeck_private.grammar_remaining_source%rowtype;
+ candidate studydeck_private.grammar_remaining_manifest_section%rowtype;
+ raw text; doc jsonb; sanitized jsonb; u jsonb;
+ before_projection jsonb; after_projection jsonb; n int; expected_sections int;
+begin
+ select * into strict m from studydeck_private.grammar_remaining_manifest where external_id=p_external;
+ if p_original_sha is distinct from m.original_sha or p_public_sha is distinct from m.public_sha
+ then raise exception 'Exact source confirmation required'; end if;
+ perform 1 from public.courses where id='75b34a76-7492-499e-a123-56bfc82ad887' for share;
+ select content into strict raw from public.lessons where id=m.lesson_id for update;
+ select count(*) into expected_sections from studydeck_private.grammar_remaining_manifest_section where lesson_id=m.lesson_id;
+ select * into src from studydeck_private.grammar_remaining_source where lesson_id=m.lesson_id;
+ if found then
+  if not studydeck_private.grammar_remaining_catalog_pin(m.lesson_id,m.public_sha)
+   or src.original_sha<>m.original_sha or src.public_sha<>m.public_sha
+   or studydeck_private.grammar_remaining_hash(src.original_content::jsonb::text)<>m.original_sha
+   or (select count(*) from studydeck_private.grammar_remaining_release r where r.lesson_id=m.lesson_id)<>expected_sections
+   or exists(select 1 from studydeck_private.grammar_remaining_manifest_section s
+    left join studydeck_private.grammar_remaining_release r on r.lesson_id=s.lesson_id and r.section_id=s.section_id
+    where s.lesson_id=m.lesson_id and (r.section_id is null or r.section_sha<>s.section_sha
+     or r.question_count<>s.question_count or r.release_sha<>studydeck_private.grammar_remaining_release_hash(
+      m.lesson_id,m.external_id,m.original_sha,m.public_sha,s.section_id,s.section_sha,s.question_count)))
+  then raise exception 'Staged source drift'; end if;
+ else
+  if not studydeck_private.grammar_remaining_catalog_pin(m.lesson_id,m.original_sha)
+  then raise exception 'Catalog pin mismatch'; end if;
+  doc:=raw::jsonb; sanitized:=studydeck_private.grammar_public_json(doc);
+  if doc->>'external_id' is distinct from m.external_id
+   or doc->>'format' is distinct from 'studydeck.catalog.lesson.v1'
+   or doc->>'kind' is distinct from 'grammar_lesson'
+   or doc->>'source_file' is distinct from 'assets/data/grammar_lessons.json'
+   or doc->'payload'->>'id' is distinct from m.external_id
+   or doc->'payload'->>'questionCount' is distinct from m.question_count::text
+   or jsonb_array_length(doc->'payload'->'subtopics')<>expected_sections
+   or jsonb_array_length(doc->'payload'->'questions')<>m.question_count
+   or studydeck_private.grammar_remaining_hash(sanitized::text)<>m.public_sha
+   or studydeck_private.grammar_public_json(sanitized) is distinct from sanitized
+  then raise exception 'Envelope pin mismatch'; end if;
+  -- The source duplicates the question collection at lesson level. Verify
+  -- equality before redacting recursively, including both copies.
+  if (select jsonb_agg(q.value order by t.ord,q.ord)
+    from jsonb_array_elements(doc->'payload'->'subtopics') with ordinality t(value,ord)
+    cross join lateral jsonb_array_elements(t.value->'questions') with ordinality q(value,ord))
+     is distinct from doc->'payload'->'questions' then raise exception 'Duplicated question snapshot mismatch'; end if;
+  before_projection:=public.get_catalog_lessons('75b34a76-7492-499e-a123-56bfc82ad887',m.order_index,1);
+  if jsonb_array_length(before_projection)<>1
+   or before_projection->0->>'id' is distinct from m.lesson_id::text
+   or (before_projection->0->>'content')::jsonb is distinct from sanitized
+  then raise exception 'Reference projection mismatch'; end if;
+  insert into studydeck_private.grammar_remaining_source values(m.lesson_id,raw,m.original_sha,m.public_sha);
+  for candidate in select * from studydeck_private.grammar_remaining_manifest_section where lesson_id=m.lesson_id loop
+   select value into strict u from jsonb_array_elements(doc->'payload'->'subtopics') where value->>'id'=candidate.section_id;
+   if studydeck_private.grammar_remaining_hash(u::text)<>candidate.section_sha
+    or jsonb_array_length(u->'questions')<>candidate.question_count
+    or (select count(distinct q->>'id') from jsonb_array_elements(u->'questions') q)<>candidate.question_count
+    or exists(select 1 from jsonb_array_elements(u->'questions') q
+     where coalesce(jsonb_typeof(q->'id'),'')<>'string' or coalesce(q->>'id','')=''
+      or coalesce(jsonb_typeof(q->'questionText'),'')<>'string'
+      or coalesce(jsonb_typeof(q->'correctIndex'),'')<>'number'
+      or coalesce(jsonb_typeof(q->'options'),'')<>'array'
+      or jsonb_array_length(q->'options')<2
+      or exists(select 1 from jsonb_array_elements(q->'options') o where jsonb_typeof(o)<>'string')
+      or not exists(select 1 from jsonb_array_elements(q->'options') with ordinality o(v,i)
+         where (i-1)::text=q->>'correctIndex')
+      or coalesce(jsonb_typeof(q->'explanation'),'')<>'string')
+    then raise exception 'Section pin or key mismatch'; end if;
+   insert into studydeck_private.grammar_remaining_release(section_id,lesson_id,section_sha,question_count,release_sha)
+    values(candidate.section_id,m.lesson_id,candidate.section_sha,candidate.question_count,
+     studydeck_private.grammar_remaining_release_hash(m.lesson_id,m.external_id,m.original_sha,m.public_sha,
+      candidate.section_id,candidate.section_sha,candidate.question_count));
+  end loop;
+  update public.lessons set content=sanitized::text
+   where id=m.lesson_id and course_id='75b34a76-7492-499e-a123-56bfc82ad887';
+  get diagnostics n=row_count;
+  after_projection:=public.get_catalog_lessons('75b34a76-7492-499e-a123-56bfc82ad887',m.order_index,1);
+  if n<>1 or after_projection is distinct from before_projection
+   or not studydeck_private.grammar_remaining_catalog_pin(m.lesson_id,m.public_sha)
+  then raise exception 'Reference redaction failed'; end if;
+ end if;
+ return (select jsonb_agg(jsonb_build_object('section_id',section_id,'release_sha',release_sha,
+  'question_count',question_count,'enabled',enabled,'public_access',public_access) order by section_id)
+  from studydeck_private.grammar_remaining_release r where r.lesson_id=m.lesson_id);
+end $$;
+
+create function studydeck_private.grammar_remaining_actor() returns uuid
+language plpgsql stable set search_path='' as $$
+declare who uuid:=auth.uid(); begin
+ if who is null or coalesce(auth.jwt()->>'role','')<>'authenticated'
+ or coalesce(auth.jwt()->>'is_anonymous','false')<>'false'
+ or not coalesce(public.has_current_learner_consent(),false)
+ then raise exception 'Learner consent required' using errcode='42501'; end if;
+ return who;
+end $$;
+
+create function studydeck_private.grammar_remaining_unit(p_external text,p_section text,p_audience boolean)
+returns jsonb language plpgsql stable set search_path='' as $$
+declare m studydeck_private.grammar_remaining_manifest%rowtype;
+ candidate studydeck_private.grammar_remaining_manifest_section%rowtype;
+ r studydeck_private.grammar_remaining_release%rowtype;
+ src studydeck_private.grammar_remaining_source%rowtype;
+ u jsonb; who uuid;
+begin
+ select * into m from studydeck_private.grammar_remaining_manifest where external_id=p_external;
+ if not found then raise exception 'Release unavailable' using errcode='42501'; end if;
+ select * into candidate from studydeck_private.grammar_remaining_manifest_section where lesson_id=m.lesson_id and section_id=p_section;
+ if not found then raise exception 'Release unavailable' using errcode='42501'; end if;
+ select * into r from studydeck_private.grammar_remaining_release where lesson_id=m.lesson_id and section_id=p_section;
+ if not found then raise exception 'Release unavailable' using errcode='42501'; end if;
+ select * into strict src from studydeck_private.grammar_remaining_source where lesson_id=m.lesson_id;
+ if p_audience then
+  who:=studydeck_private.grammar_remaining_actor();
+  if not r.enabled or (not r.public_access and not exists(select 1 from studydeck_private.grammar_remaining_audience a
+    where a.section_id=p_section and a.user_id=who))
+  then raise exception 'Release unavailable' using errcode='42501'; end if;
+ end if;
+ if src.original_sha<>m.original_sha or src.public_sha<>m.public_sha
+ or not studydeck_private.grammar_remaining_catalog_pin(m.lesson_id,m.public_sha)
+ or studydeck_private.grammar_remaining_hash(src.original_content::jsonb::text)<>m.original_sha
+ or r.section_sha<>candidate.section_sha or r.question_count<>candidate.question_count
+ or r.release_sha<>studydeck_private.grammar_remaining_release_hash(m.lesson_id,m.external_id,
+   m.original_sha,m.public_sha,candidate.section_id,candidate.section_sha,candidate.question_count)
+ then raise exception 'Release drift'; end if;
+ select value into strict u from jsonb_array_elements(src.original_content::jsonb->'payload'->'subtopics') where value->>'id'=p_section;
+ if studydeck_private.grammar_remaining_hash(u::text)<>candidate.section_sha
+  or jsonb_array_length(u->'questions')<>candidate.question_count then raise exception 'Section drift'; end if;
+ return u;
+end $$;
+
+create function studydeck_private.set_grammar_remaining_release(p_external text,p_section text,p_sha text,p_enabled boolean,p_public boolean)
+returns void language plpgsql set search_path='' as $$
+begin
+ if p_enabled is null or p_public is null or (p_public and not p_enabled) then raise exception 'Invalid release state'; end if;
+ if p_enabled then perform studydeck_private.grammar_remaining_unit(p_external,p_section,false); end if;
+ update studydeck_private.grammar_remaining_release r set enabled=p_enabled,public_access=p_public
+ from studydeck_private.grammar_remaining_manifest m where m.external_id=p_external and r.lesson_id=m.lesson_id
+ and r.section_id=p_section and r.release_sha=p_sha;
+ if not found then raise exception 'Release hash mismatch'; end if;
+end $$;
+
+create function public.get_grammar_remaining_section(p_external text,p_section text) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+begin return studydeck_private.grammar_public_json(studydeck_private.grammar_remaining_unit(p_external,p_section,true)); end $$;
+
+create function public.begin_grammar_remaining_attempt(p_external text,p_section text,p_submission_key uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare who uuid:=studydeck_private.grammar_remaining_actor();
+ a studydeck_private.grammar_remaining_attempt%rowtype;
+ r studydeck_private.grammar_remaining_release%rowtype;
+begin
+ if p_submission_key is null then raise exception 'Submission key required'; end if;
+ perform pg_advisory_xact_lock(hashtext(who::text),hashtext('grammar_remaining_v1'));
+ select r0.* into r from studydeck_private.grammar_remaining_release r0
+ join studydeck_private.grammar_remaining_manifest m on m.lesson_id=r0.lesson_id
+ where m.external_id=p_external and r0.section_id=p_section for share of r0;
+ if not found then raise exception 'Release unavailable' using errcode='42501'; end if;
+ perform studydeck_private.grammar_remaining_unit(p_external,p_section,true);
+ select * into a from studydeck_private.grammar_remaining_attempt where owner_id=who and submission_key=p_submission_key;
+ if found then
+  if a.section_id<>p_section or a.release_sha<>r.release_sha then raise exception 'Submission key conflict'; end if;
+ else
+  if (select count(*) from studydeck_private.grammar_remaining_attempt where owner_id=who and created_at>now()-interval '1 hour')>=60
+  then raise exception 'Attempt limit'; end if;
+  insert into studydeck_private.grammar_remaining_attempt(owner_id,section_id,release_sha,submission_key,question_count)
+   values(who,p_section,r.release_sha,p_submission_key,r.question_count) returning * into a;
+ end if;
+ return jsonb_build_object('attempt_id',a.id,'total_questions',a.question_count);
+end $$;
+
+create function public.submit_grammar_remaining_answers(p_attempt_id uuid,p_answers jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare who uuid:=studydeck_private.grammar_remaining_actor();
+ a studydeck_private.grammar_remaining_attempt%rowtype; ext text; u jsonb; points int;
+begin
+ select * into a from studydeck_private.grammar_remaining_attempt where id=p_attempt_id and owner_id=who for update;
+ if not found then raise exception 'Attempt unavailable' using errcode='42501'; end if;
+ select m.external_id into ext from studydeck_private.grammar_remaining_release r
+ join studydeck_private.grammar_remaining_manifest m on m.lesson_id=r.lesson_id
+ where r.section_id=a.section_id and r.release_sha=a.release_sha for share of r;
+ if not found then raise exception 'Attempt release changed'; end if;
+ u:=studydeck_private.grammar_remaining_unit(ext,a.section_id,true);
+ if a.submitted_at is not null then
+  if p_answers is distinct from a.answers then raise exception 'Submitted answers immutable'; end if;
+ else
+  if coalesce(jsonb_typeof(p_answers),'')<>'object' then raise exception 'Answers required'; end if;
+  if (select count(*) from jsonb_object_keys(p_answers))<>a.question_count
+   or exists(select 1 from jsonb_array_elements(u->'questions') q where
+    coalesce(jsonb_typeof(p_answers->(q->>'id')),'')<>'string'
+    or not exists(select 1 from jsonb_array_elements(q->'options') with ordinality o(v,i)
+      where (i-1)::text=p_answers->>(q->>'id')))
+   then raise exception 'Full valid answers required'; end if;
+  select count(*) into points from jsonb_array_elements(u->'questions') q where q->>'correctIndex'=p_answers->>(q->>'id');
+  update studydeck_private.grammar_remaining_attempt set submitted_at=now(),answers=p_answers,score=points where id=a.id returning * into a;
+ end if;
+ return jsonb_build_object('result_id',a.id,'score',a.score,'total_questions',a.question_count,
+  'band_score',null,'score_origin','server_exact_v1');
+end $$;
+
+create function public.get_grammar_remaining_review(p_attempt_id uuid) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare who uuid:=studydeck_private.grammar_remaining_actor();
+ a studydeck_private.grammar_remaining_attempt%rowtype; ext text; u jsonb; answer_map jsonb;
+begin
+ select * into a from studydeck_private.grammar_remaining_attempt where id=p_attempt_id and owner_id=who and submitted_at is not null;
+ if not found then raise exception 'Review unavailable' using errcode='42501'; end if;
+ select m.external_id into ext from studydeck_private.grammar_remaining_release r
+ join studydeck_private.grammar_remaining_manifest m on m.lesson_id=r.lesson_id
+ where r.section_id=a.section_id and r.release_sha=a.release_sha;
+ if not found then raise exception 'Attempt release changed'; end if;
+ u:=studydeck_private.grammar_remaining_unit(ext,a.section_id,true);
+ select jsonb_object_agg(q->>'id',jsonb_build_object('answer',q->>'correctIndex','explanation',q->>'explanation')) into answer_map
+ from jsonb_array_elements(u->'questions') q;
+ return jsonb_build_object('attempt_id',a.id,'submitted_answers',a.answers,
+  'questions',answer_map,'transcripts','{}'::jsonb);
+end $$;
+
+revoke all on function studydeck_private.grammar_remaining_hash(text),
+ studydeck_private.grammar_remaining_release_hash(uuid,text,text,text,text,text,int),
+ studydeck_private.grammar_remaining_catalog_pin(uuid,text),
+ studydeck_private.stage_grammar_remaining_lesson(text,text,text),
+ studydeck_private.grammar_remaining_actor(),
+ studydeck_private.grammar_remaining_unit(text,text,boolean),
+ studydeck_private.set_grammar_remaining_release(text,text,text,boolean,boolean)
+ from public,anon,authenticated;
+revoke all on function public.get_grammar_remaining_section(text,text),
+ public.begin_grammar_remaining_attempt(text,text,uuid),public.submit_grammar_remaining_answers(uuid,jsonb),
+ public.get_grammar_remaining_review(uuid) from public,anon,authenticated;
+grant execute on function public.get_grammar_remaining_section(text,text),
+ public.begin_grammar_remaining_attempt(text,text,uuid),public.submit_grammar_remaining_answers(uuid,jsonb),
+ public.get_grammar_remaining_review(uuid) to authenticated;
+
+-- Verify effective ACLs, including inherited grants, without revoking existing
+-- shared schema usage or touching unrelated resources.
+do $acl$
+declare t record; f record; role_name text;
+begin
+ for role_name in select unnest(array['anon','authenticated']) loop
+  for t in select c.oid,c.relrowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='studydeck_private' and c.relname in('grammar_remaining_manifest','grammar_remaining_manifest_section',
+       'grammar_remaining_source','grammar_remaining_release','grammar_remaining_audience','grammar_remaining_attempt') and c.relkind='r'
+  loop
+   if not t.relrowsecurity or has_table_privilege(role_name,t.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+   or has_any_column_privilege(role_name,t.oid,'SELECT,INSERT,UPDATE,REFERENCES') then raise exception 'Private Grammar ACL violation'; end if;
+  end loop;
+  for f in select p.oid from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='studydeck_private'
+    and p.proname in('grammar_remaining_hash','grammar_remaining_release_hash','grammar_remaining_catalog_pin',
+      'stage_grammar_remaining_lesson','grammar_remaining_actor','grammar_remaining_unit','set_grammar_remaining_release')
+  loop
+   if has_function_privilege(role_name,f.oid,'EXECUTE') then raise exception 'Private Grammar RPC ACL violation'; end if;
+  end loop;
+  for f in select p.oid from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'
+    and p.proname in('get_grammar_remaining_section','begin_grammar_remaining_attempt',
+      'submit_grammar_remaining_answers','get_grammar_remaining_review')
+  loop
+   if has_function_privilege(role_name,f.oid,'EXECUTE') is distinct from (role_name='authenticated')
+   then raise exception 'Public Grammar RPC ACL violation'; end if;
+  end loop;
+ end loop;
+end $acl$;
+commit;

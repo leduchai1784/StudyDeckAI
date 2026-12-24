@@ -1,0 +1,1121 @@
+{
+  "source_sha256": "5d30e555af7044bf4bab32ccdf08f19cfe2eda762961081a28bc119003aa7821",
+  "source_blob": "ae79256777c67cbebd95fbf59533b9d0bdf5b38d",
+  "course_id": "75b34a76-7492-499e-a123-56bfc82ad887",
+  "read_only_audit_date": "2026-12-24",
+  "live_reference_projection_parity": true,
+  "live_review_status": "pending",
+  "live_catalog_access": "reference",
+  "lessons": [
+    {
+      "external_id": "grm_01_word_forms",
+      "order_index": 0,
+      "original_sha": "dde697ac92e516c389700d656f0d0eee1250baa847d7a2db2d2d3f12ed22b821",
+      "public_sha": "f50e95631f0b5849e90541cf89bf0879526018bd4d29391cedbd81350cd88d80",
+      "question_count": 303,
+      "sections": [
+        {
+          "section_id": "grm-word-forms_sub_1",
+          "question_count": 50,
+          "section_sha": "8389032ee847ca5e2f631812c1dbfa45f32c07fd9b524534bd7acb42e4504e32"
+        },
+        {
+          "section_id": "grm-word-forms_sub_2",
+          "question_count": 52,
+          "section_sha": "81abe11452d64ccedaf89da90bc6dafaa610fae962c8b8d6c1f8e2f8fbcbaaa2"
+        },
+        {
+          "section_id": "grm-word-forms_sub_3",
+          "question_count": 51,
+          "section_sha": "997eefaa6c854901fccab6ebfb10ecfebe4dc187a94d77dcb0df9c740be5a65f"
+        },
+        {
+          "section_id": "grm-word-forms_sub_4",
+          "question_count": 50,
+          "section_sha": "9d2ca82e69a5747ffa0d63686ad6cfc37c3373afe500ffa099934fed51b0c977"
+        },
+        {
+          "section_id": "grm-word-forms_sub_5",
+          "question_count": 100,
+          "section_sha": "9935a8750e6153d1132f61737a83a790875e0e057cd46970ec75c1ce61bd1bd8"
+        }
+      ],
+      "lesson_id": "63cf98fa-bc6b-4701-bcaf-8d47013c54c6"
+    },
+    {
+      "external_id": "grm_03_pronouns",
+      "order_index": 2,
+      "original_sha": "57e8dc8800003a0ac091f57abe8e1676dd20686205146ae73baa2ffdc2e7fdef",
+      "public_sha": "b927adfcb6efece8d3f14a83335a5789ed1719c64d2aa792eaa9176e5dae9189",
+      "question_count": 196,
+      "sections": [
+        {
+          "section_id": "grm-pronouns_sub_1",
+          "question_count": 34,
+          "section_sha": "cadf8baeb2e9473802e075b8c13777fd0f64f15db4c54846fa7327e674a0b6f1"
+        },
+        {
+          "section_id": "grm-pronouns_sub_2",
+          "question_count": 33,
+          "section_sha": "46af0d0ad791ddbb452a7209011e7b5c13c12eabd7b9b85459f290fb07aedf76"
+        },
+        {
+          "section_id": "grm-pronouns_sub_3",
+          "question_count": 31,
+          "section_sha": "2fc49f9a092587f2287f4289a219bdbe09ed2b22b06632f0ccfa93e6d8134c5d"
+        },
+        {
+          "section_id": "grm-pronouns_sub_4",
+          "question_count": 98,
+          "section_sha": "e0883bd49d477eafc20f5cc36bd5b0ddf64bda37b1d5f6573ffc2596a31fd7d1"
+        }
+      ],
+      "lesson_id": "afb670cc-227a-480b-ad46-56e77c95ba1d"
+    },
+    {
+      "external_id": "grm_04_determiners",
+      "order_index": 3,
+      "original_sha": "bd716b8d8b2d747c3a156f0eff0d8d060cde5df3ba1aea7ae47432c38c969eca",
+      "public_sha": "0c167de40302aa39ce0de6b9f16fb7ce149911c03cd71a9f23ac9a0e9eadef94",
+      "question_count": 180,
+      "sections": [
+        {
+          "section_id": "grm-determiners_sub_1",
+          "question_count": 30,
+          "section_sha": "77ecf0cd1cd9b14917435dea35ff56f3f8f7fce6cba25372e4aaa57a3c5e8843"
+        },
+        {
+          "section_id": "grm-determiners_sub_2",
+          "question_count": 31,
+          "section_sha": "dfb1017a184c41531087d6dba5828139f8a94fbf28c89fb87eaba139c5b2eff6"
+        },
+        {
+          "section_id": "grm-determiners_sub_3",
+          "question_count": 29,
+          "section_sha": "fccc2334a99a159096e88787b35ddc1a5afe5be63a0b13cd3e322780d4ea8e85"
+        },
+        {
+          "section_id": "grm-determiners_sub_4",
+          "question_count": 90,
+          "section_sha": "023dd9425ef1e673d0002d2ffa83ad3a931822a20861bcb11b2756c6f33f6c14"
+        }
+      ],
+      "lesson_id": "d9af264a-0f20-4e03-87d9-2db6f0463315"
+    },
+    {
+      "external_id": "grm_05_collocations",
+      "order_index": 4,
+      "original_sha": "8a42bc16284199c25667d258db111b158347021d0d4116e6387d7893b9e7f4cf",
+      "public_sha": "18ca1e3b15e8672521fd5b07e41759360b600e8444624db67683651fa23daa2d",
+      "question_count": 189,
+      "sections": [
+        {
+          "section_id": "grm-collocations_sub_1",
+          "question_count": 29,
+          "section_sha": "286b484ba6c76d18427c2d5089325037e4422744d9bfbf8ce0fbac70a3a2a62d"
+        },
+        {
+          "section_id": "grm-collocations_sub_2",
+          "question_count": 29,
+          "section_sha": "492522bce2acaf6bfb779567b390344907aab33ddac5bbdcd93dc9748c0e3ebd"
+        },
+        {
+          "section_id": "grm-collocations_sub_3",
+          "question_count": 29,
+          "section_sha": "13577674e8e8d56676bb18d72356c3c41a805290efe214aa717a3b44c2a27722"
+        },
+        {
+          "section_id": "grm-collocations_sub_4",
+          "question_count": 102,
+          "section_sha": "de4468d6c91345aec5e75641fb4f46b5fb3e952dcf9dde296fa8522a5f46b6f1"
+        }
+      ],
+      "lesson_id": "ae1a6e39-41ec-46b5-90c3-62c448ae0f6d"
+    },
+    {
+      "external_id": "grm_06_tenses",
+      "order_index": 5,
+      "original_sha": "bdbe5a4954176c7b47a052b757d554b5acd837f83cac5d24b18ef07a463dbe99",
+      "public_sha": "0816113760096da749bf3a925aa791d9a9c1a51a7d9aff28101ff58d6e863ee5",
+      "question_count": 560,
+      "sections": [
+        {
+          "section_id": "grm-tenses_sub_1",
+          "question_count": 30,
+          "section_sha": "dfeaeec630108157e3c3b920f329e0c5983034369b13bd4714f5a0951f2d581a"
+        },
+        {
+          "section_id": "grm-tenses_sub_2",
+          "question_count": 30,
+          "section_sha": "bd8288fbc36642636183330fd8c3afe032ff829557d4404a6c705043362ece4e"
+        },
+        {
+          "section_id": "grm-tenses_sub_3",
+          "question_count": 30,
+          "section_sha": "2894cc9b75c0cbf975bb267b1e811d6da290b088a6324fa72abb57c7c433d207"
+        },
+        {
+          "section_id": "grm-tenses_sub_4",
+          "question_count": 30,
+          "section_sha": "86bd2808e5acab998258d7b343799a09b306b3dd7510f296fe1c97b571a31615"
+        },
+        {
+          "section_id": "grm-tenses_sub_5",
+          "question_count": 30,
+          "section_sha": "77e4fe12e8e5e6fb9181fab57c8ff3b0674ad95dee3042dd800581f8bf8094b9"
+        },
+        {
+          "section_id": "grm-tenses_sub_6",
+          "question_count": 30,
+          "section_sha": "110cf7bddf47026e104b29ad012a1cb9223a49ee92daf8902f5f4da2474afe26"
+        },
+        {
+          "section_id": "grm-tenses_sub_7",
+          "question_count": 30,
+          "section_sha": "ee907cd942531495c47b46b1f21a5302de17c6b223e5766c951f55bde70b70dd"
+        },
+        {
+          "section_id": "grm-tenses_sub_8",
+          "question_count": 30,
+          "section_sha": "b39415cbac74abf88012e51541e3046989fec57743c9b017f77912274aebcb58"
+        },
+        {
+          "section_id": "grm-tenses_sub_9",
+          "question_count": 30,
+          "section_sha": "4d74f0bb839d7a0920d8e75fffb50877a6483d6fd35a6f6e9598e2efa9e266c5"
+        },
+        {
+          "section_id": "grm-tenses_sub_10",
+          "question_count": 30,
+          "section_sha": "69def0f3c45d976a3894ecddf85be721adad2598307b4b5569e4a9062d8a1a17"
+        },
+        {
+          "section_id": "grm-tenses_sub_11",
+          "question_count": 30,
+          "section_sha": "001dd9e0d8a461f7c8e57b51e337fb81fe4932cc1601a209c3e204b592a52376"
+        },
+        {
+          "section_id": "grm-tenses_sub_12",
+          "question_count": 30,
+          "section_sha": "7cc0cfbbbbba789f086288b0fa62a077328423e2c9a8aaf02470b1c92f1ed024"
+        },
+        {
+          "section_id": "grm-tenses_sub_13",
+          "question_count": 200,
+          "section_sha": "8797220e9b7262d6b701f46969019439d0ba5f33ab969747be9b139d27ea4dab"
+        }
+      ],
+      "lesson_id": "bd366923-5bcf-4edd-b2d2-b6bb44b27739"
+    },
+    {
+      "external_id": "grm_07_passive",
+      "order_index": 6,
+      "original_sha": "103c5317e99155f478b8e749124b442b7a425b95848a38678fd4c92dbe659acd",
+      "public_sha": "6553acb44fabe4affd70f21ccb2f240cbddaa96e50f229308e8935ad6b5add19",
+      "question_count": 298,
+      "sections": [
+        {
+          "section_id": "grm-passive_sub_1",
+          "question_count": 50,
+          "section_sha": "19a9434d97fcb32bc2a3486769b0a6959d97d334db48c44146444481be4251d0"
+        },
+        {
+          "section_id": "grm-passive_sub_2",
+          "question_count": 50,
+          "section_sha": "db3f97ae7b586413decda4cd6abaff890f51d1689b2bbdbba058e6fe205f518d"
+        },
+        {
+          "section_id": "grm-passive_sub_3",
+          "question_count": 49,
+          "section_sha": "555373902c986f35924dc84a27066752cde878011bb00a6e453167d7bfcc9719"
+        },
+        {
+          "section_id": "grm-passive_sub_4",
+          "question_count": 49,
+          "section_sha": "ce4db1d9d072d706ce87e7c4dff75d5ddec8090323dbd6885e82d277de88e176"
+        },
+        {
+          "section_id": "grm-passive_sub_5",
+          "question_count": 100,
+          "section_sha": "8574524cdae499f5d1089d74a2251ad5ef229454dde6161c1951474ac7193b48"
+        }
+      ],
+      "lesson_id": "53cf7d99-9125-4425-8163-6bcce7efc452"
+    },
+    {
+      "external_id": "grm_08_modals",
+      "order_index": 7,
+      "original_sha": "ecd47dc1991f2027b168b66e6e5ffbe3b4cf6fe539d782dcfd7daf8ed606cfba",
+      "public_sha": "323ae13a26afdc37a0074f164be57ded05f7ff2f2438914e74676f99d552a89a",
+      "question_count": 272,
+      "sections": [
+        {
+          "section_id": "grm-modals_sub_1",
+          "question_count": 44,
+          "section_sha": "793d6aa84824cb02f5f9ea0df848c84c16b41587ef56ef45f6a310b7338adb2c"
+        },
+        {
+          "section_id": "grm-modals_sub_2",
+          "question_count": 43,
+          "section_sha": "d1b3e56698ae7f5d62ab4f4a8c5bc4d2ba8d5881055ef00d2cf658ab7d423b59"
+        },
+        {
+          "section_id": "grm-modals_sub_3",
+          "question_count": 43,
+          "section_sha": "213dfa50144d57516486e7d64e97b20769b54c1187534ecd58fd0c5d3110ff92"
+        },
+        {
+          "section_id": "grm-modals_sub_4",
+          "question_count": 42,
+          "section_sha": "ec84803ac17ad46e6f1d1ba8929140a79e51c8cf148ea10bc21eeeecaee3737e"
+        },
+        {
+          "section_id": "grm-modals_sub_5",
+          "question_count": 100,
+          "section_sha": "62f83208f8b923168eec28c9354fdf37ee53940159bf69819fbb62514cde4efe"
+        }
+      ],
+      "lesson_id": "0c644dab-f3f6-4ccd-aeb8-eee6364dcf89"
+    },
+    {
+      "external_id": "grm_09_sv_agreement",
+      "order_index": 8,
+      "original_sha": "e82943fc787a2fa3e3bdb2150c053e71b1abdbbb728a2711ad3026eddc72363c",
+      "public_sha": "eaa7d1dd9e22b399f373a87fd93bdb84796f94dcd49a2946ae13382ea7ae9be3",
+      "question_count": 174,
+      "sections": [
+        {
+          "section_id": "grm-sv-agreement_sub_1",
+          "question_count": 29,
+          "section_sha": "2781c588589fd2083d69d88aed1126af7769ec8ec0457147bf685bcf73f108ed"
+        },
+        {
+          "section_id": "grm-sv-agreement_sub_2",
+          "question_count": 29,
+          "section_sha": "50e0b6a551f7446f3c39a4b5e3b5be220a30a9ee555f756ed5ec261d9596c97c"
+        },
+        {
+          "section_id": "grm-sv-agreement_sub_3",
+          "question_count": 29,
+          "section_sha": "397ed1432975069c657b9e46a0eef2cf33f82a3ebab4873706896a58dfbe997a"
+        },
+        {
+          "section_id": "grm-sv-agreement_sub_4",
+          "question_count": 87,
+          "section_sha": "598e8a36ecbc76a2d2e012ba48082acf04040adfcaca022e0008d1bf28e9a1a6"
+        }
+      ],
+      "lesson_id": "4391b7bf-d4c3-48c9-9690-75e320fb6df5"
+    },
+    {
+      "external_id": "grm_10_imperatives",
+      "order_index": 9,
+      "original_sha": "e6912288dfd29279549d2b4b907c5a2d311660ca80286ccf09da76d73dba84d8",
+      "public_sha": "a666eb9aba096b21615040a0fa0f6a276a6640d9b403d27a1d7d85785d0cbf0e",
+      "question_count": 170,
+      "sections": [
+        {
+          "section_id": "grm-imperatives_sub_1",
+          "question_count": 28,
+          "section_sha": "353c4e99acd314c9ef9e0b1c72340ec0b373d9538e750aa18a7f8907f684751d"
+        },
+        {
+          "section_id": "grm-imperatives_sub_2",
+          "question_count": 28,
+          "section_sha": "695bca58e5261d2200f3bdc0eb8978df481718bfc8637324d49c71d10f14104c"
+        },
+        {
+          "section_id": "grm-imperatives_sub_3",
+          "question_count": 29,
+          "section_sha": "8e3905877baa140cb0c21a1e1bac44b37282b26c9e5ced805ec10bc92636698f"
+        },
+        {
+          "section_id": "grm-imperatives_sub_4",
+          "question_count": 85,
+          "section_sha": "045889424263396ce3991122e3688a7fd949e7ee6d8c4588590b752159ed7147"
+        }
+      ],
+      "lesson_id": "3d761231-d0f3-4c63-8ccc-44f969ed5a97"
+    },
+    {
+      "external_id": "grm_11_relative_clauses",
+      "order_index": 10,
+      "original_sha": "d037aa048a1ac2389e14841272ed00c6c1be6abf115fc646079d9e5de71f0e22",
+      "public_sha": "319d562d4e9e0cb61d25224b7cfc515afa61ea1c0460bafe95b7f68d41ed6abb",
+      "question_count": 295,
+      "sections": [
+        {
+          "section_id": "grm-relative-clauses_sub_1",
+          "question_count": 49,
+          "section_sha": "a2da92b8449dc333b664a2a95a822a4034b8f0f6437cc6c6f81f8399ca4043a6"
+        },
+        {
+          "section_id": "grm-relative-clauses_sub_2",
+          "question_count": 49,
+          "section_sha": "c15771fe914f44fccfed20d6cea34c890a308412a527805715d3071939acfce0"
+        },
+        {
+          "section_id": "grm-relative-clauses_sub_3",
+          "question_count": 48,
+          "section_sha": "660cea3c76ffdbf0bca8e6b53cae5da5b0ea9f0e39ee3ea50648d4398b11c0ce"
+        },
+        {
+          "section_id": "grm-relative-clauses_sub_4",
+          "question_count": 49,
+          "section_sha": "490d17a365f933c4dfab2dfad68eb19735a850ee8019ee4aa59479771a87c896"
+        },
+        {
+          "section_id": "grm-relative-clauses_sub_5",
+          "question_count": 100,
+          "section_sha": "116ac0acc26634a3436fe04994091bbc9fb3b5be090c21de57e136f52f838219"
+        }
+      ],
+      "lesson_id": "0d92e9c7-6dbf-49d2-b851-7aedc29e742e"
+    },
+    {
+      "external_id": "grm_12_complex_sentences",
+      "order_index": 11,
+      "original_sha": "47f0caff55f6ce2a0fde6a28dc09612b8e4cb5bd18cb3fd402bcdc0d4a282b7e",
+      "public_sha": "c7f6bba8167941431b470d87d118eb0c6638d810b92ffe0fb475415cd3aac719",
+      "question_count": 413,
+      "sections": [
+        {
+          "section_id": "grm-complex-sentences_sub_1",
+          "question_count": 40,
+          "section_sha": "f1c8c9bf49e0f217346838f839b270e4f48f314576be95111449ebe87ed64d3e"
+        },
+        {
+          "section_id": "grm-complex-sentences_sub_2",
+          "question_count": 39,
+          "section_sha": "9adf57e6017f6fe7facbbac9ecfde66603e4da39785ed1ee2d641ee88e60a212"
+        },
+        {
+          "section_id": "grm-complex-sentences_sub_3",
+          "question_count": 39,
+          "section_sha": "905fd29394dc4ccde3b4264acb7741f7f21b281788f0afee7ab15b663e0892ac"
+        },
+        {
+          "section_id": "grm-complex-sentences_sub_4",
+          "question_count": 39,
+          "section_sha": "0182d8b4ae81dac517494da92f26b16938851c8213b604f7b5d74c11fabcfef2"
+        },
+        {
+          "section_id": "grm-complex-sentences_sub_5",
+          "question_count": 39,
+          "section_sha": "1e1541f5396efb03db1da50855a83ca348c32c3b7e2cad628ae3ace41ee95f68"
+        },
+        {
+          "section_id": "grm-complex-sentences_sub_6",
+          "question_count": 39,
+          "section_sha": "31634ec3b74c9e391af0204cb8b7d2d76325634fe2d5a6f8cb5f3dddf30d3c63"
+        },
+        {
+          "section_id": "grm-complex-sentences_sub_7",
+          "question_count": 39,
+          "section_sha": "661e26c99f1fa76aa1213ee0b665c24291c447d09bea5db5e39e834eca58cc28"
+        },
+        {
+          "section_id": "grm-complex-sentences_sub_8",
+          "question_count": 39,
+          "section_sha": "39ca9cc71999ac0b5797d95c9ef9b8cda1b1db535eec728ae0a6b9599831ec2c"
+        },
+        {
+          "section_id": "grm-complex-sentences_sub_9",
+          "question_count": 100,
+          "section_sha": "80b2eb61f17763e158a0e872d0b91a29db1fee1a0dd1401cf27c1dde0d5db82d"
+        }
+      ],
+      "lesson_id": "33386252-8504-420e-97e7-2b3558e1415c"
+    },
+    {
+      "external_id": "grm_13_conditionals",
+      "order_index": 12,
+      "original_sha": "02e40b76cf546f2be2c4705264cad1b0e673543d3c609e46359c8695ac1983d8",
+      "public_sha": "d52db12c972c2d3b191a6d6cb04c3ae8c7e9d0808042d4179d0ccd8076bcb054",
+      "question_count": 275,
+      "sections": [
+        {
+          "section_id": "grm-conditionals_sub_1",
+          "question_count": 39,
+          "section_sha": "03c586faa5b6dbd46f5c8c7beaa12d749fd76706769da1c39f4713477ced85cf"
+        },
+        {
+          "section_id": "grm-conditionals_sub_2",
+          "question_count": 40,
+          "section_sha": "39dbc2e10bef5d5f11d1cf0ddba3155f8420c2879e5740304f67cebb3253378e"
+        },
+        {
+          "section_id": "grm-conditionals_sub_3",
+          "question_count": 39,
+          "section_sha": "a7e5e53ed775e5e710e314e4a8c5bab806c956b20c4d743c4350f88e53800784"
+        },
+        {
+          "section_id": "grm-conditionals_sub_4",
+          "question_count": 57,
+          "section_sha": "24d4c513c1e7a3424ed231420cf66ed29f74c6b40cdb9d34fd23064ac5060988"
+        },
+        {
+          "section_id": "grm-conditionals_sub_5",
+          "question_count": 100,
+          "section_sha": "15ad862efbb70cf89628059f4ecd7f82034b770f9c83f7d6ca339a840e3be146"
+        }
+      ],
+      "lesson_id": "cb75f93f-2ef0-424b-b9fc-22cf20953919"
+    },
+    {
+      "external_id": "grm_14_participle_clauses",
+      "order_index": 13,
+      "original_sha": "86456cc7e81b3bf4fb1bc65c85d176b2b9f4b0c82cf5cefb178cbb03b63ea7de",
+      "public_sha": "11e99d82bd58c72fbc605f6764bc2dcfd3c5847b655f82990f2d1f0790977f25",
+      "question_count": 205,
+      "sections": [
+        {
+          "section_id": "grm-participle-clauses_sub_1",
+          "question_count": 38,
+          "section_sha": "2f0d5b6336f442ae2aa2636aa0acc5b0bcc3b517cbf45acc3613ce67ece9d0c9"
+        },
+        {
+          "section_id": "grm-participle-clauses_sub_2",
+          "question_count": 37,
+          "section_sha": "4e825122959ddfa7eeb90b38968c4ad3b6ce49e2e675e38baed5907b7c152a98"
+        },
+        {
+          "section_id": "grm-participle-clauses_sub_3",
+          "question_count": 30,
+          "section_sha": "128555b61a7b09a8b478c1e8d959f4c112d917a59613cc18d3f392c99bdfcef9"
+        },
+        {
+          "section_id": "grm-participle-clauses_sub_4",
+          "question_count": 100,
+          "section_sha": "37171d974fcaf770cbd5e1edc5cf33f80a6f286ccef89bd9bf2234dff8793368"
+        }
+      ],
+      "lesson_id": "321fa1f5-78a8-402f-8314-e1d492424a08"
+    },
+    {
+      "external_id": "grm_15_reported_speech",
+      "order_index": 14,
+      "original_sha": "235f7180666af283ba0b1af0d1b68d7a3f2519e33cabba790381a30440b0e2e3",
+      "public_sha": "4b2bde0d265857ea93b11cd197585057ea56495eeb96eaeb30c90fcd6ab4bb07",
+      "question_count": 289,
+      "sections": [
+        {
+          "section_id": "grm-reported-speech_sub_1",
+          "question_count": 49,
+          "section_sha": "04bd83b6f8839b4420554c99791836b42bc9749a8c25e52a2c5eccb33ea88941"
+        },
+        {
+          "section_id": "grm-reported-speech_sub_2",
+          "question_count": 45,
+          "section_sha": "47dae37c468b97c031eb32ad3ea20adf3fc1137075a4674b583076defdada38f"
+        },
+        {
+          "section_id": "grm-reported-speech_sub_3",
+          "question_count": 46,
+          "section_sha": "88ab432b634bd2863c96ea5fd642e2b07e799967e22385579a2826b210a605fe"
+        },
+        {
+          "section_id": "grm-reported-speech_sub_4",
+          "question_count": 49,
+          "section_sha": "1c9ee5a35e1745e22cf36973edd184718c84e7ce4cca5e0c4061a1c1d73b788d"
+        },
+        {
+          "section_id": "grm-reported-speech_sub_5",
+          "question_count": 100,
+          "section_sha": "bd19a3ca6d4711da9cb6d0cc05b8dffbb9b3a67e0d96dc3db087536f036bac03"
+        }
+      ],
+      "lesson_id": "fbdb65b3-f1b5-4802-a9fe-2d7268a51d90"
+    },
+    {
+      "external_id": "grm_16_comparatives",
+      "order_index": 15,
+      "original_sha": "a11c754ff95825640f5a81931aaa88c9772308ceb2ce1ba78b905e58bd2cc3f9",
+      "public_sha": "34b226a0557bf6544513e604165a4d1d319ca80127ee361c641dc1163b94eae4",
+      "question_count": 344,
+      "sections": [
+        {
+          "section_id": "grm-comparatives_sub_1",
+          "question_count": 49,
+          "section_sha": "10e6bb73450470da8c9a55f105fd863539c7a3acc347f3cc6542750ab941f57d"
+        },
+        {
+          "section_id": "grm-comparatives_sub_2",
+          "question_count": 49,
+          "section_sha": "cae26f27006c41343a0f869539ae5d0e14675d0dae37614ca4fbd63d6153bffe"
+        },
+        {
+          "section_id": "grm-comparatives_sub_3",
+          "question_count": 49,
+          "section_sha": "dea9eefab1ae08d2568bc670e9c5ed85aaec3d686091323e8fbb3826bbb2d295"
+        },
+        {
+          "section_id": "grm-comparatives_sub_4",
+          "question_count": 48,
+          "section_sha": "a2c399b0ed7ccb7f57f81646cf89ac7bccc67b459395fcebed61220ab392e24b"
+        },
+        {
+          "section_id": "grm-comparatives_sub_5",
+          "question_count": 49,
+          "section_sha": "9f22c3de8558f97bcff6251105d58ed3c712f72800a2408e7eec731c55e007b6"
+        },
+        {
+          "section_id": "grm-comparatives_sub_6",
+          "question_count": 100,
+          "section_sha": "563863c249fdfa843bbda184caa65c08fded44e9181a8549033f11f3a0d0379d"
+        }
+      ],
+      "lesson_id": "93c341db-0d76-400a-8cdf-b507df5e6c69"
+    },
+    {
+      "external_id": "grm_17_questions",
+      "order_index": 16,
+      "original_sha": "85077a643124f47cf001ec13847e89bdc0059bd7da67473c2ecc71996124c20b",
+      "public_sha": "3b8c9fc3cd659fc8283d7105bef9a80ebe10e6fcbf163f13e71a8b6106737619",
+      "question_count": 276,
+      "sections": [
+        {
+          "section_id": "grm-questions_sub_1",
+          "question_count": 49,
+          "section_sha": "8ea256b3f9cbfce3733939453e5996fdf55e4df803c0400057406606aceb9c96"
+        },
+        {
+          "section_id": "grm-questions_sub_2",
+          "question_count": 44,
+          "section_sha": "8e1992982c241f815bd9c56d29d4de1ce7dbaa0e1a32959b4f6bd4f4e83c03ac"
+        },
+        {
+          "section_id": "grm-questions_sub_3",
+          "question_count": 44,
+          "section_sha": "347102d39a87ce4587455bda609fbad5a66bbabea0acb455715b7ee4cf8fd577"
+        },
+        {
+          "section_id": "grm-questions_sub_4",
+          "question_count": 39,
+          "section_sha": "de7bda83e8b81094c417947b68b52dc3bfc7063d3b703dd5515d080980a823b2"
+        },
+        {
+          "section_id": "grm-questions_sub_5",
+          "question_count": 100,
+          "section_sha": "ea24218b2bf30b4800b9b7baf640767cecb4a0a260ae89e465732a0bc64a673a"
+        }
+      ],
+      "lesson_id": "16b6fc83-27a5-4965-9244-b11664137715"
+    },
+    {
+      "external_id": "grm_18_cleft_emphasis",
+      "order_index": 17,
+      "original_sha": "80b5ca39bfdc4fc2c58ba328e88c15a98afbcea09dcf8fdb51a5a46422e64781",
+      "public_sha": "8d42ab1a335901da68187125be077e353eb552653df71f6d1a15569fdbd0fcdc",
+      "question_count": 164,
+      "sections": [
+        {
+          "section_id": "grm-cleft-emphasis_sub_1",
+          "question_count": 29,
+          "section_sha": "ac3dc45ad4e96805eea759786f24ae510eb3d1a90cc2394041854e796b78cc49"
+        },
+        {
+          "section_id": "grm-cleft-emphasis_sub_2",
+          "question_count": 27,
+          "section_sha": "d2c01ad2041f7a937c1904d5296834961e8914dcb5a2beb3ed839a5ce5592bc3"
+        },
+        {
+          "section_id": "grm-cleft-emphasis_sub_3",
+          "question_count": 26,
+          "section_sha": "d69e84c6248e15fbaa4022a19d324ebab14aada8a3f183c86dc8ff199d72d356"
+        },
+        {
+          "section_id": "grm-cleft-emphasis_sub_4",
+          "question_count": 82,
+          "section_sha": "ad3ece78fe7ca76f4122585e09ef21b95c76a35a13f0e7e82d073447d8cdf4ad"
+        }
+      ],
+      "lesson_id": "1ccdc582-8b00-4a04-99b4-1dac99125a87"
+    },
+    {
+      "external_id": "grm_19_parallelism_ellipsis",
+      "order_index": 18,
+      "original_sha": "401fadb6a67d878c738c7e2098badf6ab5c759c3b94f9a7de619886f48ce4797",
+      "public_sha": "778fc99b5e0c89c4c79c44442073b63b4bc6fe55b1b40254278f0101e7af14b7",
+      "question_count": 174,
+      "sections": [
+        {
+          "section_id": "grm-parallelism-ellipsis_sub_1",
+          "question_count": 29,
+          "section_sha": "a9f0f13c7513afd92adbf48d92821564a15aa86ff84b38edd2300ec4932bff22"
+        },
+        {
+          "section_id": "grm-parallelism-ellipsis_sub_2",
+          "question_count": 29,
+          "section_sha": "5dcd30a45385eec8250619ac65d16d17e44aaf73517cd46bbfc4bad91bc71f2d"
+        },
+        {
+          "section_id": "grm-parallelism-ellipsis_sub_3",
+          "question_count": 29,
+          "section_sha": "5c89e95e842ddde40bf57330c1bb03f052261129b67c5c2a549566c69242388c"
+        },
+        {
+          "section_id": "grm-parallelism-ellipsis_sub_4",
+          "question_count": 87,
+          "section_sha": "042767fca8fa5e9244b8c5e91b3ef5e7836a028011bdb500e1551d944fa919f5"
+        }
+      ],
+      "lesson_id": "f265bf59-69b8-4614-a9a8-c7e4052525f3"
+    },
+    {
+      "external_id": "grm_20_sentence_transformation",
+      "order_index": 19,
+      "original_sha": "6768451f10e6a58e2687544a7698b7d90732811f233797c977f96786093fcc9a",
+      "public_sha": "b84d8dbafaabfb9cea16e27388de49ae0308255498910fd8313b3c30f4d4e74c",
+      "question_count": 208,
+      "sections": [
+        {
+          "section_id": "grm-sentence-transformation_sub_1",
+          "question_count": 28,
+          "section_sha": "0bae44eeb54d0752031a94365b5e430524543ed7a736ac3916ddb03987e8b3e4"
+        },
+        {
+          "section_id": "grm-sentence-transformation_sub_2",
+          "question_count": 27,
+          "section_sha": "1d941ca97be85d23a1d7389c50182fb5718b87b1f3dd876d85a3f8e8cbbf1e2f"
+        },
+        {
+          "section_id": "grm-sentence-transformation_sub_3",
+          "question_count": 26,
+          "section_sha": "67246edb2e8b33a2d3b249c878e3e72963a0a2a64737b35002bc462a8a9290a7"
+        },
+        {
+          "section_id": "grm-sentence-transformation_sub_4",
+          "question_count": 27,
+          "section_sha": "2c182314ffd0b99b17d2f05b0b6cfd7831d7112691c75bdb2bd87293aa71abfb"
+        },
+        {
+          "section_id": "grm-sentence-transformation_sub_5",
+          "question_count": 100,
+          "section_sha": "e3cffaa5cda8904795648cad388ca07d9403afa5e00176a700bc6a698223a686"
+        }
+      ],
+      "lesson_id": "c7721f41-f244-46c1-b3af-7bcf9ee06852"
+    },
+    {
+      "external_id": "grm_21_linking_words",
+      "order_index": 20,
+      "original_sha": "8773c8c90635f01533c6dd1ddfbd720d81eac19e1322bbedd6d7a13a7ba76d29",
+      "public_sha": "2ce25dc5ec18c5555ab8216376111c29df425e6cd636d0584b757271d0d94807",
+      "question_count": 217,
+      "sections": [
+        {
+          "section_id": "grm-linking-words_sub_1",
+          "question_count": 29,
+          "section_sha": "5421ff3f6ec5d3b683f295d73564f0c5e7935aa789a456f03d95bcc8406e3c02"
+        },
+        {
+          "section_id": "grm-linking-words_sub_2",
+          "question_count": 29,
+          "section_sha": "67fa53d959b8e89c1b1a3310989abae3e108ec8a054519e916021c188f960e4a"
+        },
+        {
+          "section_id": "grm-linking-words_sub_3",
+          "question_count": 29,
+          "section_sha": "df200d50cd710d4e2932413f44ecf98290b3f848323ed88a7ba589f6c2bfab47"
+        },
+        {
+          "section_id": "grm-linking-words_sub_4",
+          "question_count": 30,
+          "section_sha": "e4701131b21638976214e0b8d88e3d34a52e99386c9e54aa47bd8ecd6472cbb4"
+        },
+        {
+          "section_id": "grm-linking-words_sub_5",
+          "question_count": 100,
+          "section_sha": "1b3d17accb2620b308bc9d9c84c3b4bd599f8c805ee1b877b59b87594eaad685"
+        }
+      ],
+      "lesson_id": "8194b4a3-1ae3-4905-b195-5fa26c9d2820"
+    },
+    {
+      "external_id": "grm_22_punctuation",
+      "order_index": 21,
+      "original_sha": "d13fc809fcc3aa2744b20e60f61876899bf3adcf06d4621f41fede370cb4eb3c",
+      "public_sha": "ee97710ddec88b75d92462d2f1081fa8c3a341fdd906b7c7318ab323fb93e41a",
+      "question_count": 174,
+      "sections": [
+        {
+          "section_id": "grm-punctuation_sub_1",
+          "question_count": 29,
+          "section_sha": "40774c04b861881ca93cb3fa714dfa765f4036b5552ddd213fb1bdcbcd035f4b"
+        },
+        {
+          "section_id": "grm-punctuation_sub_2",
+          "question_count": 29,
+          "section_sha": "4ee14526e2a49514c3bd05c073d51861c1c90c16ac003dd32753573815456a34"
+        },
+        {
+          "section_id": "grm-punctuation_sub_3",
+          "question_count": 29,
+          "section_sha": "2993b85cde4d436028a04e83698a65c257404e18ca76b0d64c9a747529c51a5e"
+        },
+        {
+          "section_id": "grm-punctuation_sub_4",
+          "question_count": 87,
+          "section_sha": "6183bf3a017c17b04e196132a9a3cf28b9cc97b10861647a56380378814ef9d4"
+        }
+      ],
+      "lesson_id": "a4efc56a-2bba-4e1e-a969-a6b6b6670471"
+    },
+    {
+      "external_id": "grm_23_advanced",
+      "order_index": 22,
+      "original_sha": "9fae97f31671480e2ed7adf1e465f3b9a59f8d71fe7b1fb16b32fbd6a735f983",
+      "public_sha": "b3178f34e6cf2822bff9fb5bad4d7795c5baa10d2de22427145ea16ed1bd88fb",
+      "question_count": 355,
+      "sections": [
+        {
+          "section_id": "grm-advanced_sub_1",
+          "question_count": 43,
+          "section_sha": "93175f4105b20ef16d64234f884f3a5d7fe9653db8b9a078ccd950f523a166c1"
+        },
+        {
+          "section_id": "grm-advanced_sub_2",
+          "question_count": 43,
+          "section_sha": "73095bc3cf07a34045a5985378d75077efc316d218de04dc86eb9f807f0f2275"
+        },
+        {
+          "section_id": "grm-advanced_sub_3",
+          "question_count": 43,
+          "section_sha": "dc4fe6a76bc71403ae5fd66dc26710d807827ca5672eaf6626ec1ee2c38c03ff"
+        },
+        {
+          "section_id": "grm-advanced_sub_4",
+          "question_count": 43,
+          "section_sha": "c760547f09dfee44da72e9f17bb0f6cc5eb00af5e468539341265f9b4a2bf099"
+        },
+        {
+          "section_id": "grm-advanced_sub_5",
+          "question_count": 41,
+          "section_sha": "9d54c46ff69499d86481b1f2f50b9945bf146b0a31eb024aefd070793a2c56c9"
+        },
+        {
+          "section_id": "grm-advanced_sub_6",
+          "question_count": 42,
+          "section_sha": "52915f8c565f9ae3adf6746d976a287a1ff276623120da961aa3d3b9d51046dd"
+        },
+        {
+          "section_id": "grm-advanced_sub_7",
+          "question_count": 100,
+          "section_sha": "e73b2b324879c0b3370287cc490cfa73687350f2a64811703f9d013a77e1e6a4"
+        }
+      ],
+      "lesson_id": "fd318e47-64a3-4c75-838d-d38077502f7f"
+    },
+    {
+      "external_id": "grm_24_common_mistakes",
+      "order_index": 23,
+      "original_sha": "0d5b9210cecadc70422ffd320735e1336e5b8fda2d058a45da6c94a3ef8ddb62",
+      "public_sha": "898931b5844cc6589deaa3254c717fecafaa15e708ba3fefa52094614fdbe85e",
+      "question_count": 168,
+      "sections": [
+        {
+          "section_id": "grm-common-mistakes_sub_1",
+          "question_count": 29,
+          "section_sha": "8148b5ef630171b9bb5a0edd7253e5c0fbca7801410fc72e3bdda056f3820f64"
+        },
+        {
+          "section_id": "grm-common-mistakes_sub_2",
+          "question_count": 29,
+          "section_sha": "c4a71638558e10bed574338f0d8a66ff2899ceed087f903a58722d57786f7bfd"
+        },
+        {
+          "section_id": "grm-common-mistakes_sub_3",
+          "question_count": 26,
+          "section_sha": "5a228cb819c6de3020859a5b53ae539907507d4cf90bd194e410014b9d0b8543"
+        },
+        {
+          "section_id": "grm-common-mistakes_sub_4",
+          "question_count": 84,
+          "section_sha": "89ef3561db439c55996e3d240e02150ac2ee8cc5b0f299f4d4754dba3ad8bc30"
+        }
+      ],
+      "lesson_id": "3e130ea3-5757-4db2-b182-f313fc326bdc"
+    },
+    {
+      "external_id": "grm_25_ielts_structures",
+      "order_index": 24,
+      "original_sha": "32600528ec2311cdedf6d344a0ba9065af32a405215879628bbd75729e93d708",
+      "public_sha": "e3cfd94b0081b410c8c581a82dc1f8dc1cf5f3d7719acc1d4c763fea0747e913",
+      "question_count": 307,
+      "sections": [
+        {
+          "section_id": "grm-ielts-structures_sub_1",
+          "question_count": 50,
+          "section_sha": "5a2dc886f9ff839d27ef42f6570b67ac662eb591769e400c41eda95e49f9b3d1"
+        },
+        {
+          "section_id": "grm-ielts-structures_sub_2",
+          "question_count": 51,
+          "section_sha": "eb33de2cf8666fb5bd68d5ce939c51ee5b9eb8995d2dda3ad40e57f5c2200cf4"
+        },
+        {
+          "section_id": "grm-ielts-structures_sub_3",
+          "question_count": 50,
+          "section_sha": "432299767258db5718faefaad8539d4117823a2369ebc4dc1fd48c6d06a98aef"
+        },
+        {
+          "section_id": "grm-ielts-structures_sub_4",
+          "question_count": 50,
+          "section_sha": "1a9f4904ced082bb0d19535301ceae61bd1ee1b4c5e69a23423d5a669e665d52"
+        },
+        {
+          "section_id": "grm-ielts-structures_sub_5",
+          "question_count": 106,
+          "section_sha": "3115a8bad1b09f9002a8c7915d952e6cfa049f60337ff0fe9230c2fdac4aaa48"
+        }
+      ],
+      "lesson_id": "fc666fec-96c1-4104-b7c7-8aa94367d501"
+    },
+    {
+      "external_id": "b2_tenses_v2",
+      "order_index": 25,
+      "original_sha": "c876712189173b53f1b58133f364df35e73c0c0a2dfa706d856d45cc0850bd39",
+      "public_sha": "dd7a61120820a4daeb643fa475bec0288d4e34244bc0d03393b89acd066382e8",
+      "question_count": 200,
+      "sections": [
+        {
+          "section_id": "b2-tenses-v2_sub_1",
+          "question_count": 20,
+          "section_sha": "0d95cd8fefefb12decf3cbea3cd447338256d3556daca0a00f3c62dcc8e3d575"
+        },
+        {
+          "section_id": "b2-tenses-v2_sub_2",
+          "question_count": 20,
+          "section_sha": "a18049e72f411b7c3a9ab5738de6d0baea263980dc8a9084a02e18ab025c0001"
+        },
+        {
+          "section_id": "b2-tenses-v2_sub_3",
+          "question_count": 20,
+          "section_sha": "385fb73f2c0649f6bd826f2fca450be992a52d670a1617c0d8fe04be18fcca28"
+        },
+        {
+          "section_id": "b2-tenses-v2_sub_4",
+          "question_count": 20,
+          "section_sha": "04211d5f2f8c5bf888172264455e6082f6d7c0f7f6aeefdbffa94e6c42c831ea"
+        },
+        {
+          "section_id": "b2-tenses-v2_sub_5",
+          "question_count": 20,
+          "section_sha": "d19b2b163e8b7b9ef0db3ee8dcb6c72ec6143bacdbf8d0ca0349959065818b98"
+        },
+        {
+          "section_id": "b2-tenses-v2_sub_6",
+          "question_count": 20,
+          "section_sha": "3cf7e3413a1b9aa6419eedb73f517439e829e03fd960605f3740b3370d6df67e"
+        },
+        {
+          "section_id": "b2-tenses-v2_sub_7",
+          "question_count": 20,
+          "section_sha": "568d01f48a3074d585d653701d859c7a33c94fabddc6954562df80847aa7356d"
+        },
+        {
+          "section_id": "b2-tenses-v2_sub_8",
+          "question_count": 20,
+          "section_sha": "068e9bd16c0e3493761448002c66be6753f18258f42fabecc6f04e3e4e3e26f2"
+        },
+        {
+          "section_id": "b2-tenses-v2_sub_9",
+          "question_count": 20,
+          "section_sha": "e3ceb081a90a7adbe2adcbbed2f20bb00e369503212ee7ce013ec098b8c68fed"
+        },
+        {
+          "section_id": "b2-tenses-v2_sub_10",
+          "question_count": 20,
+          "section_sha": "4314c74138214cc0b6ab9c4e084d05b86ef4f1e5a5560c1c58adadb64d9d83ee"
+        }
+      ],
+      "lesson_id": "714d693a-234b-49cd-8698-5d42bf721e39"
+    },
+    {
+      "external_id": "b7_gerund_infinitive",
+      "order_index": 26,
+      "original_sha": "fc037212fa9615ab19ae6f7ef0dc01fa56a4dfb582c2ef30afeec6d7f4af1803",
+      "public_sha": "fd549b24f0594cf50c76929ce092789eb995776e72a7bfea895e7a92ed3ea588",
+      "question_count": 100,
+      "sections": [
+        {
+          "section_id": "b7-gerund-infinitive_sub_1",
+          "question_count": 20,
+          "section_sha": "f8ab488c9cdd0b924a3dcb03bb8eb3dbbbff4bf7becccc172c376e6dd4dc6052"
+        },
+        {
+          "section_id": "b7-gerund-infinitive_sub_2",
+          "question_count": 20,
+          "section_sha": "4e169774e61c8dd64fe361df0203f2ebdd39c96086117bff26cb925dbbda4292"
+        },
+        {
+          "section_id": "b7-gerund-infinitive_sub_3",
+          "question_count": 15,
+          "section_sha": "fa05c1ec8ae4b650ffe2e5675e68f522c3be67ebe871b2b7ca7f8709b71ff753"
+        },
+        {
+          "section_id": "b7-gerund-infinitive_sub_4",
+          "question_count": 15,
+          "section_sha": "5f4db709b734c5b88ec4c39b2252c7567b609ae12d23bebfdc235c60d1e1ff86"
+        },
+        {
+          "section_id": "b7-gerund-infinitive_sub_5",
+          "question_count": 15,
+          "section_sha": "256fdafa72a93a591373b701c6ce7ff4ee1758719143a4006311e23f13d50cb5"
+        },
+        {
+          "section_id": "b7-gerund-infinitive_sub_6",
+          "question_count": 15,
+          "section_sha": "075f40b4d24a8b50185f25122535f0d93aea9dfdf0a9c8f92d2ee7131106e30e"
+        }
+      ],
+      "lesson_id": "39e68c7b-d310-4539-957d-51b68ee56ff1"
+    },
+    {
+      "external_id": "b8_inversion",
+      "order_index": 27,
+      "original_sha": "6a1e98de186369eb48486cffd5d2d70e9515ab2200e51731d8e28c7f14e3dbb5",
+      "public_sha": "ac9b1806bdcb620ad9d18d3cc045183ac3427ddbfc7a89c5cbe0d7dc4380e28f",
+      "question_count": 100,
+      "sections": [
+        {
+          "section_id": "b8-inversion_sub_1",
+          "question_count": 20,
+          "section_sha": "b689b3c6d699c94249a86659edaa2a84fb619e25d9536575809f124740b0a1c3"
+        },
+        {
+          "section_id": "b8-inversion_sub_2",
+          "question_count": 20,
+          "section_sha": "8bd299325f71222188c33f8823b80820add5c54877c35d2a9ee42b9c6c48b29d"
+        },
+        {
+          "section_id": "b8-inversion_sub_3",
+          "question_count": 20,
+          "section_sha": "ea5bdf6ae003e5fda1afc5f1c3314f7ae04c5699d9f84a7052417370652e9f88"
+        },
+        {
+          "section_id": "b8-inversion_sub_4",
+          "question_count": 20,
+          "section_sha": "0c33764e74119d93e54224e76407ac5353cd38a3cae151fc4d27c019de8cf9e9"
+        },
+        {
+          "section_id": "b8-inversion_sub_5",
+          "question_count": 20,
+          "section_sha": "5e6d43c8ccdb176e8505712afb8755c65bf473dce10dc192c2b898adde28971d"
+        }
+      ],
+      "lesson_id": "af8889d5-c59b-4f00-8d33-aa77f1f3adb7"
+    },
+    {
+      "external_id": "b9_quantifiers",
+      "order_index": 28,
+      "original_sha": "7c2e505268990d83999dcc2ad3c959484d930de8bb00c1acf7006b7a68f789d4",
+      "public_sha": "0f16d570b7a1ce9ae060b94ca9551dffde6b19429491fd87a3142554c6dbf0c5",
+      "question_count": 100,
+      "sections": [
+        {
+          "section_id": "b9-quantifiers_sub_1",
+          "question_count": 20,
+          "section_sha": "f5f91273ead3e1de0dc2eb6a1bdacc81f25b1be9963a59b8aa52cd260ee5b0a2"
+        },
+        {
+          "section_id": "b9-quantifiers_sub_2",
+          "question_count": 20,
+          "section_sha": "4bc332cabb502e861839f19085fd1d25be8df52bf217a608ea2eefa5d179bff0"
+        },
+        {
+          "section_id": "b9-quantifiers_sub_3",
+          "question_count": 20,
+          "section_sha": "6a083ad1c34c8b451e929ceae735fb056c25fce9abc1afb7c1cf137a81d33222"
+        },
+        {
+          "section_id": "b9-quantifiers_sub_4",
+          "question_count": 20,
+          "section_sha": "e35e0a13d95f3c9ff40c11608c21d3e4b80b622f41a32a97138a3a6b01790aa4"
+        },
+        {
+          "section_id": "b9-quantifiers_sub_5",
+          "question_count": 20,
+          "section_sha": "592a51e13323ff53a446f3aae3a50d8460ada7754f9fe6a2cb8bdf0072790619"
+        }
+      ],
+      "lesson_id": "7302f081-aac8-481d-95ec-c5b2e1ea94eb"
+    },
+    {
+      "external_id": "b10_nominalization",
+      "order_index": 29,
+      "original_sha": "4e3f3de9a13ea782c9cf694095495a8ad648ed3645678c7917cc47bb47e0346c",
+      "public_sha": "103a43f8bbefbcbea58127f68b7c4f5ade4ce345357a809b1ceedee826193fea",
+      "question_count": 100,
+      "sections": [
+        {
+          "section_id": "b10-nominalization_sub_1",
+          "question_count": 20,
+          "section_sha": "a73f4bcc79fa149124409edc5f1010dfb57cd267a3da197494cdd8564cfbfa62"
+        },
+        {
+          "section_id": "b10-nominalization_sub_2",
+          "question_count": 20,
+          "section_sha": "0663bba53c217a871d5f850cce8b552f8e1fc056ca60a496694585ba8b9d7495"
+        },
+        {
+          "section_id": "b10-nominalization_sub_3",
+          "question_count": 20,
+          "section_sha": "e7371183695a9bc3090cdccc94173c2f528f7a5dd04a6b7e08df245f6a2ec6c6"
+        },
+        {
+          "section_id": "b10-nominalization_sub_4",
+          "question_count": 20,
+          "section_sha": "ea40110c9636574b802814c5b8d9e0073dd7b76109d7ab174bc8486ff4dc5080"
+        },
+        {
+          "section_id": "b10-nominalization_sub_5",
+          "question_count": 20,
+          "section_sha": "c86ee4201ee9f9188133c5553dcbb620f72e47cb033831bc5f68736f00aefb50"
+        }
+      ],
+      "lesson_id": "6f90f15a-b6e8-441f-97b4-c424f63efb39"
+    },
+    {
+      "external_id": "b11_prepositions",
+      "order_index": 30,
+      "original_sha": "6645e00b4ddb6b37727fbb329bb4344df4413f8ab8e595051eb3af77b27228c1",
+      "public_sha": "5c6dc4c4a5180caa0c0567ed8b49042b92bb712b71f01838531193d6945f0fdb",
+      "question_count": 100,
+      "sections": [
+        {
+          "section_id": "b11-prepositions_sub_1",
+          "question_count": 18,
+          "section_sha": "7bf13bc10a5217cd6831fe874dc9f2eb44256170f44195bc81c4da4af0ed9ca5"
+        },
+        {
+          "section_id": "b11-prepositions_sub_2",
+          "question_count": 12,
+          "section_sha": "243c75ca6fe6e7262e6484a617a09809d1c61999a84494546fa9bc883306a2de"
+        },
+        {
+          "section_id": "b11-prepositions_sub_3",
+          "question_count": 12,
+          "section_sha": "012ffe79c2acdc1cf2c8be3657557e479d1f3c7983528e8c9aaeb0948f36acf8"
+        },
+        {
+          "section_id": "b11-prepositions_sub_4",
+          "question_count": 22,
+          "section_sha": "cb753f2c958a83781652d5b1a963e53921ba453671519409f2f50fa20ebfc538"
+        },
+        {
+          "section_id": "b11-prepositions_sub_5",
+          "question_count": 16,
+          "section_sha": "16d3f4b85d979474ad4e2c2128f763398aba3e3b3d7330f251ff1563f45cba6e"
+        },
+        {
+          "section_id": "b11-prepositions_sub_6",
+          "question_count": 20,
+          "section_sha": "471c847d9724a1f733d57dd82a768b1d08aa9cc9b9a537304492b94d0af8c3ad"
+        }
+      ],
+      "lesson_id": "ce53ad7d-6318-40e3-9375-b3ac783424ba"
+    }
+  ]
+}
