@@ -133,7 +133,9 @@ class DictationPracticeScore {
   bool get hasExactExercise => contentFingerprint != null;
 
   static bool _validFingerprint(Object? value) =>
-      value is String && RegExp(r'^[a-f0-9]{64}$').hasMatch(value);
+      value is String &&
+      value.length == 64 &&
+      RegExp(r'^[a-f0-9]{64}$').hasMatch(value);
 
   /// Local content parity only; current publication/access is a separate gate.
   bool matchesExercise(DictationExercise exercise) =>

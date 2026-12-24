@@ -111,6 +111,7 @@ void main() {
       {...json, 'contentFingerprint': null},
       {...json, 'contentFingerprint': 'not-a-sha'},
       {...json, 'contentFingerprint': List.filled(64, 'A').join()},
+      {...json, 'contentFingerprint': "${List.filled(64, 'a').join()}\n"},
     ]) {
       expect(() => DictationPracticeScore.fromJson(bad), throwsFormatException);
     }
