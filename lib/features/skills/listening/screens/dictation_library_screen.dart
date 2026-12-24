@@ -7,6 +7,7 @@ import '../../../../services/listening_service.dart';
 import '../models/dictation_model.dart';
 import 'listening_dictation_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/learning_ui.dart';
 
 int _compareBands(String a, String b) {
   List<double> values(String label) => label.startsWith('Band ')
@@ -33,10 +34,11 @@ class DictationLibraryScreen extends StatefulWidget {
 
 class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   int _selectedTabIndex = 0;
+  final _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedSort =
-      'recommended'; // recommended, shortest, band_asc, band_desc
-  String _selectedSortLabel = 'Gợi ý nhất';
+      'recommended'; // Source order; no personalised ranking.
+  String _selectedSortLabel = 'Thứ tự mặc định';
   String? _selectedBandFilter;
   String? _selectedDifficultyFilter;
 
@@ -62,6 +64,27 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   void initState() {
     super.initState();
     _loadExercises();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+  }
+
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _selectedTabIndex = 0;
+      _selectedBandFilter = null;
+      _selectedDifficultyFilter = null;
+    });
   }
 
   Future<void> _loadExercises({bool forceRefresh = false}) async {
@@ -123,7 +146,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
       ),
       builder: (ctx) {
         final sortOptions = [
-          {'key': 'recommended', 'label': 'Gợi ý nhất'},
+          {'key': 'recommended', 'label': 'Thứ tự mặc định'},
           {'key': 'shortest', 'label': 'Thời lượng ngắn nhất'},
           {'key': 'band_asc', 'label': 'Band điểm tăng dần'},
           {'key': 'band_desc', 'label': 'Band điểm giảm dần'},
@@ -453,6 +476,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
+              controller: _searchController,
               onChanged: (val) => setState(() => _searchQuery = val.trim()),
               style: Theme.of(context)
                   .textTheme
@@ -470,11 +494,13 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                   color: AppColors.of(context).primary,
                   size: AppDimensions.iconMedium,
                 ),
-                suffixIcon: Icon(
-                  Icons.mic_none_rounded,
-                  color: AppColors.of(context).onSurfaceVariant,
-                  size: AppDimensions.iconSmall,
-                ),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        tooltip: 'Xóa tìm kiếm',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _clearSearch,
+                      )
+                    : null,
               ),
             ),
             const SizedBox(height: 14),
@@ -587,23 +613,26 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
             const SizedBox(height: AppSpace.s12),
 
             // 4. Exercise Cards List (Form vuông bo 12px)
-            if (displayed.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(36),
-                alignment: Alignment.center,
-                child: Column(
-                  children: [
-                    Icon(Icons.search_off_rounded,
-                        size: 40,
-                        color: AppColors.of(context).onSurfaceVariant),
-                    const SizedBox(height: AppSpace.s8),
-                    Text(
-                      'Không tìm thấy bài nghe phù hợp',
-                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          color: AppColors.of(context).onSurfaceVariant),
-                    ),
-                  ],
-                ),
+            if (_allExercises.isEmpty)
+              LearningStatePanel(
+                kind: LearningStateKind.empty,
+                title: 'Chưa có bài chép chính tả',
+                message: 'Hiện chưa có bài để luyện tập.',
+                onRetry: () => _loadExercises(forceRefresh: true),
+              )
+            else if (displayed.isEmpty)
+              Column(
+                children: [
+                  const LearningStatePanel(
+                    kind: LearningStateKind.empty,
+                    title: 'Không tìm thấy bài nghe phù hợp',
+                    message: 'Thử từ khóa khác hoặc xóa bộ lọc.',
+                  ),
+                  OutlinedButton(
+                    onPressed: _resetFilters,
+                    child: const Text('Xóa bộ lọc'),
+                  ),
+                ],
               )
             else
               ListView.separated(
