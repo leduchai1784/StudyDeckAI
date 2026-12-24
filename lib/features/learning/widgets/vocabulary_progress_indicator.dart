@@ -25,8 +25,10 @@ class VocabularyProgressIndicator extends StatelessWidget {
           minHeight: 6,
           color: AppColors.of(context).primary,
           backgroundColor: AppColors.of(context).outlineVariant,
-          semanticsLabel: 'Tiến độ từ vựng $label',
-          semanticsValue: '$reviewed/$total từ đã học',
+          // Flutter progress range semantics require a numeric value.
+          // The indicator derives it from value; keep human-readable counts
+          // in the label without replacing the native percentage.
+          semanticsLabel: 'Tiến độ từ vựng $label: $reviewed/$total từ đã học',
         ),
       );
 }

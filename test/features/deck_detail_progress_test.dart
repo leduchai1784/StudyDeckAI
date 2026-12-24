@@ -123,22 +123,25 @@ void main() {
 
       await frame('verified');
 
-      // A malformed score storage value is not permission to display a zero.
+      // Legacy completed metadata without exact card review evidence and
+      // malformed current stats both fail closed, rather than showing 0/100%.
       final storage = UserScopedStorage();
-      await storage.run(() async {
-        final prefs = await storage.open();
-        await prefs.setString('studydeck_card_stats_v1_A1', 'invalid-json');
-      });
-      await tester.runAsync(() async {
-        await tester.tap(find.byIcon(Icons.refresh));
-        await tester.pump();
-        await Future<void>.delayed(const Duration(milliseconds: 150));
-      });
-      await tester.pumpAndSettle();
-      expect(find.text('Chưa xác định tiến độ'), findsOneWidget);
-      expect(bar, findsNothing);
-      expect(find.text('100%'), findsNothing);
-      expect(tester.takeException(), isNull);
+      for (final raw in ['{}', 'invalid-json']) {
+        await storage.run(() async {
+          final prefs = await storage.open();
+          await prefs.setString('studydeck_card_stats_v1_A1', raw);
+        });
+        await tester.runAsync(() async {
+          await tester.tap(find.byIcon(Icons.refresh));
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        });
+        await tester.pumpAndSettle();
+        expect(find.text('Chưa xác định tiến độ'), findsOneWidget);
+        expect(bar, findsNothing);
+        expect(find.text('100%'), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
       await frame('unavailable');
       await tester.pumpWidget(const SizedBox());
     });

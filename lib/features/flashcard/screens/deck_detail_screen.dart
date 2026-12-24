@@ -65,10 +65,16 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
       if (ids.isNotEmpty) {
         try {
           final stats = await _progressService.getCardStats(upperKey, strict: true);
-          wordCounts = (
-            reviewed: ids.where((id) => stats[id]?.lastReviewedAt != null).length,
-            total: ids.length,
-          );
+          // Legacy completion alone has no exact current card identities.
+          // Missing review stats in that case are unavailable rather than 0%.
+          final legacyOnly = stats.isEmpty &&
+              (progress?.isCompleted == true || (progress?.completedCards ?? 0) > 0);
+          if (!legacyOnly) {
+            wordCounts = (
+              reviewed: ids.where((id) => stats[id]?.lastReviewedAt != null).length,
+              total: ids.length,
+            );
+          }
         } catch (_) {
           // The lesson remains available even if saved progress cannot be read.
           // Do not report a fabricated zero or historical 100%.
