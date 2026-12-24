@@ -243,5 +243,176 @@ void main() {
     observer.active.dispose();
     observer.revision.dispose();
   });
+  
+  testWidgets('untouched foreground Home refreshes only at local midnight', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.forTesting()..selectForTesting('midnight-home');
+    addTearDown(scope.dispose);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final clock = _TrackingClock(DateTime(2026, 12, 24, 23, 59, 55));
+    final ledger = StudyTimeLedger(scope: scope, now: () => clock.now);
+    final observer = StudyTimeNavigatorObserver();
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => clock.elapsed, wallNow: () => clock.now);
+    final previous = ledger.currentDateKey;
 
+    await tester.runAsync(() => ledger.add({previous: 600000}));
+    var refreshes = 0;
+    void onRefresh() => refreshes++;
+    StudyTimeLedger.changes.addListener(onRefresh);
+    addTearDown(() => StudyTimeLedger.changes.removeListener(onRefresh));
+
+    await tester.pumpWidget(MaterialApp(
+      navigatorObservers: [observer],
+      builder: (_, child) => StudyTimeTracking(
+          active: observer.active, observer: observer, ledger: ledger,
+          meter: meter, child: child!),
+      home: const Scaffold(body: Text('Home')),
+    ));
+    expect(observer.active.value, isFalse);
+    await clock.advance(tester, const Duration(seconds: 4));
+    expect(refreshes, 0);
+    await clock.advance(tester, const Duration(seconds: 1));
+    expect(refreshes, 1);
+    await tester.runAsync(() async {
+      expect((await ledger.today(goalMinutes: 30)).label, '0/30 phút');
+    });
+    await clock.advance(tester, const Duration(minutes: 1));
+    expect(refreshes, 1);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() async {
+      expect((await ledger.today()).milliseconds, 0);
+      clock.now = DateTime(2026, 12, 24, 23, 59, 55);
+      expect((await ledger.today()).milliseconds, 600000);
+    });
+    observer.active.dispose();
+    observer.revision.dispose();
+  });
+
+  testWidgets('date refresh never credits time or restarts an idle timer', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.forTesting()..selectForTesting('midnight-learning');
+    addTearDown(scope.dispose);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final clock = _TrackingClock(DateTime(2026, 12, 24, 23, 59, 55));
+    final ledger = StudyTimeLedger(scope: scope, now: () => clock.now);
+    final active = ValueNotifier(true);
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => clock.elapsed, wallNow: () => clock.now,
+        idleLimit: const Duration(seconds: 7));
+    var refreshes = 0;
+    void onRefresh() => refreshes++;
+    StudyTimeLedger.changes.addListener(onRefresh);
+    addTearDown(() => StudyTimeLedger.changes.removeListener(onRefresh));
+
+    await tester.pumpWidget(MaterialApp(
+      builder: (_, child) => StudyTimeTracking(
+          active: active, ledger: ledger, meter: meter, child: child!),
+      home: const Scaffold(body: Text('Learning')),
+    ));
+    await clock.advance(tester, const Duration(seconds: 5));
+    expect(refreshes, 1); // display refresh, not a write or an interaction
+    await tester.runAsync(() async {
+      expect((await ledger.today()).milliseconds, 0);
+    });
+    await clock.advance(tester, const Duration(seconds: 5));
+    await clock.advance(tester, const Duration(seconds: 10));
+    active.value = false;
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+
+    // Only seven seconds of activity, split across the civil dates.
+    await tester.runAsync(() async {
+      expect((await ledger.today()).milliseconds, 2000);
+      clock.now = DateTime(2026, 12, 24, 23, 59, 55);
+      expect((await ledger.today()).milliseconds, 5000);
+    });
+    active.dispose();
+  });
+
+  testWidgets('background stops date refresh; resume refreshes and stale scope does not', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.forTesting()..selectForTesting('old-owner');
+    addTearDown(scope.dispose);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final clock = _TrackingClock(DateTime(2026, 12, 24, 23, 59, 55));
+    final ledger = StudyTimeLedger(scope: scope, now: () => clock.now);
+    final active = ValueNotifier(false);
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => clock.elapsed, wallNow: () => clock.now);
+    var refreshes = 0;
+    void onRefresh() => refreshes++;
+    StudyTimeLedger.changes.addListener(onRefresh);
+    addTearDown(() => StudyTimeLedger.changes.removeListener(onRefresh));
+
+    await tester.pumpWidget(MaterialApp(
+      builder: (_, child) => StudyTimeTracking(
+          active: active, ledger: ledger, meter: meter, child: child!),
+      home: const Scaffold(body: Text('Profile')),
+    ));
+    await clock.advance(tester, const Duration(seconds: 2));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    await clock.advance(tester, const Duration(seconds: 5));
+    expect(refreshes, 0);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(refreshes, 1);
+
+    scope.selectForTesting('new-owner');
+    clock.now = clock.now.add(const Duration(days: 1));
+    await clock.advance(tester, const Duration(minutes: 1));
+    expect(refreshes, 1);
+    await tester.runAsync(() async {
+      final next = StudyTimeLedger(scope: scope, now: () => clock.now);
+      expect((await next.today()).milliseconds, 0);
+    });
+    await tester.pumpWidget(const SizedBox());
+    active.dispose();
+  });
+
+  testWidgets('foreground civil date jump refreshes without creating minutes', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.forTesting()..selectForTesting('clock-home');
+    addTearDown(scope.dispose);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final clock = _TrackingClock(DateTime(2026, 12, 24, 9));
+    final ledger = StudyTimeLedger(scope: scope, now: () => clock.now);
+    final active = ValueNotifier(false);
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => clock.elapsed, wallNow: () => clock.now);
+    var refreshes = 0;
+    void onRefresh() => refreshes++;
+    StudyTimeLedger.changes.addListener(onRefresh);
+    addTearDown(() => StudyTimeLedger.changes.removeListener(onRefresh));
+    await tester.pumpWidget(MaterialApp(
+      builder: (_, child) => StudyTimeTracking(
+          active: active, ledger: ledger, meter: meter, child: child!),
+      home: const Scaffold(body: Text('Home')),
+    ));
+
+    clock.now = clock.now.add(const Duration(days: 1));
+    await clock.advance(tester, const Duration(minutes: 1));
+    expect(refreshes, 1);
+    await tester.runAsync(() async {
+      expect((await ledger.today()).milliseconds, 0);
+    });
+    await tester.pumpWidget(const SizedBox());
+    active.dispose();
+  });
+
+}
+
+class _TrackingClock {
+  _TrackingClock(this.now);
+  DateTime now;
+  int elapsed = 0;
+
+  Future<void> advance(WidgetTester tester, Duration duration) async {
+    elapsed += duration.inMilliseconds;
+    now = now.add(duration);
+    await tester.pump(duration);
+    await tester.pump();
+  }
 }
