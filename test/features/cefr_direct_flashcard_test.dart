@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/flashcard/screens/cefr_vocabulary_practice_screen.dart';
@@ -84,8 +85,10 @@ void main() {
   });
   tearDown(() => UserScope.instance.selectForTesting(null));
 
-  Future<GoRouter> build(WidgetTester tester, _Catalog catalog) async {
+  Future<GoRouter> build(WidgetTester tester, _Catalog catalog,
+      {StudyTimeNavigatorObserver? timeObserver}) async {
     final router = GoRouter(
+      observers: [if (timeObserver != null) timeObserver],
       routes: [
         GoRoute(
           path: '/',
@@ -196,13 +199,17 @@ void main() {
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 1280));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await build(tester, _Catalog());
+    final timeObserver = StudyTimeNavigatorObserver();
+    await build(tester, _Catalog(), timeObserver: timeObserver);
+    expect(timeObserver.active.value, isFalse);
     await tester.tap(find.text('A2'));
     await tester.pumpAndSettle();
     final deck = find.byType(FlashcardReviewScreen);
     expect(tester.widget<FlashcardReviewScreen>(deck).cefrPractice, isTrue);
+    expect(timeObserver.active.value, isTrue);
     await tester.tap(find.text('Đổi chế độ'));
     await tester.pumpAndSettle();
+    expect(timeObserver.active.value, isFalse);
     expect(find.text('Card Blast'), findsNothing);
     expect(find.text('Quiz trắc nghiệm'), findsNothing);
     expect(find.text('10/10 lượt'), findsNothing);
@@ -214,6 +221,7 @@ void main() {
     await tester.tap(find.text('Bắt đầu với Luyện từ'));
     await tester.pumpAndSettle();
     expect(find.byType(CefrVocabularyPracticeScreen), findsOneWidget);
+    expect(timeObserver.active.value, isTrue);
     expect(tester.widget<CefrVocabularyPracticeScreen>(find.byType(CefrVocabularyPracticeScreen)).deckId, 'A2');
     expect(find.text('Câu 1/2'), findsOneWidget);
     // The actual authorized deck route, not only an isolated practice widget.
@@ -239,6 +247,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(CefrVocabularyPracticeScreen), findsNothing);
+    expect(timeObserver.active.value, isTrue);
     expect(tester.widget<FlashcardReviewScreen>(deck).level, 'A2');
     expect(tester.takeException(), isNull);
   });

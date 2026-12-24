@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
@@ -123,7 +124,9 @@ void main() {
               },
           ],
         };
+        final timeObserver = StudyTimeNavigatorObserver();
         final router = GoRouter(
+          observers: [timeObserver],
           routes: [
             GoRoute(
               path: '/',
@@ -139,12 +142,14 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Học bộ thẻ'), findsOneWidget);
+        expect(timeObserver.active.value, isFalse);
         await tester.tap(find.text('Học bộ thẻ'));
         await tester.pumpAndSettle();
         final screen = tester.widget<FlashcardReviewScreen>(
           find.byType(FlashcardReviewScreen),
         );
         expect(screen.level, deck);
+        expect(timeObserver.active.value, isTrue);
         expect(screen.ieltsPractice, deck == 'IELTS_ENVIRONMENT');
         expect(find.byTooltip(topic['title'] as String), findsOneWidget);
         expect(find.textContaining('Từ vựng - '), findsNothing);
@@ -159,6 +164,7 @@ void main() {
         if (deck == 'IELTS_ENVIRONMENT') {
           await tester.tap(find.text('Đổi chế độ'));
           await tester.pumpAndSettle();
+          expect(timeObserver.active.value, isFalse);
           expect(find.textContaining('Card Blast'), findsNothing);
           await tester.ensureVisible(find.text('Quiz trắc nghiệm'));
           expect(find.text('2–4 đáp án'), findsOneWidget);
@@ -169,6 +175,7 @@ void main() {
           await tester.tap(start);
           await tester.pumpAndSettle();
           expect(find.byType(IeltsVocabularyPracticeScreen), findsOneWidget);
+          expect(timeObserver.active.value, isTrue);
           expect(tester.widget<IeltsVocabularyPracticeScreen>(find.byType(IeltsVocabularyPracticeScreen)).deckId, deck);
           // Opening a route alone has no score.
           final before = await tester.runAsync(() =>
@@ -199,6 +206,7 @@ void main() {
           ).pop();
           await tester.pumpAndSettle();
           expect(find.byType(FlashcardStudyCard), findsOneWidget);
+          expect(timeObserver.active.value, isTrue);
           final progress = await tester.runAsync(
             () => FlashcardProgressService().getDeckProgress(deck),
           );
@@ -207,6 +215,7 @@ void main() {
         }
         router.pop();
         await tester.pumpAndSettle();
+        expect(timeObserver.active.value, isFalse);
         expect(find.text('Học bộ thẻ'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
         router.dispose();
