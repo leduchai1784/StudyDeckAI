@@ -2,7 +2,8 @@ import '../../../../core/storage/user_scope.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, kDebugMode, visibleForTesting, Uint8List;
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:record/record.dart';
@@ -12,6 +13,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../models/speaking_shadowing_model.dart';
+import '../services/shadowing_audio_pilot.dart';
+
+/// A widget-test harness only. Production has no pilot transport.
+@visibleForTesting
+class ShadowingPilotFixture extends InheritedWidget {
+  const ShadowingPilotFixture(
+      {super.key, required this.pilot, required super.child});
+  final ShadowingAudioPilot pilot;
+  @override
+  bool updateShouldNotify(ShadowingPilotFixture oldWidget) =>
+      pilot != oldWidget.pilot;
+}
 
 class SpeakingShadowingScreen extends StatefulWidget {
   final ShadowingExercise exercise;
@@ -50,14 +63,132 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   String? _pendingPath;
   int _attempt = 0;
   bool _checking = false;
+  ShadowingAttempt? _reviewAttempt;
+  ShadowingReview? _review;
+  bool _reviewing = false;
+
+  void _clearReview() {
+    _reviewAttempt = null;
+    _review = null;
+    _reviewing = false;
+  }
+
+  Uint8List? _fixtureBytes(String path) {
+    try {
+      final file = File(path).openSync();
+      try {
+        final length = file.lengthSync();
+        if (length <= 0 || length > ShadowingAudioPilot.maxBytes) return null;
+        final bytes = file.readSync(length);
+        return bytes.length == length && file.lengthSync() == length
+            ? bytes
+            : null;
+      } finally {
+        file.closeSync();
+      }
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  ShadowingAttempt? _prepareReview(String path, Duration duration) {
+    if (!kDebugMode || !_current) return null;
+    final pilot =
+        context.getInheritedWidgetOfExactType<ShadowingPilotFixture>()?.pilot;
+    if (pilot == null || !pilot.available) return null;
+    // Only in the fixture harness. Never interfere with normal local playback.
+    final bytes = _fixtureBytes(path);
+    if (bytes == null) return null;
+    return pilot.prepare(
+        lease: _privateMedia.lease,
+        sentence: _currentSentence,
+        decodedDuration: duration,
+        bytes: bytes);
+  }
+
+  Future<bool> _confirmReview() async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (ctx) => ListenableBuilder(
+            listenable: UserScope.instance,
+            builder: (_, child) => AlertDialog(
+              scrollable: true,
+              title: const Text('Thử nhận xét bản ghi?'),
+              content: Text(_current
+                  ? 'Chỉ lượt này dùng bản ghi vừa thu và câu mẫu trong bộ thử cục bộ. '
+                      'Không gửi ra mạng, không lưu nhận xét vào hồ sơ. '
+                      'Phản hồi mô phỏng, không chấm IELTS. Bạn có thể hủy và vẫn nghe lại.'
+                  : 'Phiên luyện đã kết thúc'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('Hủy')),
+                if (_current)
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('Đồng ý lượt này')),
+              ],
+            ),
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _requestReview() async {
+    final attempt = _reviewAttempt;
+    if (attempt == null || !_current || _busy || _isPlayingUser) return;
+    bool current() =>
+        _current &&
+        identical(attempt, _reviewAttempt) &&
+        ModalRoute.of(context)?.isCurrent == true;
+    setState(() => _reviewing = true);
+    final review = await attempt.review(
+        askConsent: _confirmReview,
+        stillCurrent: () {
+          if (!current()) return false;
+          final path = _recordedFilePath;
+          final bytes = path == null ? null : _fixtureBytes(path);
+          return bytes != null && attempt.matches(bytes);
+        });
+    if (!_current || !identical(attempt, _reviewAttempt)) return;
+    final visible = current();
+    setState(() {
+      _reviewing = false;
+      if (review.status != PilotStatus.declined) {
+        _reviewAttempt = null;
+        if (visible) _review = review;
+      }
+    });
+  }
+
+  Widget _reviewPanel(ShadowingReview review) {
+    if (review.status != PilotStatus.reviewed) {
+      return Text(review.status == PilotStatus.quota
+          ? 'Đã hết lượt thử. Không có đánh giá.'
+          : 'Chưa đủ căn cứ để nhận xét. Không có điểm.');
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Nhận xét mô phỏng · Chưa kiểm định · Không phải điểm IELTS'),
+      for (final item in review.observations)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Text(
+              '${item.criterion.label} · ${item.startMs}–${item.endMs} ms\n'
+              '“${item.excerpt}” · ${item.observation}'),
+        ),
+    ]);
+  }
+
   String? _clipError;
   bool get _current => mounted && _privateMedia.lease.isCurrent;
-  bool get _busy => _startingRecording || _isRecording || _checking;
+  bool get _busy =>
+      _startingRecording || _isRecording || _checking || _reviewing;
   String? get _recordedFilePath => _clips[_currentSentence.id];
 
   void _sessionChanged() {
     if (!mounted || _privateMedia.lease.isCurrent) return;
     _clips.clear();
+    _clearReview();
     _recordTimer?.cancel();
     _recordTimeoutTimer?.cancel();
     if (_isRecording) unawaited(_audioRecorder.cancel());
@@ -219,6 +350,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
       if (!_current || id != _currentSentence.id) return;
       setState(() {
         _isPlayingUser = false;
+        _clearReview();
         _clips.remove(id);
         _clipError = 'Không phát được bản ghi. Hãy ghi lại.';
       });
@@ -281,6 +413,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   Future<void> _startRecording() async {
     if (kIsWeb || !_current || _busy) return;
     setState(() {
+      _clearReview();
       _startingRecording = true;
       _startFailed = false;
       _clipError = null;
@@ -380,6 +513,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         return;
       }
       _clips[id] = path;
+      _reviewAttempt = _prepareReview(path, duration);
     } catch (_) {
       if (_current) _clipError = 'Không đọc được bản ghi mới. Hãy thử lại.';
     } finally {
@@ -390,6 +524,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   void _openSentence(int index) {
     if (!_current || _busy) return;
     setState(() {
+      _clearReview();
       _currentIndex = index;
       _startFailed = false;
       _clipError = null;
@@ -837,6 +972,13 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
               ),
             const SizedBox(height: AppSpace.s16),
 
+            if (_reviewing) const Text('Đang chờ phản hồi thử…'),
+            if (_reviewAttempt != null && !_busy && !_isPlayingUser)
+              TextButton(
+                onPressed: _requestReview,
+                child: const Text('Thử nhận xét cục bộ'),
+              ),
+            if (_review != null) _reviewPanel(_review!),
             if (_recordedFilePath != null && !_busy)
               OutlinedButton.icon(
                 onPressed: _playRecordedAudio,
