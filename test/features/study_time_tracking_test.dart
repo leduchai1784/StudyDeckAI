@@ -182,4 +182,66 @@ void main() {
     observer.revision.dispose();
   });
 
+  testWidgets('IME edits extend active time, focused but idle editor does not',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.forTesting()..selectForTesting('editor');
+    addTearDown(scope.dispose);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    var now = DateTime(2026, 12, 24, 9);
+    var elapsed = 0;
+    final ledger = StudyTimeLedger(scope: scope, now: () => now);
+    final observer = StudyTimeNavigatorObserver();
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => elapsed,
+        wallNow: () => now,
+        idleLimit: const Duration(seconds: 15));
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: nav,
+      navigatorObservers: [observer],
+      builder: (_, child) => StudyTimeTracking(
+          observer: observer,
+          active: observer.active,
+          ledger: ledger,
+          meter: meter,
+          child: child!),
+      home: const Scaffold(body: Text('Home')),
+    ));
+    nav.currentState!.push(MaterialPageRoute<void>(
+      settings: activeStudyRouteSettings,
+      builder: (_) => const Scaffold(body: TextField()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.pump();
+
+    Future<void> advance(int seconds) async {
+      elapsed += seconds * 1000;
+      now = now.add(Duration(seconds: seconds));
+      await tester.pump(Duration(seconds: seconds));
+      await tester.pump();
+    }
+
+    // Send soft keyboard updates without further touch or hardware keys.
+    for (final sample in ['a', 'ab', 'abc']) {
+      await advance(10);
+      tester.testTextInput.enterText(sample);
+      await tester.pump();
+    }
+    // Controller stays focused but stops changing. Only the remaining 15s
+    // idle window can be measured, rather than an indefinite focused editor.
+    await advance(10);
+    await advance(10);
+    await advance(10);
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      expect((await ledger.today()).milliseconds, 45000);
+    });
+    await tester.pumpWidget(const SizedBox());
+    observer.active.dispose();
+    observer.revision.dispose();
+  });
+
 }
