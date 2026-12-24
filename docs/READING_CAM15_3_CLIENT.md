@@ -25,8 +25,13 @@ remain fixed on retry, and an invalid receipt cannot create a score display.
 Review checks the exact release and submitted answers; Roman/letter labels
 are shown alongside values. No IELTS band or progress from viewing. New
 cam-15-3 scores are shown only from the accepted dedicated server response,
-not stored in the old cam-15-4 local receipt format; a separate history
-contract is still required before counting them in Profile.
+with separate device-local history under Cá nhân → Đọc · Cambridge 15 Test 3.
+The account-scoped key `reading-cam-15-3-pending-receipts:v1` stores the
+validated result, frozen answered count and first acknowledged UTC time
+(“Nhận kết quả”). No answers, progress, band or cam-15-4 data are written.
+Back does not cancel saving an acknowledgement received within 20 seconds
+while the same account lease remains valid. A local retry only writes the
+same receipt. A timeout before acknowledgement cannot guarantee recovery.
 
 Run `flutter test --no-pub test/features/reading_cam15_three_test.dart`.
 The test derives answer-free catalog and option fixture from the existing

@@ -13,6 +13,7 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/services/dictation_score_repository.dart';
 import 'package:studydeck_ai/services/grammar_score_repository.dart';
+import 'package:studydeck_ai/services/reading_cam15_three_receipts.dart';
 import 'package:studydeck_ai/services/reading_full_score_repository.dart';
 import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -85,6 +86,21 @@ void main() {
         for (final day in [2, 1]) {
           final id = '00000000-0000-4000-8000-00000000000$day';
           final date = DateTime.utc(2026, 12, day);
+          await Cam15ThreeReceipts().record(
+            Cam15ThreeReceipt.fromSubmit(
+                id,
+                9,
+                {
+                  'result_id': id,
+                  'score': day == 2 ? 0 : 8,
+                  'total_questions': 40,
+                  'score_origin': Cam15ThreeReceipt.origin,
+                  'release_sha':
+                      '23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a',
+                  'band_score': null,
+                },
+                date),
+          );
           await ReadingFullScoreRepository().record(
             ReadingFullPracticeScore.fromOutcome(
               examId: ReadingFullPracticeScore.testId,
@@ -202,7 +218,7 @@ void main() {
       Finder result(String text) =>
           find.descendant(of: sheet, matching: find.textContaining(text));
       final before = requests;
-      expect(find.text('Xem lịch sử'), findsNWidgets(6));
+      expect(find.text('Xem lịch sử'), findsNWidgets(7));
       await open('Từ vựng CEFR');
       expect(result('Chưa đọc được'), findsOneWidget);
       final storage = UserScopedStorage();
@@ -228,15 +244,28 @@ void main() {
       expect(receipts.first.hasExactSection, isFalse);
       expect(receipts.clear, throwsUnsupportedError);
       for (final (label, cacheKey, latest, older) in [
+        ('Đọc · Cambridge 15 Test 3', Cam15ThreeReceipts.key, '0/40', '8/40'),
         ('Ngữ pháp', GrammarScoreRepository.key, '0/6', '4/6'),
         ('Phân biệt âm IPA', 'ipa_practice_v1', '0/2', '1/2'),
       ]) {
-        expect(find.text('$latest câu đúng'), findsOneWidget);
+        final row = find
+            .ancestor(of: find.text(label), matching: find.byType(Column))
+            .first;
+        expect(
+          find.descendant(of: row, matching: find.text('$latest câu đúng')),
+          findsOneWidget,
+        );
         await open(label);
         expect(result('câu đúng'), findsNWidgets(2));
-        expect(tester.getTopLeft(result(latest)).dy,
-            lessThan(tester.getTopLeft(result(older)).dy));
-        if (label == 'Ngữ pháp') {
+        expect(
+          tester.getTopLeft(result(latest)).dy,
+          lessThan(tester.getTopLeft(result(older)).dy),
+        );
+        if (label == 'Đọc · Cambridge 15 Test 3') {
+          expect(result('Nhận kết quả:'), findsNWidgets(2));
+          expect(result('Đã trả lời 9/40'), findsNWidgets(2));
+          expect(result('32/40'), findsNothing);
+        } else if (label == 'Ngữ pháp') {
           expect(result('Nhận kết quả:'), findsNWidgets(2));
           expect(result('legacy-'), findsNothing);
         } else {

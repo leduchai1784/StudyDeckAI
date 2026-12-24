@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,12 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/reading/models/cloud_reading_models.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_cam15_three_pin.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_full_exam.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
 import 'package:studydeck_ai/services/assessment_service.dart';
+import 'package:studydeck_ai/services/reading_cam15_three_receipts.dart';
 import 'package:studydeck_ai/services/reading_cam15_three_service.dart';
 import 'package:studydeck_ai/services/reading_catalog_service.dart';
 import 'package:studydeck_ai/services/reading_full_score_repository.dart';
@@ -193,6 +197,7 @@ class _Server {
   late final ReadingCam15ThreeService exact;
   late final AssessmentService legacy;
   final fixture = _PublicFixture();
+  Completer<void>? submitGate;
   final calls = <String>[];
   String mode = 'ready';
   Map<String, dynamic>? answers;
@@ -233,6 +238,7 @@ class _Server {
         expect(params.keys.toSet(), {'p_attempt_id', 'p_answers'});
         expect(params['p_attempt_id'], _attempt);
         answers = Map<String, dynamic>.from(params['p_answers'] as Map);
+        await submitGate?.future;
         final score = answers!.entries
             .where((entry) =>
                 entry.value ==
@@ -269,6 +275,26 @@ class _Server {
       default:
         fail('Unexpected RPC; exam must never use legacy fallback');
     }
+  }
+}
+
+class _FailReceiptOnce extends InMemorySharedPreferencesStore {
+  _FailReceiptOnce({this.throwOnFailure = false}) : super.empty();
+  final bool throwOnFailure;
+  final writes = <Object>[];
+  bool failNext = true;
+
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (key == 'flutter.user:candidate-fixture-reader:private:v1') {
+      writes.add(value);
+      if (failNext) {
+        failNext = false;
+        if (throwOnFailure) throw StateError('Fixture write failed');
+        return false;
+      }
+    }
+    return super.setValue(type, key, value);
   }
 }
 
@@ -397,6 +423,7 @@ void main() {
         of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
     await waitFor(tester, find.textContaining('Chưa xác nhận được điểm'));
     expect(find.text('Tổng kết Reading'), findsNothing);
+    expect(await tester.runAsync(() => Cam15ThreeReceipts().read()), isEmpty);
     expect(server.answers, isEmpty);
     expect(server.calls.where((x) => x == 'begin_reading_cam15_3_exam'),
         hasLength(1));
@@ -417,6 +444,112 @@ void main() {
         .runAsync(() => ReadingFullScoreRepository().readReceipts());
     expect(retained, isEmpty);
   });
+
+  Future<void> submitBlank(WidgetTester tester, double width) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 740);
+    addTearDown(tester.view.reset);
+    await open(tester);
+    await waitFor(tester, find.text('Làm đề 40 câu'));
+    await tester.tap(find.text('Làm đề 40 câu'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+    await tester.tap(find.text('Nộp đề'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Còn 40 câu bỏ trống hoặc chưa chọn đủ.'), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Nộp đề'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+  }
+
+  for (final switchOwner in [false, true]) {
+    testWidgets('Back during server grading, switch owner: $switchOwner', (
+      tester,
+    ) async {
+      final gate = server.submitGate = Completer<void>();
+      await submitBlank(tester, switchOwner ? 390 : 320);
+      for (var i = 0; i < 100 && server.answers == null; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(server.answers, isEmpty);
+      await tester.tap(find.byTooltip('Quay lại').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Làm đề 40 câu'), findsOneWidget);
+      if (switchOwner) UserScope.instance.selectForTesting('second-reader');
+      gate.complete();
+      // Allow the mock client's real decode isolate to return the response.
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      expect(
+        server.calls.where((name) => name == 'submit_reading_cam15_3_exam'),
+        hasLength(1),
+      );
+      expect(server.calls, isNot(contains('get_reading_cam15_3_exam_review')));
+      final rows = await tester.runAsync(() => Cam15ThreeReceipts().read());
+      if (switchOwner) {
+        expect(rows, isEmpty);
+        UserScope.instance.selectForTesting('candidate-fixture-reader');
+        expect(
+          await tester.runAsync(() => Cam15ThreeReceipts().read()),
+          isEmpty,
+        );
+      } else {
+        expect(rows!.single.attemptId, _attempt);
+        expect(rows.single.correct, 0);
+      }
+    });
+  }
+
+  for (final throwOnFailure in [false, true]) {
+    testWidgets('retry local save without resubmit, throw: $throwOnFailure', (
+      tester,
+    ) async {
+      final originalStore = SharedPreferencesStorePlatform.instance;
+      final store = _FailReceiptOnce(throwOnFailure: throwOnFailure);
+      SharedPreferencesStorePlatform.instance = store;
+      addTearDown(
+        () => SharedPreferencesStorePlatform.instance = originalStore,
+      );
+      await submitBlank(tester, throwOnFailure ? 390 : 320);
+      await waitFor(tester, find.text('Lưu lại kết quả'));
+      expect(find.text('Đúng 0/40 câu'), findsOneWidget);
+      final unsaved = await tester.runAsync(() => Cam15ThreeReceipts().read());
+      expect(unsaved, isEmpty);
+      final callsBeforeSave = server.calls
+          .where((name) => name == 'submit_reading_cam15_3_exam')
+          .length;
+      await tester.tap(find.text('Lưu lại kết quả'));
+      await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
+      expect(
+        server.calls.where((name) => name == 'submit_reading_cam15_3_exam'),
+        hasLength(callsBeforeSave),
+      );
+      final saved = await tester.runAsync(() => Cam15ThreeReceipts().read());
+      expect(saved?.single.correct, 0);
+      expect(saved?.single.answered, 0);
+      expect(saved?.length, 1);
+      expect(store.writes, hasLength(2));
+      expect(store.writes.last, store.writes.first);
+      UserScope.instance.selectForTesting('other');
+      await tester.pumpAndSettle();
+      expect(find.text('Đúng 0/40 câu'), findsNothing);
+      expect(await tester.runAsync(() => Cam15ThreeReceipts().read()), isEmpty);
+    });
+  }
 
   for (final width in [320.0, 390.0]) {
     testWidgets('candidate Roman and shared banks, result and review at $width',
@@ -479,6 +612,9 @@ void main() {
         'submit_reading_cam15_3_exam',
         'get_reading_cam15_3_exam_review'
       ]);
+      final receipt = await tester.runAsync(() => Cam15ThreeReceipts().read());
+      expect(receipt?.single.answered, 3);
+      expect(receipt?.single.correct, 2);
       final retained = await tester
           .runAsync(() => ReadingFullScoreRepository().readReceipts());
       expect(retained, isEmpty); // No Cam15-3 result is misfiled as cam15-4.
