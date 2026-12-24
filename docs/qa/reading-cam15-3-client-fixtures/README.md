@@ -1,0 +1,3 @@
+# Cam15-3 pending client – sanitized Flutter fixture evidence
+
+Exact code head aa9fd12002aeca1c89b5f0e9c6bb1c76902ca6da, tree 02fa1b5646cf70e2d02af7fe7fed5c2f54e8a04a. Actual Flutter 3.47.0 visual fixture at 320/390 dp, 2/2; score 2/40 is synthetic mock result, not Cambridge key verification or actual learner score. Cropped to summary only to exclude original question text and mock answer review. No live backend, no real user/account, no device. Evidence-only branch; never merge or deploy.
