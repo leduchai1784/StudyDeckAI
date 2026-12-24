@@ -138,7 +138,10 @@ class WritingRubricAdapter {
       Map<String, dynamic> value, String key, int maxLength,
       {int minLength = 1}) {
     final text = AiResponse.text(value, key);
-    _require(text.length >= minLength && text.length <= maxLength);
+    // The server requires canonical strings. Never trim a provider quote
+    // into a different string that happens to occur in the draft.
+    _require(value[key] == text &&
+        text.length >= minLength && text.length <= maxLength);
     return text;
   }
 
@@ -173,7 +176,8 @@ class WritingRubricAdapter {
     for (final row in rows) {
       _require(_keys(row, {'id', 'score', 'evidence', 'feedback'}));
       final id = AiResponse.text(row, 'id');
-      _require(_labels.containsKey(id) && !scores.containsKey(id));
+      _require(row['id'] == id &&
+          _labels.containsKey(id) && !scores.containsKey(id));
       final score = AiResponse.score(row, 'score', min: 1, max: 9);
       _require(score * 2 == (score * 2).roundToDouble());
       final excerpt = _boundedText(row, 'evidence', 300, minLength: 8);

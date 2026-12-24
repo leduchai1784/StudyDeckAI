@@ -118,13 +118,24 @@ export function createWritingRubricHandler({
         if (!r.ok) { await r.body?.cancel(); throw new Failure(503, 'quota_unavailable'); }
         return json(r.body, 1024, signal);
       };
+      const checkPermit = () => {
+        if (now() >= until) throw new Failure(503, 'pilot_expired');
+      };
+      // A reservation consumes quota, but is not a continuing grant. Check
+      // both gates again after every eligibility round trip, before release.
+      const checkAccess = async () => {
+        checkPermit();
+        const allowed = await rpc('may_use_ai_writing_rubric', {});
+        checkPermit();
+        if (allowed !== true) throw new Failure(403, 'pilot_unavailable');
+      };
       const user = await get('/auth/v1/user');
       if (!object(user) || typeof user.id !== 'string' || user.role !== 'authenticated' || user.is_anonymous === true) throw new Failure(403, 'forbidden');
       const input = await json(request.body, 65536, signal);
       if (!object(input)) throw new Failure(422, 'invalid_input');
       // The DB owns audience, onboarding/consent, finite expiry, quota and replay
       // protection. No fallback to ordinary chat quota or in-memory allowance.
-      if (await rpc('may_use_ai_writing_rubric', {}) !== true) throw new Failure(403, 'pilot_unavailable');
+      await checkAccess();
       if (input.operation === 'writing_availability' && exact(input, ['operation'])) {
         return reply(200, { output: { available: true } });
       }
@@ -171,13 +182,14 @@ export function createWritingRubricHandler({
         promptMatches++;
       }
       require(promptMatches === 1, 422, 'prompt_unavailable');
+      checkPermit();
       const status = await rpc('reserve_ai_writing_request', {
         p_request_id: p.request_id,
         p_prompt_id: p.prompt_id,
         p_consent: input.consent,
       });
       if (status !== 200) throw new Failure([403,409,429].includes(Number(status)) ? Number(status) : 503, 'reservation_denied');
-      if (now() >= until) throw new Failure(503, 'pilot_expired');
+      await checkAccess();
       const provider = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
@@ -202,7 +214,7 @@ export function createWritingRubricHandler({
       let modelOutput: unknown;
       try { modelOutput = JSON.parse(generated); } catch (_) { throw new Failure(502, 'invalid_response'); }
       const validated = validateModel(modelOutput, p.essay_text);
-      if (now() >= until || await rpc('may_use_ai_writing_rubric', {}) !== true) throw new Failure(403, 'pilot_unavailable');
+      await checkAccess();
       return reply(200, {output: {
         request_id: p.request_id, prompt_id: p.prompt_id, task_type: 'task2',
         rubric_version: version, assessment_kind: 'practice_estimate',

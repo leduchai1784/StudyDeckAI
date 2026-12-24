@@ -91,6 +91,15 @@ void main() {
         error(AiErrorCode.serviceUnavailable));
   });
 
+  test('a compile flag alone cannot enable the pilot on a test origin', () async {
+    expect(tutorRagProductionHost(Uri.base), isFalse);
+    expect(AiGateway.writingPilotEnabled, isFalse);
+    final pilot = WritingRubricAdapter.pilot(scope: scope);
+    expect(pilot.isAvailable, isFalse);
+    await expectLater(pilot.evaluate(prompt: prompt, essay: essay),
+        error(AiErrorCode.serviceUnavailable));
+  });
+
   test('uses only Task 2 rubric input, validates evidence and derives average',
       () async {
     final storage = UserScopedStorage(scope: scope);
@@ -176,6 +185,23 @@ void main() {
     }
   });
 
+  for (final (field, pad) in <(String, void Function(Map<String, dynamic>))>[
+    ('id', (data) => data['criteria'][0]['id'] = ' grammar '),
+    ('evidence', (data) => data['criteria'][0]['evidence'] = '\n$excerpt'),
+    ('original_sentence', (data) =>
+        data['line_corrections'][0]['original_sentence'] = '$excerpt\t'),
+  ]) {
+    test('rejects noncanonical $field instead of silently trimming', () async {
+      final service = adapter((_, input) async {
+        final data = valid(input);
+        pad(data);
+        return ok(data);
+      });
+      await expectLater(service.evaluate(prompt: prompt, essay: essay),
+          error(AiErrorCode.invalidResponse));
+    });
+  }
+
   test('rejects fabricated or duplicate correction instead of a partial score',
       () async {
     for (final duplicate in [false, true]) {
@@ -200,8 +226,10 @@ void main() {
       await (await storage.open()).setString('draft-fixture', essay);
     });
     var calls = 0;
+    final requestIds = <String>{};
     final service = adapter((_, input) async {
       calls++;
+      requestIds.add(input['request_id'] as String);
       return calls == 1 ? const AiGatewayReply(429, {}) : ok(valid(input));
     });
     await expectLater(service.evaluate(prompt: prompt, essay: essay),
@@ -209,6 +237,7 @@ void main() {
     expect((await service.evaluate(prompt: prompt, essay: essay)).practiceEstimate,
         6.5);
     expect(calls, 2);
+    expect(requestIds, hasLength(2));
     expect(await storage.run(() async =>
         (await storage.open()).getString('draft-fixture')), essay);
   });
