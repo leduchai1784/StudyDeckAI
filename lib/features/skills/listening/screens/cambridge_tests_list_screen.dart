@@ -360,7 +360,11 @@ class _ListeningScoredEntryState extends State<_ListeningScoredEntry> {
   }
 
   void _ownerChanged() {
-    if (mounted) setState(() => _ready = _check());
+    if (!mounted) return;
+    final next = _check();
+    setState(() {
+      _ready = next;
+    });
   }
 
   @override
