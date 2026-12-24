@@ -1,0 +1,20 @@
+# Grammar Nouns practice scoring — pending release proposal
+
+**Not deployed; not activated; no learner-facing change.** This isolated SQL is intentionally outside Supabase migrations. The current live catalog is reference-only/pending, and the generic private assessment RPCs are absent. An authorized read-only audit verified that both anon and authenticated roles could read the original content directly, including answer metadata. The normal existing catalog RPC returned an answer-free projection. This proposal closes that exact row's direct catalog exposure while preserving its existing reference projection.
+
+## Pinned candidate
+
+- Owner: existing catalog, source `assets/data/grammar_lessons.json` SHA-256 `5d30e555af7044bf4bab32ccdf08f19cfe2eda762961081a28bc119003aa7821`.
+- Existing course `75b34a76-7492-499e-a123-56bfc82ad887`; exact lesson `cada0826-3698-4f96-8490-7088c89beb5d`, external ID `grm_02_nouns`, order 1. Source envelope canonical SHA-256 `e2ca2ed6a69676ae1c457f319a364991f5dde632a1360e648ebb99628de375b6`; existing key-free projection SHA-256 `6ac9289d42b6b9f4324d887dfcd232e0b22e460065afa317623949f56610e448`. Course description hash `7af89527e874209346b3096ebca74c4c9b22141a8f130d4e2e33e989d05d2604`.
+- Six subsections have 49, 54, 45, 49, 43, 100 questions, total 340. Their stable question IDs and indexed answer options match the source hashes. Structural key integrity is not independent pedagogical or rights review. This is practice, never an official CEFR/IELTS score.
+- Answer keys also exist in the public repository; private database storage and no pre-submit API key delivery do not make this a high-stakes anti-cheat assessment.
+
+## Separate decisions and evidence gates
+
+1. Review this draft and isolated PGlite test. No new Supabase project, secret, OAuth, broad role grant or existing policy change. Installation alone creates isolated tables/functions with RLS and revokes; it does **not** stage, redact or enable anything.
+2. **Explicit operator authorization needed before any production installation or stage**. Validate the exact live pins again. Call private `stage_grammar_nouns(original_sha,public_sha)` only in a transaction with reviewed backup/rollback and exact owner permissions. It saves the original raw envelope byte-for-byte privately, validates each section, and changes only the one lesson content column. The existing reference RPC output before and after must be equal; drift, incorrect count/hash or projection mismatch aborts the entire transaction. Other lessons and review/catalog flags remain unchanged. Original content restoration is a separate approved operation: disable releases first, verify exact staged hashes and backup, never overwrite drift or expose keys automatically.
+3. No section is enabled by stage. Operator must separately review the exact returned release hash, permission scope, curriculum and keys; limited consented QA users only, via the isolated audience table. No arbitrary learner selection. Enable/disable requires the exact section ID and release hash; public access requires explicit decision.
+4. The four isolated public RPCs are **not wired into existing Flutter routes**. A separate reviewed client adapter must implement begin (stable submission-key retry), full-question validation, immutable submit, evidence and review, then test owner isolation, 320/390 dp and signed-in QA. No generic RPC replacement or UI fallback with bundled keys.
+5. The proposal is deliberately exact-scope: not all 31 Grammar lessons, not IELTS Listening, not RAG. Current reference browsing remains functional after the intended exact redaction; no current score or production completion claim until deployment and actual authenticated exercise flow are verified.
+
+Isolated test command: `STUDYDECK_PGLITE_NODE_MODULES=<installed node_modules> node tool/test_grammar_nouns_exact_scoring.mjs`. No network API/provider or learner data; uses source fixture and synthetic identities. Logs emit only group result/count, not key values.
