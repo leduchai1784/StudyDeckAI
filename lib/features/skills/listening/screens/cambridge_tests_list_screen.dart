@@ -1,9 +1,15 @@
 import '../../../../shared/responsive/responsive_builder.dart';
+import '../../../../app/routes/study_time_tracking.dart';
+import '../../../../core/storage/user_scope.dart';
+import '../../../../services/listening_service.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../models/listening_test_model.dart';
 import 'listening_test_screen.dart';
+import 'listening_full_exam_screen.dart';
+import '../data/listening_full_exam_repository.dart';
+import '../models/listening_full_exam.dart';
 
 class CambridgeTestsListScreen extends StatelessWidget {
   final int volume;
@@ -208,7 +214,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  'THI THẬT',
+                  'THAM KHẢO',
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         fontWeight: FontWeight.bold,
                         color: const Color(0xFF059669),
@@ -265,7 +271,8 @@ class CambridgeTestsListScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // The public catalog supports ungraded practice only.: [Luyện tập] & [Thi thật (30p)]
+          // The public catalog is reference-only. The distinct secure route is
+          // visible only for an exact authenticated server release.
           Row(
             children: [
               // Nút 1: Luyện tập (Outlined)
@@ -275,6 +282,7 @@ class CambridgeTestsListScreen extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
+                        settings: activeStudyRouteSettings,
                         builder: (context) => ListeningTestScreen(
                           test: test,
                           isRealTest: false,
@@ -309,8 +317,90 @@ class CambridgeTestsListScreen extends StatelessWidget {
 
             ],
           ),
+          if (test.id == ListeningFullExam.candidate)
+            _ListeningScoredEntry(key: ValueKey(test.id), title: test.title),
         ],
       ),
     );
   }
+}
+
+
+/// No scoreable CTA until the current learner's exact server release is
+/// available. Public reference cards and their practice route are unchanged.
+class _ListeningScoredEntry extends StatefulWidget {
+  const _ListeningScoredEntry({super.key, required this.title});
+  final String title;
+
+  @override
+  State<_ListeningScoredEntry> createState() => _ListeningScoredEntryState();
+}
+
+class _ListeningScoredEntryState extends State<_ListeningScoredEntry> {
+  late Future<ListeningFullExamRepository?> _ready;
+
+  @override
+  void initState() {
+    super.initState();
+    UserScope.instance.addListener(_ownerChanged);
+    _ready = _check();
+  }
+
+  Future<ListeningFullExamRepository?> _check() async {
+    if (UserScope.instance.owner == null) return null;
+    try {
+      final repository = ListeningFullExamRepository(ListeningService.effective.client);
+      if (await repository.available() && repository.lease.isCurrent) {
+        return repository;
+      }
+    } catch (_) {
+      // Older backend or unavailable account: reference-only.
+    }
+    return null;
+  }
+
+  void _ownerChanged() {
+    if (!mounted) return;
+    final next = _check();
+    setState(() {
+      _ready = next;
+    });
+  }
+
+  @override
+  void dispose() {
+    UserScope.instance.removeListener(_ownerChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<ListeningFullExamRepository?>(
+        future: _ready,
+        builder: (context, snapshot) {
+          final repository = snapshot.data;
+          if (snapshot.connectionState != ConnectionState.done ||
+              repository == null || !repository.lease.isCurrent) {
+            return const SizedBox.shrink();
+          }
+          return Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
+                  if (!repository.lease.isCurrent) return;
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                    settings: activeStudyRouteSettings,
+                    builder: (_) => ListeningFullExamScreen(
+                      title: widget.title,
+                      repository: repository,
+                    ),
+                  ));
+                },
+                child: const Text('Làm bài chấm điểm (40 câu)'),
+              ),
+            ),
+          );
+        },
+      );
 }
