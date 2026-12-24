@@ -98,6 +98,44 @@ Deno.test('no_data distinct from rule fallback: no eligible or no fitting; revie
   assert(m.count() === 0);
 });
 
+Deno.test('unversioned Roadmap skill labels stay outside the isolated transport contract', async () => {
+  // These are distinct learner-facing priorities, not aliases for the six
+  // closed transport categories. Future mapping needs an explicit contract.
+  const roadmapOnly = ['cefr', 'ielts', 'ipa'];
+  const unsupported = [...roadmapOnly, 'VOCABULARY', 'custom-private-label'];
+  const recognized = ['grammar', 'vocabulary', 'reading', 'listening', 'speaking', 'writing'];
+  const supportedRows = recognized.map((skill, i) => lesson('actual-' + skill, 1, i, skill));
+  const unsupportedRows = unsupported.map((skill, i) => lesson('actual-unsupported-' + i, 1, i + 10, skill));
+  const m = mock({ lesson_slots: ['s0'] });
+
+  // Default rule behavior for existing categories does not change.
+  const rule = await proposePlan(snapshot({
+    budgetMinutes: 10, dueCards: 0, catalog: [...unsupportedRows, ...supportedRows],
+  }), { env: keys, fetcher: m.fetcher });
+  assert(rule.source === 'rule' && rule.reason === 'disabled');
+  assert(ids(rule.lessonIds) === ids(supportedRows.map(row => row.id)));
+  assert(rule.usedMinutes === 6 && rule.remainingMinutes === 4);
+
+  // Even with provider authorization in this synthetic fixture, a catalog
+  // of unsupported labels cannot enter transport or get an inferred alias.
+  const unsupportedOnly = await proposePlan(snapshot({
+    catalog: unsupportedRows,
+  }), { ...approved, fetcher: m.fetcher });
+  assert(unsupportedOnly.source === 'no_data' && unsupportedOnly.reason === 'no_eligible_lesson');
+  assert(unsupportedOnly.reviewMinutes === 5 && unsupportedOnly.lessonIds.length === 0);
+
+  // A Roadmap priority cannot be silently translated to broad vocabulary or
+  // listening when mixed with presently recognized catalog categories.
+  for (const skill of unsupported) {
+    const plan = await proposePlan(snapshot({
+      preferredSkills: [skill], catalog: [...supportedRows, ...unsupportedRows],
+    }), { ...approved, fetcher: m.fetcher });
+    assert(plan.source === 'no_data' && plan.reason === 'no_eligible_lesson', skill);
+    assert(plan.lessonIds.length === 0 && plan.usedMinutes === 5);
+  }
+  assert(m.count() === 0);
+});
+
 Deno.test('missing or unsafe configuration and candidate cap use rules without provider', async () => {
   const m = mock({ lesson_slots: ['s0'] });
   for (const env of [() => undefined, (name: string) => name === 'GEMINI_MODEL' ? '../other' : keys(name)]) {
