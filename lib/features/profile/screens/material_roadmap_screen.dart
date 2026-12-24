@@ -54,6 +54,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   int _duration = 10;
   bool _durationSelected = false;
   Set<String> _skills = {};
+  // An explicitly saved empty set clears priority restrictions. It is not
+  // the same as an unset field that can still use a historical goal fallback.
+  bool _skillsExplicitlySaved = false;
   StudyPlan? _studyPlan;
   ({GrammarStudyCheckpoint checkpoint, int minutes})? _grammarSession;
   ({GrammarTimeboxTarget target, int minutes})? _grammarTimebox;
@@ -133,6 +136,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         _duration = plan.minutes ?? 10;
         _durationSelected = plan.minutes != null;
         _skills = plan.skills;
+        _skillsExplicitlySaved = plan.savedSkills != null;
         _counts = counts;
       }
       setState(() => _data = data);
@@ -387,7 +391,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     if (_planning || !_lease.isCurrent) return;
     final version = ++_planVersion;
     final minutes = _duration;
-    final skills = _skills.isNotEmpty
+    final skills = _skillsExplicitlySaved || _skills.isNotEmpty
         ? {..._skills}
         : switch (_goal) {
             'Luyện thi IELTS' => {'ielts'},
@@ -630,6 +634,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             _duration = minutes;
             _durationSelected = true;
             _skills = skills;
+            _skillsExplicitlySaved = true;
             _clearStudyPlan();
           });
         }
