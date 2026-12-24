@@ -4,17 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/reading/models/cloud_reading_models.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_full_exam.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
 import 'package:studydeck_ai/services/assessment_service.dart';
 import 'package:studydeck_ai/services/reading_catalog_service.dart';
+import 'package:studydeck_ai/services/reading_full_score_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _item = ReadingCatalogItem(
-    id: 'cam-99-1', title: 'Synthetic full Reading fixture',
-    book: 99, number: 1, questionCount: 40);
+    id: 'cam-15-4', title: 'Synthetic full Reading fixture',
+    book: 15, number: 4, questionCount: 40);
 const _attempt = 'd113c095-9b9b-45dc-8830-f4a90007db17';
 
 String _id(int n) => '${_item.id}_q$n';
@@ -150,7 +154,7 @@ class _Server {
         expect(body['p_attempt_id'], _attempt);
         answers = Map<String, dynamic>.from(body['p_answers'] as Map);
         return _reply(request, {
-          'result_id': 'fixture-result',
+          'result_id': _attempt,
           'score': mode == 'blank' ? 0 : 3,
           'total_questions': 40,
           'band_score': null,
@@ -178,11 +182,26 @@ class _Server {
   }
 }
 
+class _FailReceiptOnce extends InMemorySharedPreferencesStore {
+  _FailReceiptOnce() : super.empty();
+  bool failNext = true;
+
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (failNext && key == 'flutter.user:fixture-reader:private:v1') {
+      failNext = false;
+      return false;
+    }
+    return super.setValue(type, key, value);
+  }
+}
+
 void main() {
   late _Server server;
   // The client owns a real decode isolate. Do not create/dispose it in the
   // widget FakeAsync zone; transport still uses a deterministic MockClient.
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('fixture-reader');
     server = _Server();
   });
@@ -208,7 +227,7 @@ void main() {
             service: _FixtureCatalog(paired: server.mode == 'paired'),
             assessmentService: server.service)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cambridge 99 · Test 1'));
+    await tester.tap(find.text('Cambridge 15 · Test 4'));
     await tester.pumpAndSettle();
   }
 
@@ -289,6 +308,7 @@ void main() {
     expect(find.text('Tổng kết Reading'), findsOneWidget);
     expect(find.text('Đúng 3/40 câu'), findsOneWidget);
     expect(find.text('Sai 2 • Bỏ trống 35'), findsOneWidget);
+    await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
     await waitFor(tester, find.text('Tải lại đáp án'));
     expect(find.text('Ôn đáp án'), findsNothing);
     expect(find.text('Cần ôn (37)'), findsNothing);
@@ -339,7 +359,14 @@ void main() {
     expect(server.calls, rpcCalls);
     expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
         hasLength(1));
+    final receipt = await tester.runAsync(
+        () => ReadingFullScoreRepository().readEvidence());
+    expect(receipt?.correct, 3);
+    expect(receipt?.count, 1);
     UserScope.instance.selectForTesting('another-fixture-reader');
+    final other = await tester.runAsync(
+        () => ReadingFullScoreRepository().readEvidence());
+    expect(other?.count, 0);
     await tester.pumpAndSettle();
     expect(find.text('Đúng 3/40 câu'), findsNothing);
     expect(find.textContaining('Đáp án:'), findsNothing);
@@ -348,10 +375,13 @@ void main() {
     });
   }
 
-  testWidgets('full Reading no answers keeps zero receipt and empty wrong filter',
+  testWidgets('full Reading keeps zero score while retrying local save, no resubmit',
       (tester) async {
     server.mode = 'blank';
     server.failReviewOnce = false;
+    final originalStore = SharedPreferencesStorePlatform.instance;
+    SharedPreferencesStorePlatform.instance = _FailReceiptOnce();
+    addTearDown(() => SharedPreferencesStorePlatform.instance = originalStore);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 740);
     addTearDown(tester.view.reset);
@@ -369,6 +399,22 @@ void main() {
         of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+    await waitFor(tester, find.text('Lưu lại kết quả'));
+    expect(find.text('Đúng 0/40 câu'), findsOneWidget);
+    final unsaved = await tester.runAsync(
+        () => ReadingFullScoreRepository().readEvidence());
+    expect(unsaved?.count, 0);
+    final callsBeforeSave = server.calls.where(
+        (name) => name == 'submit_reading_full_exam').length;
+    await tester.tap(find.text('Lưu lại kết quả'));
+    await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
+    expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+        hasLength(callsBeforeSave));
+    final saved = await tester.runAsync(
+        () => ReadingFullScoreRepository().readEvidence());
+    expect(saved?.correct, 0);
+    expect(saved?.total, 40);
+    expect(saved?.count, 1);
     await waitFor(tester, find.text('Câu sai (0)'));
     await tester.tap(find.byKey(const ValueKey('reading-review-incorrect')));
     await tester.pumpAndSettle();
