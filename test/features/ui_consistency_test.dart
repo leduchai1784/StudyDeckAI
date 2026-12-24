@@ -47,6 +47,7 @@ void main() {
   };
   var assessmentSteps = <String>[];
   var exactGateRequests = 0;
+  var exactGateParams = <Map<String, dynamic>>[];
   useCatalogFixture(
       grammarLessons: [
         {
@@ -68,11 +69,14 @@ void main() {
       assessmentRpc: (request) {
         final rpc = request.url.pathSegments.last;
         if (rpc == 'get_grammar_remaining_section') {
+          // Record before assertions: a caught transport error must not hide
+          // an unexpected preflight from the wrong-count rejection test.
+          exactGateRequests++;
           expect(request.method, 'POST');
           final params = jsonDecode(request.body) as Map<String, dynamic>;
+          exactGateParams.add(params);
           expect(params['p_external'], sourceLessonId);
           expect(params['p_section'], unit['id']);
-          exactGateRequests++;
           // Simulate a missing/disabled matching server release. Unlike the
           // legacy shortened fixture, this exact source may not be answered.
           return <Object>[];
@@ -123,6 +127,7 @@ void main() {
   setUp(() {
     assessmentSteps = [];
     exactGateRequests = 0;
+    exactGateParams = [];
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('ui-consistency-owner');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -340,6 +345,8 @@ void main() {
         expect(answer.selected, isFalse);
         expect(answer.answered, isFalse);
         expect(exactGateRequests, greaterThanOrEqualTo(1));
+        expect(exactGateParams.length, exactGateRequests);
+        expect(exactGateParams.every((p) => p['p_external'] == sourceLessonId && p['p_section'] == unit['id']), isTrue);
         expect(assessmentSteps, isEmpty);
         expect(tester.takeException(), isNull, reason: 'exact unavailable preview');
       });

@@ -127,7 +127,12 @@ void main() {
 
   test('wrong resource, truncated content, leak and reordered question denied', () async {
     await expectLater(service.checkSection('another-lesson', unit), throwsFormatException);
-    expect(requests, isEmpty);
+    final wrongCount = GrammarSubTopic(
+      id: unit.id, title: unit.title, orderIndex: unit.orderIndex,
+      questions: unit.questions.take(3).toList(),
+    );
+    await expectLater(service.checkSection(lesson, wrongCount), throwsFormatException);
+    expect(requests, isEmpty, reason: 'wrong local identity/count rejects before HTTP');
     for (final mode in ['leak', 'changed', 'short']) {
       response = (_) {
         final data = projection();
