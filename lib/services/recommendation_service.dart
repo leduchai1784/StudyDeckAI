@@ -15,6 +15,9 @@ class RecommendationService {
     PracticePriority? priority,
     String? goal,
     int? studyMinutes,
+    // Measured daily goal remainder. 0 means goal already reached, not that
+    // the learner should be blocked from opening another activity.
+    int? remainingMinutes,
     Set<String>? roadmapSkills,
     bool hasContinuing = false,
     int dueCount = 0,
@@ -35,13 +38,23 @@ class RecommendationService {
                 if (parsed != PracticePriority.noPreference) parsed,
           };
     if (selected?.isEmpty == true) return null;
+    final configuredHint = const {5, 10, 15, 30}.contains(studyMinutes)
+        ? studyMinutes
+        : null;
+    // Actual remainder is a soft ordering hint for the existing deterministic
+    // ranker. No lesson is removed merely because its estimate is longer or
+    // shorter. Once today's goal is met, return to normal published order.
+    final durationHint = remainingMinutes != null &&
+            remainingMinutes >= 0 &&
+            remainingMinutes <= 30
+        ? (remainingMinutes == 0 ? null : remainingMinutes)
+        : configuredHint;
     return _recommender.suggest(
       entryCheck?.isComplete == true ? entryCheck : null,
       priority: roadmapSkills == null ? priority : null,
       restrictedPriorities: selected,
       goal: goal,
-      studyMinutes:
-          const {5, 10, 15, 30}.contains(studyMinutes) ? studyMinutes : null,
+      studyMinutes: durationHint,
       allowOtherPriorities: true,
     );
   }

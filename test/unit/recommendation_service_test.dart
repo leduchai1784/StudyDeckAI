@@ -8,6 +8,7 @@ import 'package:studydeck_ai/features/placement_test/domain/entry_check.dart';
 import 'package:studydeck_ai/services/entry_check_recommendation.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/recommendation_service.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
 
 const reading = FirstLessonSuggestion(
   id: 'reading-1',
@@ -200,6 +201,88 @@ void main() {
       studyMinutes: 60,
     );
     expect(result?.lesson.id, 'first');
+  });
+
+  test('actual daily remainder is a soft rank hint, not the configured total',
+      () async {
+    final time = const DailyStudyTime(
+      milliseconds: 1340000, goalMinutes: 30);
+    expect(time.remainingMinutes, 8);
+    final service = RecommendationService(
+      recommender: EntryCheckRecommender(
+        catalog: (_) async => [grammar('whole-goal', 30), grammar('short', 8)],
+      ),
+    );
+    final result = await service.suggest(
+        priority: PracticePriority.grammar,
+        studyMinutes: 30,
+        remainingMinutes: time.remainingMinutes);
+    expect(result?.lesson.id, 'short');
+  });
+
+  test('no measured goal and invalid remaining hints keep configured ranking',
+      () async {
+    final service = RecommendationService(
+      recommender: EntryCheckRecommender(
+        catalog: (_) async => [grammar('first-short', 5), grammar('target', 15)],
+      ),
+    );
+    for (final hint in <int?>[null, -1, 31]) {
+      final result = await service.suggest(
+        priority: PracticePriority.grammar,
+        studyMinutes: 15,
+        remainingMinutes: hint,
+      );
+      expect(result?.lesson.id, 'target');
+    }
+    expect(
+      const DailyStudyTime(milliseconds: 1799999, goalMinutes: 30)
+          .remainingMinutes,
+      1,
+    );
+    expect(
+      const DailyStudyTime(milliseconds: 1800000, goalMinutes: 30)
+          .remainingMinutes,
+      0,
+    );
+  });
+
+  test('goal already met preserves a next lesson and disables time ranking',
+      () async {
+    final time = const DailyStudyTime(
+      milliseconds: 1801000, goalMinutes: 30);
+    expect(time.remainingMinutes, 0);
+    final service = RecommendationService(
+      recommender: EntryCheckRecommender(
+        catalog: (_) async => [grammar('first-long', 120), grammar('short', 30)],
+      ),
+    );
+    final result = await service.suggest(
+        priority: PracticePriority.grammar,
+        studyMinutes: 30,
+        remainingMinutes: time.remainingMinutes);
+    expect(result?.lesson.id, 'first-long');
+  });
+
+  test('remaining time never excludes shorter or longer valid lessons',
+      () async {
+    expect(const DailyStudyTime(goalMinutes: 30).remainingMinutes, 30);
+    expect(const DailyStudyTime().remainingMinutes, isNull);
+    for (final (id, duration, remaining) in [
+      ('two-minute', 2, 30),
+      ('long-lesson', 120, 1),
+    ]) {
+      final service = RecommendationService(
+        recommender: EntryCheckRecommender(
+          catalog: (_) async => [grammar(id, duration)],
+        ),
+      );
+      expect((await service.suggest(
+        priority: PracticePriority.grammar,
+        studyMinutes: 30,
+        remainingMinutes: remaining,
+      ))?.lesson.id, id);
+    }
   });
 
   test(
