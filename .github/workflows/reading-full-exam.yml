@@ -5,6 +5,11 @@ on:
     paths:
       - '.github/workflows/reading-full-exam.yml'
       - 'tool/prepare_reading_full_exam.py'
+      - 'tool/prepare_reading_cam15_3.py'
+      - 'tool/test_prepare_reading_cam15_3.py'
+      - 'tool/test_reading_cam15_3.mjs'
+      - 'tool/reading_scoring_drafts/cam15_3_exact_v1.sql.pending'
+      - 'docs/READING_CAM15_3_PENDING.md'
       - 'tool/audit_remaining_reading.mjs'
       - 'tool/test_audit_remaining_reading.mjs'
       - 'docs/READING_REMAINING_READINESS.md'
@@ -42,3 +47,8 @@ jobs:
         run: |
           npm install --prefix scratch/phase3-db --no-save @electric-sql/pglite@0.6.3
           node tool/test_reading_full_exam.mjs
+      - name: Test isolated pending Cam 15 Test 3 (no live SQL or release)
+        run: |
+          python -m unittest discover -s tool -p test_prepare_reading_cam15_3.py
+          python tool/prepare_reading_cam15_3.py
+          node tool/test_reading_cam15_3.mjs
