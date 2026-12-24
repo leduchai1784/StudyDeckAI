@@ -11,6 +11,8 @@ import '../../../services/reading_full_score_repository.dart';
 import '../../../services/ipa_progress_service.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
 
+import 'retained_history_sheet.dart';
+
 class _DictationEvidence extends PracticeEvidence {
   _DictationEvidence(this.latest, int count)
       : super(correct: latest.exactCount, total: latest.checkedCount, count: count);
@@ -150,20 +152,24 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             _row(context, 'Quiz bộ thẻ', deckQuiz, 'Quiz đã lưu trên máy'),
             const Divider(),
             _row(context, 'Từ vựng CEFR', _vocabulary[VocabularyPracticeKind.cefr],
-                'Lượt chọn nghĩa đầu tiên đã lưu trên máy'),
+                'Lượt chọn nghĩa đầu tiên đã lưu trên máy',
+                history: RetainedSource.cefr),
             const Divider(),
             _row(context, 'Từ vựng IELTS', _vocabulary[VocabularyPracticeKind.ielts],
-                'Lượt chọn nghĩa đầu tiên đã lưu trên máy'),
+                'Lượt chọn nghĩa đầu tiên đã lưu trên máy',
+                history: RetainedSource.ielts),
             const Divider(),
             _row(context, 'Đọc', _reading, 'Bài chấm bởi máy chủ', cloud: true),
             const Divider(),
             _row(context, 'Đọc 40 câu', _readingFull,
-                'Chỉ tính kết quả máy chủ đã chấm và lưu trên máy này'),
+                'Chỉ tính kết quả máy chủ đã chấm và lưu trên máy này',
+                history: RetainedSource.reading),
             const Divider(),
             _row(context, 'Nghe', _listening, 'Bài chấm bởi máy chủ', cloud: true),
             const Divider(),
             _row(context, 'Nghe chép chính tả', _dictation,
-                'Lần kiểm tra đầu tiên của mỗi câu, lưu trên máy. Không tính vào điểm Nghe.'),
+                'Lần kiểm tra đầu tiên của mỗi câu, lưu trên máy. Không tính vào điểm Nghe.',
+                history: RetainedSource.dictation),
             const Divider(),
             _row(context, 'Phân biệt âm IPA', _ipa,
                 'Lượt nghe phân biệt âm gốc đã lưu trên máy, không phải điểm Nói'),
@@ -190,7 +196,7 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
   }
 
   Widget _row(BuildContext context, String label, PracticeEvidence? evidence,
-      String source, {bool cloud = false}) {
+      String source, {bool cloud = false, RetainedSource? history}) {
     final text = Theme.of(context).textTheme;
     final String summary;
     if (evidence?.unavailable == true) {
@@ -225,6 +231,37 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
           Text(coverage, style: text.bodySmall),
           if (evidence?.correct != null)
             Text(source, style: text.bodySmall),
+          if (history != null && _lease.owner != null)
+            TextButton.icon(
+              onPressed: () {
+                if (!_lease.isCurrent) return;
+                showModalBottomSheet<void>(
+                  context: context,
+                  useRootNavigator: true,
+                  useSafeArea: true,
+                  isScrollControlled: true,
+                  // The tab shell handles system Back by switching to Home.
+                  // Give the visible sheet priority until it closes.
+                  builder: (sheetContext) => BackButtonListener(
+                    onBackButtonPressed: () async {
+                      if (ModalRoute.of(sheetContext)?.isCurrent != true) {
+                        return false;
+                      }
+                      Navigator.of(sheetContext).pop();
+                      return true;
+                    },
+                    child: RetainedHistorySheet(
+                      lease: _lease,
+                      source: history,
+                      title: label,
+                      description: source,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.history),
+              label: const Text('Xem lịch sử'),
+            ),
         ],
       ),
     );

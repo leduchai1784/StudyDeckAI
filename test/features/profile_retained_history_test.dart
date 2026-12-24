@@ -1,0 +1,229 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/services/dictation_score_repository.dart';
+import 'package:studydeck_ai/services/reading_full_score_repository.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  var requests = 0;
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await Supabase.initialize(
+      url: 'https://profile.invalid',
+      publishableKey: 'test-public',
+      authOptions: const FlutterAuthClientOptions(
+        autoRefreshToken: false,
+        detectSessionInUri: false,
+      ),
+      httpClient: MockClient((request) async {
+        requests++;
+        return http.Response('[]', 200,
+            request: request, headers: {'content-type': 'application/json'});
+      }),
+    );
+    UserScope.instance.attach(Supabase.instance.client);
+  });
+  tearDownAll(() => Supabase.instance.dispose());
+
+  Future<void> signIn(String owner) async {
+    final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
+    await Supabase.instance.client.auth.setInitialSession(
+      jsonEncode({
+        'access_token': 'e30.$payload.test',
+        'refresh_token': 'test-refresh',
+        'token_type': 'bearer',
+        'expires_in': 3600,
+        'user': {
+          'id': owner,
+          'aud': 'authenticated',
+          'role': 'authenticated',
+          'created_at': '2026-01-01T00:00:00Z',
+          'app_metadata': {},
+          'user_metadata': {},
+        },
+      }),
+    );
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Profile opens local score history at $width', (tester) async {
+      const key = 'vocabulary-meaning-score-receipts:cefr:v1';
+      late String saved;
+      await tester.runAsync(() async {
+        await signIn('learner-$width');
+        final repo = VocabularyPracticeScoreRepository();
+        for (final (kind, correct, total, day) in [
+          (VocabularyPracticeKind.cefr, 5, 5, 1),
+          (VocabularyPracticeKind.cefr, 0, 5, 2),
+          (VocabularyPracticeKind.ielts, 3, 7, 3),
+        ]) {
+          await repo.record(VocabularyPracticeScore(
+            attemptId: 'practice-$day',
+            deckId: 'deck-${kind.name}',
+            kind: kind,
+            correct: correct,
+            total: total,
+            completedAt: DateTime.utc(2026, 12, day),
+          ));
+        }
+        for (final day in [2, 1]) {
+          final id = '00000000-0000-4000-8000-00000000000$day';
+          final date = DateTime.utc(2026, 12, day);
+          await ReadingFullScoreRepository().record(
+            ReadingFullPracticeScore.fromOutcome(
+              examId: ReadingFullPracticeScore.testId,
+              attemptId: id,
+              answeredCount: 40,
+              receivedAt: date,
+              outcome: {
+                'result_id': id,
+                'score': day == 2 ? 0 : 32,
+                'total_questions': 40,
+                'band_score': null,
+                'score_origin': 'server_exact_v1',
+              },
+            ),
+          );
+          await DictationScoreRepository().record(DictationPracticeScore(
+            attemptId: id,
+            exerciseId: 'exercise',
+            exactCount: day == 2 ? 0 : 2,
+            checkedCount: 2,
+            totalCount: 5,
+            wordMatchRatio: day == 2 ? 0.678 : 1,
+            completedAt: date,
+          ));
+        }
+
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          final prefs = await storage.open();
+          saved = prefs.getString(key)!;
+          await prefs.setString(key, 'broken');
+        });
+      });
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      Future<GoRouter> openProfile() async {
+        final router = GoRouter(initialLocation: '/ai', routes: userRoutes);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+            theme: AppTheme.lightTheme,
+            routerConfig: router,
+            builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(width == 320 ? 2 : 1.25)),
+                child: child!)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.person_outline));
+        // Do not advance the fake clock through the HTTP timeout before the
+        // mocked PostgREST request gets real asynchronous execution.
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await tester.runAsync(() async {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          });
+        }
+        await tester.pumpAndSettle();
+        return router;
+      }
+
+      final first = await openProfile();
+      expect(first.state.uri.path, '/profile');
+
+      Future<void> open(String label) async {
+        final row = find
+            .ancestor(of: find.text(label), matching: find.byType(Column))
+            .first;
+        final button =
+            find.descendant(of: row, matching: find.text('Xem lịch sử'));
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(find.text('Lịch sử · $label'), findsOneWidget);
+      }
+
+      Future<void> back() async {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing);
+        expect(first.state.uri.path, '/profile');
+        expect(tester.takeException(), isNull);
+      }
+
+      final sheet = find.byType(BottomSheet);
+      Finder result(String text) =>
+          find.descendant(of: sheet, matching: find.textContaining(text));
+      final before = requests;
+      expect(find.text('Xem lịch sử'), findsNWidgets(4));
+      await open('Từ vựng CEFR');
+      expect(result('Chưa đọc được'), findsOneWidget);
+      final storage = UserScopedStorage();
+      await storage
+          .run(() async => (await storage.open()).setString(key, saved));
+      final prefs = await SharedPreferences.getInstance();
+      final original = prefs.getString(storage.namespace!);
+      await tester.ensureVisible(result('Thử lại'));
+      await tester.pumpAndSettle();
+      await tester.tap(result('Thử lại'));
+      await tester.pumpAndSettle();
+      expect(result('0/5 câu đúng'), findsOneWidget);
+      expect(result('5/5 câu đúng'), findsOneWidget);
+      expect(result('/2026 ·'), findsNWidgets(2));
+      expect(result('3/7'), findsNothing);
+      await back();
+
+      final gate = Completer<void>();
+      final pending = storage.run(() => gate.future);
+      try {
+        await open('Từ vựng IELTS');
+        expect(result('Đang tải lịch sử'), findsOneWidget);
+        await back();
+      } finally {
+        gate.complete();
+        await pending;
+      }
+      await open('Từ vựng IELTS');
+      expect(result('3/7 câu đúng'), findsOneWidget);
+      expect(result('0/5'), findsNothing);
+      await back();
+      await open('Đọc 40 câu');
+      expect(result('0/40 câu đúng'), findsOneWidget);
+      expect(result('32/40 câu đúng'), findsOneWidget);
+      expect(result('Band'), findsNothing);
+      await back();
+      await open('Nghe chép chính tả');
+      expect(result('0/2 câu khớp hoàn toàn'), findsOneWidget);
+      expect(result('Đã kiểm tra 2/5 câu'), findsWidgets);
+      expect(result('67%'), findsOneWidget);
+      expect(prefs.getString(storage.namespace!), original);
+      expect(requests, before);
+      await tester.runAsync(() => signIn('new-$width'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('67%'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await openProfile();
+      await open('Đọc 40 câu');
+      expect(result('Chưa có lượt nào'), findsOneWidget);
+      expect(result('0/40'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
