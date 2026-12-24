@@ -348,8 +348,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(trigger);
       await tester.pumpAndSettle();
-      final privateSheetData =
-          width == 320 ? find.text('Bỏ mục tiêu IELTS') : find.text(oldDate);
+      final privateSheetData = find.descendant(
+        of: find.byType(BottomSheet),
+        matching:
+            width == 320 ? find.text('Bỏ mục tiêu IELTS') : find.text(oldDate),
+      );
       expect(privateSheetData, findsOneWidget);
 
       await tester.runAsync(() => signIn('profile-scope-b-$width'));
@@ -358,6 +361,7 @@ void main() {
       expect(privateSheetData, findsNothing);
       expect(find.byType(ProfileFoundation, skipOffstage: false), findsNothing);
       expect(find.text(oldEmail, skipOffstage: false), findsNothing);
+      expect(find.text(oldDate, skipOffstage: false), findsNothing);
       expect(find.text('Quiz $privateDeck', skipOffstage: false), findsNothing);
 
       await tester.tap(find.text('Đóng'));
