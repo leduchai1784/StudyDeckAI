@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
@@ -244,6 +246,147 @@ void main() {
     observer.revision.dispose();
   });
   
+  // No 10-second sampling tick: the only observed interval is flushed on
+  // the marked practice route's exit. A transient storage failure retains it.
+  Future<({
+    UserScope scope,
+    StudyTimeLedger ledger,
+    StudyTimeNavigatorObserver observer,
+    _TrackingClock clock,
+    _FailingTrackingStore store,
+  })> failedRouteExit(WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final originalStore = SharedPreferencesStorePlatform.instance;
+    final store = _FailingTrackingStore();
+    SharedPreferencesStorePlatform.instance = store;
+    addTearDown(() => SharedPreferencesStorePlatform.instance = originalStore);
+    final scope = UserScope.forTesting()..selectForTesting('retry-A');
+    addTearDown(scope.dispose);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final clock = _TrackingClock(DateTime(2026, 12, 24, 9));
+    final ledger = StudyTimeLedger(scope: scope, now: () => clock.now);
+    final observer = StudyTimeNavigatorObserver();
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => clock.elapsed, wallNow: () => clock.now);
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: nav,
+      navigatorObservers: [observer],
+      builder: (_, child) => StudyTimeTracking(
+          active: observer.active, observer: observer, ledger: ledger,
+          meter: meter, child: child!),
+      home: const Scaffold(body: Text('Home')),
+    ));
+    nav.currentState!.push(MaterialPageRoute<void>(
+      settings: activeStudyRouteSettings,
+      builder: (_) => const Scaffold(body: Text('Practice')),
+    ));
+    await tester.pumpAndSettle();
+    await clock.advance(tester, const Duration(seconds: 5));
+    expect(store.writeAttempts, 0);
+    store.failures = 1;
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(observer.active.value, isFalse);
+    expect(find.text('Home'), findsOneWidget);
+    await tester.runAsync(() async {
+      expect((await ledger.today()).milliseconds, 0);
+    });
+    await tester.pump();
+    expect(store.writeAttempts, 1);
+    return (scope: scope, ledger: ledger, observer: observer,
+        clock: clock, store: store);
+  }
+
+  testWidgets('failed final route flush retries only observed time on idle Home',
+      (tester) async {
+    final f = await failedRouteExit(tester);
+    // No navigation, lifecycle event, or pointer/keyboard input here.
+    await f.clock.advance(tester, const Duration(minutes: 1));
+    await tester.runAsync(() async {
+      expect((await f.ledger.today()).milliseconds, 5000);
+    });
+    await tester.pump();
+    expect(f.store.writeAttempts, 2);
+    await f.clock.advance(tester, const Duration(minutes: 1));
+    await tester.runAsync(() async {
+      expect((await f.ledger.today()).milliseconds, 5000);
+    });
+    expect(f.store.writeAttempts, 2);
+    await tester.pumpWidget(const SizedBox());
+    f.observer.active.dispose();
+    f.observer.revision.dispose();
+  });
+
+  testWidgets('failed pending flush does not retry while app is backgrounded',
+      (tester) async {
+    final f = await failedRouteExit(tester);
+    // The pause transition makes one final best-effort save. Fail that too;
+    // no periodic retry may happen while the browser/app stays backgrounded.
+    f.store.failures = 1;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    await tester.runAsync(() async {
+      expect((await f.ledger.today()).milliseconds, 0);
+    });
+    await tester.pump();
+    expect(f.store.writeAttempts, 2);
+    await f.clock.advance(tester, const Duration(minutes: 2));
+    expect(f.store.writeAttempts, 2);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.runAsync(() async {
+      expect((await f.ledger.today()).milliseconds, 5000);
+    });
+    expect(f.store.writeAttempts, 3);
+    await f.clock.advance(tester, const Duration(minutes: 1));
+    expect(f.store.writeAttempts, 3);
+    await tester.pumpWidget(const SizedBox());
+    f.observer.active.dispose();
+    f.observer.revision.dispose();
+  });
+
+  testWidgets('old account pending interval cannot retry into a new account',
+      (tester) async {
+    final f = await failedRouteExit(tester);
+    f.scope.selectForTesting('retry-B');
+    await f.clock.advance(tester, const Duration(minutes: 1));
+    await tester.runAsync(() async {
+      final next = StudyTimeLedger(scope: f.scope, now: () => f.clock.now);
+      expect((await next.today()).milliseconds, 0);
+    });
+    expect(f.store.writeAttempts, 1);
+    f.scope.selectForTesting('retry-A');
+    // Even signing back into A does not authorize the old generation.
+    await tester.runAsync(() async {
+      final fresh = StudyTimeLedger(scope: f.scope, now: () => f.clock.now);
+      expect((await fresh.today()).milliseconds, 0);
+    });
+    await f.clock.advance(tester, const Duration(minutes: 1));
+    await tester.pumpWidget(const SizedBox());
+    expect(f.store.writeAttempts, 1);
+    f.observer.active.dispose();
+    f.observer.revision.dispose();
+  });
+
+  testWidgets('disposing tracker cancels any further pending retry',
+      (tester) async {
+    final f = await failedRouteExit(tester);
+    // Disposal can attempt one final save but must not keep a retry timer.
+    f.store.failures = 1;
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() async {
+      expect((await f.ledger.today()).milliseconds, 0);
+    });
+    await tester.pump();
+    expect(f.store.writeAttempts, 2);
+    await f.clock.advance(tester, const Duration(minutes: 2));
+    expect(f.store.writeAttempts, 2);
+    f.observer.active.dispose();
+    f.observer.revision.dispose();
+  });
+
   testWidgets('untouched foreground Home refreshes only at local midnight', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final scope = UserScope.forTesting()..selectForTesting('midnight-home');
@@ -414,5 +557,22 @@ class _TrackingClock {
     now = now.add(duration);
     await tester.pump(duration);
     await tester.pump();
+  }
+}
+
+class _FailingTrackingStore extends InMemorySharedPreferencesStore {
+  _FailingTrackingStore() : super.empty();
+
+  int failures = 0;
+  int writeAttempts = 0;
+
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    writeAttempts++;
+    if (failures > 0) {
+      failures--;
+      return false;
+    }
+    return super.setValue(type, key, value);
   }
 }
