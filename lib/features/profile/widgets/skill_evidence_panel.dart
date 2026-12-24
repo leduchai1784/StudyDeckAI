@@ -7,6 +7,7 @@ import '../../../models/user_deck_progress.dart';
 import '../../../services/skill_evidence_service.dart';
 import '../../../services/grammar_score_repository.dart';
 import '../../../services/dictation_score_repository.dart';
+import '../../../services/reading_cam15_three_receipts.dart';
 import '../../../services/reading_full_score_repository.dart';
 import '../../../services/ipa_progress_service.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
@@ -37,7 +38,7 @@ class SkillEvidencePanel extends StatefulWidget {
 class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
   final _lease = UserScope.instance.capture();
   PracticeEvidence? _reading, _listening, _grammar, _ipa;
-  PracticeEvidence? _readingFull, _dictation;
+  PracticeEvidence? _readingFull, _candidate, _dictation;
   final _vocabulary = <VocabularyPracticeKind, PracticeEvidence>{};
   bool _loading = false;
   int _version = 0;
@@ -57,7 +58,7 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
         _listening = null;
         _grammar = null;
         _ipa = null;
-        _readingFull = _dictation = null;
+        _readingFull = _candidate = _dictation = null;
         _vocabulary.clear();
         _loading = false;
       });
@@ -69,7 +70,7 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
     final version = ++_version;
     setState(() {
       _loading = true;
-      _readingFull = _dictation = null;
+      _readingFull = _candidate = _dictation = null;
       _reading = _listening = _grammar = _ipa = null;
       _vocabulary.clear();
     });
@@ -97,6 +98,12 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
       for (final kind in VocabularyPracticeKind.values)
         loadRow(() => VocabularyPracticeScoreRepository().readEvidence(kind),
             (value) => _vocabulary[kind] = value),
+      loadRow(() async {
+        final rows = await Cam15ThreeReceipts().read();
+        return rows.isEmpty
+            ? const PracticeEvidence()
+            : PracticeEvidence(correct: rows.first.correct, total: 40, count: rows.length);
+      }, (value) => _candidate = value),
       loadRow(() => ReadingFullScoreRepository().readEvidence(),
           (value) => _readingFull = value),
       loadRow(() async {
@@ -162,8 +169,12 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             _row(context, 'Đọc', _reading, 'Bài chấm bởi máy chủ', cloud: true),
             const Divider(),
             _row(context, 'Đọc 40 câu', _readingFull,
-                'Chỉ tính kết quả máy chủ đã chấm và lưu trên máy này',
+                'Cambridge 15 Test 4 · Chỉ tính kết quả máy chủ đã chấm và lưu trên máy này',
                 history: RetainedSource.reading),
+            const Divider(),
+            _row(context, 'Đọc · Cambridge 15 Test 3', _candidate,
+                'Điểm máy chủ lưu trên thiết bị này theo ngày nhận kết quả.',
+                history: RetainedSource.cam15Three),
             const Divider(),
             _row(context, 'Nghe', _listening, 'Bài chấm bởi máy chủ', cloud: true),
             const Divider(),

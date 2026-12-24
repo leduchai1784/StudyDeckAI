@@ -5,6 +5,7 @@ import '../../../core/storage/user_scope.dart';
 import '../../../services/dictation_score_repository.dart';
 import '../../../services/grammar_score_repository.dart';
 import '../../../services/ipa_progress_service.dart';
+import '../../../services/reading_cam15_three_receipts.dart';
 import '../../../services/reading_full_score_repository.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
 import '../../../shared/widgets/learn_hub.dart';
@@ -15,6 +16,7 @@ enum RetainedSource {
   cefr,
   ielts,
   reading,
+  cam15Three,
   dictation,
   grammar,
   ipa;
@@ -58,6 +60,15 @@ enum RetainedSource {
         } finally {
           progress.dispose();
         }
+      case cam15Three:
+        final rows = await Cam15ThreeReceipts().read();
+        return [
+          for (final row in rows)
+            (
+              date: row.receivedAt,
+              result: '${row.correct}/40 câu đúng · Đã trả lời ${row.answered}/40'
+            ),
+        ];
       case reading:
         final rows = await ReadingFullScoreRepository().readReceipts();
         return [
@@ -106,7 +117,10 @@ class _RetainedHistorySheetState extends State<RetainedHistorySheet> {
 
   String _date(DateTime date) {
     final prefix =
-        widget.source == RetainedSource.grammar ? 'Nhận kết quả: ' : '';
+        widget.source == RetainedSource.grammar ||
+                widget.source == RetainedSource.cam15Three
+            ? 'Nhận kết quả: '
+            : '';
     final local = date.toLocal();
     String two(int value) => value.toString().padLeft(2, '0');
     return '$prefix${two(local.day)}/${two(local.month)}/${local.year} · ${two(local.hour)}:${two(local.minute)}';

@@ -276,7 +276,8 @@ void main() {
       expect(find.text('1/2 câu đúng'), findsOneWidget);
       expect(find.text('Phân biệt âm IPA'), findsOneWidget);
       expect(find.textContaining('không phải điểm Nói'), findsOneWidget);
-      expect(find.text('Chưa có điểm'), findsNWidgets(3));
+      expectRow('Đọc · Cambridge 15 Test 3', 'Chưa có điểm');
+      expect(find.text('Chưa có điểm'), findsNWidgets(4));
       expect(ipaRequests, isEmpty);
       expect(find.textContaining('không quy đổi thành Band IELTS'), findsOneWidget);
       expect(requests.every((uri) =>
@@ -362,7 +363,8 @@ void main() {
       expectRow('Đọc 40 câu', 'Chưa có điểm');
       expectRow('Nghe chép chính tả', 'Chưa có điểm');
       expectRow('Từ vựng IELTS', 'Chưa có điểm');
-      expect(find.text('Chưa có điểm'), findsNWidgets(10));
+      expectRow('Đọc · Cambridge 15 Test 3', 'Chưa có điểm');
+      expect(find.text('Chưa có điểm'), findsNWidgets(11));
       expect(ipaRequests, isEmpty);
       expect(tester.takeException(), isNull);
     });

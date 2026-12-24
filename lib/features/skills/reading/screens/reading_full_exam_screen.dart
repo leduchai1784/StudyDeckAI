@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/storage/user_scope.dart';
 import '../../../../services/assessment_service.dart';
+import '../../../../services/reading_cam15_three_receipts.dart';
 import '../../../../services/reading_cam15_three_service.dart';
 import '../../../../services/reading_full_score_repository.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
@@ -138,6 +139,7 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
       final exam = widget.exam;
       final lease = widget.lease;
       final isCandidate = exam.id == ReadingCam15ThreePin.testId;
+      final candidateStore = isCandidate ? Cam15ThreeReceipts(scope: lease.scope) : null;
       final service = widget.service;
       final exact = widget.cam15ThreeService;
       final outcome = await (isCandidate
@@ -159,7 +161,14 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
               receivedAt: DateTime.now())
           : null;
       // Start once even if the result route will never be built.
-      final initialSave = receipt == null ? null : _recordReceipt(_scores, receipt);
+      final candidate = isCandidate
+          ? Cam15ThreeReceipt.fromSubmit(attempt, answers.length, outcome, DateTime.now())
+          : null;
+      final scores = _scores;
+      final Future<void> Function()? save = candidate != null
+          ? () => candidateStore!.record(candidate)
+          : receipt != null ? () => scores.record(receipt) : null;
+      final initialSave = save == null ? null : _recordReceipt(save);
       if (!mounted) return;
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
@@ -171,9 +180,8 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
             attempt: attempt,
             answers: answers,
             score: outcome['score'] as int,
-            receipt: receipt,
+            save: save,
             initialSave: initialSave,
-            scores: _scores,
           ),
         ),
       );
@@ -364,9 +372,9 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
 
 // Handle local failures even if there is no longer a screen to observe them.
 Future<bool> _recordReceipt(
-    ReadingFullScoreRepository scores, ReadingFullPracticeScore receipt) async {
+    Future<void> Function() save) async {
   try {
-    await scores.record(receipt);
+    await save();
     return true;
   } catch (_) {
     return false;
@@ -381,9 +389,8 @@ class _ReadingFullResult extends StatefulWidget {
     required this.attempt,
     required this.answers,
     required this.score,
-    required this.receipt,
+    required this.save,
     required this.initialSave,
-    required this.scores,
   });
 
   final ReadingFullExam exam;
@@ -392,9 +399,8 @@ class _ReadingFullResult extends StatefulWidget {
   final String attempt;
   final Map<String, String> answers;
   final int score;
-  final ReadingFullPracticeScore? receipt;
+  final Future<void> Function()? save;
   final Future<bool>? initialSave;
-  final ReadingFullScoreRepository scores;
 
   @override
   State<_ReadingFullResult> createState() => _ReadingFullResultState();
@@ -456,12 +462,12 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
   // A local storage failure cannot erase an acknowledged server score.
   // Retry saves this immutable receipt; it never calls the grader again.
   Future<void> _saveReceipt({Future<bool>? initialSave}) async {
-    final receipt = widget.receipt;
-    if (receipt == null || _savingReceipt || _receiptSaved == true) return;
+    final save = widget.save;
+    if (save == null || _savingReceipt || _receiptSaved == true) return;
     final lease = widget.lease;
     if (!lease.isCurrent) return;
     setState(() => _savingReceipt = true);
-    final saved = await (initialSave ?? _recordReceipt(widget.scores, receipt));
+    final saved = await (initialSave ?? _recordReceipt(save));
     if (!mounted || !lease.isCurrent) return;
     setState(() {
       _receiptSaved = saved;
