@@ -10,8 +10,14 @@ import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/widgets/learn_hub.dart';
 import '../topic_flashcard_entry.dart';
+import 'vocabulary_progress_indicator.dart';
 
-typedef _TopicState = ({String progress, bool playable, int generation});
+typedef _TopicState = ({
+  String progress,
+  bool playable,
+  int generation,
+  ({int reviewed, int total})? counts,
+});
 
 /// Keeps background card hydration bounded across one catalog screen. A direct
 /// tap does not wait behind background previews.
@@ -104,8 +110,10 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
 
   Future<_TopicState> _load() async {
     final lease = _scope.capture();
-    _TopicState result(String progress, {bool playable = false}) =>
-        (progress: progress, playable: playable, generation: lease.generation);
+    _TopicState result(String progress,
+            {bool playable = false, ({int reviewed, int total})? counts}) =>
+        (progress: progress, playable: playable, generation: lease.generation,
+        counts: counts);
     if (lease.owner == null) return result(_unknown);
     final summary = widget.summary;
     final catalog = widget.catalog;
@@ -136,7 +144,8 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
       lease.validate();
       final reviewed =
           ids.where((id) => stats[id]?.lastReviewedAt != null).length;
-      return result('$reviewed/${ids.length} từ đã học', playable: true);
+      return result('$reviewed/${ids.length} từ đã học',
+          playable: true, counts: (reviewed: reviewed, total: ids.length));
     } catch (_) {
       return result(_unknown, playable: lease.isCurrent && playable);
     }
@@ -209,6 +218,7 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
                       snapshot.data?.generation == _scope.generation
                   ? snapshot.data
                   : null;
+          final counts = state?.counts;
           return HubTile(
             icon: Icons.menu_book_rounded,
             title: widget.summary.title,
@@ -217,12 +227,25 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
             tint: LearnHub.sky,
             onTap: _details,
             footer: state?.playable == true
-                ? Align(
-                    alignment: Alignment.centerRight,
-                    child: FilledButton(
-                      onPressed: _opening ? null : _study,
-                      child: Text(_opening ? 'Đang mở…' : 'Học bộ thẻ'),
-                    ),
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (counts != null) ...[
+                        VocabularyProgressIndicator(
+                          reviewed: counts.reviewed,
+                          total: counts.total,
+                          label: widget.summary.title,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: FilledButton(
+                          onPressed: _opening ? null : _study,
+                          child: Text(_opening ? 'Đang mở…' : 'Học bộ thẻ'),
+                        ),
+                      ),
+                    ],
                   )
                 : null,
           );
