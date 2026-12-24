@@ -10,6 +10,9 @@ import '../../../models/user_deck_progress.dart';
 import '../../../models/user_profile.dart';
 import '../../../services/user_service.dart';
 import '../../../services/flashcard_progress_service.dart';
+import '../../../services/roadmap_preferences_service.dart';
+import '../../../services/study_time_service.dart';
+import '../../../shared/widgets/study_time_goal_progress.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/entry_check_shortcut.dart';
@@ -34,6 +37,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    StudyTimeLedger.changes.addListener(_onStudyTimeChanged);
+    RoadmapPreferencesService.changes.addListener(_onStudyTimeChanged);
     _load();
     _subscription =
         SupabaseService.instance.auth.onAuthStateChange.listen((state) {
@@ -73,8 +78,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _onStudyTimeChanged() {
+    if (mounted && _lease.isCurrent &&
+        _router?.routerDelegate.currentConfiguration.uri.path == '/profile') {
+      _load();
+    }
+  }
+
   @override
   void dispose() {
+    StudyTimeLedger.changes.removeListener(_onStudyTimeChanged);
+    RoadmapPreferencesService.changes.removeListener(_onStudyTimeChanged);
     _router?.routerDelegate.removeListener(_onRouteChanged);
     ++_version;
     _subscription?.cancel();
@@ -117,10 +131,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         historyUnavailable = true;
       }
       final dates = await _progress.getActiveStudyDates();
+      final preferences = await RoadmapPreferencesService().load();
+      final studyTime = await StudyTimeLedger().today(goalMinutes: preferences.minutes);
       if (!mounted || !_lease.isCurrent || version != _version) return;
       setState(() => _data = ProfileSnapshot(
           user: user!,
           targetBand: band,
+          studyTime: studyTime,
           streak: streak,
           favoriteCount: favorites.length,
           activityDays: dates.length,
@@ -216,10 +233,12 @@ class ProfileSnapshot {
       required this.activityDays,
       required this.completedDecks,
       required this.history,
+      this.studyTime = const DailyStudyTime(),
       this.studyDates = const {},
       this.historyUnavailable = false});
   final UserProfileModel user;
   final double? targetBand;
+  final DailyStudyTime studyTime;
   final int streak, favoriteCount, activityDays, completedDecks;
   final List<QuizSession> history;
   final Set<String> studyDates;
@@ -227,6 +246,7 @@ class ProfileSnapshot {
   ProfileSnapshot withTarget(double? value) => ProfileSnapshot(
       user: user,
       targetBand: value,
+      studyTime: studyTime,
       streak: streak,
       favoriteCount: favoriteCount,
       activityDays: activityDays,
@@ -336,6 +356,14 @@ class ProfileFoundation extends StatelessWidget {
       SkillEvidencePanel(
           history: data.history, historyUnavailable: data.historyUnavailable),
       _section(context, 'Thống kê học tập'),
+      Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s16),
+          child: StudyTimeGoalProgress(time: data.studyTime),
+        ),
+      ),
+      const SizedBox(height: AppSpace.s8),
       LearningGrid(compact: true, children: [
         _stat(context, 'Chuỗi ngày học', data.streak,
             Icons.local_fire_department_outlined,

@@ -65,6 +65,7 @@ import '../../features/skills/writing/models/writing_translation_model.dart';
 import '../../features/skills/writing/models/writing_model.dart';
 import '../../shared/layouts/mobile_scaffold.dart';
 import 'route_arguments.dart';
+import 'study_time_tracking.dart';
 import '../../models/vocabulary_catalog.dart';
 import '../../features/learning/screens/vocabulary_topic_loader.dart';
 
@@ -92,10 +93,13 @@ bool _hasVocabularyTopic(GoRouterState state) {
           word['title'] is String);
 }
 
+MaterialPage<void> _studyPage(GoRouterState state, Widget child) =>
+    MaterialPage<void>(key: state.pageKey, name: activeStudyRouteName, child: child);
+
 List<RouteBase> get userRoutes => [
       GoRoute(
           path: '/entry-check',
-          builder: (context, state) => const EntryCheckScreen()),
+          pageBuilder: (context, state) => _studyPage(state, const EntryCheckScreen())),
       for (final path in [
         '/entry',
         '/setup-loading',
@@ -341,7 +345,7 @@ List<RouteBase> get userRoutes => [
             RouteArguments(state.extra).text('level') == null
                 ? '/learning'
                 : null,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = RouteArguments(state.extra);
           final personalDeckId = extra.text('level') == 'PERSONAL'
               ? extra.value<String>('personalDeckId')
@@ -349,9 +353,10 @@ List<RouteBase> get userRoutes => [
           // The account may have changed between tapping the deck and routing.
           if (personalDeckId != null &&
               extra.value<UserLease>('personalLease')?.isCurrent != true) {
-            return const PersonalDecksScreen();
+            return MaterialPage<void>(key: state.pageKey,
+                child: const PersonalDecksScreen());
           }
-          return FlashcardReviewScreen(
+          return _studyPage(state, FlashcardReviewScreen(
             personalDeckId: personalDeckId,
             level: extra.text('level')!,
             levelTitle: extra.text('levelTitle') ?? 'Bộ thẻ học tập',
@@ -360,7 +365,7 @@ List<RouteBase> get userRoutes => [
             startIndex: extra.index('startIndex'),
             cefrPractice: extra.value<bool>('cefrPractice') == true,
             ieltsPractice: extra.value<bool>('ieltsPractice') == true,
-          );
+          ));
         },
       ),
       GoRoute(
@@ -383,12 +388,12 @@ List<RouteBase> get userRoutes => [
             RouteArguments(state.extra).text('deckId') == null
                 ? '/learning'
                 : null,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = RouteArguments(state.extra);
-          return DeckQuizScreen(
+          return _studyPage(state, DeckQuizScreen(
             deckId: extra.text('deckId')!,
             deckTitle: extra.text('deckTitle') ?? 'Bộ thẻ học tập',
-          );
+          ));
         },
       ),
       GoRoute(
@@ -461,19 +466,19 @@ List<RouteBase> get userRoutes => [
             RouteArguments(state.extra).text('lessonId') == null
                 ? '/learning/grammar'
                 : null,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = RouteArguments(state.extra);
           final lessonId = extra.text('lessonId')!;
           final initialSubtopicIndex = extra.index('initialSubtopicIndex');
           final minutes = extra.value<int>('sessionMinutes');
-          return GrammarLessonDetailScreen(
+          return _studyPage(state, GrammarLessonDetailScreen(
             lessonId: lessonId,
             initialSubtopicIndex: initialSubtopicIndex,
             resumeSubtopicId: extra.text('resumeSubtopicId'),
             startSubtopicId: extra.text('startSubtopicId'),
             sessionMinutes:
                 minutes != null && minutes > 0 && minutes <= 30 ? minutes : null,
-          );
+          ));
         },
       ),
 
@@ -563,14 +568,14 @@ List<RouteBase> get userRoutes => [
         path: '/speaking/practice',
         redirect: (_, state) =>
             _hasPayload<SpeakingTopic>(state, 'topic') ? null : '/speaking',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = RouteArguments(state.extra);
           final topic = extra.value<SpeakingTopic>('topic')!;
           final initialIndex = extra.index('initialIndex');
-          return SpeakingPracticeScreen(
+          return _studyPage(state, SpeakingPracticeScreen(
             topic: topic,
             initialQuestionIndex: initialIndex,
-          );
+          ));
         },
       ),
       GoRoute(
@@ -583,10 +588,10 @@ List<RouteBase> get userRoutes => [
             _hasPayload<ShadowingExercise>(state, 'exercise')
                 ? null
                 : '/speaking/shadowing',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = RouteArguments(state.extra);
           final exercise = extra.value<ShadowingExercise>('exercise')!;
-          return SpeakingShadowingScreen(exercise: exercise);
+          return _studyPage(state, SpeakingShadowingScreen(exercise: exercise));
         },
       ),
 
@@ -603,10 +608,10 @@ List<RouteBase> get userRoutes => [
         path: '/writing/practice',
         redirect: (_, state) =>
             _hasPayload<WritingPrompt>(state, 'prompt') ? null : '/writing',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = RouteArguments(state.extra);
           final prompt = extra.value<WritingPrompt>('prompt')!;
-          return WritingPracticeScreen(prompt: prompt);
+          return _studyPage(state, WritingPracticeScreen(prompt: prompt));
         },
       ),
       GoRoute(
@@ -619,14 +624,14 @@ List<RouteBase> get userRoutes => [
             _hasPayload<WritingTranslationExercise>(state, 'exercise')
                 ? null
                 : '/writing/translation',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final extra = RouteArguments(state.extra);
           final exercise = extra.value<WritingTranslationExercise>('exercise')!;
           final index = extra.index('initialIndex');
-          return WritingTranslationPracticeScreen(
+          return _studyPage(state, WritingTranslationPracticeScreen(
             exercise: exercise,
             initialSentenceIndex: index,
-          );
+          ));
         },
       ),
     ];
