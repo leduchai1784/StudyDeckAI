@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/learner_setup.dart';
+import 'package:studydeck_ai/services/user_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const statsKey = 'studydeck_card_stats_v1_A1';
@@ -21,6 +23,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var owner = 'fixture';
   final requests = <String>[];
+  Completer<void>? authGate, authEntered, readingGate;
   Map<String, dynamic> user() => {
         'id': owner,
         'aud': 'authenticated',
@@ -45,6 +48,12 @@ void main() {
         switch (request.url.path) {
           case '/auth/v1/user':
             body = user();
+            final gate = authGate;
+            if (gate != null) {
+              final entered = authEntered;
+              if (entered != null && !entered.isCompleted) entered.complete();
+              await gate.future;
+            }
           case '/rest/v1/rpc/get_learner_setup':
             body = {
               'user_id': owner,
@@ -62,6 +71,7 @@ void main() {
               'study_minutes': 10,
             };
           case '/rest/v1/reading_tests':
+            await readingGate?.future;
             body = [
               {
                 'id': 'reading-fixture',
@@ -103,6 +113,128 @@ void main() {
       }),
     );
     await LearnerSetup.instance.refresh();
+  }
+
+  test('remote profile read cannot hold the owner local queue', () async {
+    await signIn('profile-queue-fixture');
+    final gate = Completer<void>();
+    authGate = gate;
+    authEntered = Completer<void>();
+    final service = UserService();
+    final pending = service.getUserInfo();
+    await authEntered!.future.timeout(const Duration(seconds: 2));
+    try {
+      final presentation = await service
+          .localPresentation()
+          .timeout(const Duration(seconds: 1));
+      expect(presentation['user_name'], 'Fixture Learner');
+      final storage = UserScopedStorage();
+      await storage
+          .run(() async => (await storage.open()).setString('queue-test', 'ok'))
+          .timeout(const Duration(seconds: 1));
+    } finally {
+      authGate = null;
+      authEntered = null;
+      gate.complete();
+      await pending;
+    }
+  });
+
+  test('late profile read after account switch cannot update old cache',
+      () async {
+    await signIn('profile-stale-a');
+    final storage = UserScopedStorage();
+    final gate = Completer<void>();
+    authGate = gate;
+    authEntered = Completer<void>();
+    final pending = UserService().getUserInfo();
+    await authEntered!.future.timeout(const Duration(seconds: 2));
+    authGate = null;
+    authEntered = null;
+    try {
+      await signIn('profile-stale-b');
+      gate.complete();
+      final result = await pending;
+      expect(result['success'], isFalse);
+      final newStorage = UserScopedStorage();
+      expect(await newStorage.run(() async => (await newStorage.open())
+          .getString('profile_cache_user_id')), isNull);
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(storage.namespace!);
+      expect(raw ?? '', isNot(contains('profile_cache_user_id')));
+    } finally {
+      if (!gate.isCompleted) gate.complete();
+      await pending;
+    }
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Home is usable before recommendation at ${width.toInt()} dp',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final gate = Completer<void>();
+      await tester.runAsync(() async {
+        await signIn('home-pending-${width.toInt()}');
+        requests.clear();
+        readingGate = gate;
+      });
+      addTearDown(() {
+        readingGate = null;
+        if (!gate.isCompleted) gate.complete();
+      });
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+        GoRoute(
+          path: '/learning',
+          builder: (_, __) => const Scaffold(body: Text('Learning catalog')),
+        ),
+      ]);
+      addTearDown(router.dispose);
+      await tester.runAsync(() async {
+        await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          routerConfig: router,
+        ));
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          if (requests.contains('/rest/v1/reading_tests') &&
+              find.byType(HomeFoundation).evaluate().isNotEmpty) {
+            break;
+          }
+        }
+      });
+      expect(requests, contains('/rest/v1/reading_tests'));
+      expect(gate.isCompleted, isFalse);
+      expect(find.byType(HomeFoundation), findsOneWidget);
+      final home = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
+      expect(home.data.suggestionLoading, isTrue);
+      expect(home.data.roadmap.studyTime.goalMinutes, 10);
+      expect(find.textContaining('Đang tìm bài phù hợp'), findsOneWidget);
+      expect(find.text('Xin chào, Fixture Learner!'), findsOneWidget);
+      expect(requests, isNot(contains('/auth/v1/user')));
+      expect(requests, isNot(contains('/rest/v1/users')));
+      final choose = find.text('Chọn bài');
+      await tester.ensureVisible(choose);
+      await tester.tap(choose);
+      await tester.pumpAndSettle();
+      expect(find.text('Learning catalog'), findsOneWidget);
+      await tester.runAsync(() async {
+        gate.complete();
+        readingGate = null;
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Learning catalog'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
   }
 
   for (final (width, expected) in [(320.0, 0), (390.0, 2)]) {

@@ -25,6 +25,27 @@ class UserService {
         };
       });
 
+  /// Home needs presentation, not a remote profile refresh. Only use the
+  /// current account's local cache and authenticated session metadata.
+  Future<Map<String, String?>> localPresentation() => _storage.run(() async {
+        final user = _client.auth.currentUser;
+        if (user == null || user.id != _storage.lease.owner) return {};
+        final prefs = await _storage.open();
+        final extracted = AuthService.extractUserProfile(user);
+        final name = extracted['full_name'];
+        final localAvatar = prefs.getString('avatar_${user.id}');
+        return {
+          'user_name': name == null || name == 'Thành viên StudyDeck'
+              ? prefs.getString('user_name') ?? name
+              : name,
+          'user_avatar': localAvatar?.isNotEmpty == true
+              ? localAvatar
+              : extracted['avatar_url']?.isNotEmpty == true
+                  ? extracted['avatar_url']
+                  : prefs.getString('user_avatar'),
+        };
+      });
+
   Future<ScopedPreferences> _preferences() async {
     final prefs = await _storage.open();
     if (!prefs.containsKey('migration:avatar:v1')) {
@@ -75,42 +96,52 @@ class UserService {
 
   /// 1. Lấy thông tin người dùng hiện tại từ Supabase Auth metadata + public.users + local media cache.
   Future<Map<String, dynamic>> getUserInfo() async {
-    return _storage.run(() async {
-      _storage.lease.validate(writing: true);
+    _storage.lease.validate(writing: true);
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) {
+        return {'success': false, 'message': 'Chưa đăng nhập tài khoản.'};
+      }
+
+      // Refresh user metadata from Supabase when online (best-effort)
+      User activeUser = user;
       try {
-        final user = _client.auth.currentUser;
-        if (user == null) {
-          return {'success': false, 'message': 'Chưa đăng nhập tài khoản.'};
+        final refreshed = await _client.auth.getUser().timeout(
+              const Duration(seconds: 3),
+            );
+        if (refreshed.user != null) {
+          activeUser = refreshed.user!;
         }
+      } catch (_) {}
 
-        // Refresh user metadata from Supabase when online (best-effort)
-        User activeUser = user;
-        try {
-          final refreshed = await _client.auth.getUser();
-          if (refreshed.user != null) {
-            activeUser = refreshed.user!;
-          }
-        } catch (_) {}
+      if (activeUser.id != user.id ||
+          !_storage.lease.isCurrent ||
+          _client.auth.currentUser?.id != user.id) {
+        return {'success': false, 'message': 'Phiên đăng nhập đã thay đổi.'};
+      }
 
-        if (activeUser.id != user.id ||
-            !_storage.lease.isCurrent ||
-            _client.auth.currentUser?.id != user.id) {
+      Map<String, dynamic>? dbProfile;
+      try {
+        dbProfile = await _client
+            .from(SupabaseTables.users)
+            .select()
+            .eq('id', activeUser.id)
+            .maybeSingle()
+            .timeout(const Duration(seconds: 4));
+      } catch (exception) {
+        return _failure(exception);
+      }
+
+      // Network requests must not hold the account-wide local storage lock.
+      // Recheck ownership and prefer newer same-account auth metadata before
+      // touching the presentation cache (e.g. a concurrent profile edit).
+      return await _storage.run(() async {
+        final current = _client.auth.currentUser;
+        if (!_storage.lease.isCurrent || current?.id != user.id) {
           return {'success': false, 'message': 'Phiên đăng nhập đã thay đổi.'};
         }
-
+        if (!identical(current, user)) activeUser = current!;
         final meta = Map<String, dynamic>.from(activeUser.userMetadata ?? {});
-
-        Map<String, dynamic>? dbProfile;
-        try {
-          dbProfile = await _client
-              .from(SupabaseTables.users)
-              .select()
-              .eq('id', activeUser.id)
-              .maybeSingle();
-        } catch (exception) {
-          return _failure(exception);
-        }
-
         final prefs = await _preferences();
         if (!_storage.lease.isCurrent ||
             _client.auth.currentUser?.id != user.id) {
@@ -171,10 +202,10 @@ class UserService {
           'success': true,
           'data': userData,
         };
-      } catch (exception) {
-        return _failure(exception);
-      }
-    });
+      });
+    } catch (exception) {
+      return _failure(exception);
+    }
   }
 
   /// 2. Cập nhật thông tin hồ sơ người dùng (Supabase Auth user_metadata + public.users).
