@@ -6,7 +6,17 @@ import '../../../core/storage/user_scope.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../services/skill_evidence_service.dart';
 import '../../../services/grammar_score_repository.dart';
+import '../../../services/dictation_score_repository.dart';
+import '../../../services/reading_full_score_repository.dart';
 import '../../../services/ipa_progress_service.dart';
+import '../../../services/vocabulary_practice_score_repository.dart';
+
+class _DictationEvidence extends PracticeEvidence {
+  _DictationEvidence(this.latest, int count)
+      : super(correct: latest.exactCount, total: latest.checkedCount, count: count);
+
+  final DictationPracticeScore latest;
+}
 
 class SkillEvidencePanel extends StatefulWidget {
   const SkillEvidencePanel({
@@ -25,6 +35,8 @@ class SkillEvidencePanel extends StatefulWidget {
 class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
   final _lease = UserScope.instance.capture();
   PracticeEvidence? _reading, _listening, _grammar, _ipa;
+  PracticeEvidence? _readingFull, _dictation;
+  final _vocabulary = <VocabularyPracticeKind, PracticeEvidence>{};
   bool _loading = false;
   int _version = 0;
 
@@ -43,6 +55,8 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
         _listening = null;
         _grammar = null;
         _ipa = null;
+        _readingFull = _dictation = null;
+        _vocabulary.clear();
         _loading = false;
       });
     }
@@ -53,7 +67,9 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
     final version = ++_version;
     setState(() {
       _loading = true;
+      _readingFull = _dictation = null;
       _reading = _listening = _grammar = _ipa = null;
+      _vocabulary.clear();
     });
 
     bool current() => mounted && _lease.isCurrent && version == _version;
@@ -76,6 +92,17 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
       loadRow(() => service().listening(), (value) => _listening = value),
       loadRow(() => GrammarScoreRepository().readEvidence(),
           (value) => _grammar = value),
+      for (final kind in VocabularyPracticeKind.values)
+        loadRow(() => VocabularyPracticeScoreRepository().readEvidence(kind),
+            (value) => _vocabulary[kind] = value),
+      loadRow(() => ReadingFullScoreRepository().readEvidence(),
+          (value) => _readingFull = value),
+      loadRow(() async {
+        final rows = await DictationScoreRepository().readHistory();
+        return rows.isEmpty
+            ? const PracticeEvidence()
+            : _DictationEvidence(rows.first, rows.length);
+      }, (value) => _dictation = value),
       loadRow(_readIpaEvidence, (value) => _ipa = value),
     ]);
     if (current()) setState(() => _loading = false);
@@ -102,7 +129,7 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
   Widget build(BuildContext context) {
     if (!_lease.isCurrent) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
-    final vocab = PracticeEvidence.vocabulary(widget.history,
+    final deckQuiz = PracticeEvidence.vocabulary(widget.history,
         unavailable: widget.historyUnavailable);
     return Card(
       margin: EdgeInsets.zero,
@@ -120,11 +147,23 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
               const SizedBox(height: AppSpace.s8),
               const LinearProgressIndicator(),
             ],
-            _row(context, 'Từ vựng', vocab, 'Quiz đã lưu trên máy', cloud: false),
+            _row(context, 'Quiz bộ thẻ', deckQuiz, 'Quiz đã lưu trên máy'),
+            const Divider(),
+            _row(context, 'Từ vựng CEFR', _vocabulary[VocabularyPracticeKind.cefr],
+                'Lượt chọn nghĩa đầu tiên đã lưu trên máy'),
+            const Divider(),
+            _row(context, 'Từ vựng IELTS', _vocabulary[VocabularyPracticeKind.ielts],
+                'Lượt chọn nghĩa đầu tiên đã lưu trên máy'),
             const Divider(),
             _row(context, 'Đọc', _reading, 'Bài chấm bởi máy chủ', cloud: true),
             const Divider(),
+            _row(context, 'Đọc 40 câu', _readingFull,
+                'Chỉ tính kết quả máy chủ đã chấm và lưu trên máy này'),
+            const Divider(),
             _row(context, 'Nghe', _listening, 'Bài chấm bởi máy chủ', cloud: true),
+            const Divider(),
+            _row(context, 'Nghe chép chính tả', _dictation,
+                'Lần kiểm tra đầu tiên của mỗi câu, lưu trên máy. Không tính vào điểm Nghe.'),
             const Divider(),
             _row(context, 'Phân biệt âm IPA', _ipa,
                 'Lượt nghe phân biệt âm gốc đã lưu trên máy, không phải điểm Nói'),
@@ -156,6 +195,8 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
     final String summary;
     if (evidence?.unavailable == true) {
       summary = 'Chưa tải được kết quả';
+    } else if (evidence is _DictationEvidence) {
+      summary = '${evidence.correct}/${evidence.total} câu khớp hoàn toàn';
     } else if (evidence?.correct != null && evidence?.total != null) {
       summary = '${evidence!.correct}/${evidence.total} câu đúng';
     } else if (evidence == null && _loading) {
@@ -175,6 +216,12 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
         children: [
           Text(label, style: text.titleSmall),
           Text(summary, style: text.bodyMedium),
+          if (evidence is _DictationEvidence) ...[
+            Text('Đã kiểm tra ${evidence.latest.checkedCount}/${evidence.latest.totalCount} câu',
+                style: text.bodySmall),
+            Text('Tỉ lệ khớp từ trung bình: ${evidence.latest.wordMatchPercent}%',
+                style: text.bodySmall),
+          ],
           Text(coverage, style: text.bodySmall),
           if (evidence?.correct != null)
             Text(source, style: text.bodySmall),

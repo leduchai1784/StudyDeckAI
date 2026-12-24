@@ -15,7 +15,10 @@ import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/skill_evidence_service.dart';
 import 'package:studydeck_ai/services/grammar_score_repository.dart';
+import 'package:studydeck_ai/services/dictation_score_repository.dart';
+import 'package:studydeck_ai/services/reading_full_score_repository.dart';
 import 'package:studydeck_ai/features/skills/listening/models/ipa_practice_attempt.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import '../support/ipa_practice_fixtures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -118,10 +121,66 @@ void main() {
   for (final width in [320.0, 390.0]) {
     testWidgets('Profile skill evidence uses current owner at $width',
         (tester) async {
+      const cefrKey = 'vocabulary-meaning-score-receipts:cefr:v1';
+      final saved = <String, String>{};
+      void expectRow(String label, String summary, [String? count]) {
+        final row = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(Column),
+        ).first;
+        expect(find.descendant(of: row, matching: find.text(summary)), findsOneWidget);
+        if (count != null) {
+          expect(find.descendant(of: row, matching: find.text(count)), findsOneWidget);
+        }
+      }
+
       requests.clear();
       ipaRequests.clear();
       await tester.runAsync(() async {
         await signIn('learner-$width');
+        final repo = VocabularyPracticeScoreRepository();
+        for (final (kind, correct, total, day) in [
+          (VocabularyPracticeKind.cefr, 5, 5, 1),
+          (VocabularyPracticeKind.cefr, 0, 5, 2),
+          (VocabularyPracticeKind.ielts, 3, 7, 3),
+        ]) {
+          await repo.record(VocabularyPracticeScore(
+            attemptId: 'practice-$day',
+            deckId: 'deck-${kind.name}',
+            kind: kind,
+            correct: correct,
+            total: total,
+            completedAt: DateTime.utc(2026, 12, day),
+          ));
+        }
+        for (final day in [2, 1]) {
+          final id = '00000000-0000-4000-8000-00000000000$day';
+          final date = DateTime.utc(2026, 12, day);
+          await ReadingFullScoreRepository().record(
+            ReadingFullPracticeScore.fromOutcome(
+              examId: ReadingFullPracticeScore.testId,
+              attemptId: id,
+              answeredCount: 40,
+              receivedAt: date,
+              outcome: {
+                'result_id': id,
+                'score': day == 2 ? 0 : 32,
+                'total_questions': 40,
+                'band_score': null,
+                'score_origin': 'server_exact_v1',
+              },
+            ),
+          );
+          await DictationScoreRepository().record(DictationPracticeScore(
+            attemptId: id,
+            exerciseId: 'exercise',
+            exactCount: day == 2 ? 0 : 2,
+            checkedCount: 2,
+            totalCount: 5,
+            wordMatchRatio: day == 2 ? 0.678 : 1,
+            completedAt: date,
+          ));
+        }
         await FlashcardProgressService().recordQuizResult(QuizSession(
             id: 'quiz-zero',
             deckId: 'A1',
@@ -147,7 +206,16 @@ void main() {
             .next();
         final storage = UserScopedStorage();
         await storage.run(() async {
-          await (await storage.open()).setString('ipa_practice_v1', jsonEncode({
+          final prefs = await storage.open();
+          for (final key in [
+            cefrKey,
+            ReadingFullScoreRepository.key,
+            DictationScoreRepository.key,
+          ]) {
+            saved[key] = prefs.getString(key)!;
+            await prefs.setString(key, 'broken');
+          }
+          await prefs.setString('ipa_practice_v1', jsonEncode({
             'version': 1,
             'attempts': [{
               'state': attempt.toJson(),
@@ -172,7 +240,7 @@ void main() {
             routerConfig: router,
             builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(width == 320 ? 2 : 1)),
+                    textScaler: TextScaler.linear(width == 320 ? 2 : 1.25)),
                 child: child!)));
         await tester.pumpAndSettle();
         await tester.tap(find.byIcon(Icons.person_outline));
@@ -191,7 +259,11 @@ void main() {
       final first = await openProfile();
       expect(first.state.uri.path, '/profile');
       expect(find.text('Điểm luyện tập theo kỹ năng'), findsOneWidget);
-      expect(find.text('0/10 câu đúng'), findsOneWidget);
+      expectRow('Quiz bộ thẻ', '0/10 câu đúng', '1 lượt còn lưu');
+      expectRow('Từ vựng CEFR', 'Chưa tải được kết quả');
+      expectRow('Đọc 40 câu', 'Chưa tải được kết quả');
+      expectRow('Nghe chép chính tả', 'Chưa tải được kết quả');
+      expectRow('Từ vựng IELTS', '3/7 câu đúng', '1 lượt còn lưu');
       expect(requests.where((uri) =>
           uri.queryParameters['user_id'] == 'eq.learner-$width').length, 2,
           reason: requests.join('\n'));
@@ -217,9 +289,30 @@ void main() {
       await tester.ensureVisible(refresh);
       await tester.pumpAndSettle();
       requests.clear();
+      await tester.runAsync(() async {
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          final prefs = await storage.open();
+          for (final entry in saved.entries) {
+            await prefs.setString(entry.key, entry.value);
+          }
+        });
+      });
       readingGate = Completer<void>();
       try {
-        await tester.tap(refresh);
+        final gate = Completer<void>();
+        final pending = UserScopedStorage().run(() => gate.future);
+        try {
+          await tester.tap(refresh);
+          await tester.pump();
+          expectRow('Từ vựng CEFR', 'Đang tải kết quả');
+          expectRow('Đọc 40 câu', 'Đang tải kết quả');
+          expectRow('Nghe chép chính tả', 'Đang tải kết quả');
+          expectRow('Từ vựng IELTS', 'Đang tải kết quả');
+        } finally {
+          gate.complete();
+          await pending;
+        }
         await tester.pump();
         expect(find.text('Đang tải kết quả'), findsWidgets);
         expect(find.text('4/6 câu đúng'), findsNothing);
@@ -232,6 +325,13 @@ void main() {
         expect(find.text('Đang tải kết quả'), findsWidgets);
         expect(find.text('1/3 câu đúng'), findsOneWidget);
         expect(find.text('1/2 câu đúng'), findsOneWidget);
+        expectRow('Từ vựng CEFR', '0/5 câu đúng', '2 lượt còn lưu');
+        expectRow('Từ vựng IELTS', '3/7 câu đúng', '1 lượt còn lưu');
+        expectRow('Đọc 40 câu', '0/40 câu đúng', '2 lượt còn lưu');
+        expectRow('Nghe chép chính tả', '0/2 câu khớp hoàn toàn', '2 lượt còn lưu');
+        expectRow('Nghe chép chính tả', 'Đã kiểm tra 2/5 câu',
+            'Tỉ lệ khớp từ trung bình: 67%');
+        expectRow('Nghe', 'Chưa có điểm');
         await tester.runAsync(() => signIn('new-$width'));
       } finally {
         readingGate!.complete();
@@ -240,6 +340,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('4/6 câu đúng'), findsNothing);
       expect(find.text('0/10 câu đúng'), findsNothing);
+      expect(find.text('0/5 câu đúng'), findsNothing);
+      expect(find.text('0/40 câu đúng'), findsNothing);
+      expect(find.text('0/2 câu khớp hoàn toàn'), findsNothing);
+      expect(find.text('3/7 câu đúng'), findsNothing);
       expect(find.text('1/3 câu đúng'), findsNothing);
       expect(find.text('1/2 câu đúng'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -248,9 +352,17 @@ void main() {
       expect(find.text('2/4 câu đúng'), findsOneWidget);
       expect(find.text('4/6 câu đúng'), findsNothing);
       expect(find.text('0/10 câu đúng'), findsNothing);
+      expect(find.text('0/5 câu đúng'), findsNothing);
+      expect(find.text('0/40 câu đúng'), findsNothing);
+      expect(find.text('0/2 câu khớp hoàn toàn'), findsNothing);
+      expect(find.text('3/7 câu đúng'), findsNothing);
       expect(find.text('1/3 câu đúng'), findsNothing);
       expect(find.text('1/2 câu đúng'), findsNothing);
-      expect(find.text('Chưa có điểm'), findsNWidgets(6));
+      expectRow('Từ vựng CEFR', 'Chưa có điểm');
+      expectRow('Đọc 40 câu', 'Chưa có điểm');
+      expectRow('Nghe chép chính tả', 'Chưa có điểm');
+      expectRow('Từ vựng IELTS', 'Chưa có điểm');
+      expect(find.text('Chưa có điểm'), findsNWidgets(10));
       expect(ipaRequests, isEmpty);
       expect(tester.takeException(), isNull);
     });
