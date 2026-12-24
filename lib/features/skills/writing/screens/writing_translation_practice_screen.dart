@@ -1,3 +1,4 @@
+import '../../../../app/routes/study_time_tracking.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
@@ -88,6 +89,7 @@ class _WritingTranslationPracticeScreenState
     final finish = await Navigator.push(
       context,
       MaterialPageRoute<bool>(
+        settings: activeStudyRouteSettings,
         builder: (ctx) => Scaffold(
           appBar: AppBar(title: const Text('Tổng kết')),
           body: ResponsiveContent(

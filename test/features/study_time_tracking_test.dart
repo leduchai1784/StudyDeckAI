@@ -74,6 +74,112 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       observer.active.dispose();
+      observer.revision.dispose();
     });
   }
+  testWidgets('same route phase ignores catalog and covered content', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.forTesting()..selectForTesting('phase');
+    addTearDown(scope.dispose);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    var now = DateTime(2026, 12, 24, 9);
+    var elapsed = 0;
+    var studying = false;
+    final ledger = StudyTimeLedger(scope: scope, now: () => now);
+    final observer = StudyTimeNavigatorObserver();
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => elapsed, wallNow: () => now);
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: nav,
+      navigatorObservers: [observer],
+      builder: (_, child) => StudyTimeTracking(
+          active: observer.active, observer: observer, ledger: ledger,
+          meter: meter, child: child!),
+      home: StatefulBuilder(builder: (_, update) => StudyTimeRoutePhase(
+        active: studying,
+        child: Scaffold(body: TextButton(
+          onPressed: () => update(() => studying = !studying),
+          child: Text(studying ? 'Return to catalog' : 'Open learning'),
+        )),
+      )),
+    ));
+    Future<void> advance(int seconds) async {
+      elapsed += seconds * 1000;
+      now = now.add(Duration(seconds: seconds));
+      await tester.pump(Duration(seconds: seconds));
+      await tester.pump();
+    }
+    expect(observer.active.value, isFalse);
+    await advance(10);
+    await tester.tap(find.text('Open learning'));
+    await tester.pumpAndSettle();
+    expect(observer.active.value, isTrue);
+    await advance(10);
+    nav.currentState!.push(MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: Text('Not learning')),
+    ));
+    await tester.pumpAndSettle();
+    expect(observer.active.value, isFalse);
+    await advance(20);
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(observer.active.value, isTrue);
+    await advance(10);
+    await tester.tap(find.text('Return to catalog'));
+    await tester.pumpAndSettle();
+    expect(observer.active.value, isFalse);
+    await advance(10);
+    await tester.runAsync(() async {
+      expect((await ledger.today()).milliseconds, 20000);
+    });
+    await tester.pumpWidget(const SizedBox());
+    observer.active.dispose();
+  });
+
+  testWidgets('Tutor chat excludes an opened but untouched chat', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.forTesting()..selectForTesting('chat');
+    addTearDown(scope.dispose);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    var now = DateTime(2026, 12, 24, 9);
+    var elapsed = 0;
+    final ledger = StudyTimeLedger(scope: scope, now: () => now);
+    final observer = StudyTimeNavigatorObserver();
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => elapsed, wallNow: () => now);
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: nav,
+      navigatorObservers: [observer],
+      builder: (_, child) => StudyTimeTracking(
+          active: observer.active, observer: observer, ledger: ledger,
+          meter: meter, child: child!),
+      home: const Scaffold(body: Text('AI overview')),
+    ));
+    Future<void> advance(int seconds) async {
+      elapsed += seconds * 1000;
+      now = now.add(Duration(seconds: seconds));
+      await tester.pump(Duration(seconds: seconds));
+      await tester.pump();
+    }
+    nav.currentState!.push(MaterialPageRoute<void>(
+      settings: activeStudyInteractionRouteSettings,
+      builder: (_) => Scaffold(body: TextButton(
+          onPressed: () {}, child: const Text('Question'))),
+    ));
+    await tester.pumpAndSettle();
+    await advance(20);
+    await tester.tap(find.text('Question'));
+    await advance(10);
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      expect((await ledger.today()).milliseconds, 10000);
+    });
+    await tester.pumpWidget(const SizedBox());
+    observer.active.dispose();
+    observer.revision.dispose();
+  });
+
 }

@@ -1,3 +1,4 @@
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:async';
@@ -179,6 +180,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
+        settings: activeStudyRouteSettings,
         builder: (context) => ListeningResultScreen(
           test: _test,
           userAnswers: _userAnswers,
@@ -400,6 +402,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
+                  settings: activeStudyRouteSettings,
                   builder: (context) => ListeningResultScreen(
                     test: _test,
                     userAnswers: _userAnswers,

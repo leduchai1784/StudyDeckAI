@@ -1,7 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
+
+class _FailingStore extends InMemorySharedPreferencesStore {
+  _FailingStore() : super.empty();
+  bool failNext = false;
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (failNext) {
+      failNext = false;
+      return false;
+    }
+    return super.setValue(type, key, value);
+  }
+}
 
 class _FakeClock {
   _FakeClock(this.wall);
@@ -131,4 +146,23 @@ void main() {
     await expectLater(anonymous.add({day: 1000}),
         throwsA(isA<UserScopeException>()));
   });
+  test('failed durable interval write leaves total intact, retry counts once', () async {
+    SharedPreferences.setMockInitialValues({});
+    final original = SharedPreferencesStorePlatform.instance;
+    final store = _FailingStore();
+    SharedPreferencesStorePlatform.instance = store;
+    addTearDown(() => SharedPreferencesStorePlatform.instance = original);
+    final scope = UserScope.forTesting()..selectForTesting('retry-owner');
+    addTearDown(scope.dispose);
+    final date = DateTime(2026, 12, 24);
+    final ledger = StudyTimeLedger(scope: scope, now: () => date);
+    final key = StudyTimeLedger.dateKey(date);
+    await ledger.add({key: 10000});
+    store.failNext = true;
+    await expectLater(ledger.add({key: 20000}), throwsStateError);
+    expect((await ledger.today()).milliseconds, 10000);
+    await ledger.add({key: 20000});
+    expect((await ledger.today()).milliseconds, 30000);
+  });
+
 }
