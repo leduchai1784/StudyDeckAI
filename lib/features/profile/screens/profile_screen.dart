@@ -37,6 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_onScopeChanged);
     StudyTimeLedger.changes.addListener(_onStudyTimeChanged);
     RoadmapPreferencesService.changes.addListener(_onStudyTimeChanged);
     _load();
@@ -78,6 +79,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _onScopeChanged() {
+    if (!mounted || _lease.isCurrent) return;
+    ++_version;
+    setState(() {
+      // The persistent tab may outlive an account switch. Purge the cached
+      // presentation and reject every completion from the previous lease.
+      _data = null;
+      _loading = false;
+      _error = false;
+      _saving = false;
+    });
+  }
+
   void _onStudyTimeChanged() {
     if (mounted && _lease.isCurrent &&
         _router?.routerDelegate.currentConfiguration.uri.path == '/profile') {
@@ -87,6 +101,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   void dispose() {
+    UserScope.instance.removeListener(_onScopeChanged);
     StudyTimeLedger.changes.removeListener(_onStudyTimeChanged);
     RoadmapPreferencesService.changes.removeListener(_onStudyTimeChanged);
     _router?.routerDelegate.removeListener(_onRouteChanged);
@@ -178,7 +193,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => LearningPage(
+  Widget build(BuildContext context) {
+    if (!_lease.isCurrent) {
+      return LearningPage(
+        title: 'Cá nhân',
+        showAppBar: false,
+        children: [
+          LearningStatePanel(
+            kind: LearningStateKind.error,
+            title: 'Phiên đăng nhập đã thay đổi',
+            message: 'Tải lại hồ sơ của tài khoản hiện tại.',
+            onRetry: () => context.go('/entry'),
+          ),
+        ],
+      );
+    }
+    return LearningPage(
           title: 'Cá nhân',
           showAppBar: false,
           onRefresh: _load,
@@ -213,6 +243,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         : [
                             ProfileFoundation(
                                 data: _data!,
+                                lease: _lease,
                                 saving: _saving,
                                 onActivityReturned: _load,
                                 onTargetChanged: _setBand,
@@ -222,6 +253,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 })
                           ]),
           ]);
+  }
 }
 
 class ProfileSnapshot {
@@ -260,11 +292,13 @@ class ProfileFoundation extends StatelessWidget {
   const ProfileFoundation(
       {super.key,
       required this.data,
+      this.lease,
       this.onTargetChanged,
       this.onEdit,
       this.onActivityReturned,
       this.saving = false});
   final ProfileSnapshot data;
+  final UserLease? lease;
   final ValueChanged<double?>? onTargetChanged;
   final VoidCallback? onEdit;
   final Future<void> Function()? onActivityReturned;
@@ -538,7 +572,31 @@ class ProfileFoundation extends StatelessWidget {
         onTap: onTap,
       );
 
+  Widget _currentScopeSheet(Widget child) {
+    final scope = lease;
+    if (scope == null) return child;
+    return ListenableBuilder(
+      listenable: scope.scope,
+      builder: (context, _) {
+        if (scope.isCurrent) return child;
+        // A pushed sheet can outlive the tab that originally opened it.
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Phiên đăng nhập đã thay đổi.'),
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Đóng')),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _showTargetPicker(BuildContext context) async {
+    if (lease?.isCurrent == false) return;
     final bands = {
       for (double band = 5; band <= 9; band += .5) band,
       if (data.targetBand != null) data.targetBand!,
@@ -549,7 +607,7 @@ class ProfileFoundation extends StatelessWidget {
     final selected = await showModalBottomSheet<({double? band})>(
         context: context,
         showDragHandle: true,
-        builder: (context) => SafeArea(
+        builder: (context) => _currentScopeSheet(SafeArea(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(
                     AppSpace.s16, 0, AppSpace.s16, AppSpace.s16),
@@ -581,8 +639,9 @@ class ProfileFoundation extends StatelessWidget {
                         ),
                     ]),
               ),
-            ));
+            )));
     if (context.mounted &&
+        lease?.isCurrent != false &&
         selected != null &&
         selected.band != data.targetBand) {
       onTargetChanged?.call(selected.band);
@@ -590,11 +649,12 @@ class ProfileFoundation extends StatelessWidget {
   }
 
   void _showStudyDates(BuildContext context) {
+    if (lease?.isCurrent == false) return;
     final dates = data.studyDates.toList()..sort((a, b) => b.compareTo(a));
     showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        builder: (context) => SafeArea(
+        builder: (context) => _currentScopeSheet(SafeArea(
             child: SizedBox(
                 height: MediaQuery.sizeOf(context).height * .7,
                 child: Column(children: [
@@ -612,6 +672,6 @@ class ProfileFoundation extends StatelessWidget {
                   TextButton(
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Đóng')),
-                ]))));
+                ])))));
   }
 }

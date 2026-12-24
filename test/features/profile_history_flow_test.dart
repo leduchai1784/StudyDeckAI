@@ -292,4 +292,96 @@ void main() {
     await expectLater(service.getSavedTargetBand(),
         throwsA(isA<UserScopeException>()));
   });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Profile hides stale account data and open sheet at $width',
+        (tester) async {
+      const oldName = 'Riêng tư A';
+      const oldEmail = 'private-a@example.invalid';
+      const oldDate = '2026-11-11';
+      const privateDeck = 'PRIVATE_DECK_A';
+      await tester.runAsync(() async {
+        await signIn('profile-scope-a-$width');
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          final prefs = await storage.open();
+          await prefs.setString('user_name', oldName);
+          await prefs.setString('user_email', oldEmail);
+        });
+        final service = FlashcardProgressService();
+        await service.setTargetBand(7.0);
+        await service.recordQuizResult(QuizSession(
+          id: 'private-attempt',
+          deckId: privateDeck,
+          totalQuestions: 10,
+          correctAnswers: 8,
+          score: 80,
+          completedAt: DateTime.utc(2026, 11, 11),
+        ));
+        await storage.run(() async {
+          await (await storage.open()).setStringList(
+              'studydeck_active_dates_v1', [oldDate]);
+        });
+      });
+
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final router = GoRouter(initialLocation: '/profile', routes: userRoutes);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme, routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(find.text(oldName), findsOneWidget);
+      expect(find.text(oldEmail), findsOneWidget);
+      expect(find.text('Band 7.0'), findsOneWidget);
+      final privateSummary = find.text('Quiz $privateDeck');
+      expect(privateSummary, findsOneWidget);
+
+      // Leave a modal from the previous profile open across an account change.
+      final trigger = width == 320
+          ? find.byTooltip('Chỉnh sửa mục tiêu')
+          : find.text('Xem ngày học đã lưu');
+      await tester.ensureVisible(trigger);
+      await tester.pumpAndSettle();
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      final privateSheetData =
+          width == 320 ? find.text('Bỏ mục tiêu IELTS') : find.text(oldDate);
+      expect(privateSheetData, findsOneWidget);
+
+      await tester.runAsync(() => signIn('profile-scope-b-$width'));
+      await tester.pumpAndSettle();
+      expect(find.text('Phiên đăng nhập đã thay đổi.'), findsOneWidget);
+      expect(privateSheetData, findsNothing);
+      expect(find.byType(ProfileFoundation, skipOffstage: false), findsNothing);
+      expect(find.text(oldEmail, skipOffstage: false), findsNothing);
+      expect(find.text('Quiz $privateDeck', skipOffstage: false), findsNothing);
+
+      await tester.tap(find.text('Đóng'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/profile');
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      expect(find.text('Band 7.0'), findsNothing);
+      expect(find.text(oldName), findsNothing);
+      expect(await FlashcardProgressService().getSavedTargetBand(), isNull);
+      expect(tester.takeException(), isNull);
+
+      // Re-entering the authenticated shell loads the new owner's own profile.
+      await tester.pumpWidget(const SizedBox.shrink());
+      final fresh = GoRouter(initialLocation: '/profile', routes: userRoutes);
+      addTearDown(fresh.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme, routerConfig: fresh));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileFoundation), findsOneWidget);
+      expect(find.text('Chưa đặt mục tiêu'), findsOneWidget);
+      expect(find.text(oldEmail), findsNothing);
+      expect(find.text('Quiz $privateDeck'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
