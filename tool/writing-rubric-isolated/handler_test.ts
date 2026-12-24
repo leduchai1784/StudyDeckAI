@@ -19,21 +19,23 @@ const modelOutput = () => ({
   line_corrections:[{original_sentence:excerpt,corrected_sentence:'Public transport can reduce traffic.',explanation:'Diễn đạt mức độ.'}],
   general_feedback:'Nhận xét kiểm thử.',
 });
+type GatePhase = 'initial' | 'reserved' | 'generated';
 type Options = {
+  gate?: (phase: GatePhase) => boolean; clock?: () => number;
   expiry?: string; user?: unknown; available?: boolean; reservation?: number;
   model?: () => unknown; candidateFinish?: string; providerStatus?: number;
   prompt?: unknown; courseCount?: number; afterAvailable?: boolean;
 };
 function fixture(opts: Options = {}) {
   const calls: string[] = [];
-  let availability = 0;
+  let phase: GatePhase = 'initial';
   const make = (body: unknown, status = 200) => new Response(JSON.stringify(body), {status});
   const fetcher: typeof fetch = async (url, init) => {
     const path = String(url); calls.push(path);
     if (path.endsWith('/auth/v1/user')) return make(opts.user ?? {id:'qa-fixture',role:'authenticated',is_anonymous:false});
     if (path.endsWith('/rpc/may_use_ai_writing_rubric')) {
-      availability++;
-      return make(availability > 1 && opts.afterAvailable !== undefined
+      if (opts.gate) return make(opts.gate(phase));
+      return make(phase === 'generated' && opts.afterAvailable !== undefined
         ? opts.afterAvailable : opts.available ?? true);
     }
     if (path.includes('/courses?')) return make(Array(opts.courseCount ?? 1).fill({id:'course-id',description:JSON.stringify({format:'studydeck.catalog.release.v1',state:'ready',usage:'reference_study',lesson_count:1})}));
@@ -45,9 +47,11 @@ function fixture(opts: Options = {}) {
       const payload = JSON.parse(String(init?.body));
       assert(payload.p_request_id === 'a'.repeat(32));
       assert(payload.p_prompt_id === id && payload.p_consent === 'writing_essay_to_provider_v1');
+      phase = 'reserved';
       return make(opts.reservation ?? 200);
     }
     if (path.includes('generativelanguage.googleapis.com')) {
+      phase = 'generated';
       const raw = String(init?.body);
       assert(raw.includes(excerpt) && raw.includes(question) && !raw.includes('SAMPLE MUST NOT BE SENT'));
       assert(!raw.includes('qa-fixture') && !raw.includes('Bearer token'));
@@ -62,7 +66,7 @@ function fixture(opts: Options = {}) {
     SUPABASE_URL:'https://fixture.invalid',SUPABASE_ANON_KEY:'fixture-anon',
     GEMINI_API_KEY:'fixture-gemini',GEMINI_MODEL:'gemini-fixture',
   };
-  const handler = createWritingRubricHandler({fetcher,now:()=>now,env:name=>envValues[name]});
+  const handler = createWritingRubricHandler({fetcher,now:opts.clock ?? (()=>now),env:name=>envValues[name]});
   const call = (payload:unknown=input()) => handler(new Request('http://localhost',{
     method:'POST',headers:{Authorization:'Bearer token'},body:JSON.stringify(payload),
   }));
@@ -127,6 +131,9 @@ Deno.test('invalid model evidence, wrong score, extra overall, truncated JSON: n
     ()=>{const o=modelOutput();o.criteria[0].evidence='Not in essay.';return o;},
     ()=>{const o=modelOutput();o.criteria[0].id='grammar';return o;},
     ()=>{const o=modelOutput();o.criteria[0].score=6.25;return o;},
+    ()=>{const o=modelOutput();o.criteria[0].id=' task_response ';return o;},
+    ()=>{const o=modelOutput();o.criteria[0].evidence='\n'+excerpt;return o;},
+    ()=>{const o=modelOutput();o.line_corrections[0].original_sentence=excerpt+'\t';return o;},
     ()=>{const o=modelOutput();o.line_corrections[0].original_sentence='Fabricated sentence.';return o;},
   ]) {
     const f=fixture({model}); const r=await f.call(); assert(r.status===502);
@@ -139,4 +146,53 @@ Deno.test('provider error or post-request revocation returns no result',async()=
     const f=fixture(opts);const r=await f.call(); assert(r.status===(opts.providerStatus??403));
     assert(!Object.hasOwn(await r.json(),'output')&&f.providerCalls()===1);
   }
+});
+
+Deno.test('revocation after reservation stops before sending the essay', async () => {
+  const f = fixture({gate: phase => phase !== 'reserved'});
+  const response = await f.call();
+  assert(response.status === 403, `expected 403, got ${response.status}, provider calls ${f.providerCalls()}`);
+  assert(f.quotaCalls() === 1 && f.providerCalls() === 0);
+  assert(!Object.hasOwn(await response.json(), 'output'));
+});
+
+for (const stage of ['initial', 'reserved', 'generated'] as const) {
+  Deno.test(`permit expires while awaiting ${stage} eligibility RPC`, async () => {
+    let clock = now;
+    const f = fixture({
+      clock: () => clock,
+      gate: phase => {
+        if (phase === stage) clock = Date.parse('2026-12-24T05:00:00Z');
+        return true;
+      },
+    });
+    const response = await f.call(stage === 'initial' ? {operation:'writing_availability'} : input());
+    assert(response.status === 503, `expired ${stage} returned ${response.status}, provider calls ${f.providerCalls()}`);
+    assert(!Object.hasOwn(await response.json(), 'output'));
+    assert(f.quotaCalls() === (stage === 'initial' ? 0 : 1));
+    assert(f.providerCalls() === (stage === 'generated' ? 1 : 0));
+  });
+}
+
+Deno.test('body size is measured in UTF-8 bytes before a reservation', async () => {
+  const f = fixture();
+  const r = await f.call({...input(), input:{...input().input, essay_text:'中'.repeat(22000)}});
+  assert(r.status === 413 && !f.quotaCalls() && !f.providerCalls());
+});
+
+Deno.test('one consent and one reservation per attempt, no provider retry on failure', async () => {
+  const f = fixture({providerStatus: 503});
+  const r = await f.call();
+  assert(r.status === 502 && !Object.hasOwn(await r.json(), 'output'));
+  assert(f.providerCalls() === 1 && f.quotaCalls() === 1);
+});
+
+Deno.test('unreachable eligibility service after reservation fails closed', async () => {
+  const f = fixture({gate: phase => {
+    if (phase === 'reserved') throw new TypeError('fixture offline');
+    return true;
+  }});
+  const response = await f.call();
+  assert(response.status === 503 && f.quotaCalls() === 1 && !f.providerCalls());
+  assert(!Object.hasOwn(await response.json(), 'output'));
 });
