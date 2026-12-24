@@ -1,4 +1,5 @@
 import 'cloud_reading_models.dart';
+import 'reading_cam15_three_pin.dart';
 
 typedef ReadingExamOption = ({String value, String label});
 
@@ -39,6 +40,10 @@ class ReadingFullExam {
   static ReadingFullExam parse(ReadingCatalogItem item,
       List<ReadingCatalogPassage> catalog, Map<String, dynamic> server) {
     const malformed = FormatException('Reading assessment unavailable');
+    if (item.id == ReadingCam15ThreePin.testId) {
+      ReadingCam15ThreePin.validateDto(server);
+      ReadingCam15ThreePin.validateCatalog(item, catalog);
+    }
     final publicParts = server['sections'];
     final serverQuestions = server['questions'];
     if (item.questionCount != length ||

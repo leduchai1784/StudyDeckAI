@@ -4,23 +4,27 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/storage/user_scope.dart';
 import '../../../../services/assessment_service.dart';
+import '../../../../services/reading_cam15_three_service.dart';
 import '../../../../services/reading_full_score_repository.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/foundation_buttons.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import '../models/reading_full_exam.dart';
+import '../models/reading_cam15_three_pin.dart';
 
 class ReadingFullExamScreen extends StatefulWidget {
   const ReadingFullExamScreen({
     super.key,
     required this.exam,
-    required this.service,
+    this.service,
+    this.cam15ThreeService,
     required this.lease,
   });
 
   final ReadingFullExam exam;
-  final AssessmentService service;
+  final AssessmentService? service;
+  final ReadingCam15ThreeService? cam15ThreeService;
   final UserLease lease;
 
   @override
@@ -62,8 +66,9 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
     });
     try {
       widget.lease.validate(writing: true);
-      final attempt = await widget.service
-          .beginFullReading(widget.exam.id, _submissionKey)
+      final attempt = await (widget.exam.id == ReadingCam15ThreePin.testId
+              ? widget.cam15ThreeService!.begin(_submissionKey)
+              : widget.service!.beginFullReading(widget.exam.id, _submissionKey))
           .timeout(const Duration(seconds: 15));
       widget.lease.validate(writing: true);
       if (mounted) setState(() => _attempt = attempt);
@@ -132,9 +137,12 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
       // Back may dispose this State while the server is grading.
       final exam = widget.exam;
       final lease = widget.lease;
+      final isCandidate = exam.id == ReadingCam15ThreePin.testId;
       final service = widget.service;
-      final outcome = await service
-          .submitFullReading(attempt, answers)
+      final exact = widget.cam15ThreeService;
+      final outcome = await (isCandidate
+              ? exact!.submit(attempt, answers)
+              : service!.submitFullReading(attempt, answers))
           .timeout(const Duration(seconds: 20));
       lease.validate(writing: true);
       if (outcome['result_id'] != attempt ||
@@ -159,7 +167,7 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
           builder: (_) => _ReadingFullResult(
             exam: exam,
             lease: lease,
-            service: service,
+            loadReview: isCandidate ? exact!.review : service!.getFullReadingReview,
             attempt: attempt,
             answers: answers,
             score: outcome['score'] as int,
@@ -322,7 +330,10 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
             for (final option in question.options)
               FilterChip(
                 key: ValueKey('$key-${option.value}'),
-                label: Text(option.label),
+                label: Text(widget.exam.id == ReadingCam15ThreePin.testId &&
+                        option.value != option.label
+                    ? '${option.value} · ${option.label}'
+                    : option.label),
                 selected: selected.contains(option.value),
                 selectedColor: LearnHub.sky,
                 labelStyle: selected.contains(option.value)
@@ -366,7 +377,7 @@ class _ReadingFullResult extends StatefulWidget {
   const _ReadingFullResult({
     required this.exam,
     required this.lease,
-    required this.service,
+    required this.loadReview,
     required this.attempt,
     required this.answers,
     required this.score,
@@ -377,7 +388,7 @@ class _ReadingFullResult extends StatefulWidget {
 
   final ReadingFullExam exam;
   final UserLease lease;
-  final AssessmentService service;
+  final Future<Map<String, dynamic>> Function(String) loadReview;
   final String attempt;
   final Map<String, String> answers;
   final int score;
@@ -463,8 +474,7 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
     setState(() => _loading = true);
     try {
       widget.lease.validate(writing: true);
-      final response = await widget.service
-          .getFullReadingReview(widget.attempt)
+      final response = await widget.loadReview(widget.attempt)
           .timeout(const Duration(seconds: 15));
       widget.lease.validate(writing: true);
       final rows = response['questions'] as Map;
@@ -485,6 +495,12 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
           throw const FormatException('Unsupported Reading review');
         }
         final answer = row['answer'] as String;
+        if (widget.exam.id == ReadingCam15ThreePin.testId &&
+            (answer.trim().isEmpty ||
+                (question.options.isNotEmpty &&
+                    !question.options.any((option) => option.value == answer)))) {
+          throw const FormatException('Reading candidate review option mismatch');
+        }
         final picked = submitted[question.id] as String?;
         final normalized = picked?.trim().toLowerCase();
         final matches = normalized != null &&
@@ -583,6 +599,16 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
     final answer = widget.answers[question.id];
     final status = answer == null ? 'Bỏ trống' : (row.correct ? 'Đúng' : 'Sai');
     final colors = Theme.of(context).colorScheme;
+    String display(String value) {
+      if (widget.exam.id == ReadingCam15ThreePin.testId) {
+        for (final option in question.options) {
+          if (option.value == value && option.label != value) {
+            return '${option.value} · ${option.label}';
+          }
+        }
+      }
+      return value;
+    }
     return _ReadingPanel(children: [
       Chip(
         label: Text('Câu ${question.number} · $status',
@@ -595,9 +621,9 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
             : row.correct ? LearnHub.mint : colors.errorContainer,
       ),
       if (question.prompt.isNotEmpty) Text(question.prompt),
-      if (answer != null) Text('Bạn chọn: $answer')
+      if (answer != null) Text('Bạn chọn: ${display(answer)}')
       else const Text('Bạn chưa trả lời câu này.'),
-      Text('Đáp án: ${row.answer}'),
+      Text('Đáp án: ${display(row.answer)}'),
       if (row.explanation.isNotEmpty) Text(row.explanation),
     ]);
   }
