@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -5,26 +7,43 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
+import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
+import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/grammar_study_checkpoint_repository.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
+import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 import 'package:studydeck_ai/services/study_plan_service.dart';
 
 class _PlanRepo extends MaterialProgressRepository {
-  _PlanRepo({this.dueCards = 2}) : super(loadIpa: false);
+  _PlanRepo({
+    this.dueCards = 2,
+    this.modules = const [MaterialModuleProgress(MaterialModule.grammar, [])],
+  }) : super(loadIpa: false);
 
   final int dueCards;
+  List<MaterialModuleProgress> modules;
 
   @override
   Future<MaterialProgressSnapshot> load() async =>
       MaterialProgressSnapshot(
-        modules: const [MaterialModuleProgress(MaterialModule.grammar, [])],
+        modules: modules,
         dueCards: dueCards,
         reviewedToday: 0,
         completedDecks: 0,
       );
+
+  @override
+  Future<RoadmapProgressSnapshot> loadRoadmapProgress() async =>
+      RoadmapProgressSnapshot({});
+}
+
+// Use the real local progress adapter and isolate only the unrelated overview
+// count lookup, which can access the remote public catalog.
+class _LocalPlanRepo extends MaterialProgressRepository {
+  _LocalPlanRepo() : super(loadIpa: false);
 
   @override
   Future<RoadmapProgressSnapshot> loadRoadmapProgress() async =>
@@ -168,6 +187,242 @@ void main() {
       );
     });
   }
+
+  for (final fixture in [
+    (
+      width: 320.0,
+      dueCards: 2,
+      modules: const [
+        MaterialModuleProgress(MaterialModule.grammar, [], error: 'offline'),
+      ],
+    ),
+    (width: 390.0, dueCards: 0, modules: const <MaterialModuleProgress>[]),
+    (
+      width: 390.0,
+      dueCards: 2,
+      modules: const [
+        MaterialModuleProgress(MaterialModule.grammar, []),
+        MaterialModuleProgress(MaterialModule.grammar, []),
+      ],
+    ),
+  ]) {
+    testWidgets(
+      'unknown Grammar completion never offers a checkpoint: ${fixture.width}/${fixture.dueCards}/${fixture.modules.length}',
+      (tester) async {
+        tester.view.physicalSize = Size(fixture.width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        SharedPreferences.setMockInitialValues({});
+        UserScope.instance.selectForTesting('unknown-progress-plan-fixture');
+        addTearDown(() => UserScope.instance.selectForTesting(null));
+        var checkpointReads = 0;
+        var catalogReads = 0;
+        await tester.pumpWidget(MaterialApp(
+          home: MaterialRoadmapScreen(
+            repository: _PlanRepo(
+              dueCards: fixture.dueCards,
+              modules: fixture.modules,
+            ),
+            grammarCheckpointLoader: () async {
+              checkpointReads++;
+              return checkpoint;
+            },
+            planGrammarLoader: () async {
+              catalogReads++;
+              return const [
+                StudyPlanLesson(
+                  id: 'unknown-completion',
+                  title: 'Bài chưa xác minh tiến độ',
+                  skill: 'grammar',
+                  minutes: 5,
+                ),
+              ];
+            },
+          ),
+        ));
+        await tester.pumpAndSettle();
+        final propose = find.text('Xem gợi ý hôm nay');
+        await tester.ensureVisible(propose);
+        await tester.tap(propose);
+        await tester.pumpAndSettle();
+
+        expect(checkpointReads, 0);
+        expect(catalogReads, 0);
+        expect(find.textContaining('phút học tiếp'), findsNothing);
+        expect(find.text('Bài chưa xác minh tiến độ'), findsNothing);
+        expect(find.textContaining('Học trong'), findsNothing);
+        expect(
+          find.textContaining('Chưa đọc được học liệu hoặc tiến độ Ngữ pháp.'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Ôn thẻ đến hạn'),
+          fixture.dueCards > 0 ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text('5/10 phút đề xuất'),
+          fixture.dueCards > 0 ? findsOneWidget : findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('retry reads fresh completion before resuming a checkpoint', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('progress-retry-plan-fixture');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+    final repo = _PlanRepo(modules: const [
+      MaterialModuleProgress(MaterialModule.grammar, [], error: 'offline'),
+    ]);
+    var checkpointReads = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: MaterialRoadmapScreen(
+        repository: repo,
+        grammarCheckpointLoader: () async {
+          checkpointReads++;
+          return checkpoint;
+        },
+        planGrammarLoader: () async {
+          fail('A valid resumed session must not also schedule new lessons.');
+        },
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final propose = find.text('Xem gợi ý hôm nay');
+    await tester.ensureVisible(propose);
+    await tester.tap(propose);
+    await tester.pumpAndSettle();
+    expect(checkpointReads, 0);
+    expect(find.text('5/10 phút đề xuất'), findsOneWidget);
+
+    // Recovery must actually read the repository, not reuse the failed snapshot.
+    repo.modules = const [MaterialModuleProgress(MaterialModule.grammar, [])];
+    final retry = find.text('Làm mới gợi ý');
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(checkpointReads, 1);
+    expect(find.text('10/10 phút đề xuất'), findsOneWidget);
+    expect(find.text('Dành 5 phút học tiếp'), findsOneWidget);
+    expect(
+      find.textContaining('Chưa đọc được học liệu hoặc tiến độ Ngữ pháp.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('real corrupted local completion is unknown until repaired', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('local-completion-plan-fixture');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+
+    final checkpointRepo = GrammarStudyCheckpointRepository();
+    await checkpointRepo.saveDraft(
+      lessonId: checkpoint.lessonId,
+      snapshot: jsonEncode({
+        checkpoint.subtopicId: {
+          'answers': {'0': 1},
+          'content': 'fixture',
+          'position': 1,
+          'submitted': false,
+          'finished': false,
+        },
+      }),
+      active: checkpoint,
+    );
+    expect((await checkpointRepo.load())?.lessonId, checkpoint.lessonId);
+
+    final progress = FlashcardProgressService();
+    await progress.saveDeckCheckpoint('A1', wordIds: [1], index: 0);
+    await progress.recordStudyResponse(
+      word: EduWord(
+        id: 1,
+        title: 'Fixture',
+        viword: 'Từ',
+        description: '',
+        videscription: '',
+        transcription: '',
+        example: '',
+        level: 'A1',
+      ),
+      deckId: 'A1',
+      totalCards: 1,
+      cardIndex: 0,
+      isMastered: false,
+      studyMode: true,
+      completesSession: true,
+    );
+
+    // Missing storage is the valid initial empty set; malformed stored data
+    // instead makes just Grammar completion unavailable.
+    const completedKey = 'studydeck_all_completed_lessons_v1';
+    final storage = UserScopedStorage();
+    final repo = _LocalPlanRepo();
+    MaterialModuleProgress grammar(MaterialProgressSnapshot data) =>
+        data.modules.singleWhere((m) => m.module == MaterialModule.grammar);
+    expect(await RoadmapProgressService().getAllCompletedLessonIds(), isEmpty);
+    final initial = await repo.load();
+    expect(grammar(initial).error, isNull);
+    expect(initial.dueCards, 1);
+    await storage.run(
+      () async => (await storage.open()).setString(completedKey, 'invalid'),
+    );
+    final malformed = await repo.load();
+    expect(grammar(malformed).error, isNotNull);
+    expect(malformed.dueCards, 1);
+
+    var catalogReads = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: MaterialRoadmapScreen(
+        repository: repo,
+        planGrammarLoader: () async {
+          catalogReads++;
+          return const [
+            StudyPlanLesson(
+              id: 'grammar-fixture',
+              title: 'Không đề xuất lại bài đã hoàn thành',
+              skill: 'grammar',
+              minutes: 5,
+            ),
+          ];
+        },
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final propose = find.text('Xem gợi ý hôm nay');
+    await tester.ensureVisible(propose);
+    await tester.tap(propose);
+    await tester.pumpAndSettle();
+    expect(find.text('Dành 5 phút · 1 thẻ đang chờ'), findsOneWidget);
+    expect(find.text('5/10 phút đề xuất'), findsOneWidget);
+    expect(find.textContaining('phút học tiếp'), findsNothing);
+    expect(catalogReads, 0);
+
+    // Recovery records the lesson as completed. The still-present old draft
+    // cannot become a resume or new lesson suggestion.
+    await storage.run(() async => (await storage.open())
+        .setStringList(completedKey, [checkpoint.lessonId]));
+    final retry = find.text('Làm mới gợi ý');
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(catalogReads, 1);
+    expect(find.text('Dành 5 phút · 1 thẻ đang chờ'), findsOneWidget);
+    expect(find.text('5/10 phút đề xuất'), findsOneWidget);
+    expect(find.textContaining('phút học tiếp'), findsNothing);
+    expect(find.text('Không đề xuất lại bài đã hoàn thành'), findsNothing);
+    expect((await checkpointRepo.load())?.lessonId, checkpoint.lessonId);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('explains the remaining time when no new Grammar lesson fits', (
     tester,

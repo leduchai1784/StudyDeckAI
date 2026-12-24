@@ -354,6 +354,35 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     return lessons;
   }
 
+  MaterialModuleProgress? _trustedGrammarProgress(
+      MaterialProgressSnapshot data) {
+    final matches = data.modules
+        .where((entry) => entry.module == MaterialModule.grammar)
+        .toList();
+    if (matches.length != 1 || matches.single.error != null) return null;
+    return matches.single;
+  }
+
+  Future<void> _refreshStudyPlan(MaterialProgressSnapshot data) async {
+    // A retry after a failed/missing completion ledger must read fresh
+    // evidence, not keep proposing against the same unavailable snapshot.
+    if (_planCatalogUnavailable && _trustedGrammarProgress(data) == null) {
+      final request = _request + 1;
+      await _load();
+      if (!mounted ||
+          !_lease.isCurrent ||
+          request != _request ||
+          _loading ||
+          _error != null ||
+          _data == null) {
+        return;
+      }
+      await _proposeStudyPlan(_data!);
+      return;
+    }
+    await _proposeStudyPlan(data);
+  }
+
   Future<void> _proposeStudyPlan(MaterialProgressSnapshot data) async {
     if (_planning || !_lease.isCurrent) return;
     final version = ++_planVersion;
@@ -374,9 +403,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     });
     var catalog = <StudyPlanLesson>[];
     var unavailable = false;
-    final grammarProgress = data.modules
-        .where((entry) => entry.module == MaterialModule.grammar)
-        .firstOrNull;
+    final grammarProgress = _trustedGrammarProgress(data);
     final completedIds = grammarProgress?.activities
             .where((activity) => activity.finished)
             .map((activity) => activity.id)
@@ -391,28 +418,29 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final remaining = minutes - reviewOnly.reviewMinutes;
     GrammarStudyCheckpoint? checkpoint;
     if (remaining > 0 && (skills.isEmpty || skills.contains('grammar'))) {
-      try {
-        final load = widget.grammarCheckpointLoader ??
-            GrammarStudyCheckpointRepository().load;
-        final saved = await load().timeout(const Duration(seconds: 3));
-        if (saved != null && !completedIds.contains(saved.lessonId)) {
-          checkpoint = saved;
-        }
-      } catch (_) {
-        // A private checkpoint read never blocks the published catalog fallback.
-      }
-      if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-      if (checkpoint == null) {
+      if (grammarProgress == null) {
+        // A local draft does not prove that the lesson is still unfinished.
+        // Missing/failed completion evidence is unknown, not an empty ledger.
+        unavailable = true;
+      } else {
         try {
-          // If progress could not be read, do not present old work as new.
-          if (grammarProgress?.error != null || grammarProgress == null) {
-            unavailable = true;
-          } else {
-            final load = widget.planGrammarLoader ?? _loadPlanGrammar;
-            catalog = await load().timeout(const Duration(seconds: 8));
+          final load = widget.grammarCheckpointLoader ??
+              GrammarStudyCheckpointRepository().load;
+          final saved = await load().timeout(const Duration(seconds: 3));
+          if (saved != null && !completedIds.contains(saved.lessonId)) {
+            checkpoint = saved;
           }
         } catch (_) {
-          unavailable = true;
+          // A private checkpoint read never blocks the published catalog fallback.
+        }
+        if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+        if (checkpoint == null) {
+          try {
+            final load = widget.planGrammarLoader ?? _loadPlanGrammar;
+            catalog = await load().timeout(const Duration(seconds: 8));
+          } catch (_) {
+            unavailable = true;
+          }
         }
       }
     }
@@ -568,7 +596,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         ],
       ],
       OutlinedButton(
-        onPressed: _planning ? null : () => _proposeStudyPlan(data),
+        onPressed: _planning ? null : () => _refreshStudyPlan(data),
         child: Text(
           _planning
               ? 'Đang tìm bài…'
