@@ -5,12 +5,14 @@ import '../../../../app/theme.dart';
 import 'writing_tests_list_screen.dart';
 import 'writing_translation_hub_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
+import '../../../ai_tutor/services/ai_gateway.dart';
 
 class WritingHubScreen extends StatelessWidget {
   const WritingHubScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final pilot = AiGateway.writingPilotEnabled;
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
@@ -50,9 +52,10 @@ class WritingHubScreen extends StatelessWidget {
               iconColor: AppColors.of(context).error,
               badgeText: 'TASK 1 & TASK 2',
               title: 'Luyện Viết IELTS',
-              subtitle:
-                  'Luyện đề Task 1 & 2 trong ứng dụng. Chấm chữa bằng AI hiện chưa khả dụng.',
-              footerInfo: 'AI chưa khả dụng',
+              subtitle: pilot
+                  ? 'Luyện đề Task 1 & 2. Thử chấm AI Task 2 nếu tài khoản được cấp quyền.'
+                  : 'Luyện đề Task 1 & 2 trong ứng dụng. Chấm chữa bằng AI hiện chưa khả dụng.',
+              footerInfo: pilot ? 'Task 2 · Pilot giới hạn' : 'AI chưa khả dụng',
               buttonLabel: 'Luyện viết',
               onTap: () {
                 Navigator.push(

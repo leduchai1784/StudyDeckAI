@@ -1,5 +1,7 @@
 # Writing rubric readiness (Task 2, isolated mock contract)
 
+Historical adapter-only readiness note. See [private pilot integration](WRITING_RUBRIC_PILOT.md) for the new separate gated route and remaining live-validation prerequisites; default builds still do not score essays.
+
 ## Why not enable AI scoring yet?
 
 - `supabase/functions/ai-gateway/handler.ts` accepts `chat` (plus metadata-only connectivity). The Dart `AiGateway.supabaseChat()` accepts `chat` / `rag_chat` only. The dormant `evaluateWriting` call operates on a disabled action. Sending essays as ordinary chat prompts would not be a validated scoring route.
