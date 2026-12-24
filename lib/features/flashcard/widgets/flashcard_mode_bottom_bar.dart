@@ -171,6 +171,85 @@ class FlashcardModeBottomBar extends StatelessWidget {
             ? 'Đang học: Tổng hợp • ${_getSubModeName(currentSubMode!)}'
             : 'Đang học: ${currentMode.shortLabel}';
 
+    final modeIcon = Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: effectiveColor,
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm), // 8px
+      ),
+      child: Icon(
+        effectiveIcon,
+        color: AppColors.of(context).surface,
+        size: AppDimensions.iconMedium,
+      ),
+    );
+    final modeInfo = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Chế độ luyện tập',
+          style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppColors.of(context).onSurface,
+              ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          labelText,
+          style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                fontWeight: FontWeight.w600,
+                color: effectiveColor,
+              ),
+        ),
+      ],
+    );
+    final changeMode = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: cefrLayout
+          ? LearnHub.surface(context,
+              color: Colors.white, radius: AppRadius.button, depth: 2)
+          : BoxDecoration(
+              color: AppColors.backgroundOf(context),
+              borderRadius:
+                  BorderRadius.circular(AppRadius.button),
+              border: Border.all(
+                  color: AppColors.of(context).outline, width: 1.5),
+            ),
+      child: Wrap(
+        runSpacing: AppSpace.s8,
+        children: [
+          Text(
+            'Đổi chế độ',
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: cefrLayout
+                      ? LearnHub.ink
+                      : AppColors.of(context).onSurface,
+                ),
+          ),
+          const SizedBox(width: AppSpace.s4),
+          Icon(
+            Icons.keyboard_arrow_up_rounded,
+            size: AppDimensions.iconExtraSmall,
+            color: cefrLayout
+                ? LearnHub.ink
+                : AppColors.of(context).onSurfaceVariant,
+          ),
+        ],
+      ),
+    );
+
+    Widget modeSummary() => Row(
+          children: [
+            modeIcon,
+            const SizedBox(width: AppSpace.s12),
+            Expanded(child: modeInfo),
+          ],
+        );
+
     return InkWell(
       onTap: onChangeMode,
       borderRadius: BorderRadius.circular(AppRadius.card), // 12px
@@ -187,91 +266,32 @@ class FlashcardModeBottomBar extends StatelessWidget {
             width: 1.2,
           ),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Icon chế độ trong ô vuông bo góc
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: effectiveColor,
-                borderRadius: BorderRadius.circular(AppTheme.radiusSm), // 8px
-              ),
-              child: Icon(
-                effectiveIcon,
-                color: AppColors.of(context).surface,
-                size: AppDimensions.iconMedium,
-              ),
-            ),
-            const SizedBox(width: AppSpace.s12),
-
-            // Thông tin chế độ
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Chế độ luyện tập',
-                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.of(context).onSurface,
-                        ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    labelText,
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: effectiveColor,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(width: AppSpace.s8),
-
-            // Nút "Đổi chế độ ^"
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: cefrLayout
-                  ? LearnHub.surface(context,
-                      color: Colors.white, radius: AppRadius.button, depth: 2)
-                  : BoxDecoration(
-                      color: AppColors.backgroundOf(context),
-                      borderRadius:
-                          BorderRadius.circular(AppRadius.button),
-                      border: Border.all(
-                          color: AppColors.of(context).outline, width: 1.5),
-                    ),
-              child: Wrap(
-                runSpacing: AppSpace.s8,
-                children: [
-                  Text(
-                    'Đổi chế độ',
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: cefrLayout
-                              ? LearnHub.ink
-                              : AppColors.of(context).onSurface,
-                        ),
-                  ),
-                  const SizedBox(width: AppSpace.s4),
-                  Icon(
-                    Icons.keyboard_arrow_up_rounded,
-                    size: AppDimensions.iconExtraSmall,
-                    color: cefrLayout
-                        ? LearnHub.ink
-                        : AppColors.of(context).onSurfaceVariant,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        child: LayoutBuilder(builder: (context, constraints) {
+          // At narrow widths or enlarged text, let the labels use the
+          // available width instead of squeezing them into a tall column
+          // next to the action button and starving the study card.
+          final scaledLabelSize = MediaQuery.textScalerOf(context).scale(14);
+          final inlineWidth =
+              310 * (scaledLabelSize > 14 ? scaledLabelSize / 14 : 1);
+          if (constraints.maxWidth < inlineWidth) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                modeSummary(),
+                const SizedBox(height: AppSpace.s8),
+                Align(alignment: Alignment.centerRight, child: changeMode),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: modeSummary()),
+              const SizedBox(width: AppSpace.s8),
+              changeMode,
+            ],
+          );
+        }),
       ),
     );
   }
