@@ -126,7 +126,7 @@ void main() {
       expect(second, findsOneWidget);
       expect(tester.getTopLeft(first).dy, lessThan(tester.getTopLeft(second).dy));
       await frame('catalogue');
-      await tester.enterText(search, 'Short IELTS');
+      await tester.enterText(search, 'Short');
       await tester.pumpAndSettle();
       expect(first, findsNothing);
       expect(second, findsOneWidget);
