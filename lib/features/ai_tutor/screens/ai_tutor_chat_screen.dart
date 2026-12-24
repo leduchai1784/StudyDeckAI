@@ -1,6 +1,7 @@
 import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import '../widgets/ai_center_overview.dart';
+import '../widgets/tutor_citation_tile.dart';
 import '../services/ai_error.dart';
 import '../services/ai_gateway.dart';
 import '../../../core/storage/user_scope.dart';
@@ -682,13 +683,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   List<Widget> _buildCitations(ChatMessageModel message) => [
         for (final citation in message.citations)
-          ExpansionTile(
-            leading: const Icon(Icons.library_books_outlined),
-            title: Text(citation.title),
-            subtitle: Text('Học liệu StudyDeck · Bản ${citation.revision}'),
-            childrenPadding: const EdgeInsets.all(AppSpace.s12),
-            children: [SelectableText(citation.excerpt)],
-          ),
+          TutorCitationTile(citation: citation),
       ];
 
   Widget _buildLoadingBubble() => const Padding(
