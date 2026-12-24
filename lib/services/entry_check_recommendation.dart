@@ -14,10 +14,13 @@ class EntryCheckRecommender {
   EntryCheckRecommender({
     Future<List<Map<String, dynamic>>> Function(String)? catalog,
     FirstLessonService? firstLesson,
+    CefrStarterResolver? cefrStarter,
   })  : _catalog = catalog ?? CloudLearningCatalog.instance.load,
-        _firstLesson = firstLesson ?? FirstLessonService();
+        _firstLesson = firstLesson ?? FirstLessonService(),
+        _cefrStarter = cefrStarter ?? CefrStarterResolver();
   final Future<List<Map<String, dynamic>>> Function(String) _catalog;
   final FirstLessonService _firstLesson;
+  final CefrStarterResolver _cefrStarter;
 
   static const _grammarTopics = {
     'to_be': ['to be', 'động từ be', 'động từ to be'],
@@ -181,28 +184,10 @@ class EntryCheckRecommender {
             .firstWhere((choice) => choice.id == question.correctChoiceId)
             .label
             .toLowerCase();
-        final rows =
-            await _catalog('cefr').timeout(const Duration(seconds: 20));
-        for (final row in rows.where(_realLesson)) {
-          if (row['catalog_preview'] == true || row['words'] is! List) continue;
-          final words = row['words'] as List;
-          if (words.any((w) =>
-              w is Map &&
-              const ['pending', 'pending_review', 'rejected']
-                  .contains(w['review_status']))) {
-            continue;
-          }
-          if (words.any((w) =>
-              w is Map && w['title'] is String &&
-              (w['title'] as String).trim().toLowerCase() == answer)) {
-            return EntryCheckRecommendation(
-                FirstLessonSuggestion(
-                    id: row['id'] as String,
-                    title: row['title'] as String,
-                    route: '/ielts-topic',
-                    extra: row),
-                'Câu ${question.id.substring(1)} có từ “$answer”. Bộ từ này có mục tương ứng để bạn ôn lại.');
-          }
+        final lesson = await _cefrStarter.resolve(matchingWord: answer);
+        if (lesson != null) {
+          return EntryCheckRecommendation(lesson,
+              'Câu ${question.id.substring(1)} có từ “$answer”. Bộ từ này có mục tương ứng để bạn ôn lại.');
         }
       } else {
         final priority = question.section == EntryCheckSection.reading

@@ -1,5 +1,6 @@
-import { evaluatePairedRag, type EvaluationTransport } from './paired_runner.ts';
+import { evaluatePairedRag, pairedFixtureIdentity, type EvaluationTransport } from './paired_runner.ts';
 import schema from './report.v1.schema.json' with {type:'json'};
+import { tutorCorpusSnapshot } from '../rag-qa-isolated/functions/ai-gateway-rag-qa/tutor_rag.ts';
 
 function assert(ok:unknown,label='contract'){if(!ok)throw new Error(label);}
 const canonical:Record<string,number[]> = {
@@ -145,4 +146,26 @@ Deno.test('sanitized report matches closed v1 schema; extra raw payload field re
   validate(r,schema,schema);
   let caught=false;try{validate({...r,rawPrompt:'private'},schema,schema);}catch{caught=true;}
   assert(caught);
+});
+
+Deno.test('paired identity covers the complete detached local corpus, not only fixture hits', async () => {
+  const snapshot=tutorCorpusSnapshot().sort((a,b)=>a.id.localeCompare(b.id));
+  assert(JSON.stringify(snapshot.map(({id,revision})=>({id,revision})))===JSON.stringify([
+    {id:'sd-grammar-articles-01',revision:1},
+    {id:'sd-grammar-tense-01',revision:1},
+    {id:'sd-vocab-contrast-01',revision:1},
+  ]));
+  const bytes=new TextEncoder().encode(JSON.stringify(snapshot));
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))]
+    .map(v=>v.toString(16).padStart(2,'0')).join('');
+  const identity=await pairedFixtureIdentity();
+  // Preserve the current approved operator's exact identity. Any added,
+  // removed, changed, or unreachable note requires a reviewed new protocol.
+  assert(identity.corpusNoteCount===snapshot.length);
+  assert(identity.corpusSha256===hash);
+  assert(hash==='c7b3b50bd9910f7cf6cfe649d991822b67097dba00cd0726d6d29effe8858951');
+  snapshot[0].sections.pop();
+  const reread=await pairedFixtureIdentity();
+  assert(reread.corpusNoteCount===identity.corpusNoteCount&&
+    reread.corpusSha256===identity.corpusSha256);
 });

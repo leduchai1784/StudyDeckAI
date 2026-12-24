@@ -222,7 +222,9 @@ void main() {
           BorderRadius.circular(AppRadius.input));
       await tap(field);
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await tester.enterText(field, 'wrong');
+      // All reference words match, but the extra token makes this answer
+      // non-exact; 100% word coverage must not look like a correct sentence.
+      await tester.enterText(field, 'extra Real practice sentence.');
       await tester.pumpAndSettle();
       expect(tester.testTextInput.isVisible, isTrue);
       expect(decoration().focusedBorder,
@@ -232,7 +234,14 @@ void main() {
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       expect(decoration().enabledBorder!.borderSide.color,
-          const Color(0xFFF59E0B));
+          AppTheme.lightTheme.colorScheme.error);
+      expect(find.text('Độ khớp từ: 100%'), findsOneWidget);
+      expect(find.byWidgetPredicate((widget) =>
+          widget is Icon && widget.semanticLabel == 'Câu chưa đúng' &&
+              widget.icon == Icons.cancel_rounded &&
+              widget.color == AppTheme.lightTheme.colorScheme.error),
+          findsOneWidget);
+      expect(find.textContaining('kiểm tra từ dư và khoảng trắng'), findsOneWidget);
       expect(progress().value, .5);
       expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
       await tap(find.text('Làm lại'));
@@ -243,7 +252,12 @@ void main() {
       await tap(check);
       expect(decoration().enabledBorder!.borderSide.color,
           const Color(0xFF10B981));
-      expect(find.text('Độ chính xác: 100%'), findsOneWidget);
+      expect(find.text('Độ khớp từ: 100%'), findsOneWidget);
+      expect(find.byWidgetPredicate((widget) =>
+          widget is Icon && widget.semanticLabel == 'Câu đúng' &&
+              widget.icon == Icons.check_circle_rounded &&
+              widget.color == const Color(0xFF10B981)), findsOneWidget);
+      expect(find.textContaining('kiểm tra từ dư và khoảng trắng'), findsNothing);
       expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
       expect(progress().value, .5);
 
@@ -258,7 +272,7 @@ void main() {
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       expect(check, findsOneWidget);
       expect(button().enabled, isFalse);
-      expect(find.textContaining('Độ chính xác:'), findsNothing);
+      expect(find.textContaining('Độ khớp từ:'), findsNothing);
       // Answering/revealing/resetting does not save an original receipt until
       // the learner explicitly finishes. The original failed check survives.
       expect(await tester.runAsync(() => DictationScoreRepository().readHistory()),
@@ -273,13 +287,16 @@ void main() {
       final saved = history!.single;
       expect(saved.checkedCount, 1);
       expect(saved.exactCount, 0);
+      expect(saved.wordMatchPercent, 100);
       expect(saved.matchesExercise(exact!), isTrue);
+      expect(find.text('100%'), findsOneWidget);
+      expect(find.text('0 câu'), findsOneWidget);
       final original = saved.toJson();
       expect(find.text('1/2'), findsOneWidget);
 
       // The review contains the originally wrong and unchecked sentences.
       // It begins at zero, and ending without a check is not a zero score.
-      final review = find.textContaining('Luyện lại 2 câu chưa đạt 100%');
+      final review = find.textContaining('Luyện lại 2 câu cần ôn');
       final resultScroll = find.descendant(
           of: find.byType(ListView), matching: find.byType(Scrollable));
       await tester.scrollUntilVisible(review.hitTestable(), 120,

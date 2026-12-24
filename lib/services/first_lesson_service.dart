@@ -1,8 +1,13 @@
+import '../core/storage/user_scope.dart';
+import '../features/learning/topic_flashcard_entry.dart';
 import '../features/onboarding/domain/practice_priority.dart';
+import '../models/vocabulary_catalog.dart';
+import '../models/vocabulary_completeness.dart';
 import '../features/skills/speaking/data/speaking_forecast_repository.dart';
 import '../features/skills/writing/data/writing_catalog_repository.dart';
 import 'cloud_learning_catalog.dart';
 import 'listening_service.dart';
+import 'practice_review_deadline.dart';
 import 'reading_catalog_service.dart';
 
 class FirstLessonSuggestion {
@@ -57,17 +62,13 @@ class FirstLessonService {
       PracticePriority priority) async {
     switch (priority) {
       case PracticePriority.vocabulary:
+        return CefrStarterResolver().resolve();
       case PracticePriority.grammar:
-        final rows = await CloudLearningCatalog.instance
-            .load(priority == PracticePriority.grammar ? 'grammar' : 'cefr');
+        final rows = await CloudLearningCatalog.instance.load('grammar');
         for (final row in rows) {
           if (row['catalog_preview'] == true ||
               const ['pending', 'pending_review', 'rejected']
                   .contains(row['review_status'])) {
-            continue;
-          }
-          if (priority == PracticePriority.vocabulary &&
-              (row['words'] is! List || (row['words'] as List).isEmpty)) {
             continue;
           }
           if (row['words'] is List &&
@@ -86,14 +87,8 @@ class FirstLessonService {
             continue;
           }
           return FirstLessonSuggestion(
-              id: id,
-              title: title,
-              route: priority == PracticePriority.grammar
-                  ? '/grammar/lesson'
-                  : '/ielts-topic',
-              extra: priority == PracticePriority.grammar
-                  ? {'lessonId': id}
-                  : row);
+              id: id, title: title, route: '/grammar/lesson',
+              extra: {'lessonId': id});
         }
         return null;
       case PracticePriority.reading:
@@ -137,5 +132,106 @@ class FirstLessonService {
       case PracticePriority.noPreference:
         return null;
     }
+  }
+}
+
+
+/// Exact starter and entry-check CEFR matching through the same summary/detail
+/// path as the vocabulary directory. A bulk payload never becomes route data.
+/// The suggested topic remains a reference, not an access grant or a level test.
+class CefrStarterResolver {
+  CefrStarterResolver({
+    Future<VocabularyCatalogPage> Function()? readPage,
+    Future<Map<String, dynamic>> Function(VocabularyTopicSummary)? readTopic,
+    UserScope? scope,
+  }) : _readPage = readPage,
+       _readTopic = readTopic,
+       _scope = scope ?? UserScope.instance;
+
+  final Future<VocabularyCatalogPage> Function()? _readPage;
+  final Future<Map<String, dynamic>> Function(VocabularyTopicSummary)? _readTopic;
+  final UserScope _scope;
+  static const maxWait = Duration(seconds: 6);
+
+  Future<FirstLessonSuggestion?> resolve({String? matchingWord}) async {
+    if (!CloudLearningCatalog.enabled) return null;
+    final needle = matchingWord?.trim().toLowerCase();
+    if (needle == '') return null;
+    final lease = _scope.capture();
+    final deadline = PracticeReviewDeadline(maxWait);
+    // A fresh collection instance avoids reusing a previously hydrated word
+    // payload. One shared deadline bounds all detail reads (at most six levels).
+    final catalog = CloudLearningCatalog();
+    final readPage = _readPage ?? (() => catalog.combinedCefrPage());
+    final readTopic = _readTopic ?? catalog.vocabularyTopic;
+    try {
+      final page = await deadline.run(readPage);
+      lease.validate();
+      if (deadline.expired || page.nextOffset != null ||
+          page.totalTopics != page.items.length ||
+          page.totalTopics > cefrLevels.length ||
+          page.releaseDescription.trim().isEmpty) {
+        return null;
+      }
+      final levels = <String>{};
+      var lastLevel = -1;
+      for (final (index, summary) in page.items.indexed) {
+        final level = summary.cefrLevel;
+        final rank = cefrLevels.indexOf(level ?? '');
+        final sources = summary.sources.map((s) => s.collection).toSet();
+        if (level == null || rank < 0 || rank <= lastLevel ||
+            !levels.add(level) || summary.collection != VocabularyCollection.cefr ||
+            summary.courseId != 'combined-cefr' ||
+            summary.lessonId != 'combined-cefr-$level' ||
+            summary.orderIndex != index ||
+            summary.releaseDescription != page.releaseDescription ||
+            summary.sources.isEmpty || summary.sources.length > 2 ||
+            sources.length != summary.sources.length ||
+            summary.sources.any((source) => !source.collection.isCefr ||
+                source.sources.isNotEmpty || source.courseId.trim().isEmpty ||
+                source.lessonId.trim().isEmpty || source.title.trim().isEmpty ||
+                source.releaseDescription.trim().isEmpty || source.orderIndex < 0)) {
+          return null;
+        }
+        lastLevel = rank;
+      }
+      for (final summary in page.items) {
+        try {
+          lease.validate();
+          final topic = await deadline.run(() => readTopic(summary));
+          lease.validate();
+          if (deadline.expired) return null;
+          final words = topic['words'];
+          if (topic['id'] != summary.cefrLevel ||
+              topic['title'] is! String ||
+              (topic['title'] as String).trim().isEmpty ||
+              words is! List || words.isEmpty ||
+              const ['pending', 'pending_review', 'rejected']
+                  .contains(topic['review_status'])) {
+            continue;
+          }
+          final ids = <int>{};
+          if (!words.every((word) => word is Map<String, dynamic> &&
+              word['id'] is int && (word['id'] as int) > 0 &&
+              ids.add(word['id'] as int) && isCompleteCefrWord(word)) ||
+              isVocabularyTopicPreview(topic)) {
+            continue;
+          }
+          if (needle != null && !words.any((word) =>
+              (word['title'] as String).trim().toLowerCase() == needle)) {
+            continue;
+          }
+          return FirstLessonSuggestion(
+              id: summary.cefrLevel!, title: topic['title'] as String,
+              route: '/ielts-topic', extra: summary);
+        } catch (_) {
+          if (!lease.isCurrent || deadline.expired) return null;
+          // A missing topic may not supply a target; try another valid level.
+        }
+      }
+    } catch (_) {
+      // Unknown catalog/owner evidence or a terminal deadline must abstain.
+    }
+    return null;
   }
 }
