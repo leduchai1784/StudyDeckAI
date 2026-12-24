@@ -12,9 +12,12 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/services/dictation_score_repository.dart';
+import 'package:studydeck_ai/services/grammar_score_repository.dart';
 import 'package:studydeck_ai/services/reading_full_score_repository.dart';
 import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../support/ipa_evidence_fixtures.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -111,6 +114,33 @@ void main() {
         final storage = UserScopedStorage();
         await storage.run(() async {
           final prefs = await storage.open();
+          await prefs.setString(
+              GrammarScoreRepository.key,
+              jsonEncode([
+                for (final day in [1, 2])
+                  {
+                    'attemptId': 'legacy-$day',
+                    'score': day == 2 ? 0 : 4,
+                    'total': 6,
+                    'receivedAt':
+                        DateTime.utc(2026, 12, day, 10).toIso8601String(),
+                    'origin': 'server_exact_v1',
+                  },
+              ]));
+          await prefs.setString(
+              'ipa_practice_v1',
+              jsonEncode({
+                'version': 1,
+                'attempts': [
+                  entry(attempt('first', 1)),
+                  entry(attempt('zero', 2, zero: true)),
+                  entry(attempt('draft', 3, completed: false)),
+                  entry(attempt('review', 4, parentId: 'first')),
+                  entry(attempt('conflict', 5), conflict: true),
+                  entry(attempt('fork1', 6)),
+                  entry(attempt('fork2', 6)),
+                ],
+              }));
           saved = prefs.getString(key)!;
           await prefs.setString(key, 'broken');
         });
@@ -172,7 +202,7 @@ void main() {
       Finder result(String text) =>
           find.descendant(of: sheet, matching: find.textContaining(text));
       final before = requests;
-      expect(find.text('Xem lịch sử'), findsNWidgets(4));
+      expect(find.text('Xem lịch sử'), findsNWidgets(6));
       await open('Từ vựng CEFR');
       expect(result('Chưa đọc được'), findsOneWidget);
       final storage = UserScopedStorage();
@@ -189,6 +219,49 @@ void main() {
       expect(result('/2026 ·'), findsNWidgets(2));
       expect(result('3/7'), findsNothing);
       await back();
+
+      final grammar = GrammarScoreRepository();
+      final receipts = await grammar.readHistory();
+      final evidence = await grammar.readEvidence();
+      expect(receipts, hasLength(evidence.count));
+      expect(receipts.first.correct, evidence.correct);
+      expect(receipts.first.hasExactSection, isFalse);
+      expect(receipts.clear, throwsUnsupportedError);
+      for (final (label, cacheKey, latest, older) in [
+        ('Ngữ pháp', GrammarScoreRepository.key, '0/6', '4/6'),
+        ('Phân biệt âm IPA', 'ipa_practice_v1', '0/2', '1/2'),
+      ]) {
+        expect(find.text('$latest câu đúng'), findsOneWidget);
+        await open(label);
+        expect(result('câu đúng'), findsNWidgets(2));
+        expect(tester.getTopLeft(result(latest)).dy,
+            lessThan(tester.getTopLeft(result(older)).dy));
+        if (label == 'Ngữ pháp') {
+          expect(result('Nhận kết quả:'), findsNWidgets(2));
+          expect(result('legacy-'), findsNothing);
+        } else {
+          expect(result('đang lưu trên máy này'), findsOneWidget);
+          expect(result('bed'), findsNothing);
+        }
+        await back();
+        final raw = await storage.run(() async {
+          final cache = await storage.open();
+          final value = cache.getString(cacheKey)!;
+          await cache.setString(cacheKey, 'broken');
+          return value;
+        });
+        await open(label);
+        expect(result('Chưa đọc được'), findsOneWidget);
+        expect(result('Chưa có lượt'), findsNothing);
+        await storage
+            .run(() async => (await storage.open()).setString(cacheKey, raw));
+        await tester.ensureVisible(result('Thử lại'));
+        await tester.pumpAndSettle();
+        await tester.tap(result('Thử lại'));
+        await tester.pumpAndSettle();
+        expect(result(latest), findsOneWidget);
+        await back();
+      }
 
       final gate = Completer<void>();
       final pending = storage.run(() => gate.future);
@@ -215,11 +288,31 @@ void main() {
       expect(result('67%'), findsOneWidget);
       expect(prefs.getString(storage.namespace!), original);
       expect(requests, before);
-      await tester.runAsync(() => signIn('new-$width'));
+      await back();
+      final blocker = Completer<void>();
+      final blocked = storage.run(() => blocker.future);
+      try {
+        await open(width == 320 ? 'Ngữ pháp' : 'Phân biệt âm IPA');
+        expect(result('Đang tải lịch sử'), findsOneWidget);
+        await tester.runAsync(() => signIn('new-$width'));
+      } finally {
+        blocker.complete();
+        // The transaction holding the queue belongs to the expired lease.
+        await expectLater(blocked, throwsA(isA<UserScopeException>()));
+      }
       await tester.pumpAndSettle();
+      expect(find.textContaining('0/6 câu đúng'), findsNothing);
+      expect(find.textContaining('0/2 câu đúng'), findsNothing);
       expect(find.textContaining('67%'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       await openProfile();
+      for (final label in ['Ngữ pháp', 'Phân biệt âm IPA']) {
+        await open(label);
+        expect(result('Chưa có lượt nào'), findsOneWidget);
+        expect(result('câu đúng'), findsNothing);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
       await open('Đọc 40 câu');
       expect(result('Chưa có lượt nào'), findsOneWidget);
       expect(result('0/40'), findsNothing);

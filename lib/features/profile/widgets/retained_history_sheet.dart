@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../services/dictation_score_repository.dart';
+import '../../../services/grammar_score_repository.dart';
+import '../../../services/ipa_progress_service.dart';
 import '../../../services/reading_full_score_repository.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
 import '../../../shared/widgets/learn_hub.dart';
@@ -13,7 +15,9 @@ enum RetainedSource {
   cefr,
   ielts,
   reading,
-  dictation;
+  dictation,
+  grammar,
+  ipa;
 
   Future<List<_Entry>> _read() async {
     switch (this) {
@@ -31,6 +35,29 @@ enum RetainedSource {
               result: '${row.correct}/${row.total} câu đúng'
             ),
         ];
+      case grammar:
+        final rows = await GrammarScoreRepository().readHistory();
+        return [
+          for (final row in rows)
+            (
+              date: row.receivedAt,
+              result: '${row.correct}/${row.total} câu đúng'
+            ),
+        ];
+      case ipa:
+        final progress = IpaProgressService();
+        try {
+          await progress.load(synchronize: false);
+          return [
+            for (final row in progress.localPracticeHistory)
+              (
+                date: row.completedAt,
+                result: '${row.correct}/${row.total} câu đúng'
+              ),
+          ];
+        } finally {
+          progress.dispose();
+        }
       case reading:
         final rows = await ReadingFullScoreRepository().readReceipts();
         return [
@@ -78,9 +105,11 @@ class _RetainedHistorySheetState extends State<RetainedHistorySheet> {
   late Future<List<_Entry>> _history = widget.source._read();
 
   String _date(DateTime date) {
+    final prefix =
+        widget.source == RetainedSource.grammar ? 'Nhận kết quả: ' : '';
     final local = date.toLocal();
     String two(int value) => value.toString().padLeft(2, '0');
-    return '${two(local.day)}/${two(local.month)}/${local.year} · ${two(local.hour)}:${two(local.minute)}';
+    return '$prefix${two(local.day)}/${two(local.month)}/${local.year} · ${two(local.hour)}:${two(local.minute)}';
   }
 
   @override
@@ -109,6 +138,9 @@ class _RetainedHistorySheetState extends State<RetainedHistorySheet> {
                         Text('Lịch sử · ${widget.title}',
                             style: text.titleLarge),
                         Text(widget.description, style: text.bodyMedium),
+                        if (widget.source == RetainedSource.grammar)
+                          const Text(
+                              'Tối đa ${GrammarScoreRepository.historyLimit} kết quả gần nhất theo ngày nhận.'),
                         const SizedBox(height: AppSpace.s16),
                         if (snapshot.connectionState != ConnectionState.done)
                           const Text('Đang tải lịch sử…')

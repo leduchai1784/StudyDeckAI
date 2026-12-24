@@ -187,6 +187,9 @@ class GrammarScoreRepository {
         MapEntry(lesson, Set<String>.unmodifiable(sections))));
   }
 
+  Future<List<GrammarPracticeScore>> readHistory() async =>
+      List.unmodifiable(await _readHistory());
+
   Future<List<GrammarPracticeScore>> _readHistory() async {
     _storage.lease.validate();
     if (_storage.lease.owner == null) return const [];
