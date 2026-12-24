@@ -215,12 +215,15 @@ class _Server {
         }
         final dto = fixture.dto();
         if (mode == 'wrong-release') dto['release_sha'] = 'other';
-        if (mode == 'wrong-section')
+        if (mode == 'wrong-section') {
           (dto['sections'] as List)[0]['body'] = 'drift';
-        if (mode == 'wrong-bank')
+        }
+        if (mode == 'wrong-bank') {
           (dto['questions'] as List)[13]['options'][0]['label'] = 'drift';
-        if (mode == 'leak')
+        }
+        if (mode == 'leak') {
           (dto['questions'] as List)[0]['answer'] = 'fixture-only';
+        }
         return _response(request, dto);
       case 'begin_reading_cam15_3_exam':
         expect(params['p_test_id'], _examId);

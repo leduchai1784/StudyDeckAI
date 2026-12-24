@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import '../core/storage/user_scope.dart';
 import '../core/storage/user_scoped_storage.dart';
 import '../features/learning/topic_flashcard_entry.dart';
@@ -10,6 +8,8 @@ import '../models/vocabulary_completeness.dart';
 import 'cloud_learning_catalog.dart';
 import 'entry_check_recommendation.dart';
 import 'first_lesson_service.dart';
+import 'grammar_review_recommendation.dart';
+import 'practice_review_deadline.dart';
 import 'vocabulary_practice_score_repository.dart';
 
 typedef VocabularyReviewHistoryReader = Future<List<VocabularyPracticeScore>> Function(
@@ -20,7 +20,8 @@ typedef VocabularyReviewPageReader = Future<VocabularyCatalogPage> Function(
 typedef VocabularyReviewTopicReader = Future<Map<String, dynamic>> Function(
     VocabularyTopicSummary summary);
 
-/// A small rule-based review signal from real, original meaning-choice rounds.
+/// A small rule-based review signal from original scored practice rounds.
+/// Optional Grammar review shares this exact deadline, not another budget.
 /// No rates are compared between skills, no learner level or mastery is inferred,
 /// and no result or checkpoint is written during recommendation.
 class VocabularyReviewRecommendation {
@@ -65,29 +66,63 @@ class VocabularyReviewRecommendation {
   static const defaultMaxWait = Duration(seconds: 3);
 
   Future<EntryCheckRecommendation?> suggest(
-      Set<VocabularyPracticeKind> allowed) async {
-    if (_lease.owner == null || !_lease.isCurrent || allowed.isEmpty) {
+      Set<VocabularyPracticeKind> allowed, {
+      GrammarReviewRecommendation? grammar,
+  }) async {
+    if (_lease.owner == null || !_lease.isCurrent ||
+        (allowed.isEmpty && grammar == null)) {
       return null;
     }
     final now = _now().toUtc();
-    final deadline = _ReviewDeadline(_maxWait, monotonicNow: _monotonicNow);
-    final candidates = <VocabularyPracticeScore>[];
+    final deadline = PracticeReviewDeadline(_maxWait, monotonicNow: _monotonicNow);
+    final candidates = <({
+      DateTime timestamp,
+      int priority,
+      Future<EntryCheckRecommendation?> Function() resolve,
+    })>[];
     for (final kind in VocabularyPracticeKind.values.where(allowed.contains)) {
       try {
         final rows = await deadline.run(() => _readHistory(kind));
         _lease.validate(writing: true);
+        if (deadline.expired) return null;
         final candidate = _latestMissed(rows, kind, now);
-        if (candidate != null) candidates.add(candidate);
+        if (candidate != null) {
+          candidates.add((
+            timestamp: candidate.completedAt,
+            priority: kind.index,
+            resolve: () => _resolve(candidate, deadline),
+          ));
+        }
       } catch (_) {
         // An unreadable history is not a score of zero.
         if (!_lease.isCurrent || deadline.expired) return null;
       }
     }
-    // Most recent need, not a comparison of different test percentages.
-    candidates.sort(_recentFirst);
-    for (final score in candidates) {
+    final grammarReview = grammar;
+    if (grammarReview != null) {
       try {
-        final suggestion = await _resolve(score, deadline);
+        final candidate = await grammarReview.readCandidate(deadline, now);
+        _lease.validate(writing: true);
+        if (deadline.expired) return null;
+        if (candidate != null) {
+          candidates.add((
+            timestamp: candidate.receivedAt,
+            priority: VocabularyPracticeKind.values.length,
+            resolve: () => grammarReview.resolve(candidate, deadline),
+          ));
+        }
+      } catch (_) {
+        if (!_lease.isCurrent || deadline.expired) return null;
+      }
+    }
+    // Most recent need, not a comparison of different test percentages.
+    candidates.sort((a, b) {
+      final date = b.timestamp.compareTo(a.timestamp);
+      return date != 0 ? date : a.priority.compareTo(b.priority);
+    });
+    for (final candidate in candidates) {
+      try {
+        final suggestion = await candidate.resolve();
         _lease.validate(writing: true);
         if (deadline.expired) return null;
         if (suggestion != null) return suggestion;
@@ -139,7 +174,7 @@ class VocabularyReviewRecommendation {
   }
 
   Future<EntryCheckRecommendation?> _resolve(VocabularyPracticeScore score,
-      _ReviewDeadline deadline) async {
+      PracticeReviewDeadline deadline) async {
     final VocabularyTopicSummary? summary;
     if (score.kind == VocabularyPracticeKind.cefr) {
       if (!cefrLevels.contains(score.deckId)) return null;
@@ -209,7 +244,7 @@ class VocabularyReviewRecommendation {
   }
 
   Future<VocabularyTopicSummary?> _uniqueSummary(
-      _ReviewDeadline deadline,
+      PracticeReviewDeadline deadline,
       Future<VocabularyCatalogPage> Function(int offset) read,
       bool Function(VocabularyTopicSummary row) match) async {
     VocabularyTopicSummary? found;
@@ -250,43 +285,5 @@ class VocabularyReviewRecommendation {
       offset = next;
     }
     return null;
-  }
-}
-
-/// One monotonic end-to-end budget for the optional review, not per-request
-/// timeouts. In-flight public catalog reads may finish, but a timeout never
-/// starts a later page, another source, or publishes a late suggestion.
-class _ReviewDeadline {
-  _ReviewDeadline(this.limit, {Duration Function()? monotonicNow})
-      : _monotonicNow = monotonicNow ?? _systemClock() {
-    _started = _monotonicNow();
-  }
-
-  final Duration limit;
-  final Duration Function() _monotonicNow;
-  late final Duration _started;
-  bool _timedOut = false;
-
-  static Duration Function() _systemClock() {
-    final clock = Stopwatch()..start();
-    return () => clock.elapsed;
-  }
-
-  Duration get remaining => limit - (_monotonicNow() - _started);
-  bool get expired => _timedOut || remaining <= Duration.zero;
-
-  Future<T> run<T>(Future<T> Function() start) {
-    final budget = remaining;
-    if (_timedOut || budget <= Duration.zero) {
-      _timedOut = true;
-      throw TimeoutException('Vocabulary review deadline');
-    }
-    // A timer can fire just before the monotonic stopwatch reaches the exact
-    // deadline (timer precision differs). Its expiry is terminal regardless
-    // of the next clock sample; no later source or page may begin.
-    return start().timeout(budget, onTimeout: () {
-      _timedOut = true;
-      throw TimeoutException('Vocabulary review deadline');
-    });
   }
 }
