@@ -61,8 +61,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   bool _loading = true, _saving = false, _playing = false, _heard = false;
   int _filter = 0, _audioGeneration = 0;
   int _navigationGeneration = 0;
-  int _historyOffset = 0, _historyVisible = 20;
-  bool _moreHistory = false, _historyLoading = false;
+  int _historyOffset = 0, _historyVisible = 20, _historyGeneration = 0;
+  bool _moreHistory = false, _historyLoading = false, _historyError = false;
   String? _fallbackLocale, _failedQuestionId;
   String? _heardFingerprint;
   String _failedWord = '';
@@ -107,6 +107,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           _pair = null;
           _attemptId = null;
           _page = _IpaPage.catalog;
+          _resetHistoryView();
           if (_approvedReview) {
             _loading = false;
             _loadError = _reviewUnavailable;
@@ -349,23 +350,53 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       _attemptId = null;
       _actionError = null;
       _audioError = null;
-      _historyOffset = 0;
-      _historyVisible = 20;
-      _moreHistory = false;
+      _resetHistoryView();
     });
     unawaited(_fetchHistory(pair));
   }
 
+  void _resetHistoryView() {
+    // A late page belongs to the old detail view, even when the same pair
+    // is opened again. Its account-scoped cache may still merge the rows.
+    ++_historyGeneration;
+    _historyOffset = 0;
+    _historyVisible = 20;
+    _moreHistory = false;
+    _historyLoading = false;
+    _historyError = false;
+  }
+
   Future<void> _fetchHistory(IpaMinimalPairCategory pair) async {
-    if (_historyLoading || !_canPractice(pair)) return;
-    setState(() => _historyLoading = true);
-    final more = await _progress.loadHistory(pair.id, offset: _historyOffset);
-    if (!mounted) return;
+    if (_historyLoading ||
+        !_canPractice(pair) ||
+        !_progress.canSave ||
+        _progress.localError != null ||
+        _page != _IpaPage.detail ||
+        _pair?.id != pair.id) {
+      return;
+    }
+    final generation = _historyGeneration;
+    final offset = _historyOffset;
+    setState(() {
+      _historyLoading = true;
+      _historyError = false;
+    });
+    final more = await _progress.loadHistory(pair.id, offset: offset);
+    if (!mounted ||
+        !_progress.lease.isCurrent ||
+        generation != _historyGeneration ||
+        _page != _IpaPage.detail ||
+        _pair?.id != pair.id ||
+        offset != _historyOffset) {
+      return;
+    }
     setState(() {
       _historyLoading = false;
-      if (_pair?.id == pair.id) {
+      if (more == null) {
+        _historyError = true;
+      } else {
         _moreHistory = more;
-        _historyOffset += 20;
+        _historyOffset = offset + 20;
       }
     });
   }
@@ -459,6 +490,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       _attemptId = null;
       _actionError = null;
       _audioError = null;
+      _resetHistoryView();
     });
   }
 
@@ -855,13 +887,21 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           )),
       ],
       if (_historyLoading) const CustomLoading(),
-      if (history.length > _historyVisible || _moreHistory)
+      if (_historyError) ...[
+        _note('Chưa tải được lịch sử của cặp âm này.', error: true),
+        TextButton(
+            onPressed: _historyLoading ? null : () => _fetchHistory(pair),
+            child: const Text('Thử tải lại lịch sử')),
+      ],
+      if (history.length > _historyVisible || (_moreHistory && !_historyError))
         TextButton(
             onPressed: _historyLoading
                 ? null
                 : () async {
                     setState(() => _historyVisible += 20);
-                    await _fetchHistory(pair);
+                    if (_moreHistory && !_historyError) {
+                      await _fetchHistory(pair);
+                    }
                   },
             child: const Text('Xem lượt cũ hơn')),
       _note(
