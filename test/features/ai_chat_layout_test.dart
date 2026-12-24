@@ -7,6 +7,8 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/screens/ai_history_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/widgets/tutor_citation_tile.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
 
@@ -340,46 +342,223 @@ void main() {
     expect(find.text('Giải thích ngữ pháp'), findsOneWidget);
   });
 
-  testWidgets('Stored RAG citations open the server-provided excerpt', (
+  testWidgets('Stored RAG only opens a validated exact source excerpt', (
     tester,
   ) async {
     const excerpt = 'I visited my aunt yesterday.';
+    const unrelated = 'A second sentence should not be shown.';
+    const prefix = 'Trích nguyên văn từ học liệu StudyDeck:\n\n';
+    const source = {
+      'id': 'sd-grammar-tense-01',
+      'title': 'Present Perfect và Past Simple',
+      'revision': 1,
+      'excerpt': '$excerpt $unrelated',
+    };
     final storage = UserScopedStorage();
+    final raw = jsonEncode([
+      {
+        'id': 'ai-grounded',
+        'text': '$prefix$excerpt',
+        'isUser': false,
+        'timestamp': '2026-12-16T01:00:01Z',
+        'modeTag': 'studydeck_materials',
+        'citations': [source],
+      },
+      {
+        'id': 'legacy-unsupported',
+        'text': 'Invented answer should not reopen.',
+        'isUser': false,
+        'timestamp': '2026-12-16T01:00:02Z',
+        'modeTag': 'studydeck_materials',
+        'citations': [source, {
+          'id': 'bad-source', 'title': 'Không hiển thị',
+          'revision': 1, 'excerpt': 'Unknown source.',
+        }],
+      },
+    ]);
     await storage.run(
       () async => (await storage.open()).setString(
-        'studydeck_ai_tutor_chat_history_v1',
-        jsonEncode([
-          {
-            'id': 'ai-grounded',
-            'text': 'Dùng Past Simple với yesterday.',
-            'isUser': false,
-            'timestamp': '2026-12-16T01:00:01Z',
-            'modeTag': 'studydeck_materials',
-            'citations': [
-              {
-                'id': 'sd-grammar-tense-01',
-                'title': 'Present Perfect và Past Simple',
-                'revision': 1,
-                'excerpt': excerpt,
-              },
-              {
-                'id': 'bad-source',
-                'title': 'Không hiển thị',
-                'revision': 1,
-                'excerpt': 'Unknown source.',
-              },
-            ],
-          },
-        ]),
-      ),
+        'studydeck_ai_tutor_chat_history_v1', raw),
     );
     await render(tester);
     expect(find.text('Không hiển thị'), findsNothing);
-    expect(find.text(excerpt), findsNothing);
+    expect(find.text('Invented answer should not reopen.'), findsNothing);
+    expect(find.text('Mình chưa tìm thấy học liệu StudyDeck đủ để trả lời câu này.'),
+        findsOneWidget);
+    final retainedExcerpt = find.descendant(
+      of: find.byType(TutorCitationTile),
+      matching: find.byWidgetPredicate(
+          (widget) => widget is SelectableText && widget.data == excerpt),
+    );
+    expect(retainedExcerpt, findsNothing);
+    await tester.ensureVisible(find.text('Present Perfect và Past Simple'));
     await tester.tap(find.text('Present Perfect và Past Simple'));
     await tester.pumpAndSettle();
-    expect(find.text(excerpt), findsOneWidget);
+    expect(retainedExcerpt, findsOneWidget);
+    expect(find.text('$excerpt $unrelated'), findsNothing);
+    expect(await storage.run(() async => (await storage.open())
+        .getString('studydeck_ai_tutor_chat_history_v1')), raw);
   });
+
+  test('Reopened legacy history is validated without rewriting saved rows', () async {
+    const prefix = 'Trích nguyên văn từ học liệu StudyDeck:\n\n';
+    const source = {
+      'id': 'sd-grammar-test',
+      'title': 'Fixture source',
+      'revision': 2,
+      'excerpt': 'A verified fixture sentence.',
+    };
+    final rows = [
+      {
+        'id': 'ordinary',
+        'text': 'Ordinary answer',
+        'isUser': false,
+        'timestamp': '2026-12-16T01:00:01Z',
+        'modeTag': 'general',
+        'citations': [source],
+      },
+      for (final entry in <(Object?, Object?)>[
+        ('Unsupported legacy prose', [source]),
+        ('${prefix}Invented quote.', [source]),
+        ('${prefix}A verified fixture sentence.', [source, source]),
+        ('${prefix}A verified fixture sentence.', [{...source, 'id': 'sd-grammar-test\n'}]),
+        (false, [source]),
+      ].indexed)
+        {
+          'id': 'bad-${entry.$1}',
+          'text': entry.$2.$1,
+          'isUser': false,
+          'timestamp': '2026-12-16T01:00:02Z',
+          'modeTag': 'studydeck_materials',
+          'citations': entry.$2.$2,
+        },
+    ];
+    final storage = UserScopedStorage();
+    const key = 'studydeck_ai_tutor_chat_history_v1';
+    final raw = jsonEncode(rows);
+    await storage.run(() async => (await storage.open()).setString(key, raw));
+    Future<String?> read() =>
+        storage.run(() async => (await storage.open()).getString(key));
+    var calls = 0;
+    final gateway = AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (operation, input) async {
+        calls++;
+        expect(operation, 'chat');
+        expect(input['history'], [
+          {'role': 'assistant', 'text': 'Ordinary answer'}
+        ]);
+        return const AiGatewayReply(200, {'output': {'text': 'Ordinary reply'}});
+      },
+    );
+    final tutor = GeminiAiTutorService.forTesting(gateway);
+    await tutor.loadHistory();
+    expect(tutor.messages.first.text, 'Ordinary answer');
+    expect(tutor.messages.first.citations, isEmpty);
+    expect(tutor.messages.skip(1).length, 5);
+    for (final message in tutor.messages.skip(1)) {
+      expect(message.text, startsWith('Mình chưa tìm thấy'));
+      expect(message.citations, isEmpty);
+    }
+    expect(calls, 0);
+    expect(await read(), raw);
+    expect(await tutor.sendMessage(userText: 'Ordinary next'), 'Ordinary reply');
+    expect(calls, 1);
+    final appended = jsonDecode((await read())!) as List;
+    expect(appended.sublist(1, rows.length), rows.sublist(1));
+    expect(appended.length, rows.length + 2);
+    final reopened = GeminiAiTutorService.forTesting(gateway);
+    await reopened.loadHistory();
+    expect(reopened.messages.skip(1).take(5).every(
+        (m) => m.text.startsWith('Mình chưa tìm thấy') && m.citations.isEmpty),
+        isTrue);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Standalone AI history opens only validated sources at ${width}dp',
+        (tester) async {
+      await tester.binding.setSurfaceSize(Size(width, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const key = 'studydeck_ai_tutor_chat_history_v1';
+      const prefix = 'Trích nguyên văn từ học liệu StudyDeck:\n\n';
+      const excerpt = 'Retained exact synthetic sentence.';
+      const source = {
+        'id': 'sd-vocab-fixture-01',
+        'title': 'Retained synthetic source',
+        'revision': 2,
+        'excerpt': '$excerpt Broader note should stay hidden.',
+      };
+      final raw = jsonEncode([
+        {
+          'id': 'unsupported',
+          'text': 'Unsupported legacy explanation.',
+          'isUser': false,
+          'timestamp': '2026-12-16T01:00:01Z',
+          'modeTag': 'studydeck_materials',
+          'citations': [source],
+        },
+        {
+          'id': 'validated',
+          'text': '$prefix$excerpt',
+          'isUser': false,
+          'timestamp': '2026-12-16T01:00:02Z',
+          'modeTag': 'studydeck_materials',
+          'citations': [source],
+        },
+      ]);
+      final storage = UserScopedStorage();
+      await storage.run(() async => (await storage.open()).setString(key, raw));
+      final router = GoRouter(initialLocation: '/ai/history', routes: [
+        GoRoute(path: '/ai/history', builder: (_, __) => const AiHistoryScreen()),
+        GoRoute(
+            path: '/ai-tutor/chat',
+            builder: (_, __) => const AiTutorChatScreen(
+                testGateway: AiGateway.disabled())),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme, routerConfig: router));
+      await tester.pumpAndSettle();
+
+      final sourceTitle = find.text('Retained synthetic source');
+      expect(find.byType(AiHistoryScreen), findsOneWidget);
+      expect(sourceTitle, findsOneWidget);
+      expect(find.text('Unsupported legacy explanation.'), findsNothing);
+      expect(find.text('Mình chưa tìm thấy học liệu StudyDeck đủ để trả lời câu này.'),
+          findsOneWidget);
+      await tester.ensureVisible(sourceTitle);
+      await tester.tap(sourceTitle);
+      await tester.pumpAndSettle();
+      expect(find.text(excerpt), findsOneWidget);
+      expect(find.text(source['excerpt'] as String), findsNothing);
+
+      final continueChat = find.text('Tiếp tục hội thoại');
+      await tester.ensureVisible(continueChat);
+      await tester.tap(continueChat);
+      await tester.pumpAndSettle();
+      expect(find.byType(AiTutorChatScreen), findsOneWidget);
+      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AiHistoryScreen), findsOneWidget);
+      expect(sourceTitle, findsOneWidget);
+      expect(await storage.run(() async => (await storage.open()).getString(key)),
+          raw);
+      // Reopen an expanded historical source, then switch the account.
+      if (find.text(excerpt).evaluate().isEmpty) {
+        await tester.ensureVisible(sourceTitle);
+        await tester.tap(sourceTitle);
+        await tester.pumpAndSettle();
+      }
+      expect(find.text(excerpt), findsOneWidget);
+      UserScope.instance.selectForTesting('history-other-account');
+      await tester.pumpAndSettle();
+      expect(sourceTitle, findsNothing);
+      expect(find.text(excerpt), findsNothing);
+      expect(find.text('$prefix$excerpt'), findsNothing);
+      expect(find.text('Chưa có tin nhắn đã lưu'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets(
       'Vietnamese IME composition, diacritics and newlines survive rebuilds',

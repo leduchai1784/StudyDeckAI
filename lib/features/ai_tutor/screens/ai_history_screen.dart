@@ -5,6 +5,7 @@ import '../../../core/storage/user_scope.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../models/chat_message_model.dart';
 import '../services/gemini_ai_tutor_service.dart';
+import '../widgets/tutor_citation_tile.dart';
 
 class AiHistoryScreen extends StatefulWidget {
   const AiHistoryScreen({super.key});
@@ -118,6 +119,8 @@ class _AiHistoryScreenState extends State<AiHistoryScreen> {
                         Text(_date(message.timestamp), style: type.bodySmall),
                         const SizedBox(height: AppSpace.s8),
                         SelectableText(message.text, style: type.bodyLarge),
+                        for (final citation in message.citations)
+                          TutorCitationTile(citation: citation),
                       ]),
                 ),
               ),

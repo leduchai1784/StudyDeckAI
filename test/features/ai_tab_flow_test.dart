@@ -9,11 +9,14 @@ import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/features/ai_tutor/models/chat_message_model.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_history_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dart';
 
 final excerpt = 'I visited my aunt yesterday. ' * 30;
-Future<void> seed(String text) async {
+String quote(String text) => TutorGroundedReply.quotePrefix + text;
+
+Future<void> seed(String text, {bool relatedSource = false}) async {
   final storage = UserScopedStorage();
   await storage.run(
     () async => (await storage.open()).setString(
@@ -21,7 +24,7 @@ Future<void> seed(String text) async {
       jsonEncode([
         {
           'id': 'fixture',
-          'text': text,
+          'text': relatedSource ? text : quote(text),
           'timestamp': '2026-01-01T00:00:00Z',
           'isUser': false,
           'modeTag': 'studydeck_materials',
@@ -30,7 +33,7 @@ Future<void> seed(String text) async {
               'id': 'sd-grammar-tense-01',
               'title': 'Past Simple',
               'revision': 1,
-              'excerpt': excerpt,
+              'excerpt': relatedSource ? excerpt : text,
             },
           ],
         },
@@ -56,15 +59,15 @@ void main() {
       MaterialApp(theme: AppTheme.lightTheme, home: const AiHistoryScreen()),
     );
     await tester.pumpAndSettle();
-    expect(find.text('First answer'), findsOneWidget);
+    expect(find.text(quote('First answer')), findsOneWidget);
     scope.selectForTesting(null);
     await tester.pumpAndSettle();
-    expect(find.text('First answer'), findsNothing);
+    expect(find.text(quote('First answer')), findsNothing);
     expect(find.text('Chưa có tin nhắn đã lưu'), findsOneWidget);
     scope.selectForTesting('second');
     await tester.pumpAndSettle();
-    expect(find.text('First answer'), findsNothing);
-    expect(find.text('Second answer'), findsOneWidget);
+    expect(find.text(quote('First answer')), findsNothing);
+    expect(find.text(quote('Second answer')), findsOneWidget);
     expect(find.text('Tiếp tục hội thoại'), findsOneWidget);
   });
 
@@ -92,11 +95,12 @@ void main() {
     await pending;
     await tester.pumpAndSettle();
     expect(find.text('Thử lại'), findsNothing);
-    expect(find.text('First answer'), findsNothing);
-    expect(find.text('Second answer'), findsOneWidget);
+    expect(find.text(quote('First answer')), findsNothing);
+    expect(find.text(quote('Second answer')), findsOneWidget);
   });
 
   testWidgets('History can retry after local storage recovers', (tester) async {
+    scope.selectForTesting('retry-owner');
     final prefs = await SharedPreferences.getInstance();
     final key = UserScopedStorage().namespace!;
     await prefs.setString(key, 'invalid');
@@ -104,11 +108,12 @@ void main() {
       MaterialApp(theme: AppTheme.lightTheme, home: const AiHistoryScreen()),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Thử lại'), findsOneWidget);
     await prefs.remove(key);
     await seed('Recovered');
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
-    expect(find.text('Recovered'), findsOneWidget);
+    expect(find.text(quote('Recovered')), findsOneWidget);
   });
 
   for (final width in [320.0, 390.0]) {
@@ -119,7 +124,7 @@ void main() {
         tester.view.physicalSize = Size(width, width == 320 ? 568 : 844);
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        await seed('Dùng Past Simple với yesterday.');
+        await seed(TutorGroundedReply.relatedExcerpt, relatedSource: true);
         final router = GoRouter(
           initialLocation: '/learning',
           routes: userRoutes,
@@ -166,7 +171,7 @@ void main() {
         await tester.pumpAndSettle();
         await back();
         await tap(find.byTooltip('Lịch sử hội thoại'));
-        expect(find.text('Dùng Past Simple với yesterday.'), findsOneWidget);
+        expect(find.text(TutorGroundedReply.relatedExcerpt), findsOneWidget);
         await tap(find.text('Tiếp tục hội thoại'));
         await tap(find.text('Past Simple'));
         expect(find.text(excerpt), findsOneWidget);

@@ -36,20 +36,37 @@ class GeminiAiTutorService {
     return _storage.run(() async {
       if (_isLoaded) return;
       final prefs = await _storage.open();
-      _messages = _decodeHistory(prefs.getString(_storageKey));
+      _messages = _decodeHistory(prefs.getString(_storageKey)).messages;
       _storage.lease.validate();
       _isLoaded = true;
     });
   }
 
-  static List<ChatMessageModel> _decodeHistory(String? raw) {
-    if (raw == null) return [];
+  static ({
+    List<ChatMessageModel> messages,
+    List<Map<String, dynamic>> storedRows
+  }) _decodeHistory(String? raw) {
+    if (raw == null) return (messages: [], storedRows: []);
     try {
-      return (jsonDecode(raw) as List)
-          .map((e) => ChatMessageModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final rows = (jsonDecode(raw) as List)
+          .cast<Map<String, dynamic>>();
+      final messages = rows.map(ChatMessageModel.fromJson).toList();
+      // Preserve saved materials rows byte-for-field on a later send. The
+      // validated presentation is never a migration or a deletion of old
+      // history. As before, ordinary chat keeps its normalized history.
+      return (
+        messages: messages,
+        storedRows: [
+          for (var i = 0; i < messages.length; i++)
+            if (!messages[i].isUser &&
+                messages[i].modeTag == 'studydeck_materials')
+              rows[i]
+            else
+              messages[i].toJson(),
+        ]
+      );
     } catch (_) {
-      return [];
+      return (messages: [], storedRows: []);
     }
   }
 
@@ -63,48 +80,6 @@ class GeminiAiTutorService {
     });
     _storage.lease.validate();
     _messages.clear();
-  }
-
-  static const _missingTutorEvidence =
-      'Mình chưa tìm thấy học liệu StudyDeck đủ để trả lời câu này.';
-  static const _quotePrefix =
-      'Trích nguyên văn từ học liệu StudyDeck:\n\n';
-  static const _relatedExcerpt =
-      'Đây là đoạn học liệu liên quan. Đoạn này không xác nhận toàn bộ câu hỏi; bấm nguồn bên dưới để đọc nguyên văn.';
-
-  /// The isolated pilot emits either an exact extract, a related-source
-  /// notice, or insufficient evidence. A well-formed citation is not proof
-  /// that arbitrary prose is supported by that source.
-  static ({String text, List<TutorCitation> citations}) _groundedReply(
-      Map<String, dynamic> output) {
-    const missing = (text: _missingTutorEvidence, citations: <TutorCitation>[]);
-    final raw = output['citations'];
-    if (output['grounding'] != 'reference_used' ||
-        raw is! List ||
-        raw.length != 1) {
-      return missing;
-    }
-    final citations = TutorCitation.readList(raw);
-    if (citations.length != 1) return missing;
-    final source = citations.single;
-    final text = output['text'];
-    if (text == _relatedExcerpt) {
-      return (text: _relatedExcerpt, citations: citations);
-    }
-    if (text is! String || !text.startsWith(_quotePrefix)) return missing;
-    final quote = text.substring(_quotePrefix.length).trim();
-    if (quote.isEmpty || quote.length > 1000) return missing;
-    // Older deployed pilot versions returned the whole note as the citation.
-    // Accept only verbatim text within that note (ignoring whitespace), and
-    // open the precise quote rather than the broader legacy citation.
-    String compact(String value) => value.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (!compact(source.excerpt).contains(compact(quote))) return missing;
-    return (
-      text: _quotePrefix + quote,
-      citations: [
-        TutorCitation(source.id, source.title, source.revision, quote),
-      ],
-    );
   }
 
   Future<String> sendMessage(
@@ -134,7 +109,8 @@ class GeminiAiTutorService {
         );
       });
       validateRequest();
-      final previous = _decodeHistory(snapshot.raw);
+      final history = _decodeHistory(snapshot.raw);
+      final previous = history.messages;
       const materialsMode = 'studydeck_materials';
       final grounded = modeTag == materialsMode;
       final output = await _request(grounded ? 'rag_chat' : 'chat', {
@@ -153,13 +129,8 @@ class GeminiAiTutorService {
                 .toList(),
       });
       validateRequest();
-      final response = grounded
-          ? _groundedReply(output)
-          : (
-              text: AiResponse.text(output, 'text'),
-              citations: const <TutorCitation>[]
-            );
-      final reply = response.text;
+      final response = grounded ? TutorGroundedReply.fromResponse(output) : null;
+      final reply = response?.text ?? AiResponse.text(output, 'text');
 
       final result = await _storage.run(() async {
         validateRequest();
@@ -183,13 +154,16 @@ class GeminiAiTutorService {
           ChatMessageModel(
               id: 'ai_${now.microsecondsSinceEpoch}',
               text: reply,
-              citations: response.citations,
+              citations: response?.citations ?? const [],
               isUser: false,
               timestamp: now,
               modeTag: modeTag),
         ];
         await prefs.setString(
-            _storageKey, jsonEncode(next.map((m) => m.toJson()).toList()));
+            _storageKey, jsonEncode([
+              ...history.storedRows,
+              for (final message in next.skip(previous.length)) message.toJson(),
+            ]));
         return (reply: reply, messages: next);
       });
       validateRequest();
