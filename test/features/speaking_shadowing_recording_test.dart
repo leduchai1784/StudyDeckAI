@@ -15,7 +15,12 @@ import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
 import 'package:studydeck_ai/features/skills/speaking/models/speaking_shadowing_model.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_hub_screen.dart';
+import 'package:studydeck_ai/features/skills/speaking/screens/speaking_shadowing_screen.dart';
+import 'package:studydeck_ai/features/skills/speaking/services/shadowing_audio_pilot.dart';
+
 import 'package:studydeck_ai/shared/widgets/app_back_button.dart';
+
+import '../fixtures/shadowing_audio_fixture.dart';
 
 void main() {
   setUp(() {
@@ -85,6 +90,17 @@ void main() {
         var starts = 0;
         var plays = 0;
         var mode = 'missing';
+        final capability = ValueNotifier(ShadowingAudioPilot.disabled());
+        addTearDown(capability.dispose);
+        final sent = <ShadowingRequest>[];
+        final release = Completer<void>();
+        final pilot = ShadowingAudioPilot.fixture((request) async {
+          sent.add(request);
+          final body = fixtureReview(request);
+          if (mode == 'silence') body['speech'] = false;
+          if (mode == 'pending') await release.future;
+          return (status: mode == 'quota' ? 429 : 200, body: body);
+        });
         var path = '';
         final delayedDuration = Completer<int>();
         var waiting = false;
@@ -159,8 +175,11 @@ void main() {
             if (mode == 'failed') throw PlatformException(code: 'stop_failed');
             if (mode != 'missing') {
               // Container marker only. Decoder status and duration are mocked.
-              File(path).writeAsBytesSync(
-                  mode == 'empty' ? [] : [0, 0, 0, 20, 102, 116, 121, 112]);
+              File(path).writeAsBytesSync(mode == 'empty'
+                  ? []
+                  : ['fixture', 'silence', 'quota', 'pending'].contains(mode)
+                      ? fixtureContainer(marker: starts)
+                      : [0, 0, 0, 20, 102, 116, 121, 112]);
             }
             return path;
           }
@@ -178,7 +197,13 @@ void main() {
           MaterialApp(
             theme: AppTheme.lightTheme,
             home: const SpeakingHubScreen(),
-            builder: (_, child) => RepaintBoundary(key: key, child: child),
+            builder: (_, child) => ValueListenableBuilder(
+              valueListenable: capability,
+              builder: (_, adapter, route) => ShadowingPilotFixture(
+                  pilot: adapter,
+                  child: RepaintBoundary(key: key, child: route)),
+              child: child,
+            ),
           ),
         );
         await tester.pumpAndSettle();
@@ -280,6 +305,7 @@ void main() {
         }
 
         await tapText('Bắt đầu');
+        expect(find.text('Thử nhận xét cục bộ'), findsNothing);
         await finish(0);
         expect(find.textContaining('Chưa có bản ghi hợp lệ'), findsOneWidget);
         await snapshot('empty');
@@ -297,6 +323,8 @@ void main() {
         await finish(0);
         await tapText('Luyện lại từ đầu');
         await record('valid');
+        expect(find.text('Thử nhận xét cục bộ'), findsNothing);
+        expect(sent, isEmpty);
         await tester.ensureVisible(find.text('Nghe lại bản ghi'));
         await tester.tap(find.text('Nghe lại bản ghi'));
         await tester.pump();
@@ -332,6 +360,58 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.textContaining('1/3 câu có bản ghi'), findsNothing);
         await tapText('Đóng');
+        await tester.tap(find.byType(AppBackButton));
+        await tester.pumpAndSettle();
+        await tapText('Bắt đầu');
+        await record('fixture');
+        expect(find.text('Thử nhận xét cục bộ'), findsNothing);
+        capability.value = pilot;
+        await tester.pumpAndSettle();
+        await record('fixture');
+        await tapText('Thử nhận xét cục bộ');
+        File(path).writeAsBytesSync(fixtureContainer(marker: 250));
+        await tapText('Đồng ý lượt này');
+        expect(sent, isEmpty);
+        expect(find.textContaining('Chưa đủ căn cứ'), findsOneWidget);
+        await record('fixture');
+        await tapText('Thử nhận xét cục bộ');
+        expect(find.textContaining('Không gửi ra mạng'), findsOneWidget);
+        await snapshot('pilot-consent');
+        await tapText('Hủy');
+        expect(sent, isEmpty);
+        await tapText('Thử nhận xét cục bộ');
+        await tapText('Đồng ý lượt này');
+        expect(sent.single.audio, File(path).readAsBytesSync());
+        expect(find.text('Thử nhận xét cục bộ'), findsNothing);
+        for (final criterion in ShadowingCriterion.values) {
+          expect(find.textContaining(criterion.label), findsOneWidget);
+        }
+        expect(find.textContaining('Không phải điểm IELTS'), findsOneWidget);
+        expect(find.textContaining('Âm cuối chưa rõ'), findsOneWidget);
+        await tester.ensureVisible(find.textContaining('Nhận xét mô phỏng'));
+        await tester.pumpAndSettle();
+        await snapshot('pilot-review');
+        for (final response in ['silence', 'quota']) {
+          await record(response);
+          expect(find.textContaining('Nhận xét mô phỏng'), findsNothing);
+          await tapText('Thử nhận xét cục bộ');
+          await tapText('Đồng ý lượt này');
+          expect(
+              find.textContaining(
+                  response == 'quota' ? 'Đã hết lượt thử' : 'Chưa đủ căn cứ'),
+              findsOneWidget);
+          expect(find.textContaining('Độ khớp lời mẫu'), findsNothing);
+        }
+        await record('pending');
+        await tapText('Thử nhận xét cục bộ');
+        await tapText('Đồng ý lượt này');
+        expect(sent, hasLength(4));
+        UserScope.instance.selectForTesting('switched');
+        await tester.pumpAndSettle();
+        release.complete();
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Nhận xét mô phỏng'), findsNothing);
+        expect(find.text('Phiên luyện đã kết thúc'), findsOneWidget);
         await tester.tap(find.byType(AppBackButton));
         await tester.pumpAndSettle();
         await tapText('Bắt đầu');
