@@ -1,0 +1,3 @@
+# Combined #162 + #164 SM2 fixture
+
+Detached local integration tree `31200c701ebe8089c0ea06c019764b42fe943138`: #162 tree `e70907d2ec496345ed6fec0a6984120797d4fd65` (head `4b7fd016f209c4b3c1c49ba3cbcc05a6c40cee56`, local `570e969`) + #164 exact head `5bb6939e02f36981b85bd75211e6ab279f34c0e2` (base #163). Local merge only, no merge or deploy on GitHub. Actual Flutter synthetic MockClient SM2 route fixture at 320×640 dp, text scale 130%, formerly failed overflow. 1/1 passed with approved eligible card 1/1, revoked state unavailable/Retry, no wrong content. PNG evidence only, not Android/device/live backend. This QA branch contains only these new images and README, not combined application code. Do not merge or deploy.
