@@ -39,3 +39,37 @@ jobs:
           (cd "$target" && sha256sum -c "$out/SHA256SUMS")
           npm exec --yes --package=deno@2.5.6 -- deno check "$target/index.ts"
           if bash tool/package_writing_rubric_pilot.sh "$out"; then exit 1; fi
+  flutter:
+    name: Writing rubric 320/390 fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Run real Writing screen with injected transport (no cloud)
+        run: |
+          export WRITING_RUBRIC_CAPTURE_DIR="$RUNNER_TEMP/writing-rubric-capture"
+          flutter analyze --no-pub lib/features/ai_tutor/services/ai_gateway.dart lib/features/ai_tutor/services/writing_rubric_adapter.dart lib/features/skills/writing/screens/writing_practice_screen.dart test/features/writing_rubric_pilot_flow_test.dart
+          flutter test --no-pub test/unit/writing_rubric_adapter_test.dart test/features/writing_rubric_pilot_flow_test.dart
+          for width in 320 390; do
+            for frame in consent retry report; do
+              test -s "$WRITING_RUBRIC_CAPTURE_DIR/$width-$frame.png"
+            done
+          done
+      - name: Upload synthetic fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: writing-rubric-fixture-${{ github.sha }}
+          path: ${{ runner.temp }}/writing-rubric-capture/*.png
+          if-no-files-found: error
+          retention-days: 7

@@ -179,7 +179,9 @@ class AiGateway {
       final client = SupabaseService.instance.client;
       final session = client.auth.currentSession;
       if (lease.owner == null || session == null || session.isExpired ||
-          session.user.id != lease.owner) return false;
+          session.user.id != lease.owner) {
+        return false;
+      }
       final reply = await client.functions.invoke('ai-writing-rubric-pilot',
           headers: {'Authorization': 'Bearer ${session.accessToken}'},
           body: {'operation': 'writing_availability'}).timeout(

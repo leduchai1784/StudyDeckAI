@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -37,6 +41,15 @@ Map<String,dynamic> output(Map<String,dynamic> input) => {
 };
 
 void main() {
+  final boundary = GlobalKey();
+  setUpAll(() async {
+    final fonts = FontLoader('BeVietnamPro');
+    for (final weight in ['Regular','Medium','SemiBold','Bold']) {
+      fonts.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+    }
+    await fonts.load();
+    await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+  });
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('writer-fixture');
@@ -53,13 +66,13 @@ void main() {
     t.view.devicePixelRatio=1;
     t.view.physicalSize=Size(width, width==320 ? 640 : 844);
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(theme:AppTheme.lightTheme,
+    await t.pumpWidget(RepaintBoundary(key:boundary, child:MaterialApp(theme:AppTheme.lightTheme,
       builder:(context,child)=>MediaQuery(
         data:MediaQuery.of(context).copyWith(
           textScaler:TextScaler.linear(width==320 ? 1.5 : 1)),
         child:child!),
       home:WritingPracticeScreen(prompt:question, initialDraft:text,
-        rubricAdapter:a,rubricAccessCheck:() async=>granted)));
+        rubricAdapter:a,rubricAccessCheck:() async=>granted))));
     await t.pumpAndSettle();
   }
   Future<void> tap(WidgetTester t,String label) async {
@@ -68,6 +81,19 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(target);
     await t.pump(const Duration(milliseconds:300));
+  }
+
+  Future<void> capture(WidgetTester t, double width, String state) async {
+    final dir = Platform.environment['WRITING_RUBRIC_CAPTURE_DIR'];
+    if (dir == null || dir.isEmpty) return;
+    await t.pump();
+    await t.runAsync(() async {
+      final image = await (boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio:2);
+      final bytes = await image.toByteData(format:ui.ImageByteFormat.png);
+      await Directory(dir).create(recursive:true);
+      await File('$dir/${width.toInt()}-$state.png').writeAsBytes(bytes!.buffer.asUint8List());
+      image.dispose();
+    });
   }
 
   for (final width in [320.0,390.0]) {
@@ -85,6 +111,7 @@ void main() {
       await tap(t,'Chấm bài bằng AI');
       await t.pumpAndSettle();
       expect(find.text('Gửi bài viết để AI nhận xét?'),findsOneWidget);
+      await capture(t,width,'consent');
       await tap(t,'Hủy');
       await t.pumpAndSettle();
       expect(calls,0);
@@ -94,6 +121,7 @@ void main() {
       await t.pumpAndSettle();
       expect(calls,1);
       expect(find.textContaining('Chưa có điểm AI:'),findsOneWidget);
+      await capture(t,width,'retry');
       expect(find.textContaining('Ước tính 6.5/9'),findsNothing);
       expect(t.widget<TextField>(find.byType(TextField)).controller!.text,essay);
       await tap(t,'Thử chấm AI lại');
@@ -105,7 +133,15 @@ void main() {
       expect(find.text(WritingRubricFeedback.notice),findsOneWidget);
       expect(find.text('Trích bài viết: “$excerpt”'),findsNWidgets(4));
       expect(find.text('Grammatical Range & Accuracy · 6.5/9'),findsOneWidget);
+      await t.ensureVisible(find.text('Ước tính 6.5/9'));
+      await t.pumpAndSettle();
+      await capture(t,width,'report');
       expect(t.widget<TextField>(find.byType(TextField)).controller!.text,essay);
+      await t.ensureVisible(find.byType(TextField));
+      await t.enterText(find.byType(TextField),'New draft');
+      await t.pumpAndSettle();
+      expect(find.text('Ước tính 6.5/9'),findsNothing);
+      expect(calls,2);
       expect(t.takeException(),isNull);
       await t.pumpWidget(const SizedBox());
     });
@@ -127,8 +163,12 @@ void main() {
     expect(calls,0);
     await t.pumpWidget(const SizedBox());
     await mount(t,a,text:'Short draft.');
-    final button=find.widgetWithText(OutlinedButton,'Chấm bài bằng AI');
+    final button = find.ancestor(of:find.text('Chấm bài bằng AI'), matching:find.byWidgetPredicate((w)=>w is OutlinedButton));
     expect(t.widget<OutlinedButton>(button).onPressed,isNull);
+    expect(calls,0);
+    await t.pumpWidget(const SizedBox());
+    await mount(t,a,question:imageTask,text:essay);
+    expect(find.text('Chấm bài bằng AI'),findsNothing);
     expect(calls,0);
     await t.pumpWidget(const SizedBox());
   });

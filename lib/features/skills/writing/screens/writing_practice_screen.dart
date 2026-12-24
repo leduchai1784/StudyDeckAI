@@ -634,7 +634,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       if (mounted) setState(() => _confirmingRubric = false);
     }
     if (!mounted || !confirmed || !_canEvaluateRubric ||
-        text != _textController.text.trim()) return;
+        text != _textController.text.trim()) {
+      return;
+    }
 
     final running = _isTimerRunning;
     setState(() {
@@ -646,7 +648,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     try {
       final result = await _rubric.evaluate(prompt: widget.prompt, essay: text);
       if (!mounted || !_lease.isCurrent ||
-          text != _textController.text.trim()) return;
+          text != _textController.text.trim()) {
+        return;
+      }
       setState(() => _evaluationResult = result);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_lease.isCurrent) return;
@@ -658,10 +662,12 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         setState(() => _rubricError = AiException.messageFor(error));
       }
     } finally {
-      if (mounted && _lease.isCurrent) setState(() {
-        _isEvaluating = false;
-        _isTimerRunning = running;
-      });
+      if (mounted && _lease.isCurrent) {
+        setState(() {
+          _isEvaluating = false;
+          _isTimerRunning = running;
+        });
+      }
     }
   }
 
@@ -864,18 +870,10 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
 
                   ElevatedButton.icon(
                       onPressed: _canSubmit ? _submitEssay : null,
-                      icon: _isEvaluating
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CustomLoading(
-                                  strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Icon(Icons.send_rounded,
-                              size: AppDimensions.iconSmall,
-                              color: Colors.white),
+                      icon: const Icon(Icons.send_rounded,
+                          size: AppDimensions.iconSmall, color: Colors.white),
                       label: Text(
-                        _isEvaluating ? 'Đang phân tích…' : 'Nộp bài',
+                        'Nộp bài',
                         style: Theme.of(context)
                             .textTheme
                             .titleMedium!
@@ -897,9 +895,16 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: _canEvaluateRubric ? _evaluateEssayWithAI : null,
-                      icon: const Icon(Icons.auto_awesome_outlined),
-                      label: Text(_rubricError != null
-                          ? 'Thử chấm AI lại' : 'Chấm bài bằng AI'),
+                      icon: _isEvaluating
+                          ? SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CustomLoading(strokeWidth: 2,
+                                  color: AppColors.of(context).primary))
+                          : const Icon(Icons.auto_awesome_outlined),
+                      label: Text(_isEvaluating ? 'Đang chấm AI…' :
+                          (_rubricError != null
+                              ? 'Thử chấm AI lại' : 'Chấm bài bằng AI')),
                     ),
                     if (_rubricError != null)
                       Text('Chưa có điểm AI: $_rubricError. Bản nháp vẫn còn.',
