@@ -160,7 +160,7 @@ void main() {
             ReadingFullPracticeScore.fromOutcome(
               examId: ReadingFullPracticeScore.testId,
               attemptId: id,
-              answeredCount: 40,
+              answeredCount: day == 2 ? 9 : 40,
               receivedAt: date,
               outcome: {
                 'result_id': id,
@@ -329,6 +329,8 @@ void main() {
         expectRow('Từ vựng CEFR', '0/5 câu đúng', '2 lượt còn lưu');
         expectRow('Từ vựng IELTS', '3/7 câu đúng', '1 lượt còn lưu');
         expectRow('Đọc 40 câu', '0/40 câu đúng', '2 lượt còn lưu');
+        expectRow('Đọc 40 câu',
+            'Đã trả lời 9/40 · Sai 9 · Bỏ trống 31');
         expectRow('Nghe chép chính tả', '0/2 câu khớp hoàn toàn', '2 lượt còn lưu');
         expectRow('Nghe chép chính tả', 'Đã kiểm tra 2/5 câu',
             'Tỉ lệ khớp từ trung bình: 67%');
