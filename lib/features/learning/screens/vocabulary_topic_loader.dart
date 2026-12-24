@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/storage/user_scope.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import '../../../models/vocabulary_catalog.dart';
 import '../../../services/cloud_learning_catalog.dart';
@@ -22,34 +25,71 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
   late Future<({Map<String, dynamic> topic, Map<String, dynamic>? deck})>
   _topic;
   Future<({Map<String, dynamic> topic, Map<String, dynamic>? deck})>? _queued;
+  final _lease = UserScope.instance.capture();
+  int _requestVersion = 0;
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_accountChanged);
     _load();
   }
 
+  @override
+  void dispose() {
+    ++_requestVersion;
+    UserScope.instance.removeListener(_accountChanged);
+    super.dispose();
+  }
+
+  void _accountChanged() {
+    if (mounted && !_lease.isCurrent) {
+      ++_requestVersion;
+      setState(() => _queued = null);
+    }
+  }
+
   void _load() {
+    final version = ++_requestVersion;
     _queued = null;
-    _topic = _fetch(widget.summary).timeout(const Duration(seconds: 30));
+    _topic = _fetch(widget.summary, version).timeout(
+      const Duration(seconds: 30), onTimeout: () {
+        if (version == _requestVersion) ++_requestVersion;
+        throw TimeoutException('Vocabulary topic unavailable');
+      },
+    );
   }
 
   Future<({Map<String, dynamic> topic, Map<String, dynamic>? deck})> _fetch(
     VocabularyTopicSummary summary,
+    int version,
   ) async {
-    final topic = await (widget.catalog ?? CloudLearningCatalog.instance)
+    _lease.validate();
+    // A route summary is not access authorization. Resolve a fresh current
+    // topic on each open/retry, without invalidating other catalog caches.
+    final topic = await (widget.catalog ?? CloudLearningCatalog())
         .vocabularyTopic(summary);
+    _lease.validate();
+    if (!mounted || version != _requestVersion) {
+      throw const FormatException('Vocabulary topic request changed');
+    }
     final level = summary.collection.isCefr ? summary.cefrLevel : null;
     if (level == null) return (topic: topic, deck: null);
     if (topic['id'] != level) {
       throw const FormatException('CEFR deck belongs to another level');
     }
     if (!mounted ||
+        ModalRoute.of(context)?.isCurrent != true ||
         !identical(summary, widget.summary) ||
         (topic['words'] as List).isEmpty ||
         isVocabularyTopicPreview(topic)) {
       return (topic: topic, deck: null);
     }
-    final deck = await prepareTopicFlashcardEntry(topic);
+    final deck = await prepareTopicFlashcardEntry(topic,
+        lease: _lease.owner == null ? null : _lease);
+    _lease.validate();
+    if (!mounted || version != _requestVersion) {
+      throw const FormatException('Vocabulary topic request changed');
+    }
     return (topic: topic, deck: {...deck, 'cefrPractice': true});
   }
 
@@ -58,7 +98,7 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
     if (identical(_queued, request)) return;
     _queued = request;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted ||
+      if (!mounted || !_lease.isCurrent ||
           !identical(request, _topic) ||
           ModalRoute.of(context)?.isCurrent != true) {
         return;
@@ -91,7 +131,7 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
       FutureBuilder<({Map<String, dynamic> topic, Map<String, dynamic>? deck})>(
         future: _topic,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.done &&
+          if (_lease.isCurrent && snapshot.connectionState == ConnectionState.done &&
               snapshot.hasData) {
             final result = snapshot.data!;
             if (result.deck case final deck?) {
@@ -106,9 +146,9 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
             }
           }
           // Ignore a previous error while a retry is still in flight.
-          final failed =
-              snapshot.connectionState == ConnectionState.done &&
-              snapshot.hasError;
+          final failed = !_lease.isCurrent ||
+              (snapshot.connectionState == ConnectionState.done &&
+                  snapshot.hasError);
           return Scaffold(
             appBar: AppBar(
               title: Text(widget.summary.title),
@@ -129,7 +169,7 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
                   message: failed
                       ? 'Chưa mở được chủ đề. Thử lại hoặc về danh sách để tải nội dung mới.'
                       : null,
-                  onRetry: failed
+                  onRetry: failed && _lease.isCurrent
                       ? () => setState(() {
                           _load();
                         })
