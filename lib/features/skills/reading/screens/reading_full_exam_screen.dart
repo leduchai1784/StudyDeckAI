@@ -200,6 +200,9 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
   Widget build(BuildContext context) {
     final current = widget.lease.isCurrent && widget.lease.owner != null;
     final part = widget.exam.parts[_part];
+    final answers = _answers();
+    final partAnswered =
+        part.questions.where((question) => answers.containsKey(question.id)).length;
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(),
@@ -261,7 +264,21 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
                                   _tab('Phần ${i + 1}', _part == i, () => setState(() => _part = i)),
                               ],
                             ),
-                            Text('Đã trả lời ${_answers().length}/${ReadingFullExam.length} câu'),
+                            _answerProgress(
+                              key: const ValueKey('reading-full-progress-total'),
+                              text: 'Đã trả lời ${answers.length}/${ReadingFullExam.length} câu',
+                              semanticLabel: 'Tiến độ toàn đề Reading',
+                              answered: answers.length,
+                              total: ReadingFullExam.length,
+                            ),
+                            const SizedBox(height: 6),
+                            _answerProgress(
+                              key: const ValueKey('reading-full-progress-part'),
+                              text: 'Phần ${_part + 1}: $partAnswered/${part.questions.length} câu',
+                              semanticLabel: 'Tiến độ phần ${_part + 1}',
+                              answered: partAnswered,
+                              total: part.questions.length,
+                            ),
                           ],
                         ),
                       ),
@@ -288,6 +305,34 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
                     ],
                   ),
       ),
+    );
+  }
+
+  Widget _answerProgress({
+    required Key key,
+    required String text,
+    required String semanticLabel,
+    required int answered,
+    required int total,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(text, style: Theme.of(context).textTheme.labelMedium),
+        const SizedBox(height: 4),
+        LinearProgressIndicator(
+          key: key,
+          value: total > 0 ? answered / total : 0,
+          minHeight: 6,
+          color: colors.primary,
+          backgroundColor: colors.outlineVariant,
+          borderRadius: BorderRadius.circular(8),
+          // Keep Flutter's native numeric semantics value; the exact count
+          // is supplied as the accessible label, not an invalid range value.
+          semanticsLabel: '$semanticLabel: $answered/$total câu',
+        ),
+      ],
     );
   }
 

@@ -21,6 +21,16 @@ class _DictationEvidence extends PracticeEvidence {
   final DictationPracticeScore latest;
 }
 
+class _ReadingFullEvidence extends PracticeEvidence {
+  _ReadingFullEvidence(this.latest, int count)
+      : super(
+            correct: latest.correct,
+            total: ReadingFullPracticeScore.total,
+            count: count);
+
+  final ReadingFullPracticeScore latest;
+}
+
 class SkillEvidencePanel extends StatefulWidget {
   const SkillEvidencePanel({
     super.key,
@@ -104,8 +114,12 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             ? const PracticeEvidence()
             : PracticeEvidence(correct: rows.first.correct, total: 40, count: rows.length);
       }, (value) => _candidate = value),
-      loadRow(() => ReadingFullScoreRepository().readEvidence(),
-          (value) => _readingFull = value),
+      loadRow(() async {
+        final rows = await ReadingFullScoreRepository().readReceipts();
+        return rows.isEmpty
+            ? const PracticeEvidence()
+            : _ReadingFullEvidence(rows.first, rows.length);
+      }, (value) => _readingFull = value),
       loadRow(() async {
         final rows = await DictationScoreRepository().readHistory();
         return rows.isEmpty
@@ -241,6 +255,8 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             Text('Tỉ lệ khớp từ trung bình: ${evidence.latest.wordMatchPercent}%',
                 style: text.bodySmall),
           ],
+          if (evidence is _ReadingFullEvidence)
+            Text(readingAnswerCoverage(evidence.latest), style: text.bodySmall),
           Text(coverage, style: text.bodySmall),
           if (evidence?.correct != null)
             Text(source, style: text.bodySmall),

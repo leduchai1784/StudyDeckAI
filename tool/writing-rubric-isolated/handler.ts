@@ -119,6 +119,11 @@ export function createWritingRubricHandler({
         return json(r.body, 1024, signal);
       };
       const checkPermit = () => {
+        // A pilot can be revoked or replaced while a request is in flight.
+        // Require the same permit snapshot, not only its original deadline.
+        if (env('WRITING_RUBRIC_PILOT_UNTIL') !== expiry) {
+          throw new Failure(503, 'pilot_disabled');
+        }
         if (now() >= until) throw new Failure(503, 'pilot_expired');
       };
       // A reservation consumes quota, but is not a continuing grant. Check
