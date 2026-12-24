@@ -15,6 +15,8 @@ import 'package:studydeck_ai/features/skills/listening/screens/dictation_library
 import 'package:studydeck_ai/features/skills/listening/screens/listening_hub_screen.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_ipa_screen.dart';
 import 'package:studydeck_ai/services/listening_service.dart';
+import 'package:studydeck_ai/services/dictation_score_repository.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
 
 void main() {
   setUp(() {
@@ -320,6 +322,8 @@ void main() {
   for (final width in [320.0, 390.0]) {
     testWidgets('Dictation first-check result survives copy and wrong review at $width',
         (tester) async {
+      UserScope.instance.selectForTesting('dictation-score');
+      addTearDown(() => UserScope.instance.selectForTesting(null));
       tester.view.physicalSize = Size(width, width == 320 ? 720 : 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -369,6 +373,12 @@ void main() {
       expect(find.text('33%'), findsOneWidget);
       expect(find.text('1/2'), findsOneWidget);
       expect(find.text('0 câu'), findsOneWidget);
+      final originalReceipt = await tester.runAsync(() =>
+          DictationScoreRepository().readHistory());
+      expect(originalReceipt!.single.wordMatchPercent, 33);
+      expect(originalReceipt.single.exactCount, 0);
+      expect(originalReceipt.single.checkedCount, 1);
+      expect(originalReceipt.single.totalCount, 2);
       final review = find.textContaining('Luyện lại 2 câu chưa đạt 100%');
       if (review.evaluate().isEmpty) {
         await tester.scrollUntilVisible(review, 160,
@@ -399,6 +409,10 @@ void main() {
       await tap(find.text('Xem kết quả'));
       expect(find.text('100%'), findsOneWidget);
       expect(find.text('2/2'), findsOneWidget);
+      final afterReview = await tester.runAsync(() =>
+          DictationScoreRepository().readHistory());
+      expect(afterReview!.single.attemptId, originalReceipt.single.attemptId);
+      expect(afterReview.single.wordMatchPercent, 33);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       final originalStats = find.text('Độ khớp từ');
@@ -419,6 +433,8 @@ void main() {
   }
 
   testWidgets('Dictation unchecked text produces no score, not 0%', (tester) async {
+    UserScope.instance.selectForTesting('dictation-score');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
     ListeningService.overrideForTesting = buildFixtureService(twoSentences: true);
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const Scaffold(body: LearningOverview())),
@@ -445,6 +461,7 @@ void main() {
     expect(find.text('—'), findsNWidgets(2));
     expect(find.text('0/2'), findsOneWidget);
     expect(find.text('0%'), findsNothing);
+    expect(await tester.runAsync(() => DictationScoreRepository().readHistory()), isEmpty);
     expect(tester.takeException(), isNull);
   });
 
