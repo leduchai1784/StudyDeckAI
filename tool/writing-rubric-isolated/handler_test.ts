@@ -22,7 +22,7 @@ const modelOutput = () => ({
 type GatePhase = 'initial' | 'reserved' | 'generated';
 type Options = {
   gate?: (phase: GatePhase) => boolean; clock?: () => number;
-  expiry?: string; user?: unknown; available?: boolean; reservation?: number;
+  expiry?: string; currentExpiry?: () => string | undefined; user?: unknown; available?: boolean; reservation?: number;
   model?: () => unknown; candidateFinish?: string; providerStatus?: number;
   prompt?: unknown; courseCount?: number; afterAvailable?: boolean;
 };
@@ -66,7 +66,8 @@ function fixture(opts: Options = {}) {
     SUPABASE_URL:'https://fixture.invalid',SUPABASE_ANON_KEY:'fixture-anon',
     GEMINI_API_KEY:'fixture-gemini',GEMINI_MODEL:'gemini-fixture',
   };
-  const handler = createWritingRubricHandler({fetcher,now:opts.clock ?? (()=>now),env:name=>envValues[name]});
+  const handler = createWritingRubricHandler({fetcher,now:opts.clock ?? (()=>now),env:name=>name === 'WRITING_RUBRIC_PILOT_UNTIL' && opts.currentExpiry
+    ? opts.currentExpiry() : envValues[name]});
   const call = (payload:unknown=input()) => handler(new Request('http://localhost',{
     method:'POST',headers:{Authorization:'Bearer token'},body:JSON.stringify(payload),
   }));
@@ -196,3 +197,26 @@ Deno.test('unreachable eligibility service after reservation fails closed', asyn
   assert(response.status === 503 && f.quotaCalls() === 1 && !f.providerCalls());
   assert(!Object.hasOwn(await response.json(), 'output'));
 });
+
+// Configuration revocation and replacement must deny the in-flight request
+// even when the original permit's timestamp remains in the future.
+for (const stage of ['initial', 'reserved', 'generated'] as const) {
+  Deno.test(`permit revoked or replaced while awaiting ${stage} eligibility RPC`, async () => {
+    for (const changedExpiry of [undefined, '', '2026-12-24T04:30:00Z', '2026-12-24T06:00:00Z']) {
+      let currentExpiry: string | undefined = '2026-12-24T05:00:00Z';
+      const f = fixture({
+        currentExpiry: () => currentExpiry,
+        gate: phase => {
+          if (phase === stage) currentExpiry = changedExpiry;
+          return true;
+        },
+      });
+      const response = await f.call(stage === 'initial' ? {operation:'writing_availability'} : input());
+      assert(response.status === 503, `changed permit at ${stage} returned ${response.status}`);
+      const body = await response.json();
+      assert(body.error === 'pilot_disabled' && !Object.hasOwn(body, 'output'));
+      assert(f.quotaCalls() === (stage === 'initial' ? 0 : 1));
+      assert(f.providerCalls() === (stage === 'generated' ? 1 : 0));
+    }
+  });
+}
