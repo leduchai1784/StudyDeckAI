@@ -11,6 +11,8 @@ import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/services/listening_service.dart';
+import 'package:studydeck_ai/services/dictation_score_repository.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/listening/models/dictation_model.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/dictation_library_screen.dart';
 
@@ -137,6 +139,8 @@ void main() {
   for (final width in [320.0, 390.0]) {
     testWidgets('Dictation answer states at ${width}dp', (tester) async {
       SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting('dictation-widget-owner');
+      addTearDown(() => UserScope.instance.selectForTesting(null));
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
               const MethodChannel('flutter_tts'), (_) async => 1);
@@ -190,6 +194,8 @@ void main() {
 
       await tap(find.text('Chép chính tả'));
       await tap(find.text('Higher band'));
+      expect(await tester.runAsync(() => DictationScoreRepository().readHistory()),
+          isEmpty);
       final field = find.byType(TextField);
       final check = find.text('Kiểm tra câu trả lời');
       ElevatedButton button() => tester
@@ -232,6 +238,21 @@ void main() {
       expect(check, findsOneWidget);
       expect(button().enabled, isFalse);
       expect(find.textContaining('Độ chính xác:'), findsNothing);
+      // Answering/revealing/resetting does not save an original receipt until
+      // the learner explicitly finishes. The original failed check survives.
+      expect(await tester.runAsync(() => DictationScoreRepository().readHistory()),
+          isEmpty);
+      await tap(find.text('Kết thúc'));
+      await tap(find.text('Xem kết quả'));
+      final history = await tester.runAsync(
+          () => DictationScoreRepository().readHistory());
+      final exact = await tester.runAsync(() => service.fetchDictationDetail(
+          service.cachedDictationExercises.singleWhere((e) => e.id == 'a')));
+      expect(history, hasLength(1));
+      final saved = history!.single;
+      expect(saved.checkedCount, 1);
+      expect(saved.exactCount, 0);
+      expect(saved.matchesExercise(exact!), isTrue);
       expect(tester.takeException(), isNull);
     });
   }
