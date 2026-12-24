@@ -44,6 +44,9 @@ jobs:
       - name: Run explicit Speaking source fixture mode
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: flutter test --no-pub --dart-define=USE_CLOUD_CATALOG=false test/features/speaking_fixture_boundary_test.dart
+      - name: Run explicit Writing source fixture routes
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: flutter test --no-pub --dart-define=USE_CLOUD_CATALOG=false test/features/writing_translation_test.dart test/features/writing_flow_test.dart
       - name: Run IPA playback tests in Chrome
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |

@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import '../../../../core/storage/user_scoped_storage.dart';
 import '../models/writing_translation_model.dart';
 import '../../../../services/cloud_learning_catalog.dart';
@@ -16,6 +16,11 @@ class WritingTranslationRepository {
         _useCloud = useCloud ?? CloudLearningCatalog.enabled;
   final WritingCatalogRepository _catalog;
   final bool _useCloud;
+
+  // Only the explicit fixture mode reads source files through a test loader.
+  // The normal Cloud-backed catalog never invokes it, even on failure.
+  @visibleForTesting
+  static Future<String> Function(int step)? fixtureLoaderForTesting;
 
   final Map<int, List<WritingTranslationExercise>> _cache = {};
 
@@ -34,28 +39,22 @@ class WritingTranslationRepository {
         ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
     }
 
-    try {
-      final jsonString = await rootBundle
-          .loadString('assets/data/writing_translation_buoc$step.json');
-      final dynamic raw = jsonDecode(jsonString);
-
-      List<WritingTranslationExercise> list = [];
-      if (raw is List) {
-        list = raw.map((item) {
-          return WritingTranslationExercise.fromJson(
-            item as Map<String, dynamic>,
-            defaultStep: step,
-          );
-        }).toList();
-      }
-
-      list.sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
-      _cache[step] = list;
-      return list;
-    } catch (e) {
-      // Return empty list on failure or missing file
-      return [];
+    final load = fixtureLoaderForTesting;
+    if (load == null) {
+      throw const FormatException('Writing translation fixture unavailable');
     }
+    final dynamic raw = jsonDecode(await load(step));
+    if (raw is! List) {
+      throw const FormatException('Invalid Writing translation fixture');
+    }
+    final list = raw.map((item) {
+      return WritingTranslationExercise.fromJson(
+        item as Map<String, dynamic>,
+        defaultStep: step,
+      );
+    }).toList()
+      ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+    return _cache[step] = list;
   }
 
   Future<WritingTranslationExercise?> getExerciseById(String exerciseId) async {

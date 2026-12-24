@@ -29,6 +29,7 @@ void main() {
   bool fail = false;
   bool duplicate = false;
   bool wrongKind = false;
+  String catalogKind = 'writing_prompts';
   setUp(() {
     state = 'ready';
     expected = 2;
@@ -36,6 +37,7 @@ void main() {
     fail = false;
     duplicate = false;
     wrongKind = false;
+    catalogKind = 'writing_prompts';
     payloads = [prompt('p1'), prompt('p2')];
     client = SupabaseClient('https://example.supabase.co', 'public-key',
         httpClient: MockClient((request) async {
@@ -72,7 +74,7 @@ void main() {
                 'order_index': i,
                 'content': jsonEncode({
                   'format': 'studydeck.catalog.lesson.v1',
-                  'kind': wrongKind ? 'grammar' : 'writing_prompts',
+                  'kind': wrongKind ? 'grammar' : catalogKind,
                   'external_id': duplicate ? 'p1' : payloads[i]['id'],
                   'payload':
                       duplicate ? {...payloads[i], 'id': 'p1'} : payloads[i]
@@ -126,12 +128,38 @@ void main() {
     fail = false;
     expect((await repository.getPrompts()).length, 2);
   });
-  test('translation cloud errors propagate to retry UI', () async {
+  test('translation Cloud failure and retry never invoke the fixture loader',
+      () async {
+    var fixtureReads = 0;
+    WritingTranslationRepository.fixtureLoaderForTesting = (_) async {
+      fixtureReads++;
+      throw StateError('Cloud must never call this loader');
+    };
+    addTearDown(
+        () => WritingTranslationRepository.fixtureLoaderForTesting = null);
+    catalogKind = 'writing_translation';
+    expected = 1;
+    payloads = [
+      {
+        'id': 'buoc1-cloud-fixture',
+        'exercise_id': 'buoc1-cloud-fixture',
+        'title': 'Cloud fixture',
+        'sentences': [
+          {'vi': 'Tôi học.', 'hint': 'study', 'answer': 'I study.'},
+        ],
+      },
+    ];
     fail = true;
     final translations =
         WritingTranslationRepository(catalog: repository, useCloud: true);
     await expectLater(
         translations.getExercisesByStep(1), throwsA(isA<PostgrestException>()));
+    expect(fixtureReads, 0);
+
+    fail = false;
+    final rows = await translations.getExercisesByStep(1);
+    expect(rows.single.exerciseId, 'buoc1-cloud-fixture');
+    expect(fixtureReads, 0);
   });
   test('unsupported namespace/page/step fail before transport', () async {
     await expectLater(repository.load('grammar'), throwsArgumentError);

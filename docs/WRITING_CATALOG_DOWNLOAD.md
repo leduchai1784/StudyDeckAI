@@ -12,6 +12,10 @@ Owner subsequently explicitly requested **both** Writing branches uploaded and l
 - Task 1 source contains no chart/map image for either prompt. App explicitly labels these as incomplete prompts for reference viewing; no graphic or data is invented.
 - Completed import adds two courses and 60 lessons to existing tables. Deterministic UUIDs, original external IDs/order, source hashes, owner authorization and `usage=reference_study` are retained. Ten bounded content-only transactions; conflicting existing content aborts, retries do not duplicate; release marked ready only after full expected count/hash validation. No DDL/RLS/grants, existing-row overwrite, deletion or learner write.
 
+## Packaging boundary (24/12)
+
+The five Writing translation source JSON files remain in the repository but are no longer application assets. Normal releases continue loading the Cloud reference-study catalog; failures reach the existing error/retry UI. Explicit local fixture mode (`USE_CLOUD_CATALOG=false` or `useCloud: false`) needs a test-injected source loader; absence or an unreadable fixture is an error, not a zero-lesson result. Existing repository and route-based widget tests preload the original files through an explicit test helper. CI separately exercises that fixture mode and verifies actual Web/APK file inventories and manifests exclude all eight Speaking/Writing source archives. The three vocabulary assets remain unchanged. This does not alter the Cloud catalog, review provenance, learner progress, or Writing AI evaluation.
+
 ## Actual verification
 
 - `node scratch/writing-cloud/test_import.mjs`: **4 PASS**, disposable PostgreSQL (60 actual-source lessons, every pinned hash, idempotency, collision preserves prior data).

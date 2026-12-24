@@ -34,6 +34,7 @@ import 'package:studydeck_ai/services/listening_service.dart';
 
 import '../support/ipa_practice_fixtures.dart';
 import 'speaking_cloud_fixture.dart';
+import 'writing_translation_fixture.dart';
 
 class _SizingListeningService extends ListeningService {
   @override
@@ -45,6 +46,7 @@ class _SizingListeningService extends ListeningService {
 
 void main() {
   useSpeakingFixture();
+  useWritingTranslationFixture();
   tearDown(() => ListeningService.overrideForTesting = null);
   late WritingTranslationRepository translations;
   setUp(() {
