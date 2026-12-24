@@ -1,0 +1,46 @@
+{
+  "schema": "studydeck-rubric-eval-run-v1",
+  "manifest_sha256": "72736aa9f4b4f1130c670ab275436678d30cf5410f8a434a7ad8b34d51e7abec",
+  "execution": "mock",
+  "model_alias": "fixture",
+  "model_build_verified": false,
+  "outcomes": [
+    {
+      "case_id": "case-001",
+      "status": "assessed",
+      "criteria": {
+        "fidelity": "aligned",
+        "clarity": "unclear_ending",
+        "rhythm": "joined",
+        "stress": "fall"
+      },
+      "evidence_valid": true,
+      "provider_called": false,
+      "latency_ms": null
+    },
+    {
+      "case_id": "case-002",
+      "status": "invalid",
+      "criteria": null,
+      "evidence_valid": false,
+      "provider_called": false,
+      "latency_ms": null
+    },
+    {
+      "case_id": "case-003",
+      "status": "unassessed",
+      "criteria": null,
+      "evidence_valid": false,
+      "provider_called": false,
+      "latency_ms": null
+    },
+    {
+      "case_id": "case-004",
+      "status": "failure",
+      "criteria": null,
+      "evidence_valid": false,
+      "provider_called": false,
+      "latency_ms": null
+    }
+  ]
+}

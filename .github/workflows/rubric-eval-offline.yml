@@ -1,0 +1,25 @@
+name: Offline rubric evaluation metrics
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/rubric-eval-offline.yml'
+      - 'tool/rubric-eval-offline/**'
+permissions:
+  contents: read
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: tool/rubric-eval-offline
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test metrics with synthetic fixtures only
+        run: |
+          python3 -m unittest -v test_evaluate.py
+          python3 evaluate.py fixtures/writing.manifest.json fixtures/writing.run.json
+          python3 evaluate.py fixtures/shadowing.manifest.json fixtures/shadowing.run.json

@@ -1,0 +1,40 @@
+{
+  "schema": "studydeck-rubric-eval-manifest-v1",
+  "task": "writing_task2",
+  "data_class": "technical_fixture",
+  "reference_kind": "synthetic_technical",
+  "corpus_sha256": "0a192580d81cbbb99c2400ceaf9b3e0cf89ab13ec0209636ca164e8d6ec65521",
+  "rubric_version": "studydeck-writing-task2-v1",
+  "cases": [
+    {
+      "case_id": "case-001",
+      "expected": "assess",
+      "reference": {
+        "task_response": 5,
+        "coherence": 5,
+        "lexical": 5,
+        "grammar": 5
+      }
+    },
+    {
+      "case_id": "case-002",
+      "expected": "assess",
+      "reference": {
+        "task_response": 5,
+        "coherence": 5,
+        "lexical": 5,
+        "grammar": 5
+      }
+    },
+    {
+      "case_id": "case-003",
+      "expected": "abstain",
+      "reference": null
+    },
+    {
+      "case_id": "case-004",
+      "expected": "abstain",
+      "reference": null
+    }
+  ]
+}

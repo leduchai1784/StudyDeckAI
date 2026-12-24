@@ -1,0 +1,40 @@
+{
+  "schema": "studydeck-rubric-eval-manifest-v1",
+  "task": "shadowing_read_aloud",
+  "data_class": "technical_fixture",
+  "reference_kind": "synthetic_technical",
+  "corpus_sha256": "54b79e8ff78a607f27ce00de3da0b4c70381d843e03547f8f999127c1643740f",
+  "rubric_version": "shadowing-read-aloud-v1",
+  "cases": [
+    {
+      "case_id": "case-001",
+      "expected": "assess",
+      "reference": {
+        "fidelity": "aligned",
+        "clarity": "clear",
+        "rhythm": "joined",
+        "stress": "rise"
+      }
+    },
+    {
+      "case_id": "case-002",
+      "expected": "assess",
+      "reference": {
+        "fidelity": "aligned",
+        "clarity": "clear",
+        "rhythm": "joined",
+        "stress": "rise"
+      }
+    },
+    {
+      "case_id": "case-003",
+      "expected": "abstain",
+      "reference": null
+    },
+    {
+      "case_id": "case-004",
+      "expected": "abstain",
+      "reference": null
+    }
+  ]
+}
