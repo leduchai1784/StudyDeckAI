@@ -10,6 +10,8 @@ import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/roadmap_progress_service.dart';
+import '../../../services/study_time_service.dart';
+import '../../../shared/widgets/study_time_goal_progress.dart';
 import '../../../services/user_service.dart';
 import '../../../services/roadmap_preferences_service.dart';
 import '../../../services/first_lesson_service.dart';
@@ -44,6 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     RoadmapPreferencesService.changes.addListener(_onRoadmapChanged);
+    StudyTimeLedger.changes.addListener(_onStudyTimeChanged);
     _load();
     _subscription = SupabaseService.instance.auth.onAuthStateChange.listen((
       state,
@@ -89,8 +92,16 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted && _lease.isCurrent) _load();
   }
 
+  void _onStudyTimeChanged() {
+    if (mounted && _lease.isCurrent &&
+        _router?.routerDelegate.currentConfiguration.uri.path == '/') {
+      _load();
+    }
+  }
+
   @override
   void dispose() {
+    StudyTimeLedger.changes.removeListener(_onStudyTimeChanged);
     RoadmapPreferencesService.changes.removeListener(_onRoadmapChanged);
     _router?.routerDelegate.removeListener(_onRouteChanged);
     _subscription?.cancel();
@@ -472,7 +483,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                   ),
                 ),
                 if (data.goal?.trim().isNotEmpty == true ||
-                    r.targetLessons > 0) ...[
+                    r.studyTime.goalMinutes != null) ...[
                   const SizedBox(height: AppSpace.s16),
                   Wrap(
                     spacing: AppSpace.s8,
@@ -483,7 +494,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                           icon: Icons.track_changes_outlined,
                           text: data.goal!,
                         ),
-                      if (r.targetLessons > 0)
+                      if (r.studyTime.goalMinutes != null)
                         _HomeLabel(
                           icon: Icons.schedule_outlined,
                           text: '${r.timeGoalLabel}/ngày',
@@ -520,9 +531,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                       icon: Icons.task_alt_rounded,
                       color: LearnHub.ink,
                       backgroundColor: LearnHub.mint,
-                      value: r.targetLessons > 0
-                          ? '${r.completedLessons}/${r.targetLessons} bài'
-                          : '${r.completedLessons} bài',
+                      value: '${r.completedLessons} bài',
                       label: 'Hoàn thành hôm nay',
                     ),
                     _HomeMetric(
@@ -535,18 +544,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                   ],
                 ),
                 const SizedBox(height: AppSpace.s16),
-                if (r.targetLessons > 0)
-                  Semantics(
-                    label: 'Tiến độ mục tiêu bài học hôm nay',
-                    value: '${r.completedLessons} trên ${r.targetLessons}',
-                    child: LinearProgressIndicator(
-                      value: r.progressPercent.clamp(0, 1),
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(AppRadius.small),
-                      color: LearnHub.green,
-                      backgroundColor: colors.surfaceContainerHighest,
-                    ),
-                  ),
+                StudyTimeGoalProgress(time: r.studyTime),
               ],
             ),
           ),

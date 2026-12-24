@@ -78,7 +78,9 @@ void main() {
         includeNextLesson: false,
       );
       expect(daily.timeGoalLabel, '30 phút');
-      expect(daily.targetLessons, 3);
+      expect(daily.studyTime.goalMinutes, 30);
+      expect(daily.studyTime.milliseconds, 0);
+      expect(daily.progressPercent, 0);
       expect(daily.completedLessons, 0);
     },
   );
@@ -109,7 +111,7 @@ void main() {
         preferences: absent,
         includeNextLesson: false,
       );
-      expect(daily.targetLessons, 0);
+      expect(daily.studyTime.goalMinutes, isNull);
     },
   );
 

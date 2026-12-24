@@ -1,27 +1,24 @@
-import 'dart:math';
-
 import '../core/storage/user_scoped_storage.dart';
 import '../features/grammar/data/grammar_lessons_repository.dart';
 import 'flashcard_progress_service.dart';
 import 'roadmap_preferences_service.dart';
+import 'study_time_service.dart';
 
 class RoadmapDailyGoalSummary {
-  final int targetLessons;
   final int completedLessons;
-  final int remainingLessons;
-  final double progressPercent;
-  final String timeGoalLabel;
+  final DailyStudyTime studyTime;
+  double get progressPercent => studyTime.fraction;
+  String get timeGoalLabel => studyTime.goalMinutes == null
+      ? 'Chưa chọn thời lượng'
+      : '${studyTime.goalMinutes} phút';
   final String subtitle;
   final String nextLessonId;
   final String nextLessonTitle;
   final String nextLessonRoute;
 
   const RoadmapDailyGoalSummary({
-    required this.targetLessons,
     required this.completedLessons,
-    required this.remainingLessons,
-    required this.progressPercent,
-    required this.timeGoalLabel,
+    required this.studyTime,
     required this.subtitle,
     required this.nextLessonId,
     required this.nextLessonTitle,
@@ -102,25 +99,13 @@ class RoadmapProgressService {
   }) async {
     return _storage.run(() async {
       final minutes = (preferences ?? await _preferences.load()).minutes;
-      // Keep the existing lesson-count goal conversion (not measured time).
-      final target =
-          minutes == null ? 0 : (minutes < 15 ? 1 : (minutes < 30 ? 2 : 3));
+      final time = await StudyTimeLedger().today(goalMinutes: minutes);
       final completed = await getTodayCompletedLessonsCount();
-      final remaining = max(0, target - completed);
-      final percent = target > 0 ? (completed / target).clamp(0.0, 1.0) : 0.0;
-      final timeLabel =
-          minutes == null ? 'Chưa chọn thời lượng' : '$minutes phút';
-
-      String subtitle;
-      if (target == 0) {
-        subtitle = 'Bạn chưa chọn mục tiêu thời gian học.';
-      } else if (completed >= target) {
-        subtitle =
-            '🎉 Tuyệt vời! Bạn đã hoàn thành mục tiêu $target bài học hôm nay!';
-      } else {
-        subtitle =
-            'Còn $remaining bài học lộ trình nữa để hoàn thành mục tiêu $timeLabel!';
-      }
+      final subtitle = minutes == null
+          ? 'Bạn chưa chọn mục tiêu thời gian học.'
+          : time.fraction >= 1
+              ? 'Bạn đã đạt mục tiêu $minutes phút học hôm nay!'
+              : 'Thời gian học thực tế được cộng dồn từ các bài đã mở.';
 
       // Determine next roadmap lesson
       final allCompleted = await getAllCompletedLessonIds();
@@ -142,11 +127,8 @@ class RoadmapProgressService {
       }
 
       return RoadmapDailyGoalSummary(
-        targetLessons: target,
         completedLessons: completed,
-        remainingLessons: remaining,
-        progressPercent: percent,
-        timeGoalLabel: timeLabel,
+        studyTime: time,
         subtitle: subtitle,
         nextLessonId: nextId,
         nextLessonTitle: nextTitle,

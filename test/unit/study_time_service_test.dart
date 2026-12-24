@@ -1,0 +1,134 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
+
+class _FakeClock {
+  _FakeClock(this.wall);
+  DateTime wall;
+  int elapsed = 0;
+  void advance(Duration duration) {
+    elapsed += duration.inMilliseconds;
+    wall = wall.add(duration);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('multiple activities add minutes, not a minimum per exercise', () {
+    final clock = _FakeClock(DateTime(2026, 12, 24, 9));
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => clock.elapsed, wallNow: () => clock.wall);
+    final day = StudyTimeLedger.dateKey(clock.wall);
+    final total = <String, int>{};
+    void add(Map<String, int> batch) {
+      for (final entry in batch.entries) {
+        total[entry.key] = (total[entry.key] ?? 0) + entry.value;
+      }
+    }
+    meter.foreground(true);
+    meter.learning(true);
+    clock.advance(const Duration(seconds: 25));
+    add(meter.learning(false));
+    clock.advance(const Duration(seconds: 20));
+    add(meter.sample());
+    meter.learning(true);
+    clock.advance(const Duration(seconds: 25));
+    add(meter.sample());
+    clock.advance(const Duration(seconds: 20));
+    add(meter.learning(false));
+    expect(total[day], 70000);
+    final goal = DailyStudyTime(milliseconds: total[day]!, goalMinutes: 30);
+    expect(goal.wholeMinutes, 1);
+    expect(goal.label, '1/30 phút');
+    expect(goal.fraction, closeTo(70/1800, 0.000001));
+  });
+
+  test('inactive route, background, idle and resume without input excluded', () {
+    final clock = _FakeClock(DateTime(2026, 12, 24, 9));
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => clock.elapsed, wallNow: () => clock.wall,
+        idleLimit: const Duration(seconds: 20));
+    final day = StudyTimeLedger.dateKey(clock.wall);
+    meter.foreground(true);
+    meter.learning(true);
+    clock.advance(const Duration(seconds: 15));
+    expect(meter.sample(), {day: 15000});
+    clock.advance(const Duration(seconds: 15));
+    expect(meter.sample(), {day: 5000});
+    clock.advance(const Duration(seconds: 10));
+    expect(meter.interaction(), isEmpty);
+    clock.advance(const Duration(seconds: 10));
+    expect(meter.foreground(false), {day: 10000});
+    clock.advance(const Duration(minutes: 2));
+    expect(meter.foreground(true), isEmpty);
+    clock.advance(const Duration(seconds: 5));
+    expect(meter.interaction(), isEmpty);
+    clock.advance(const Duration(seconds: 5));
+    expect(meter.learning(false), {day: 5000});
+    clock.advance(const Duration(seconds: 5));
+    expect(meter.sample(), isEmpty);
+  });
+
+  test('midnight splits milliseconds exactly between local civil dates', () {
+    final clock = _FakeClock(DateTime(2026, 12, 24, 23, 59, 55));
+    final before = StudyTimeLedger.dateKey(clock.wall);
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => clock.elapsed, wallNow: () => clock.wall);
+    meter.foreground(true);
+    meter.learning(true);
+    clock.advance(const Duration(seconds: 10));
+    final after = StudyTimeLedger.dateKey(clock.wall);
+    expect(meter.sample(), {before: 5000, after: 5000});
+    expect(meter.sample(), isEmpty);
+  });
+
+  test('clock rollback and suspended browser gap cannot invent elapsed time', () {
+    final clock = _FakeClock(DateTime(2026, 12, 24, 9));
+    final meter = StudyTimeMeter(
+        elapsedMilliseconds: () => clock.elapsed, wallNow: () => clock.wall);
+    meter.foreground(true);
+    meter.learning(true);
+    clock.advance(const Duration(seconds: 10));
+    clock.wall = clock.wall.subtract(const Duration(hours: 2));
+    expect(meter.sample(), isEmpty);
+    clock.advance(const Duration(seconds: 10));
+    expect(meter.sample(), isEmpty);
+    meter.interaction();
+    clock.advance(const Duration(seconds: 45));
+    expect(meter.sample(), isEmpty);
+    meter.interaction();
+    clock.advance(const Duration(seconds: 5));
+    expect(meter.sample().values.single, 5000);
+  });
+
+  test('durable account-scoped totals, previous day and stale lease', () async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.forTesting()..selectForTesting('A');
+    addTearDown(scope.dispose);
+    var date = DateTime(2026, 12, 24);
+    final first = StudyTimeLedger(scope: scope, now: () => date);
+    final day = StudyTimeLedger.dateKey(date);
+    await first.add({day: 40000});
+    await first.add({day: 25000});
+    final restored = StudyTimeLedger(scope: scope, now: () => date);
+    expect((await restored.today(goalMinutes: 5)).milliseconds, 65000);
+    expect((await restored.today(goalMinutes: 5)).label, '1/5 phút');
+    date = date.add(const Duration(days: 1));
+    expect((await restored.today()).milliseconds, 0);
+    await restored.add({StudyTimeLedger.dateKey(date): 10000});
+    scope.selectForTesting('B');
+    final other = StudyTimeLedger(scope: scope, now: () => date);
+    expect((await other.today()).milliseconds, 0);
+    await expectLater(first.add({day: 9999}), throwsA(isA<UserScopeException>()));
+    scope.selectForTesting('A');
+    date = DateTime(2026, 12, 24);
+    expect((await StudyTimeLedger(scope: scope, now: () => date).today()).milliseconds, 65000);
+    scope.selectForTesting(null);
+    final anonymous = StudyTimeLedger(scope: scope, now: () => date);
+    expect((await anonymous.today()).milliseconds, 0);
+    await expectLater(anonymous.add({day: 1000}),
+        throwsA(isA<UserScopeException>()));
+  });
+}

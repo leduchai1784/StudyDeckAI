@@ -242,7 +242,7 @@ void main() {
         ));
         expect(find.textContaining('10 phút/ngày'), findsOneWidget, reason: visibleText());
         expect(find.text('Reading fixture'), findsOneWidget);
-        expect(find.text('0/1 bài'), findsOneWidget);
+        expect(find.text('0/10 phút'), findsOneWidget);
         String? homeGoal() =>
             tester.widget<HomeFoundation>(find.byType(HomeFoundation)).data.goal;
         expect(homeGoal(), expectedGoal);
@@ -278,7 +278,7 @@ void main() {
         await tap(find.byIcon(Icons.home_outlined));
         expect(find.textContaining('30 phút/ngày'), findsOneWidget, reason: visibleText());
         expect(find.textContaining('10 phút/ngày'), findsNothing);
-        expect(find.text('0/3 bài'), findsOneWidget);
+        expect(find.text('0/30 phút'), findsOneWidget);
         expect(find.text('Listening fixture'), findsOneWidget);
         expect(find.text('Reading fixture'), findsNothing);
         expect(homeGoal(), expectedGoal);

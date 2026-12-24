@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../services/learner_setup.dart';
@@ -8,9 +9,11 @@ import 'user_routes.dart';
 class AppRouter {
   static final GoRouter router = create(LearnerSetup.instance);
 
-  static GoRouter create(LearnerSetup setup) => GoRouter(
+  static GoRouter create(LearnerSetup setup,
+      {List<NavigatorObserver> observers = const []}) => GoRouter(
         initialLocation: '/entry',
         routes: userRoutes,
+        observers: observers,
         refreshListenable: setup,
         redirect: (context, state) => redirectFor(setup, state.matchedLocation,
             editing: state.uri.queryParameters['edit'] == 'true'),

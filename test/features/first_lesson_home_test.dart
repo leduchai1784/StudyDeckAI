@@ -5,6 +5,7 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
 
 void main() {
   for (final width in [320.0, 390.0]) {
@@ -47,12 +48,9 @@ void main() {
                             extra: {'lessonId': 'fixture-grammar'}),
                     entryCheckReason: null,
                     roadmap: RoadmapDailyGoalSummary(
-                        targetLessons:
-                            scenario == 'warmup' || scenario == 'empty' ? 0 : 1,
+                        studyTime: DailyStudyTime(goalMinutes:
+                            scenario == 'warmup' || scenario == 'empty' ? null : 15),
                         completedLessons: 0,
-                        remainingLessons: 1,
-                        progressPercent: 0,
-                        timeGoalLabel: '15 phút',
                         subtitle: '',
                         nextLessonId: '',
                         nextLessonTitle: '',

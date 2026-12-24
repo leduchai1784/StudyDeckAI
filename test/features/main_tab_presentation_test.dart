@@ -7,6 +7,7 @@ import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/features/learning/widgets/learning_overview.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
 
 void main() {
   setUp(() {
@@ -19,11 +20,8 @@ void main() {
     streak: 0,
     dueCount: 0,
     roadmap: RoadmapDailyGoalSummary(
-      targetLessons: 1,
+      studyTime: DailyStudyTime(goalMinutes: 15),
       completedLessons: 0,
-      remainingLessons: 1,
-      progressPercent: 0,
-      timeGoalLabel: '15 phút',
       subtitle: '',
       nextLessonId: '',
       nextLessonTitle: '',

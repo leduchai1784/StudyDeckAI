@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../services/learner_setup.dart';
 
 import 'routes/app_router.dart';
+import 'routes/study_time_tracking.dart';
 import 'theme.dart';
 import 'theme_mode_provider.dart';
 import '../core/storage/user_scope.dart';
@@ -17,12 +18,15 @@ class StudyDeckApp extends StatefulWidget {
 
 class _StudyDeckAppState extends State<StudyDeckApp> {
   late GoRouter _router;
+  late StudyTimeNavigatorObserver _studyObserver;
   int _epoch = UserScope.instance.generation;
 
   @override
   void initState() {
     super.initState();
-    _router = AppRouter.create(LearnerSetup.instance);
+    _studyObserver = StudyTimeNavigatorObserver();
+    _router = AppRouter.create(LearnerSetup.instance,
+        observers: [_studyObserver]);
     _epoch = UserScope.instance.generation;
     UserScope.instance.addListener(_scopeChanged);
   }
@@ -30,18 +34,25 @@ class _StudyDeckAppState extends State<StudyDeckApp> {
   void _scopeChanged() {
     if (!mounted || _epoch == UserScope.instance.generation) return;
     final previous = _router;
+    final previousObserver = _studyObserver;
     setState(() {
       _epoch = UserScope.instance.generation;
       // Discard the old back stack, route extras and shell branch caches.
-      _router = AppRouter.create(LearnerSetup.instance);
+      _studyObserver = StudyTimeNavigatorObserver();
+      _router = AppRouter.create(LearnerSetup.instance,
+          observers: [_studyObserver]);
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      previous.dispose();
+      previousObserver.active.dispose();
+    });
   }
 
   @override
   void dispose() {
     UserScope.instance.removeListener(_scopeChanged);
     _router.dispose();
+    _studyObserver.active.dispose();
     super.dispose();
   }
 
@@ -59,12 +70,15 @@ class _StudyDeckAppState extends State<StudyDeckApp> {
                   scrollBehavior: const _NoStretchScrollBehavior(),
                   routerConfig: _router,
                   builder: (context, child) {
-                    return GestureDetector(
+                    return StudyTimeTracking(
+                      active: _studyObserver.active,
+                      child: GestureDetector(
                       behavior: HitTestBehavior.translucent,
                       onTap: () {
                         FocusManager.instance.primaryFocus?.unfocus();
                       },
                       child: child ?? const SizedBox.shrink(),
+                      ),
                     );
                   },
                 )));
