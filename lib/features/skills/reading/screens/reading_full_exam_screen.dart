@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/storage/user_scope.dart';
 import '../../../../services/assessment_service.dart';
+import '../../../../services/reading_full_score_repository.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/foundation_buttons.dart';
@@ -28,6 +29,7 @@ class ReadingFullExamScreen extends StatefulWidget {
 
 class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
   late final _submissionKey = AssessmentService.submissionKey();
+  late final ReadingFullScoreRepository _scores;
   final _choices = <String, Set<String>>{};
   final _text = <String, String>{};
   Map<String, String>? _frozen;
@@ -39,6 +41,7 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
   @override
   void initState() {
     super.initState();
+    _scores = ReadingFullScoreRepository(scope: widget.lease.scope);
     widget.lease.scope.addListener(_ownerChanged);
     _begin();
   }
@@ -130,10 +133,19 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
           .submitFullReading(attempt, answers)
           .timeout(const Duration(seconds: 20));
       widget.lease.validate(writing: true);
-      if (outcome['total_questions'] != ReadingFullExam.length ||
+      if (outcome['result_id'] != attempt ||
+          outcome['total_questions'] != ReadingFullExam.length ||
           (outcome['score'] as int) > answers.length) {
         throw const FormatException('Reading total changed');
       }
+      final receipt = widget.exam.id == ReadingFullPracticeScore.testId
+          ? ReadingFullPracticeScore.fromOutcome(
+              examId: widget.exam.id,
+              attemptId: attempt,
+              answeredCount: answers.length,
+              outcome: outcome,
+              receivedAt: DateTime.now())
+          : null;
       if (!mounted) return;
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
@@ -145,6 +157,8 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
             attempt: attempt,
             answers: answers,
             score: outcome['score'] as int,
+            receipt: receipt,
+            scores: _scores,
           ),
         ),
       );
@@ -338,6 +352,8 @@ class _ReadingFullResult extends StatefulWidget {
     required this.attempt,
     required this.answers,
     required this.score,
+    required this.receipt,
+    required this.scores,
   });
 
   final ReadingFullExam exam;
@@ -346,6 +362,8 @@ class _ReadingFullResult extends StatefulWidget {
   final String attempt;
   final Map<String, String> answers;
   final int score;
+  final ReadingFullPracticeScore? receipt;
+  final ReadingFullScoreRepository scores;
 
   @override
   State<_ReadingFullResult> createState() => _ReadingFullResultState();
@@ -356,6 +374,8 @@ enum _ReadingReviewFilter { all, incorrect, unanswered, needsReview }
 class _ReadingFullResultState extends State<_ReadingFullResult> {
   Map<String, ({String answer, String explanation, bool correct})>? _review;
   bool _loading = false;
+  bool? _receiptSaved;
+  bool _savingReceipt = false;
   var _filter = _ReadingReviewFilter.all;
 
   bool _visible(ReadingFullQuestion question) {
@@ -391,6 +411,7 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
     super.initState();
     widget.lease.scope.addListener(_ownerChanged);
     _loadReview();
+    _saveReceipt();
   }
 
   @override
@@ -400,6 +421,26 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
   }
 
   void _ownerChanged() => setState(() {});
+
+  // A local storage failure cannot erase an acknowledged server score.
+  // Retry saves this immutable receipt; it never calls the grader again.
+  Future<void> _saveReceipt() async {
+    final receipt = widget.receipt;
+    if (receipt == null || _savingReceipt || _receiptSaved == true) return;
+    setState(() => _savingReceipt = true);
+    try {
+      widget.lease.validate(writing: true);
+      await widget.scores.record(receipt);
+      widget.lease.validate(writing: true);
+      if (mounted) setState(() => _receiptSaved = true);
+    } catch (_) {
+      if (mounted && widget.lease.isCurrent) {
+        setState(() => _receiptSaved = false);
+      }
+    } finally {
+      if (mounted) setState(() => _savingReceipt = false);
+    }
+  }
 
   Future<void> _loadReview() async {
     if (_loading) return;
@@ -469,6 +510,13 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
                       Text('Sai ${widget.answers.length - widget.score} • '
                           'Bỏ trống ${ReadingFullExam.length - widget.answers.length}'),
                       const Text('Điểm từ máy chủ; không quy đổi band IELTS.'),
+                      if (_receiptSaved == true)
+                        const Text('Đã lưu điểm trên thiết bị này.'),
+                      if (_receiptSaved == false) ...[
+                        const Text('Chưa lưu được điểm trên thiết bị. Điểm máy chủ không thay đổi.'),
+                        SecondaryButton(label: 'Lưu lại kết quả',
+                            onPressed: _savingReceipt ? null : _saveReceipt),
+                      ],
                     ]),
                     if (_loading) const LinearProgressIndicator(),
                     if (!_loading && _review == null) ...[
