@@ -156,6 +156,7 @@ create function studydeck_private.grammar_nouns_actor() returns uuid
 language plpgsql stable set search_path='' as $$
 declare who uuid:=auth.uid(); begin
  if who is null or coalesce(auth.jwt()->>'role','')<>'authenticated'
+   or coalesce(auth.jwt()->>'is_anonymous','false') <> 'false'
    or not coalesce(public.has_current_learner_consent(),false)
  then raise exception 'Learner consent required' using errcode='42501'; end if;
  return who;
@@ -200,8 +201,8 @@ r studydeck_private.grammar_nouns_release%rowtype;
 begin
  if p_submission_key is null then raise exception 'Submission key required'; end if;
  perform pg_advisory_xact_lock(hashtext(who::text),hashtext('grammar_nouns_v1'));
+ select * into strict r from studydeck_private.grammar_nouns_release where section_id=p_section for share;
  perform studydeck_private.grammar_nouns_unit(p_section,true);
- select * into strict r from studydeck_private.grammar_nouns_release where section_id=p_section;
  select * into a from studydeck_private.grammar_nouns_attempt where owner_id=who and submission_key=p_submission_key;
  if found then
   if a.section_id<>p_section or a.release_sha<>r.release_sha then raise exception 'Submission key conflict'; end if;
@@ -220,6 +221,7 @@ declare who uuid:=studydeck_private.grammar_nouns_actor(); a studydeck_private.g
 begin
  select * into a from studydeck_private.grammar_nouns_attempt where id=p_attempt_id and owner_id=who for update;
  if not found then raise exception 'Attempt unavailable' using errcode='42501'; end if;
+ perform 1 from studydeck_private.grammar_nouns_release where section_id=a.section_id for share;
  u:=studydeck_private.grammar_nouns_unit(a.section_id,true);
  if not exists(select 1 from studydeck_private.grammar_nouns_release where section_id=a.section_id and release_sha=a.release_sha) then raise exception 'Attempt release changed'; end if;
  if a.submitted_at is not null then
