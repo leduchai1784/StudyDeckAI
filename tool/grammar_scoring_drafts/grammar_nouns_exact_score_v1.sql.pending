@@ -1,0 +1,264 @@
+-- PENDING ONLY. Never auto-apply, stage or enable in production.
+begin;
+set local lock_timeout='5s';
+do $$ begin
+ if to_regprocedure('studydeck_private.grammar_public_json(jsonb)') is null
+ or to_regprocedure('public.get_catalog_lessons(uuid,integer,integer)') is null
+ or to_regprocedure('public.has_current_learner_consent()') is null then
+ raise exception 'Grammar prerequisites unavailable'; end if;
+end $$;
+
+create table studydeck_private.grammar_nouns_source (
+ lesson_id uuid primary key check(lesson_id='cada0826-3698-4f96-8490-7088c89beb5d'),
+ course_id uuid not null check(course_id='75b34a76-7492-499e-a123-56bfc82ad887'),
+ original_content text not null,
+ original_sha text not null check(original_sha='e2ca2ed6a69676ae1c457f319a364991f5dde632a1360e648ebb99628de375b6'),
+ public_sha text not null check(public_sha='6ac9289d42b6b9f4324d887dfcd232e0b22e460065afa317623949f56610e448')
+);
+create table studydeck_private.grammar_nouns_release (
+ section_id text primary key,
+ lesson_id uuid not null references studydeck_private.grammar_nouns_source(lesson_id),
+ section_sha text not null,
+ question_count integer not null check(question_count>0),
+ release_sha text unique not null,
+ enabled boolean not null default false,
+ public_access boolean not null default false,
+ check(not public_access or enabled)
+);
+create table studydeck_private.grammar_nouns_audience (
+ section_id text references studydeck_private.grammar_nouns_release(section_id),
+ user_id uuid references auth.users(id) on delete cascade,
+ primary key(section_id,user_id)
+);
+create table studydeck_private.grammar_nouns_attempt (
+ id uuid primary key default gen_random_uuid(),
+ owner_id uuid not null references auth.users(id) on delete cascade,
+ section_id text not null references studydeck_private.grammar_nouns_release(section_id),
+ release_sha text not null,
+ submission_key uuid not null,
+ question_count integer not null check(question_count>0),
+ created_at timestamptz not null default now(),
+ submitted_at timestamptz,
+ answers jsonb,
+ score integer check(score between 0 and question_count),
+ unique(owner_id,submission_key),
+ check((submitted_at is null and answers is null and score is null) or
+       (submitted_at is not null and answers is not null and score is not null))
+);
+alter table studydeck_private.grammar_nouns_source enable row level security;
+alter table studydeck_private.grammar_nouns_release enable row level security;
+alter table studydeck_private.grammar_nouns_audience enable row level security;
+alter table studydeck_private.grammar_nouns_attempt enable row level security;
+revoke all on studydeck_private.grammar_nouns_source,studydeck_private.grammar_nouns_release,
+ studydeck_private.grammar_nouns_audience,studydeck_private.grammar_nouns_attempt from public,anon,authenticated;
+
+create function studydeck_private.grammar_nouns_hash(p text) returns text
+language sql immutable strict set search_path='' as $$
+ select encode(sha256(convert_to(p,'UTF8')),'hex')
+$$;
+create function studydeck_private.grammar_nouns_candidates()
+returns table(section_id text,question_count int,section_sha text)
+language sql immutable set search_path='' as $$ values
+('grm-nouns_sub_1',49,'ef0f2e0d39b05b3b12c6ca0032eda272e434f337a490a11edb0ec3a377d904d6'),
+('grm-nouns_sub_2',54,'45029ecdf7638e24c18083c2963442be0c48979fe02197af2c586d26ed0ec001'),
+('grm-nouns_sub_3',45,'f8628455655c50312ac6f837ec2188bfaba4aef6a555e9ebd081152aab5e9152'),
+('grm-nouns_sub_4',49,'08b359f99d408423ce2e8655517774706a804aca19881d43e8257d7177726e12'),
+('grm-nouns_sub_5',43,'7e41a7046f2eb2cc484d9313538d5df239a883bf69d41af7894b5d9dd6e69a1f'),
+('grm-nouns_sub_6',100,'6dfe9f836ec9ed6f10a62cbf1e6a67fa891742db5e4c54ae50e1fe6d4abf4645')
+$$;
+create function studydeck_private.grammar_nouns_release_hash(p_section text,p_sha text,p_count int)
+returns text language sql immutable strict set search_path='' as $$
+ select studydeck_private.grammar_nouns_hash(jsonb_build_array(
+ 'grammar_nouns_exact_v1','cada0826-3698-4f96-8490-7088c89beb5d',
+ 'e2ca2ed6a69676ae1c457f319a364991f5dde632a1360e648ebb99628de375b6',
+ '6ac9289d42b6b9f4324d887dfcd232e0b22e460065afa317623949f56610e448',
+ p_section,p_sha,p_count)::text)
+$$;
+create function studydeck_private.grammar_nouns_catalog_pin(p_hash text)
+returns boolean language sql stable set search_path='' as $$
+ select count(*)=1 from public.courses c join public.lessons l on l.course_id=c.id
+ where c.id='75b34a76-7492-499e-a123-56bfc82ad887'
+ and l.id='cada0826-3698-4f96-8490-7088c89beb5d' and l.order_index=1
+ and c.topic='studydeck.catalog.v1.grammar'
+ and c.review_status in('pending','approved') and l.review_status in('pending','approved')
+ and (c.review_status='approved' or c.catalog_access='reference')
+ and (l.review_status='approved' or l.catalog_access='reference')
+ and c.description::jsonb->>'format'='studydeck.catalog.release.v1'
+ and c.description::jsonb->>'source_sha256'='5d30e555af7044bf4bab32ccdf08f19cfe2eda762961081a28bc119003aa7821'
+ and c.description::jsonb->>'state'='ready'
+ and c.description::jsonb->>'authorization'='Owner explicitly confirms ownership and requests upload in chat on 2026-12-14'
+ and studydeck_private.grammar_nouns_hash(c.description::jsonb::text)='7af89527e874209346b3096ebca74c4c9b22141a8f130d4e2e33e989d05d2604'
+ and studydeck_private.grammar_nouns_hash(l.content::jsonb::text)=p_hash
+$$;
+create function studydeck_private.stage_grammar_nouns(p_original_sha text,p_public_sha text)
+returns jsonb language plpgsql set search_path='' as $$
+declare src studydeck_private.grammar_nouns_source%rowtype; raw text; doc jsonb; sanitized jsonb;
+ before_projection jsonb; after_projection jsonb; u jsonb; candidate record; n integer;
+begin
+ if p_original_sha is distinct from 'e2ca2ed6a69676ae1c457f319a364991f5dde632a1360e648ebb99628de375b6'
+ or p_public_sha is distinct from '6ac9289d42b6b9f4324d887dfcd232e0b22e460065afa317623949f56610e448'
+ then raise exception 'Exact source confirmation required'; end if;
+ perform 1 from public.courses where id='75b34a76-7492-499e-a123-56bfc82ad887' for update;
+ select content into strict raw from public.lessons where id='cada0826-3698-4f96-8490-7088c89beb5d' for update;
+ select * into src from studydeck_private.grammar_nouns_source;
+ if found then
+  if not studydeck_private.grammar_nouns_catalog_pin(p_public_sha)
+   or studydeck_private.grammar_nouns_hash(src.original_content::jsonb::text)<>p_original_sha
+   or (select count(*) from studydeck_private.grammar_nouns_release)<>6 then raise exception 'Staged source drift'; end if;
+ else
+  if not studydeck_private.grammar_nouns_catalog_pin(p_original_sha) then raise exception 'Catalog pin mismatch'; end if;
+  doc:=raw::jsonb; sanitized:=studydeck_private.grammar_public_json(doc);
+  if doc->>'external_id' is distinct from 'grm_02_nouns'
+    or doc->>'format' is distinct from 'studydeck.catalog.lesson.v1'
+    or doc->>'kind' is distinct from 'grammar_lesson'
+    or doc->'payload'->>'id' is distinct from 'grm_02_nouns'
+    or doc->'payload'->>'questionCount' is distinct from '340'
+    or jsonb_array_length(doc->'payload'->'subtopics')<>6
+    or studydeck_private.grammar_nouns_hash(sanitized::text)<>p_public_sha
+    or studydeck_private.grammar_public_json(sanitized) is distinct from sanitized
+  then raise exception 'Envelope pin mismatch'; end if;
+  before_projection:=public.get_catalog_lessons('75b34a76-7492-499e-a123-56bfc82ad887',0,50);
+  if (select count(*) from jsonb_array_elements(before_projection) x
+      where x->>'id'='cada0826-3698-4f96-8490-7088c89beb5d' and (x->>'content')::jsonb=sanitized)<>1
+  then raise exception 'Reference projection mismatch'; end if;
+  insert into studydeck_private.grammar_nouns_source values
+   ('cada0826-3698-4f96-8490-7088c89beb5d','75b34a76-7492-499e-a123-56bfc82ad887',raw,p_original_sha,p_public_sha);
+  for candidate in select * from studydeck_private.grammar_nouns_candidates() loop
+   select value into strict u from jsonb_array_elements(doc->'payload'->'subtopics')
+    where value->>'id'=candidate.section_id;
+   if studydeck_private.grammar_nouns_hash(u::text)<>candidate.section_sha
+    or jsonb_array_length(u->'questions')<>candidate.question_count
+    or (select count(distinct q->>'id') from jsonb_array_elements(u->'questions') q)<>candidate.question_count
+    or exists(select 1 from jsonb_array_elements(u->'questions') q
+     where coalesce(jsonb_typeof(q->'id'),'')<>'string'
+      or coalesce(jsonb_typeof(q->'correctIndex'),'')<>'number'
+      or not exists(select 1 from jsonb_array_elements(q->'options') with ordinality o(v,i)
+         where (i-1)::text=q->>'correctIndex')
+      or coalesce(jsonb_typeof(q->'explanation'),'')<>'string')
+    then raise exception 'Section pin or key mismatch'; end if;
+   insert into studydeck_private.grammar_nouns_release(section_id,lesson_id,section_sha,question_count,release_sha)
+   values(candidate.section_id,'cada0826-3698-4f96-8490-7088c89beb5d',candidate.section_sha,candidate.question_count,
+    studydeck_private.grammar_nouns_release_hash(candidate.section_id,candidate.section_sha,candidate.question_count));
+  end loop;
+  update public.lessons set content=sanitized::text
+   where id='cada0826-3698-4f96-8490-7088c89beb5d' and course_id='75b34a76-7492-499e-a123-56bfc82ad887';
+  get diagnostics n=row_count;
+  after_projection:=public.get_catalog_lessons('75b34a76-7492-499e-a123-56bfc82ad887',0,50);
+  if n<>1 or after_projection is distinct from before_projection
+   or not studydeck_private.grammar_nouns_catalog_pin(p_public_sha)
+  then raise exception 'Reference redaction failed'; end if;
+ end if;
+ return (select jsonb_agg(jsonb_build_object('section_id',section_id,'release_sha',release_sha,'question_count',question_count,
+    'enabled',enabled,'public_access',public_access) order by section_id) from studydeck_private.grammar_nouns_release);
+end $$;
+
+create function studydeck_private.grammar_nouns_actor() returns uuid
+language plpgsql stable set search_path='' as $$
+declare who uuid:=auth.uid(); begin
+ if who is null or coalesce(auth.jwt()->>'role','')<>'authenticated'
+   or not coalesce(public.has_current_learner_consent(),false)
+ then raise exception 'Learner consent required' using errcode='42501'; end if;
+ return who;
+end $$;
+create function studydeck_private.grammar_nouns_unit(p_section text,p_audience boolean) returns jsonb
+language plpgsql stable set search_path='' as $$
+declare r studydeck_private.grammar_nouns_release%rowtype; s studydeck_private.grammar_nouns_source%rowtype; u jsonb; who uuid;
+begin
+ select * into strict r from studydeck_private.grammar_nouns_release where section_id=p_section;
+ select * into strict s from studydeck_private.grammar_nouns_source where lesson_id=r.lesson_id;
+ if p_audience then
+  who:=studydeck_private.grammar_nouns_actor();
+  if not r.enabled or (not r.public_access and not exists(select 1 from studydeck_private.grammar_nouns_audience a where a.section_id=p_section and a.user_id=who))
+  then raise exception 'Release unavailable' using errcode='42501'; end if;
+ end if;
+ if not studydeck_private.grammar_nouns_catalog_pin(s.public_sha)
+ or studydeck_private.grammar_nouns_hash(s.original_content::jsonb::text)<>s.original_sha
+ or r.release_sha<>studydeck_private.grammar_nouns_release_hash(r.section_id,r.section_sha,r.question_count)
+ then raise exception 'Release drift'; end if;
+ select value into strict u from jsonb_array_elements(s.original_content::jsonb->'payload'->'subtopics') where value->>'id'=p_section;
+ if studydeck_private.grammar_nouns_hash(u::text)<>r.section_sha then raise exception 'Section drift'; end if;
+ return u;
+end $$;
+create function studydeck_private.set_grammar_nouns_release(p_section text,p_sha text,p_enabled boolean,p_public boolean)
+returns void language plpgsql set search_path='' as $$
+begin
+ if p_enabled is null or p_public is null or (p_public and not p_enabled) then raise exception 'Invalid release state'; end if;
+ if p_enabled then perform studydeck_private.grammar_nouns_unit(p_section,false); end if;
+ update studydeck_private.grammar_nouns_release set enabled=p_enabled,public_access=p_public
+ where section_id=p_section and release_sha=p_sha;
+ if not found then raise exception 'Release hash mismatch'; end if;
+end $$;
+
+create function public.get_grammar_nouns_section(p_section text) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+begin return studydeck_private.grammar_public_json(studydeck_private.grammar_nouns_unit(p_section,true)); end $$;
+
+create function public.begin_grammar_nouns_attempt(p_section text,p_submission_key uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare who uuid:=studydeck_private.grammar_nouns_actor(); a studydeck_private.grammar_nouns_attempt%rowtype;
+r studydeck_private.grammar_nouns_release%rowtype;
+begin
+ if p_submission_key is null then raise exception 'Submission key required'; end if;
+ perform pg_advisory_xact_lock(hashtext(who::text),hashtext('grammar_nouns_v1'));
+ perform studydeck_private.grammar_nouns_unit(p_section,true);
+ select * into strict r from studydeck_private.grammar_nouns_release where section_id=p_section;
+ select * into a from studydeck_private.grammar_nouns_attempt where owner_id=who and submission_key=p_submission_key;
+ if found then
+  if a.section_id<>p_section or a.release_sha<>r.release_sha then raise exception 'Submission key conflict'; end if;
+ else
+  if (select count(*) from studydeck_private.grammar_nouns_attempt where owner_id=who and created_at>now()-interval '1 hour')>=60
+   then raise exception 'Attempt limit'; end if;
+  insert into studydeck_private.grammar_nouns_attempt(owner_id,section_id,release_sha,submission_key,question_count)
+   values(who,p_section,r.release_sha,p_submission_key,r.question_count) returning * into a;
+ end if;
+ return jsonb_build_object('attempt_id',a.id,'total_questions',a.question_count);
+end $$;
+
+create function public.submit_grammar_nouns_answers(p_attempt_id uuid,p_answers jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare who uuid:=studydeck_private.grammar_nouns_actor(); a studydeck_private.grammar_nouns_attempt%rowtype; u jsonb; points integer;
+begin
+ select * into a from studydeck_private.grammar_nouns_attempt where id=p_attempt_id and owner_id=who for update;
+ if not found then raise exception 'Attempt unavailable' using errcode='42501'; end if;
+ u:=studydeck_private.grammar_nouns_unit(a.section_id,true);
+ if not exists(select 1 from studydeck_private.grammar_nouns_release where section_id=a.section_id and release_sha=a.release_sha) then raise exception 'Attempt release changed'; end if;
+ if a.submitted_at is not null then
+  if p_answers is distinct from a.answers then raise exception 'Submitted answers immutable'; end if;
+ else
+  if coalesce(jsonb_typeof(p_answers),'')<>'object' then raise exception 'Answers required'; end if;
+  if (select count(*) from jsonb_object_keys(p_answers))<>a.question_count
+    or exists(select 1 from jsonb_array_elements(u->'questions') q where
+      coalesce(jsonb_typeof(p_answers->(q->>'id')),'')<>'string'
+      or not exists(select 1 from jsonb_array_elements(q->'options') with ordinality o(v,i)
+          where (i-1)::text=p_answers->>(q->>'id')))
+   then raise exception 'Full valid answers required'; end if;
+  select count(*) into points from jsonb_array_elements(u->'questions') q where q->>'correctIndex'=p_answers->>(q->>'id');
+  update studydeck_private.grammar_nouns_attempt set submitted_at=now(),answers=p_answers,score=points where id=a.id returning * into a;
+ end if;
+ return jsonb_build_object('result_id',a.id,'score',a.score,'total_questions',a.question_count,
+   'band_score',null,'score_origin','server_exact_v1');
+end $$;
+create function public.get_grammar_nouns_review(p_attempt_id uuid) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare who uuid:=studydeck_private.grammar_nouns_actor(); a studydeck_private.grammar_nouns_attempt%rowtype; u jsonb; answer_map jsonb;
+begin
+ select * into a from studydeck_private.grammar_nouns_attempt where id=p_attempt_id and owner_id=who and submitted_at is not null;
+ if not found then raise exception 'Review unavailable' using errcode='42501'; end if;
+ u:=studydeck_private.grammar_nouns_unit(a.section_id,true);
+ if not exists(select 1 from studydeck_private.grammar_nouns_release where section_id=a.section_id and release_sha=a.release_sha) then raise exception 'Attempt release changed'; end if;
+ select jsonb_object_agg(q->>'id',jsonb_build_object('answer',q->>'correctIndex','explanation',q->>'explanation')) into answer_map
+ from jsonb_array_elements(u->'questions') q;
+ return jsonb_build_object('attempt_id',a.id,'submitted_answers',a.answers,'questions',answer_map,'transcripts','{}'::jsonb);
+end $$;
+
+revoke all on function studydeck_private.grammar_nouns_hash(text),studydeck_private.grammar_nouns_candidates(),
+ studydeck_private.grammar_nouns_release_hash(text,text,int),studydeck_private.grammar_nouns_catalog_pin(text),
+ studydeck_private.stage_grammar_nouns(text,text),studydeck_private.grammar_nouns_actor(),
+ studydeck_private.grammar_nouns_unit(text,boolean),studydeck_private.set_grammar_nouns_release(text,text,boolean,boolean)
+ from public,anon,authenticated;
+revoke all on function public.get_grammar_nouns_section(text),public.begin_grammar_nouns_attempt(text,uuid),
+ public.submit_grammar_nouns_answers(uuid,jsonb),public.get_grammar_nouns_review(uuid) from public,anon,authenticated;
+grant execute on function public.get_grammar_nouns_section(text),public.begin_grammar_nouns_attempt(text,uuid),
+ public.submit_grammar_nouns_answers(uuid,jsonb),public.get_grammar_nouns_review(uuid) to authenticated;
+-- No stage, release, grants to audience, or catalog UPDATE executed on installation.
+commit;
