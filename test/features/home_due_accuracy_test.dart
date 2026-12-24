@@ -47,13 +47,26 @@ void main() {
         Object? body = [];
         switch (request.url.path) {
           case '/auth/v1/user':
-            body = user();
-            final gate = authGate;
-            if (gate != null) {
-              final entered = authEntered;
-              if (entered != null && !entered.isCompleted) entered.complete();
-              await gate.future;
+            if (request.method == 'PUT') {
+              final payload = jsonDecode(request.body) as Map<String, dynamic>;
+              body = {...user(), 'user_metadata': payload['data']};
+            } else {
+              body = user();
+              final gate = authGate;
+              if (gate != null) {
+                final entered = authEntered;
+                if (entered != null && !entered.isCompleted) entered.complete();
+                await gate.future;
+              }
             }
+          case '/rest/v1/users':
+            body = {
+              'id': owner,
+              'full_name': 'Older DB name',
+              'avatar_url': '',
+            };
+          case '/rest/v1/rpc/sync_learner_profile':
+            body = null;
           case '/rest/v1/rpc/get_learner_setup':
             body = {
               'user_id': owner,
@@ -162,6 +175,42 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(storage.namespace!);
       expect(raw ?? '', isNot(contains('profile_cache_user_id')));
+    } finally {
+      if (!gate.isCompleted) gate.complete();
+      await pending;
+    }
+  });
+
+  test('late same-account profile read cannot overwrite a successful edit',
+      () async {
+    await signIn('profile-edit-race');
+    final gate = Completer<void>();
+    authGate = gate;
+    authEntered = Completer<void>();
+    final pending = UserService().getUserInfo();
+    await authEntered!.future.timeout(const Duration(seconds: 2));
+    authGate = null;
+    authEntered = null;
+    try {
+      final editor = UserService();
+      final saved = await editor.updateUserInfo(
+        firstname: 'Saved',
+        lastname: 'Learner',
+      );
+      expect(saved['success'], isTrue);
+      final avatar = base64Encode([1, 2, 3]);
+      expect((await editor.updateAvatar(base64Avatar: avatar))['success'],
+          isTrue);
+      gate.complete();
+      final old = await pending;
+      expect(old['success'], isFalse);
+      expect(old['message'], 'Hồ sơ vừa thay đổi. Vui lòng tải lại.');
+      final cached = await editor.cachedPresentation();
+      expect(cached['user_name'], 'Saved Learner');
+      expect(cached['user_avatar'], avatar);
+      final home = await editor.localPresentation();
+      expect(home['user_name'], 'Saved Learner');
+      expect(home['user_avatar'], avatar);
     } finally {
       if (!gate.isCompleted) gate.complete();
       await pending;

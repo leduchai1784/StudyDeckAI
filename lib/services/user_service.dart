@@ -15,6 +15,7 @@ class UserService {
     _storage = UserScopedStorage();
   }
   late final UserScopedStorage _storage;
+  static const _presentationRevisionKey = 'profile_presentation_revision_v1';
 
   Future<Map<String, String?>> cachedPresentation() => _storage.run(() async {
         final prefs = await _storage.open();
@@ -103,6 +104,11 @@ class UserService {
         return {'success': false, 'message': 'Chưa đăng nhập tài khoản.'};
       }
 
+      // Capture a local edit revision before remote reads. Releasing the
+      // owner queue must not allow an older response to overwrite a save.
+      final revision = await _storage.run(() async =>
+          (await _storage.open()).getInt(_presentationRevisionKey) ?? 0);
+
       // Refresh user metadata from Supabase when online (best-effort)
       User activeUser = user;
       try {
@@ -139,6 +145,13 @@ class UserService {
         final current = _client.auth.currentUser;
         if (!_storage.lease.isCurrent || current?.id != user.id) {
           return {'success': false, 'message': 'Phiên đăng nhập đã thay đổi.'};
+        }
+        final local = await _storage.open();
+        if ((local.getInt(_presentationRevisionKey) ?? 0) != revision) {
+          return {
+            'success': false,
+            'message': 'Hồ sơ vừa thay đổi. Vui lòng tải lại.',
+          };
         }
         if (!identical(current, user)) activeUser = current!;
         final meta = Map<String, dynamic>.from(activeUser.userMetadata ?? {});
@@ -265,6 +278,8 @@ class UserService {
         }
         await prefs.setString('profile_cache_user_id', user.id);
         await prefs.setString('user_name', fullName);
+        await prefs.setInt(_presentationRevisionKey,
+            (prefs.getInt(_presentationRevisionKey) ?? 0) + 1);
 
         return {
           'success': true,
@@ -301,6 +316,8 @@ class UserService {
         await prefs.setString('avatar_${user.id}', base64Avatar);
         await prefs.setString('profile_cache_user_id', user.id);
         await prefs.setString('user_avatar', base64Avatar);
+        await prefs.setInt(_presentationRevisionKey,
+            (prefs.getInt(_presentationRevisionKey) ?? 0) + 1);
 
         return {
           'success': true,
