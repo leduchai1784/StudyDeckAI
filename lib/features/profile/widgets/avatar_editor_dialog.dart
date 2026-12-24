@@ -4,28 +4,55 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
+import '../../../core/storage/user_scope.dart';
 
 class AvatarEditorDialog extends StatefulWidget {
   final Uint8List imageBytes;
+  final UserLease lease;
   final Future<bool> Function(Uint8List croppedBytes) onConfirm;
 
   const AvatarEditorDialog({
     super.key,
     required this.imageBytes,
+    required this.lease,
     required this.onConfirm,
   });
 
   static Future<bool?> show(
     BuildContext context, {
     required Uint8List imageBytes,
+    required UserLease lease,
     required Future<bool> Function(Uint8List croppedBytes) onConfirm,
   }) {
+    if (!lease.isCurrent || lease.owner == null) {
+      return Future.value(false);
+    }
     return showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AvatarEditorDialog(
-        imageBytes: imageBytes,
-        onConfirm: onConfirm,
+      builder: (ctx) => ListenableBuilder(
+        listenable: lease.scope,
+        builder: (context, _) {
+          if (!lease.isCurrent) {
+            // This route is independent of the editor underneath it. Remove
+            // the image widget (and its decoded image) when its owner expires.
+            return AlertDialog(
+              title: const Text('Phiên đăng nhập đã thay đổi'),
+              content: const Text('Ảnh chưa lưu đã được đóng.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Đóng'),
+                ),
+              ],
+            );
+          }
+          return AvatarEditorDialog(
+            imageBytes: imageBytes,
+            lease: lease,
+            onConfirm: onConfirm,
+          );
+        },
       ),
     );
   }
@@ -60,11 +87,20 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
     _decodeImage();
   }
 
+  bool get _current => mounted && widget.lease.isCurrent;
+
+  @override
+  void dispose() {
+    _decodedImage?.dispose();
+    super.dispose();
+  }
+
   Future<void> _decodeImage() async {
+    ui.Codec? codec;
     try {
-      final codec = await ui.instantiateImageCodec(widget.imageBytes);
+      codec = await ui.instantiateImageCodec(widget.imageBytes);
       final frame = await codec.getNextFrame();
-      if (mounted) {
+      if (_current) {
         setState(() {
           _decodedImage = frame.image;
           _naturalWidth = frame.image.width.toDouble();
@@ -73,12 +109,16 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
           _scale = _minScale;
           _offset = Offset.zero;
         });
+      } else {
+        frame.image.dispose();
       }
-    } catch (e) {
-      if (mounted) {
+    } catch (_) {
+      if (_current) {
         setState(() => _isLoadingImage = false);
         Navigator.of(context).pop(false);
       }
+    } finally {
+      codec?.dispose();
     }
   }
 
@@ -219,24 +259,32 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
     canvas.restore();
 
     final picture = recorder.endRecording();
-    final img = await picture.toImage(targetSize, targetSize);
-    final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
-    return byteData?.buffer.asUint8List();
+    ui.Image? img;
+    try {
+      img = await picture.toImage(targetSize, targetSize);
+      if (!_current) return null;
+      final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
+      return byteData?.buffer.asUint8List();
+    } finally {
+      img?.dispose();
+      picture.dispose();
+    }
   }
 
   Future<void> _handleConfirm() async {
-    if (_isSubmitting) return;
+    if (!_current || _isSubmitting || _decodedImage == null) return;
     setState(() => _isSubmitting = true);
 
     try {
       final croppedBytes = await _exportCroppedImage(targetSize: 512);
+      if (!_current) return;
       if (croppedBytes == null) {
         setState(() => _isSubmitting = false);
         return;
       }
 
       final success = await widget.onConfirm(croppedBytes);
-      if (!mounted) return;
+      if (!_current) return;
 
       if (success) {
         Navigator.of(context).pop(true);
@@ -244,7 +292,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
         setState(() => _isSubmitting = false);
       }
     } catch (e) {
-      if (mounted) {
+      if (_current) {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -403,33 +451,31 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
               const SizedBox(height: 18),
 
               // 5 Toolbar Buttons Row (Zoom In, Zoom Out, Rotate Left, Rotate Right, Flip)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpace.s8,
+                runSpacing: AppSpace.s8,
                 children: [
                   _buildToolbarButton(
                     icon: Icons.zoom_in,
                     tooltip: 'Phóng to (+)',
                     onTap: _zoomIn,
                   ),
-                  const SizedBox(width: AppSpace.s8),
                   _buildToolbarButton(
                     icon: Icons.zoom_out,
                     tooltip: 'Thu nhỏ (-)',
                     onTap: _zoomOut,
                   ),
-                  const SizedBox(width: AppSpace.s8),
                   _buildToolbarButton(
                     icon: Icons.rotate_left,
                     tooltip: 'Xoay trái 90°',
                     onTap: _rotateLeft,
                   ),
-                  const SizedBox(width: AppSpace.s8),
                   _buildToolbarButton(
                     icon: Icons.rotate_right,
                     tooltip: 'Xoay phải 90°',
                     onTap: _rotateRight,
                   ),
-                  const SizedBox(width: AppSpace.s8),
                   _buildToolbarButton(
                     icon: Icons.sync_rounded,
                     tooltip: 'Lật ngang (Flip)',
@@ -468,7 +514,9 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                   Expanded(
                     flex: 2,
                     child: ElevatedButton(
-                      onPressed: _isSubmitting ? null : _handleConfirm,
+                      onPressed: _isSubmitting || _isLoadingImage
+                          ? null
+                          : _handleConfirm,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.of(context).primary,
                         foregroundColor: Colors.white,

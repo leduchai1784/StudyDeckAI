@@ -1,16 +1,21 @@
 import 'dart:async';
 import 'package:studydeck_ai/features/profile/screens/profile_screen.dart';
 import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/edit_profile_screen.dart';
+import 'package:studydeck_ai/features/profile/widgets/avatar_editor_dialog.dart';
 
 void main() {
   const owner = '11111111-1111-4111-8111-111111111111';
@@ -112,7 +117,9 @@ void main() {
   });
 
   Future<void> showEditor(WidgetTester tester,
-      {bool fromProfile = false, double scale = 1}) async {
+      {bool fromProfile = false,
+      double scale = 1,
+      Future<XFile?> Function(ImageSource source)? pickAvatar}) async {
     final router =
         GoRouter(initialLocation: fromProfile ? '/' : '/edit-profile', routes: [
       GoRoute(
@@ -123,7 +130,7 @@ void main() {
           routes: [
             GoRoute(
                 path: 'edit-profile',
-                builder: (_, __) => const EditProfileScreen())
+                builder: (_, __) => EditProfileScreen(pickAvatar: pickAvatar))
           ]),
     ]);
     addTearDown(router.dispose);
@@ -301,4 +308,100 @@ void main() {
     expect(syncs, 0);
     await closeEditor(tester);
   });
+
+  Future<Uint8List> syntheticPng() async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.drawColor(Colors.blue, BlendMode.src);
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(4, 4);
+    try {
+      return (await image.toByteData(format: ui.ImageByteFormat.png))!
+          .buffer.asUint8List();
+    } finally {
+      image.dispose();
+      picture.dispose();
+    }
+  }
+
+  Future<void> pickGallery(WidgetTester tester) async {
+    await tester.tap(find.text('Đổi ảnh đại diện'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chọn ảnh từ Thư viện ảnh'));
+    await tester.pump();
+  }
+
+  testWidgets('late avatar picker result cannot open old account image',
+      (tester) async {
+    final pendingPicker = Completer<XFile?>();
+    await showEditor(tester, pickAvatar: (_) => pendingPicker.future);
+    final storage = UserScopedStorage();
+    final prefs = await SharedPreferences.getInstance();
+    final original = prefs.getString(storage.namespace!);
+    final bytes = await tester.runAsync(syntheticPng);
+    await pickGallery(tester);
+    await tester.pumpAndSettle();
+    UserScope.instance.blockForSignOut(supabase.client);
+    pendingPicker.complete(XFile.fromData(bytes!, name: 'fixture.png'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AvatarEditorDialog), findsNothing);
+    expect(find.textContaining('Phiên đăng nhập'), findsOneWidget);
+    expect(prefs.getString(storage.namespace!), original);
+    expect(writes, 0);
+    expect(tester.takeException(), isNull);
+    await closeEditor(tester);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('open avatar image disappears on session loss at $width',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final bytes = (await tester.runAsync(syntheticPng))!;
+      await showEditor(tester,
+          pickAvatar: (_) async => XFile.fromData(bytes, name: 'fixture.png'));
+      final storage = UserScopedStorage();
+      final prefs = await SharedPreferences.getInstance();
+      final original = prefs.getString(storage.namespace!);
+      await pickGallery(tester);
+      final confirm =
+          find.widgetWithText(ElevatedButton, 'Xác Nhận & Đổi');
+      // The image codec performs asynchronous work outside the fake clock.
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        });
+        if (confirm.evaluate().isNotEmpty &&
+            tester.widget<ElevatedButton>(confirm).onPressed != null) {
+          break;
+        }
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(AvatarEditorDialog), findsOneWidget);
+      expect(confirm, findsOneWidget);
+      final staleConfirm = tester.widget<ElevatedButton>(confirm).onPressed;
+      expect(staleConfirm, isNotNull);
+      expect(tester.takeException(), isNull);
+
+      UserScope.instance.blockForSignOut(supabase.client);
+      await tester.pumpAndSettle();
+      expect(find.byType(AvatarEditorDialog, skipOffstage: false), findsNothing);
+      expect(find.text('Ảnh chưa lưu đã được đóng.'), findsOneWidget);
+      expect(confirm, findsNothing);
+      // A queued old confirmation cannot export or persist the image.
+      staleConfirm!();
+      await tester.pumpAndSettle();
+      expect(prefs.getString(storage.namespace!), original);
+      expect(writes, 0);
+      expect(find.byType(SnackBar), findsNothing);
+      await tester.tap(find.text('Đóng'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Phiên đăng nhập'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await closeEditor(tester);
+    });
+  }
 }
