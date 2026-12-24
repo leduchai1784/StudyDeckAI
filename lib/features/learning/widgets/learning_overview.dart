@@ -236,18 +236,21 @@ class _LearningOverviewState extends State<LearningOverview> {
   List<Widget> _skillRows(List<_LearningEntry> items) => [
         for (var i = 0; i < items.length; i += 2) ...[
           if (i > 0) const SizedBox(height: 12),
-          IntrinsicHeight(
+          // Full skill grid remains two columns. A filtered final skill has
+          // no sibling, so use the whole row rather than an empty half card.
+          if (i + 1 == items.length)
+            _tile(items[i])
+          else
+            IntrinsicHeight(
               child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _tile(items[i], stacked: true)),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: i + 1 < items.length
-                      ? _tile(items[i + 1], stacked: true)
-                      : const SizedBox.shrink()),
-            ],
-          )),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _tile(items[i], stacked: true)),
+                  const SizedBox(width: 12),
+                  Expanded(child: _tile(items[i + 1], stacked: true)),
+                ],
+              ),
+            ),
         ],
       ];
 

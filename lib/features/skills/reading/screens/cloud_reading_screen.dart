@@ -521,22 +521,42 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                     : ListView(
                         padding: const EdgeInsets.all(20),
                         children: [
-                          Text('Reading · ${_items.length} đề',
+                          Text(_more
+                              ? 'Reading · Đã tải ${_items.length} đề'
+                              : 'Reading · ${_items.length} đề',
                               style: Theme.of(context).textTheme.headlineSmall),
                           const Text(
-                              'Xem bài đọc và câu hỏi · Chưa mở chấm bài'),
+                              'Chọn đề để xem bài và kiểm tra khả năng chấm.'),
                           const SizedBox(height: 16),
                           TextField(
                             controller: _search,
                             onChanged: (_) => setState(() {}),
-                            decoration: const InputDecoration(
-                                labelText: 'Tìm đề Reading',
-                                prefixIcon: Icon(Icons.search)),
+                            decoration: InputDecoration(
+                              labelText: 'Tìm đề Reading',
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon: _search.text.isNotEmpty
+                                  ? IconButton(
+                                      tooltip: 'Xóa tìm kiếm',
+                                      onPressed: () => setState(_search.clear),
+                                      icon: const Icon(Icons.close),
+                                    )
+                                  : null,
+                            ),
                           ),
-                          if (visible.isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.all(20),
-                              child: Text('Chưa có bài Reading phù hợp.'),
+                          if (_items.isEmpty)
+                            LearningStatePanel(
+                              kind: LearningStateKind.empty,
+                              title: 'Chưa có đề Reading',
+                              message: 'Tải lại để cập nhật danh sách đề.',
+                              onRetry: _load,
+                            )
+                          else if (visible.isEmpty)
+                            LearningStatePanel(
+                              kind: LearningStateKind.empty,
+                              title: 'Chưa có bài Reading phù hợp.',
+                              message: _more
+                                  ? 'Tải thêm đề hoặc thử từ khóa khác.'
+                                  : 'Thử từ khóa khác hoặc xóa tìm kiếm.',
                             ),
                           for (final item in visible)
                             Card(
