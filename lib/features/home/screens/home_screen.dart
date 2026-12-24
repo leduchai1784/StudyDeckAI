@@ -137,8 +137,19 @@ class _HomeScreenState extends State<HomeScreen> {
         preferences: preferences,
         includeNextLesson: false,
       );
-      // Counts do not require preloading the entire vocabulary asset catalog.
-      final due = await _progress.getGlobalDueFlashcardsSummary();
+      // This is the locally saved due schedule, not a currently playable
+      // queue. Resolve catalog access only on opening SM2. A failed strict
+      // read is unknown; do not turn a corrupt schedule into a zero count.
+      int? dueCount;
+      try {
+        dueCount = (await _progress.getGlobalDueFlashcardsSummary(strict: true))
+            .totalDueCount;
+      } on UserScopeException {
+        rethrow;
+      } catch (_) {
+        // The rest of Home remains usable and the schedule can be retried.
+      }
+      if (!mounted || !_lease.isCurrent || version != _version) return;
       final decks = await _progress.getAllDeckProgress();
       final active =
           decks.values
@@ -162,7 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final personalChoice = regular == null &&
           !usePersonal &&
           personal.needsSelection &&
-          due.totalDueCount == 0;
+          !(dueCount != null && dueCount > 0);
       final entryCheck = await EntryCheckService().load().catchError(
             (_) => null,
           );
@@ -184,7 +195,8 @@ class _HomeScreenState extends State<HomeScreen> {
         remainingMinutes: roadmap.studyTime.remainingMinutes,
         roadmapSkills: preferences.savedSkills,
         hasContinuing: regular != null || usePersonal || personalChoice,
-        dueCount: due.totalDueCount,
+        // Only a known positive saved schedule takes review priority.
+        dueCount: dueCount ?? 0,
       );
       if (!mounted || !_lease.isCurrent || version != _version) return;
       setState(
@@ -201,7 +213,8 @@ class _HomeScreenState extends State<HomeScreen> {
           firstLesson: suggestion?.lesson,
           entryCheckReason: suggestion?.reason,
           entryCheckAvailable: entryCheck != null && !entryCheck.isComplete,
-          dueCount: due.totalDueCount,
+          dueCount: dueCount,
+          ownerLease: _lease,
           continuingDeck: usePersonal ? 'PERSONAL' : regular?.deckId,
           continuingIndex:
               candidate != null && usePersonal
@@ -255,6 +268,7 @@ class HomeSnapshot {
     required this.streak,
     required this.roadmap,
     required this.dueCount,
+    this.ownerLease,
     this.continuingDeck,
     this.personalResume,
     this.personalChoiceRequired = false,
@@ -268,7 +282,10 @@ class HomeSnapshot {
   final bool warmup;
   final int streak;
   final RoadmapDailyGoalSummary roadmap;
-  final int dueCount;
+  /// Locally saved schedule count (null = unavailable), never a count of
+  /// cards that are currently eligible to open.
+  final int? dueCount;
+  final UserLease? ownerLease;
   final String? continuingDeck;
   final PersonalDeckResume? personalResume;
   final bool personalChoiceRequired;
@@ -296,9 +313,13 @@ class _HomeFoundationState extends State<HomeFoundation> {
   Future<void> Function()? get onActivityReturned => widget.onActivityReturned;
   bool _openingPersonal = false;
   bool _openingReadingReview = false;
+  bool _retryingDue = false;
 
   @override
   Widget build(BuildContext context) {
+    if (data.ownerLease?.isCurrent == false) {
+      return const LearningStatePanel(kind: LearningStateKind.loading);
+    }
     final r = data.roadmap;
     final type = Theme.of(context).textTheme;
     final hour = DateTime.now().hour;
@@ -310,7 +331,9 @@ class _HomeFoundationState extends State<HomeFoundation> {
     final name = data.name?.trim();
     final image = AvatarHelper.imageProvider(data.avatar);
     final hasContinuing = data.continuingDeck != null;
-    final hasReview = data.dueCount > 0;
+    final savedDue = data.dueCount;
+    final hasReview = savedDue != null && savedDue > 0;
+    final dueUnknown = savedDue == null;
     final personalChoice =
         !hasContinuing && !hasReview && data.personalChoiceRequired;
     final firstLesson =
@@ -376,6 +399,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
     }
 
     Future<void> openCards({required bool due}) async {
+      if (data.ownerLease?.isCurrent == false) return;
       if (!due && data.continuingDeck == 'PERSONAL') {
         await openPersonal();
         return;
@@ -392,6 +416,19 @@ class _HomeFoundationState extends State<HomeFoundation> {
       if (context.mounted) await onActivityReturned?.call();
     }
 
+    Future<void> retryDue() async {
+      if (_retryingDue || data.ownerLease?.isCurrent == false ||
+          onActivityReturned == null) {
+        return;
+      }
+      setState(() => _retryingDue = true);
+      try {
+        await onActivityReturned?.call();
+      } finally {
+        if (mounted) setState(() => _retryingDue = false);
+      }
+    }
+
     Future<void> openReadingReview(ReadingReviewLaunch launch,
         FirstLessonSuggestion lesson) async {
       if (_openingReadingReview || !launch.isCurrent) return;
@@ -402,7 +439,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
             !launch.isCurrent ||
             !identical(data.firstLesson?.extra, launch) ||
             data.continuingDeck != null ||
-            data.dueCount > 0 ||
+            (data.dueCount ?? 0) > 0 ||
             data.personalChoiceRequired ||
             GoRouter.of(context).routerDelegate.currentConfiguration.uri.path !=
                 '/') {
@@ -426,6 +463,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
     }
 
     void startLearning() {
+      if (data.ownerLease?.isCurrent == false) return;
       if (hasContinuing) {
         openCards(due: false);
       } else if (hasReview) {
@@ -509,7 +547,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                   hasContinuing
                       ? 'Tiếp tục bộ thẻ đang học'
                       : hasReview
-                          ? 'Ôn lại từ vựng đến hạn'
+                          ? 'Kiểm tra thẻ đến hạn'
                           : personalChoice
                               ? 'Tiếp tục một bộ thẻ cá nhân'
                               : firstLesson != null && data.warmup &&
@@ -524,7 +562,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                   hasContinuing
                       ? '${data.personalResume?.title ?? 'Bộ ${data.continuingDeck}'} · Tiếp nối từ vị trí đã lưu.'
                       : hasReview
-                          ? '${data.dueCount} thẻ đến hạn đang chờ bạn ôn lại.'
+                          ? '$savedDue thẻ đến hạn đã lưu. Ứng dụng kiểm tra thẻ nào có thể ôn khi bạn mở.'
                           : personalChoice
                               ? 'Chọn đúng bộ thẻ để tiếp tục.'
                               : data.entryCheckReason ??
@@ -609,13 +647,21 @@ class _HomeFoundationState extends State<HomeFoundation> {
               HubTile(
                 icon: Icons.style_outlined,
                 title: hasReview
-                    ? '${data.dueCount} thẻ đến hạn'
-                    : 'Chưa có thẻ đến hạn',
+                    ? '$savedDue thẻ đến hạn đã lưu'
+                    : dueUnknown
+                        ? 'Chưa đọc được lịch ôn'
+                        : 'Chưa có thẻ đến hạn',
                 description: hasReview
-                    ? 'Củng cố những từ đã học bằng một lượt ôn.'
-                    : 'Không có flashcard đến hạn hôm nay.',
+                    ? 'Kiểm tra thẻ có thể ôn khi mở.'
+                    : dueUnknown
+                        ? 'Chạm để thử lại.'
+                        : 'Không có thẻ đến hạn đã lưu trên thiết bị này.',
                 tint: LearnHub.mint,
-                onTap: hasReview ? () => openCards(due: true) : null,
+                onTap: hasReview
+                    ? () => openCards(due: true)
+                    : dueUnknown && !_retryingDue && onActivityReturned != null
+                        ? retryDue
+                        : null,
               ),
             HubTile(
               icon: Icons.auto_stories_outlined,

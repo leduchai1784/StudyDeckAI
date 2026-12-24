@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
@@ -13,6 +14,7 @@ void main() {
       'preferred',
       'continuing',
       'due',
+      'unknown',
       'default',
       'warmup',
       'empty'
@@ -34,8 +36,9 @@ void main() {
                               },
                               data: HomeSnapshot(
                     streak: 0,
-                    dueCount:
-                        (scenario == 'due' || scenario == 'continuing') ? 2 : 0,
+                    dueCount: scenario == 'unknown'
+                        ? null
+                        : (scenario == 'due' || scenario == 'continuing') ? 2 : 0,
                     continuingDeck: scenario == 'continuing' ? 'A1' : null,
                     continuingIndex: scenario == 'continuing' ? 7 : 0,
                     warmup: scenario == 'warmup',
@@ -91,20 +94,37 @@ void main() {
         final action = switch (scenario) {
           'continuing' => 'Học tiếp',
           'due' => 'Ôn ngay',
-          'preferred' || 'warmup' => 'Học bài này',
+          'preferred' || 'warmup' || 'unknown' => 'Học bài này',
           _ => 'Chọn bài',
         };
-        expect(find.text('2 thẻ đến hạn'),
+        expect(find.text('2 thẻ đến hạn đã lưu'),
             scenario == 'continuing' ? findsOneWidget : findsNothing);
         if (scenario == 'due') {
-          expect(find.textContaining('2 thẻ đến hạn'), findsOneWidget);
+          expect(find.textContaining('2 thẻ đến hạn đã lưu'), findsOneWidget);
+          expect(find.textContaining('kiểm tra thẻ nào có thể ôn'), findsOneWidget);
+        }
+        if (scenario == 'continuing') {
+          expect(find.text('Kiểm tra thẻ có thể ôn khi mở.'), findsOneWidget);
+        }
+        if (scenario == 'unknown') {
+          expect(find.text('Chưa đọc được lịch ôn'), findsOneWidget);
+          expect(find.text('Chưa có thẻ đến hạn'), findsNothing);
+          expect(find.text('Ôn ngay'), findsNothing);
+          await tester.ensureVisible(find.text('Chưa đọc được lịch ôn'));
+          await tester.tap(find.text('Chưa đọc được lịch ôn'));
+          await tester.pumpAndSettle();
+          expect(returns, 1);
+          expect(router.canPop(), isFalse);
+        } else if (scenario != 'due' && scenario != 'continuing') {
+          expect(find.text('Chưa có thẻ đến hạn'), findsOneWidget);
+          expect(find.textContaining('Không có thẻ đến hạn đã lưu'), findsOneWidget);
         }
         await tester.ensureVisible(find.text(action));
         await tester.tap(find.text(action));
         await tester.pumpAndSettle();
         expect(
             find.text(switch (scenario) {
-              'preferred' || 'warmup' => 'Selected fixture-grammar',
+              'preferred' || 'warmup' || 'unknown' => 'Selected fixture-grammar',
               'continuing' => 'Cards study at 7',
               'due' => 'Cards smart_review at 0',
               _ => 'Default catalog'
@@ -114,11 +134,63 @@ void main() {
           expect(router.canPop(), isTrue);
           router.pop();
           await tester.pumpAndSettle();
-          expect(returns, 1);
+          expect(returns, scenario == 'unknown' ? 2 : 1);
           expect(find.text(action), findsOneWidget);
           expect(tester.takeException(), isNull);
         }
       });
     }
   }
+
+  testWidgets('stale saved due snapshot cannot launch a review for another owner',
+      (tester) async {
+    final scope = UserScope.forTesting()..selectForTesting('owner-a');
+    addTearDown(scope.dispose);
+    final lease = scope.capture();
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => Scaffold(
+          body: SingleChildScrollView(
+            child: HomeFoundation(
+              data: HomeSnapshot(
+                ownerLease: lease,
+                streak: 0,
+                dueCount: 2,
+                roadmap: const RoadmapDailyGoalSummary(
+                  studyTime: DailyStudyTime(goalMinutes: 15),
+                  completedLessons: 0,
+                  subtitle: '',
+                  nextLessonId: '',
+                  nextLessonTitle: '',
+                  nextLessonRoute: '/learning',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/flashcard-review',
+        builder: (_, __) => const Text('Review launched'),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.lightTheme,
+      routerConfig: router,
+    ));
+    await tester.pumpAndSettle();
+    final action = find.text('Ôn ngay');
+    expect(action, findsOneWidget);
+    await tester.ensureVisible(action);
+    scope.selectForTesting('owner-b');
+    // Even if a stale button were momentarily retained until the auth root
+    // rebuilds, its captured lease must stop navigation.
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(find.text('Review launched'), findsNothing);
+    expect(router.canPop(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
 }
