@@ -556,7 +556,18 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => StudyTimeRoutePhase(
+        // The card and its completed result are learning material. A loading,
+        // empty, failure, stale-account or save-only screen is not.
+        active: _lease.isCurrent &&
+            !_savingAnswer &&
+            !_isLoading &&
+            !_loadError &&
+            _words.isNotEmpty,
+        child: _buildPage(context),
+      );
+
+  Widget _buildPage(BuildContext context) {
     if (_savingAnswer) {
       return const PopScope(
           canPop: false,

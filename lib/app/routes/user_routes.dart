@@ -360,16 +360,20 @@ List<RouteBase> get userRoutes => [
             return MaterialPage<void>(key: state.pageKey,
                 child: const PersonalDecksScreen());
           }
-          return _studyPage(state, FlashcardReviewScreen(
-            personalDeckId: personalDeckId,
-            level: extra.text('level')!,
-            levelTitle: extra.text('levelTitle') ?? 'Bộ thẻ học tập',
-            mode: extra.text('mode') ?? 'study',
-            customWords: extra.value<List<EduWord>>('customWords'),
-            startIndex: extra.index('startIndex'),
-            cefrPractice: extra.value<bool>('cefrPractice') == true,
-            ieltsPractice: extra.value<bool>('ieltsPractice') == true,
-          ));
+          // Flashcards declare active study only after words are available.
+          return MaterialPage<void>(
+            key: state.pageKey,
+            child: FlashcardReviewScreen(
+              personalDeckId: personalDeckId,
+              level: extra.text('level')!,
+              levelTitle: extra.text('levelTitle') ?? 'Bộ thẻ học tập',
+              mode: extra.text('mode') ?? 'study',
+              customWords: extra.value<List<EduWord>>('customWords'),
+              startIndex: extra.index('startIndex'),
+              cefrPractice: extra.value<bool>('cefrPractice') == true,
+              ieltsPractice: extra.value<bool>('ieltsPractice') == true,
+            ),
+          );
         },
       ),
       GoRoute(
