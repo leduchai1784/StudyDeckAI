@@ -244,7 +244,8 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
   // Home and Profile are not study routes and have no sampling timer. A
   // visible, untouched screen must still stop displaying yesterday's total.
   // Recheck periodically in case the civil clock/timezone changes, and wake
-  // at local midnight when it is sooner. Never sample or grant study credit.
+  // at local midnight when it is sooner. Retry already observed pending
+  // deltas after a transient local write failure, never sample new activity.
   void _refreshDateTimer() {
     final lease = _ledger.lease;
     if (!_meter.isForeground || !lease.isCurrent || lease.owner == null) {
@@ -267,6 +268,7 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
         return;
       }
       _checkDate();
+      if (_pending.isNotEmpty) unawaited(_flush());
       _refreshDateTimer();
     });
   }
