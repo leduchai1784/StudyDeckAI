@@ -18,6 +18,9 @@ and review after submission only. No official IELTS band is computed.
   does not map to an option label. Questions 27–30 use matching format; the
   bundled reference source contains another missing key label in that group.
   Do not guess replacement keys or convert ambiguous choices to text blanks.
+- Another top structural candidate, Cambridge 19 Test 2, likewise has mismatched
+  multiple-choice key labels at questions 12 and 29 and matching-format questions
+  25–28 requiring review. Its four repository transcript fields are also placeholders.
 - The repository's reference fixture for that candidate has four placeholder
   transcript strings, not full transcripts. The live audit counted nonempty
   transcript metadata only; that does not establish transcript content or

@@ -1,9 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/listening/data/listening_full_exam_repository.dart';
 import 'package:studydeck_ai/features/skills/listening/models/listening_full_exam.dart';
@@ -187,9 +192,13 @@ void main() {
     expect(condition(), true);
   }
 
-  Future<void> open(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(
-        home: CambridgeTestsListScreen(volume: 17, tests: [item])));
+  Future<void> open(WidgetTester tester, {GlobalKey? shot}) async {
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        builder: (context, child) => shot == null
+            ? child!
+            : RepaintBoundary(key: shot, child: child),
+        home: const CambridgeTestsListScreen(volume: 17, tests: [item])));
     await waitFor(tester, () => server.calls.contains('is_listening_full_exam_available'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
@@ -213,7 +222,10 @@ void main() {
       await waitFor(tester, () => entry.evaluate().isNotEmpty);
       await tester.ensureVisible(entry);
       await tester.tap(entry);
-      await tester.pumpAndSettle();
+      // Do not pumpAndSettle while a deliberate loading spinner is active.
+      // The Supabase mock uses a real decode isolate, so allow a real async turn.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       await waitFor(tester, () => find.textContaining('Đề chưa mở chấm').evaluate().isNotEmpty);
       expect(server.calls, ['is_listening_full_exam_available','get_listening_full_exam']);
       expect(find.text('Nộp đề'), findsNothing);
@@ -227,15 +239,43 @@ void main() {
       addTearDown(tester.view.reset);
       server.failSubmitOnce = true;
       server.failReviewOnce = true;
-      await open(tester);
+      final capture = Platform.environment['LISTENING_FULL_CAPTURE_DIR'];
+      final shot = GlobalKey();
+      if (capture != null) {
+        await tester.runAsync(() async {
+          final font = FontLoader('BeVietnamPro');
+          for (final weight in ['Regular','Medium','SemiBold','Bold']) {
+            font.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+          }
+          await font.load();
+          await (FontLoader('MaterialIcons')
+              ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+        });
+      }
+      Future<void> frame(String name) async {
+        if (capture == null) return;
+        await tester.pump();
+        final boundary = shot.currentContext!.findRenderObject() as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 2);
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('$capture/${width.toInt()}-$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+      await open(tester, shot: shot);
       final entry = find.text('Làm bài chấm điểm (40 câu)');
       await waitFor(tester, () => entry.evaluate().isNotEmpty);
       await tester.ensureVisible(entry);
       await tester.tap(entry);
-      await tester.pumpAndSettle();
+      // Do not pumpAndSettle while a deliberate loading spinner is active.
+      // The Supabase mock uses a real decode isolate, so allow a real async turn.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       final field = find.byKey(const ValueKey('listening-full-answer-1'));
       await waitFor(tester, () => field.evaluate().isNotEmpty);
       expect(find.text('Đã trả lời 0/40 câu'), findsOneWidget);
+      await frame('practice');
       await tester.ensureVisible(field);
       await tester.enterText(field,'fixture');
       await tester.pump();
@@ -267,6 +307,7 @@ void main() {
       await waitFor(tester, () => find.text('Ôn đáp án').evaluate().isNotEmpty);
       expect(server.calls.where((c)=>c=='begin_listening_full_exam'),hasLength(1));
       expect(find.text('Đúng 1/40 câu'),findsOneWidget);
+      await frame('summary');
       UserScope.instance.selectForTesting('other-synthetic-user');
       await tester.pump();
       expect(find.text('Đúng 1/40 câu'),findsNothing);

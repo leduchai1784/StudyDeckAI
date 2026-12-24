@@ -6,6 +6,11 @@ on:
       - '.github/workflows/listening-full-exam.yml'
       - 'tool/listening_scoring_drafts/**'
       - 'tool/test_listening_full_exam.mjs'
+      - 'lib/features/skills/listening/models/listening_full_exam.dart'
+      - 'lib/features/skills/listening/data/listening_full_exam_repository.dart'
+      - 'lib/features/skills/listening/screens/listening_full_exam_screen.dart'
+      - 'lib/features/skills/listening/screens/cambridge_tests_list_screen.dart'
+      - 'test/features/listening_full_exam_test.dart'
 permissions:
   contents: read
 jobs:
@@ -23,3 +28,38 @@ jobs:
         run: |
           npm install --prefix scratch/phase3-db --no-save @electric-sql/pglite@0.6.3
           node tool/test_listening_full_exam.mjs
+
+  scoped-ui:
+    name: Listening 320/390 secure route and visual fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Exercise actual entry route with synthetic RPC fixture and capture
+        run: |
+          export LISTENING_FULL_CAPTURE_DIR="$RUNNER_TEMP/listening-full-capture"
+          mkdir -p "$LISTENING_FULL_CAPTURE_DIR"
+          flutter test --no-pub test/features/listening_full_exam_test.dart
+          for width in 320 390; do
+            for frame in practice summary; do
+              test -s "$LISTENING_FULL_CAPTURE_DIR/$width-$frame.png"
+            done
+          done
+      - name: Upload synthetic fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: listening-full-synthetic-fixture-${{ github.sha }}
+          path: ${{ runner.temp }}/listening-full-capture/*.png
+          if-no-files-found: error
+          retention-days: 7
