@@ -145,9 +145,13 @@ void main() {
       expect(listReads, 1);
       // ListView lazily mounts cards; large text can place the second below
       // the viewport. Verify it by scrolling, then return to the search.
-      await tester.scrollUntilVisible(second, 150);
+      final catalogueScroll = find.byWidgetPredicate((widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down);
+      expect(catalogueScroll, findsOneWidget);
+      await tester.scrollUntilVisible(second, 150, scrollable: catalogueScroll);
       expect(second, findsOneWidget);
-      await tester.scrollUntilVisible(find.byType(TextField), -150);
+      await tester.scrollUntilVisible(find.byType(TextField), -150,
+          scrollable: catalogueScroll);
 
       Future<void> frame(String name) async {
         if (capture == null || scale != 1) return;
@@ -182,7 +186,7 @@ void main() {
       expect(listReads, 1);
       expect(tester.takeException(), isNull);
       await frame('restored');
-      await tester.scrollUntilVisible(second, 150);
+      await tester.scrollUntilVisible(second, 150, scrollable: catalogueScroll);
       expect(second, findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
