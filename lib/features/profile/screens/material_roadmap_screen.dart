@@ -63,6 +63,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   ({GrammarTimeboxTarget target, int minutes})? _grammarTimebox;
   ({VocabularyTimeboxTarget target, int minutes})? _vocabularySession;
   bool _planning = false;
+  bool _readingDue = false;
   bool _planCatalogUnavailable = false;
   int _planVersion = 0;
   String _query = '';
@@ -111,6 +112,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final request = ++_request;
     setState(() {
       _loading = true;
+      _readingDue = false;
       _clearStudyPlan();
       _error = null;
       _topicError = null;
@@ -370,6 +372,27 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     return matches.single;
   }
 
+  Future<void> _retrySavedDue() async {
+    if (_readingDue || _loading || !_lease.isCurrent || _data == null) return;
+    final request = _request;
+    setState(() {
+      _readingDue = true;
+      // Review reservation may change; discard the previous proposal.
+      _clearStudyPlan();
+    });
+    try {
+      final count = await _repo.readSavedDueCount();
+      if (!mounted || !_lease.isCurrent || request != _request) return;
+      setState(() => _data = _data!.withDueCards(count));
+    } on UserScopeException {
+      // A changed owner invalidates this screen and its pending result.
+    } finally {
+      if (mounted && _lease.isCurrent && request == _request) {
+        setState(() => _readingDue = false);
+      }
+    }
+  }
+
   Future<void> _refreshStudyPlan(MaterialProgressSnapshot data) async {
     // A retry after a failed/missing completion ledger must read fresh
     // evidence, not keep proposing against the same unavailable snapshot.
@@ -391,7 +414,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   }
 
   Future<void> _proposeStudyPlan(MaterialProgressSnapshot data) async {
-    if (_planning || !_lease.isCurrent) return;
+    if (_planning || _readingDue || !_lease.isCurrent) return;
     final version = ++_planVersion;
     final minutes = _duration;
     final skills = _skillsExplicitlySaved || _skills.isNotEmpty
@@ -421,7 +444,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final reviewOnly = planner.propose(
       budgetMinutes: minutes,
       catalog: const [],
-      dueCards: data.dueCards,
+      dueCards: data.dueCards ?? 0,
     );
     final remaining = minutes - reviewOnly.reviewMinutes;
     GrammarStudyCheckpoint? checkpoint;
@@ -459,7 +482,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             budgetMinutes: minutes,
             catalog: catalog,
             preferredSkills: skills,
-            dueCards: data.dueCards,
+            dueCards: data.dueCards ?? 0,
             completedIds: completedIds,
           );
     GrammarTimeboxTarget? timebox;
@@ -579,19 +602,26 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         '${_durationSelected ? '' : ' Thử với quỹ 10 phút; chưa đặt mục tiêu thời gian.'}',
       ),
       const SizedBox(height: 8),
+      if (data.dueCards == null) ...[
+        _text('Chưa đọc được lịch ôn. Gợi ý chưa tính lượt ôn đến hạn.'),
+        TextButton(
+          onPressed: _readingDue ? null : _retrySavedDue,
+          child: Text(_readingDue ? 'Đang đọc lịch ôn…' : 'Thử lại lịch ôn'),
+        ),
+      ],
       if (plan != null) ...[
         if (plan.usedMinutes > 0 || session != null || vocabulary != null)
           Text(
             '${plan.usedMinutes + (session?.minutes ?? 0) + (vocabulary?.minutes ?? 0)}/'
             '${plan.budgetMinutes} phút đề xuất',
           ),
-        if (plan.reviewMinutes > 0)
+        if ((data.dueCards ?? 0) > 0 && plan.reviewMinutes > 0)
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.refresh_rounded),
             title: const Text('Ôn thẻ đến hạn'),
             subtitle: Text(
-              'Dành ${plan.reviewMinutes} phút · ${data.dueCards} thẻ đang chờ',
+              'Dành ${plan.reviewMinutes} phút · ${data.dueCards} thẻ đến hạn đã lưu. Kiểm tra thẻ có thể ôn khi mở.',
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _open(
@@ -638,7 +668,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             !_planCatalogUnavailable)
           _text(
             plan.reviewMinutes == plan.budgetMinutes
-                ? 'Toàn bộ quỹ thời gian được dành để ôn thẻ đến hạn.'
+                ? 'Toàn bộ quỹ thời gian được dành để kiểm tra và ôn thẻ đến hạn đã lưu.'
                 : shortestLessonMinutes != null
                     ? 'Còn ${plan.remainingMinutes} phút. Bài Ngữ pháp mới '
                         'ngắn nhất cần khoảng $shortestLessonMinutes phút.'
@@ -678,7 +708,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         ],
       ],
       OutlinedButton(
-        onPressed: _planning ? null : () => _refreshStudyPlan(data),
+        onPressed: _planning || _readingDue
+            ? null
+            : () => _refreshStudyPlan(data),
         child: Text(
           _planning
               ? 'Đang tìm bài…'
@@ -1053,7 +1085,12 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           ),
         _section('Flashcards & ôn tập'),
         _panel([
-          _metric('Thẻ đến hạn ôn tập', '${data.dueCards}', Icons.schedule),
+          _metric(
+            'Thẻ đến hạn đã lưu',
+            data.dueCards?.toString() ?? 'Chưa đọc được',
+            Icons.schedule,
+          ),
+          _text('Lịch đã lưu trên thiết bị này; kiểm tra thẻ có thể ôn khi mở.'),
           _metric('Thẻ đã ôn hôm nay', 'Chưa xác định', Icons.today_outlined),
           _metric(
             'Bộ thẻ đã hoàn tất có đủ dữ liệu',
@@ -1069,7 +1106,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             'Mỗi thẻ chỉ được tính một lần trong các bộ đã theo dõi. Lượt ôn không làm tăng số bài học hoàn thành.',
           ),
           const SizedBox(height: 12),
-          if (data.dueCards > 0)
+          if ((data.dueCards ?? 0) > 0)
             FilledButton(
               onPressed: () => _open(
                 '/flashcard-review',
