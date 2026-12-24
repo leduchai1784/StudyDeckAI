@@ -145,6 +145,13 @@ class GrammarScoreRepository {
     });
   }
 
+  /// Look up an acknowledged attempt without re-submitting or grading. The
+  /// caller must verify exact lesson/section identity before resuming review.
+  Future<GrammarPracticeScore?> readReceiptForAttempt(String attemptId) async {
+    final scores = await _readHistory();
+    return scores.where((score) => score.attemptId == attemptId).firstOrNull;
+  }
+
   Future<PracticeEvidence> readEvidence() => _readWhere((_) => true);
 
   /// Latest retained server receipt for this exact lesson/section. An optional

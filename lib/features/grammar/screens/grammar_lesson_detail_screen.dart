@@ -202,6 +202,14 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         exactSection = true;
       } else {
         attempt = restoredAttempt;
+        // Back during server grading may leave the older unsubmitted draft
+        // intact even though the exact receipt has since been acknowledged.
+        // Resume the review, not another submission, for that same attempt.
+        if (!_submitted.contains(sub.id) &&
+            await _hasExactReceipt(lesson.id, sub, attempt)) {
+          _submitted.add(sub.id);
+        }
+        if (!mounted || !_draftStorage.lease.isCurrent) return;
         if (!_submitted.contains(sub.id) && key != null) {
           // Server begin is idempotent for the same owner/key/resource/unit.
           // Confirm a restored opaque attempt before identifying its score.
@@ -221,7 +229,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         final outcome = useNouns
             ? await _nounsService.submit(lesson.id, sub, attempt, submittedAnswers)
             : await service!.submitAnswers(attempt, submittedAnswers);
-        if (!mounted || !_draftStorage.lease.isCurrent) return;
+        // An acknowledged server result is real even if the learner has
+        // already left this screen. Keep the original owner lease, validated
+        // identity and immutable receipt; never depend on a mounted widget.
+        if (!_draftStorage.lease.isCurrent) return;
         _submitted.add(sub.id);
         try {
           _pendingScoreReceipts[sub.id] = GrammarPracticeScore.fromOutcome(
@@ -238,6 +249,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           // An inconsistent receipt is never shown as a persisted score.
         }
         await _rememberScore(sub.id);
+        // Do not let an old screen overwrite a newer draft or checkpoint.
+        if (!mounted || !_draftStorage.lease.isCurrent) return;
         await _saveDraft();
       }
       if (!mounted || !_draftStorage.lease.isCurrent) return;
@@ -278,6 +291,16 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  Future<bool> _hasExactReceipt(
+      String lessonId, GrammarSubTopic sub, String attemptId) async {
+    final receipt = await _scoreHistory.readReceiptForAttempt(attemptId);
+    return receipt != null &&
+        receipt.lessonId == lessonId &&
+        receipt.subtopicId == sub.id &&
+        receipt.total == sub.questions.length &&
+        receipt.contentFingerprint == grammarSectionFingerprint(sub);
   }
 
   Future<void> _rememberScore(String subtopicId) async {
@@ -524,7 +547,17 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             attempt.isNotEmpty &&
             _subtopicAnswers[sub.id]?.length == sub.questions.length) {
           _attemptIds[sub.id] = attempt;
-          if (entry['submitted'] == true) _submitted.add(sub.id);
+          var acknowledged = entry['submitted'] == true;
+          if (!acknowledged) {
+            try {
+              acknowledged = await _hasExactReceipt(widget.lessonId, sub, attempt);
+            } catch (_) {
+              // Unavailable score history must not erase a valid private draft.
+              // No score or submission state is inferred from missing evidence.
+            }
+          }
+          if (!mounted || !_draftStorage.lease.isCurrent) return;
+          if (acknowledged) _submitted.add(sub.id);
         }
       }
       _currentQuestionIndex = _questionPositions[_currentSubtopic?.id] ?? 0;
@@ -558,8 +591,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               'assessmentBackend': GrammarNounsAssessmentService.backend,
             if (_attemptIds.containsKey(sub.id))
               'attemptId': _attemptIds[sub.id],
-            if (_submitted.contains(sub.id)) 'submitted': true,
-            if (_finished(sub)) 'finished': true,
+            if (_submitted.contains(sub.id) &&
+                !_pendingScoreReceipts.containsKey(sub.id)) 'submitted': true,
+            if (_finished(sub) && !_pendingScoreReceipts.containsKey(sub.id))
+              'finished': true,
           },
     });
     try {
