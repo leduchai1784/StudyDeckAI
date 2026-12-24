@@ -41,6 +41,9 @@ jobs:
       - name: Run Flutter tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: flutter test --no-pub
+      - name: Run explicit Speaking source fixture mode
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: flutter test --no-pub --dart-define=USE_CLOUD_CATALOG=false test/features/speaking_fixture_boundary_test.dart
       - name: Run IPA playback tests in Chrome
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
@@ -54,3 +57,4 @@ jobs:
           for asset in index.html flutter_bootstrap.js main.dart.js canvaskit/canvaskit.wasm assets/assets/images/app_logo_full.png; do
             test -s "build/web/$asset"
           done
+          python3 -B tool/check_speaking_fixture_bundle.py --web build/web
