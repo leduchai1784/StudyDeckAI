@@ -11,7 +11,21 @@ class GrammarTimeboxTarget {
     required this.lessonTitle,
     required this.subtopicId,
     required this.subtopicTitle,
-  });
+  }) : _contentIdentity = null,
+       _questionCount = 0;
+
+  const GrammarTimeboxTarget._({
+    required this.lessonId,
+    required this.lessonTitle,
+    required this.subtopicId,
+    required this.subtopicTitle,
+    required String contentIdentity,
+    required int questionCount,
+  }) : _contentIdentity = contentIdentity,
+       _questionCount = questionCount;
+
+  final String? _contentIdentity;
+  final int _questionCount;
   final String lessonId, lessonTitle, subtopicId, subtopicTitle;
 
   String get title => '$lessonTitle · $subtopicTitle';
@@ -71,13 +85,22 @@ class GrammarTimeboxTarget {
             _text(question['questionText']) &&
             question['options'] is List &&
             (question['options'] as List).length >= 2 &&
-            (question['options'] as List).every(_text));
+            (question['options'] as List).every(_text) &&
+            (question['correctIndex'] == null || question['correctIndex'] is int));
         if (!playable) continue;
-        targets.add(GrammarTimeboxTarget(
+        targets.add(GrammarTimeboxTarget._(
             lessonId: row['id'] as String,
             lessonTitle: row['title'] as String,
             subtopicId: section['id'] as String,
-            subtopicTitle: section['title'] as String));
+            subtopicTitle: section['title'] as String,
+            // Same question identity as the lesson screen's restored draft.
+            // A missing answer key is represented by -1 in the model.
+            contentIdentity: jsonEncode([
+              for (final question in questions)
+                [question['id'], question['questionText'],
+                  question['options'], question['correctIndex'] ?? -1],
+            ]),
+            questionCount: questions.length));
       }
     }
     return targets;
@@ -85,9 +108,38 @@ class GrammarTimeboxTarget {
 }
 
 class GrammarTimeboxService {
-  GrammarTimeboxService({UserScopedStorage? storage})
-      : _storage = storage ?? UserScopedStorage();
+  GrammarTimeboxService({
+    UserScopedStorage? storage,
+    Future<List<Map<String, dynamic>>> Function()? loadCatalog,
+  }) : _storage = storage ?? UserScopedStorage(),
+       _loadCatalog = loadCatalog ?? (() => CloudLearningCatalog.instance.load('grammar'));
   final UserScopedStorage _storage;
+  final Future<List<Map<String, dynamic>>> Function() _loadCatalog;
+
+  /// An absent section really is new. A present one must be a known,
+  /// unopened and current draft shape with no attempt or saved answers.
+  /// Do not infer either a new or a completed section from malformed data.
+  static bool _canStart(Map draft, GrammarTimeboxTarget target) {
+    if (!draft.containsKey(target.subtopicId)) return true;
+    final entry = draft[target.subtopicId];
+    if (entry is! Map ||
+        target._contentIdentity == null ||
+        entry['content'] != target._contentIdentity ||
+        entry['position'] is! int ||
+        (entry['position'] as int) < 0 ||
+        (entry['position'] as int) >= target._questionCount ||
+        entry['read'] is! bool ||
+        entry['answers'] is! Map ||
+        (entry['answers'] as Map).isNotEmpty) {
+      return false;
+    }
+    // Unknown keys and even empty opaque attempt markers are ambiguous.
+    // Only the current empty snapshot fields (or explicit false flags) count.
+    const allowed = {'content', 'position', 'read', 'answers', 'submitted', 'finished'};
+    return entry.keys.every(allowed.contains) &&
+        (!entry.containsKey('submitted') || entry['submitted'] == false) &&
+        (!entry.containsKey('finished') || entry['finished'] == false);
+  }
 
   Future<GrammarTimeboxTarget?> choose({
     required Set<String> eligibleLongLessonIds,
@@ -98,37 +150,34 @@ class GrammarTimeboxService {
       return null;
     }
     _storage.lease.validate();
-    final rows = await CloudLearningCatalog.instance.load('grammar');
+    final rows = await _loadCatalog();
     final targets = GrammarTimeboxTarget.candidates(rows);
     return _storage.run(() async {
       final prefs = await _storage.open();
-      final drafts = <String, Map>{};
+      final drafts = <String, Map?>{};
       for (final target in targets) {
         if (!eligibleLongLessonIds.contains(target.lessonId) ||
             completedLessonIds.contains(target.lessonId)) {
           continue;
         }
         final draft = drafts.putIfAbsent(target.lessonId, () {
-          final raw = prefs.getString(
-              GrammarStudyCheckpointRepository.draftKey(target.lessonId));
-          if (raw == null) return {};
-          final decoded = jsonDecode(raw);
-          if (decoded is! Map) {
-            throw const FormatException('Unavailable Grammar draft');
+          final key = GrammarStudyCheckpointRepository.draftKey(target.lessonId);
+          try {
+            if (!prefs.containsKey(key)) return {};
+            final raw = prefs.getString(key);
+            if (raw == null) return null;
+            final decoded = jsonDecode(raw);
+            return decoded is Map ? decoded : null;
+          } on FormatException {
+            return null;
+          } on TypeError {
+            return null;
           }
-          return decoded;
         });
-        final entry = draft[target.subtopicId];
-        // A new timebox must not start a known finished section. The screen
-        // validates the full draft again when opening the specific section.
-        if (entry is Map &&
-            (entry['submitted'] == true || entry['finished'] == true)) {
-          continue;
-        }
-        if (entry is Map && entry['answers'] is Map &&
-            (entry['answers'] as Map).isNotEmpty) {
-          continue;
-        }
+        // Invalid lesson-level JSON cannot establish absent sections, but it
+        // must not hide an independent valid lesson. A corrupt present entry
+        // excludes just that section. Leave all storage untouched.
+        if (draft == null || !_canStart(draft, target)) continue;
         return target;
       }
       return null;
