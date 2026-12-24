@@ -1,0 +1,238 @@
+import '../core/storage/user_scope.dart';
+import '../core/storage/user_scoped_storage.dart';
+import '../features/learning/topic_flashcard_entry.dart';
+import '../models/edu_word.dart';
+import '../models/user_deck_progress.dart';
+import '../models/vocabulary_catalog.dart';
+import '../models/vocabulary_completeness.dart';
+import 'cloud_learning_catalog.dart';
+import 'entry_check_recommendation.dart';
+import 'first_lesson_service.dart';
+import 'vocabulary_practice_score_repository.dart';
+
+typedef VocabularyReviewHistoryReader = Future<List<VocabularyPracticeScore>> Function(
+    VocabularyPracticeKind kind);
+typedef VocabularyReviewCefrPageReader = Future<VocabularyCatalogPage> Function(int offset);
+typedef VocabularyReviewPageReader = Future<VocabularyCatalogPage> Function(
+    VocabularyCollection collection, int offset);
+typedef VocabularyReviewTopicReader = Future<Map<String, dynamic>> Function(
+    VocabularyTopicSummary summary);
+
+/// A small rule-based review signal from real, original meaning-choice rounds.
+/// No rates are compared between skills, no learner level or mastery is inferred,
+/// and no result or checkpoint is written during recommendation.
+class VocabularyReviewRecommendation {
+  VocabularyReviewRecommendation({
+    required Map<String, UserDeckProgress> decks,
+    UserScope? scope,
+    DateTime Function()? now,
+    VocabularyReviewHistoryReader? readHistory,
+    VocabularyReviewCefrPageReader? readCefrPage,
+    VocabularyReviewPageReader? readPage,
+    VocabularyReviewTopicReader? readTopic,
+  })  : _lease = (scope ?? UserScope.instance).capture(),
+        _decks = Map.unmodifiable(decks),
+        _now = now ?? DateTime.now,
+        _readHistory = readHistory ??
+            VocabularyPracticeScoreRepository(
+                    storage: UserScopedStorage(scope: scope))
+                .readHistory,
+        _readCefrPage = readCefrPage ??
+            ((offset) => CloudLearningCatalog.instance
+                .combinedCefrPage(offset: offset)),
+        _readPage = readPage ??
+            ((collection, offset) => CloudLearningCatalog.instance
+                .vocabularyPage(collection, offset: offset)),
+        _readTopic =
+            readTopic ?? CloudLearningCatalog.instance.vocabularyTopic;
+
+  final UserLease _lease;
+  final Map<String, UserDeckProgress> _decks;
+  final DateTime Function() _now;
+  final VocabularyReviewHistoryReader _readHistory;
+  final VocabularyReviewCefrPageReader _readCefrPage;
+  final VocabularyReviewPageReader _readPage;
+  final VocabularyReviewTopicReader _readTopic;
+  static const recentWindow = Duration(days: 14);
+  static const _readLimit = Duration(seconds: 8);
+
+  Future<EntryCheckRecommendation?> suggest(
+      Set<VocabularyPracticeKind> allowed) async {
+    if (_lease.owner == null || !_lease.isCurrent || allowed.isEmpty) {
+      return null;
+    }
+    final now = _now().toUtc();
+    final candidates = <VocabularyPracticeScore>[];
+    for (final kind in VocabularyPracticeKind.values.where(allowed.contains)) {
+      try {
+        final rows = await _readHistory(kind).timeout(_readLimit);
+        _lease.validate(writing: true);
+        final candidate = _latestMissed(rows, kind, now);
+        if (candidate != null) candidates.add(candidate);
+      } catch (_) {
+        // An unreadable history is not a score of zero.
+        if (!_lease.isCurrent) return null;
+      }
+    }
+    // Most recent need, not a comparison of different test percentages.
+    candidates.sort(_recentFirst);
+    for (final score in candidates) {
+      try {
+        final suggestion = await _resolve(score).timeout(_readLimit);
+        _lease.validate(writing: true);
+        if (suggestion != null) return suggestion;
+      } catch (_) {
+        if (!_lease.isCurrent) return null;
+      }
+    }
+    return null;
+  }
+
+  static int _recentFirst(VocabularyPracticeScore a,
+      VocabularyPracticeScore b) {
+    final date = b.completedAt.compareTo(a.completedAt);
+    if (date != 0) return date;
+    final kind = a.kind.index.compareTo(b.kind.index);
+    if (kind != 0) return kind;
+    final deck = a.deckId.compareTo(b.deckId);
+    return deck != 0 ? deck : a.attemptId.compareTo(b.attemptId);
+  }
+
+  static VocabularyPracticeScore? _latestMissed(
+      List<VocabularyPracticeScore> rows, VocabularyPracticeKind kind,
+      DateTime now) {
+    if (rows.length > VocabularyPracticeScoreRepository.historyLimit) {
+      return null;
+    }
+    final ids = <String>{};
+    final latest = <String, VocabularyPracticeScore>{};
+    final tied = <String>{};
+    for (final row in rows.toList()..sort(_recentFirst)) {
+      if (row.kind != kind || !ids.add(row.attemptId)) return null;
+      final prior = latest[row.deckId];
+      if (prior == null) {
+        latest[row.deckId] = row;
+      } else if (prior.completedAt == row.completedAt &&
+          (prior.correct != row.correct || prior.total != row.total)) {
+        // Simultaneous conflicting evidence cannot choose a review target.
+        tied.add(row.deckId);
+      }
+    }
+    final eligible = latest.values.where((row) =>
+        !tied.contains(row.deckId) &&
+        !row.completedAt.isAfter(now) &&
+        !row.completedAt.isBefore(now.subtract(recentWindow)) &&
+        row.total - row.correct >= 2);
+    return eligible.firstOrNull;
+  }
+
+  Future<EntryCheckRecommendation?> _resolve(VocabularyPracticeScore score)
+      async {
+    final VocabularyTopicSummary? summary;
+    if (score.kind == VocabularyPracticeKind.cefr) {
+      if (!cefrLevels.contains(score.deckId)) return null;
+      summary = await _uniqueSummary(
+        _readCefrPage,
+        (row) => row.collection.isCefr &&
+            row.cefrLevel == score.deckId &&
+            row.lessonId == 'combined-cefr-${score.deckId}',
+      );
+    } else {
+      // Topic receipts use the external payload ID. The already scoped deck
+      // checkpoint carries the exact public catalog UUID + collection.
+      final progress = _decks[score.deckId.toUpperCase()];
+      if (progress == null ||
+          progress.deckId.toUpperCase() != score.deckId.toUpperCase() ||
+          progress.catalogLessonId == null) {
+        return null;
+      }
+      final collection = VocabularyCollection.values.where((value) =>
+          !value.isCefr && value.name == progress.catalogCollection).firstOrNull;
+      if (collection == null) return null;
+      summary = await _uniqueSummary(
+          (offset) => _readPage(collection, offset),
+          (row) => row.collection == collection &&
+              row.lessonId == progress.catalogLessonId);
+    }
+    if (summary == null) return null;
+    _lease.validate(writing: true);
+    final topic = await _readTopic(summary);
+    _lease.validate(writing: true);
+    if (topic['id'] != score.deckId ||
+        topic['title'] is! String ||
+        (topic['title'] as String).trim().isEmpty ||
+        topic['words'] is! List ||
+        (topic['words'] as List).isEmpty ||
+        isVocabularyTopicPreview(topic) ||
+        const ['pending', 'pending_review', 'rejected']
+            .contains(topic['review_status'])) {
+      return null;
+    }
+    final ids = <int>{};
+    for (final raw in (topic['words'] as List).cast<Map<String, dynamic>>()) {
+      if (raw['id'] is! int || !ids.add(raw['id'] as int)) return null;
+      final word = EduWord.fromJson(raw);
+      if (word.title.isEmpty) return null;
+    }
+    if (score.kind == VocabularyPracticeKind.ielts &&
+        (topic['catalog_lesson_id'] != summary.lessonId ||
+            topic['catalog_collection'] != summary.collection.name)) {
+      return null;
+    }
+    final kindLabel = score.kind == VocabularyPracticeKind.cefr ? 'CEFR' : 'IELTS';
+    return EntryCheckRecommendation(
+      FirstLessonSuggestion(
+        id: score.deckId,
+        title: topic['title'] as String,
+        route: '/ielts-topic',
+        extra: summary,
+      ),
+      'Lần luyện từ vựng $kindLabel gần đây, bạn đúng '
+      '${score.correct}/${score.total} câu trong bộ này. '
+      'Ôn lại bộ từ để luyện thêm.',
+    );
+  }
+
+  Future<VocabularyTopicSummary?> _uniqueSummary(
+      Future<VocabularyCatalogPage> Function(int offset) read,
+      bool Function(VocabularyTopicSummary row) match) async {
+    VocabularyTopicSummary? found;
+    String? release;
+    int? total;
+    final seen = <String>{};
+    var offset = 0;
+    // Bounded summary paging, no bulk word hydration. Reject incomplete,
+    // ambiguous or changed release rather than guessing by title.
+    for (var pageIndex = 0; pageIndex < 20; pageIndex++) {
+      _lease.validate(writing: true);
+      final page = await read(offset);
+      _lease.validate(writing: true);
+      if ((release != null && release != page.releaseDescription) ||
+          (total != null && total != page.totalTopics) ||
+          page.totalTopics < 0 ||
+          page.items.length + offset > page.totalTopics) {
+        return null;
+      }
+      release = page.releaseDescription;
+      total = page.totalTopics;
+      for (final row in page.items) {
+        if (row.releaseDescription != release ||
+            row.orderIndex != seen.length ||
+            !seen.add(row.lessonId)) {
+          return null;
+        }
+        if (match(row)) {
+          if (found != null) return null;
+          found = row;
+        }
+      }
+      final next = page.nextOffset;
+      if (next == null) {
+        return seen.length == total ? found : null;
+      }
+      if (next <= offset || next != seen.length) return null;
+      offset = next;
+    }
+    return null;
+  }
+}
