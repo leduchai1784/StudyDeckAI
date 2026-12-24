@@ -7,6 +7,7 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/features/learning/widgets/learning_overview.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -66,11 +67,8 @@ void main() {
                   streak: 0,
                   dueCount: 0,
                   roadmap: RoadmapDailyGoalSummary(
-                      targetLessons: 0,
+                      studyTime: DailyStudyTime(),
                       completedLessons: 0,
-                      remainingLessons: 0,
-                      progressPercent: 0,
-                      timeGoalLabel: '',
                       subtitle: '',
                       nextLessonId: '',
                       nextLessonTitle: '',

@@ -12,6 +12,7 @@ import 'package:studydeck_ai/features/profile/screens/profile_screen.dart';
 import 'package:studydeck_ai/features/placement_test/screens/survey_starting_point_screen.dart';
 import 'package:studydeck_ai/models/user_profile.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/shared/widgets/custom_button.dart';
 import 'package:studydeck_ai/shared/widgets/learning_ui.dart';
 import 'package:studydeck_ai/shared/widgets/survey_step_layout.dart';
@@ -20,11 +21,8 @@ import 'package:studydeck_ai/core/widgets/custom_loading.dart';
 import 'package:studydeck_ai/shared/widgets/app_states.dart';
 
 const roadmap = RoadmapDailyGoalSummary(
-    targetLessons: 2,
+    studyTime: DailyStudyTime(goalMinutes: 15),
     completedLessons: 0,
-    remainingLessons: 2,
-    progressPercent: 0,
-    timeGoalLabel: '15 phút',
     subtitle: '',
     nextLessonId: '',
     nextLessonTitle: '',

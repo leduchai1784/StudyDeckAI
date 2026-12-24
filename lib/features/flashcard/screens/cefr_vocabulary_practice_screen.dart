@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -6,21 +7,24 @@ import '../widgets/cefr_exercise_controls.dart';
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/edu_word.dart';
+import '../../../services/vocabulary_practice_score_repository.dart';
 import '../../../shared/widgets/learn_hub.dart';
 import 'cefr_practice_questions.dart';
 
-/// In-memory CEFR practice. This screen deliberately does not read or write
-/// flashcard checkpoints, SRS, or assessment scores.
+/// Meaning-choice practice. Only the completed original round is retained
+/// on the current account's device; flashcard checkpoints and SRS are unchanged.
 class CefrVocabularyPracticeScreen extends StatefulWidget {
   const CefrVocabularyPracticeScreen({
     super.key,
     required this.deckTitle,
     required this.words,
+    this.deckId,
     this.random,
     this.isCurrent,
   });
 
   final String deckTitle;
+  final String? deckId;
   final List<EduWord> words;
   final Random? random;
   final bool Function()? isCurrent;
@@ -41,21 +45,34 @@ class _CefrVocabularyPracticeScreenState
   bool _checked = false;
   bool _finished = false;
   bool _retrying = false;
+  bool _expired = false;
+  final _lease = UserScope.instance.capture();
+  final _scores = VocabularyPracticeScoreRepository();
+  VocabularyPracticeScore? _originalScore;
+  int? _originalCorrect, _originalTotal;
+  bool _savingScore = false, _scoreSaved = false, _saveFailed = false;
+  bool get _current =>
+      !_expired && _lease.isCurrent && (widget.isCurrent?.call() ?? true);
 
   @override
   void initState() {
     super.initState();
-    _initialQuestions = buildCefrPracticeQuestions(
-      widget.words,
-      random: widget.random,
-    );
+    _initialQuestions = _current
+        ? buildCefrPracticeQuestions(widget.words, random: widget.random)
+        : const [];
     _questions = _initialQuestions;
     UserScope.instance.addListener(_accountChanged);
   }
 
   void _accountChanged() {
-    if (mounted &&
-        widget.isCurrent?.call() == false &&
+    if (!mounted || _current || _expired) return;
+    setState(() {
+      _expired = true;
+      _questions = const [];
+      _missed.clear();
+      _selected = null;
+    });
+    if (widget.isCurrent?.call() == false &&
         ModalRoute.of(context)?.isCurrent == true) {
       Navigator.of(context).pop();
     }
@@ -69,6 +86,7 @@ class _CefrVocabularyPracticeScreenState
   }
 
   void _reset(List<CefrPracticeQuestion> questions, {required bool retrying}) {
+    if (!_current) return;
     setState(() {
       _questions = questions;
       _missed.clear();
@@ -81,13 +99,13 @@ class _CefrVocabularyPracticeScreenState
   }
 
   void _check(CefrPracticeQuestion question) {
-    if (_checked || _selected == null) return;
+    if (!_current || _finished || _checked || _selected == null) return;
     setState(() {
       _checked = true;
       if (_selected != question.correctIndex) _missed.add(question);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _checked && _scroll.hasClients) {
+      if (mounted && _current && _checked && _scroll.hasClients) {
         _scroll.animateTo(
           _scroll.position.maxScrollExtent,
           duration: const Duration(milliseconds: 180),
@@ -98,17 +116,67 @@ class _CefrVocabularyPracticeScreenState
   }
 
   void _advance() {
-    if (!_checked || _finished) return;
+    if (!_current || !_checked || _finished) return;
     setState(() {
       if (_index + 1 == _questions.length) {
         _finished = true;
+        if (!_retrying) {
+          _originalCorrect = _questions.length - _missed.length;
+          _originalTotal = _questions.length;
+        }
       } else {
         _index++;
         _selected = null;
         _checked = false;
       }
     });
+    if (_finished && !_retrying && _lease.owner != null &&
+        widget.deckId?.trim().isNotEmpty == true) {
+      _originalScore ??= VocabularyPracticeScore.firstRound(
+        deckId: widget.deckId!,
+        kind: VocabularyPracticeKind.cefr,
+        correct: _originalCorrect!,
+        total: _originalTotal!,
+      );
+      unawaited(_saveOriginalScore());
+    }
   }
+
+  Future<void> _saveOriginalScore() async {
+    final score = _originalScore;
+    if (!_current || _savingScore || _scoreSaved || score == null) return;
+    setState(() {
+      _savingScore = true;
+      _saveFailed = false;
+    });
+    try {
+      await _scores.record(score);
+      if (mounted && _current) setState(() => _scoreSaved = true);
+    } catch (_) {
+      if (mounted && _current) setState(() => _saveFailed = true);
+    } finally {
+      if (mounted && _current) setState(() => _savingScore = false);
+    }
+  }
+
+  Widget _receiptStatus() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_retrying) Text('Lượt đầu: $_originalCorrect / $_originalTotal'),
+          Text(_scoreSaved
+              ? 'Đã lưu điểm lượt đầu trên thiết bị.'
+              : _savingScore
+                  ? 'Đang lưu điểm lượt đầu...'
+                  : _saveFailed
+                      ? 'Chưa lưu được điểm lượt đầu.'
+                      : 'Điểm lượt đầu chưa được lưu vào tài khoản.'),
+          if (_saveFailed)
+            TextButton(
+              onPressed: _saveOriginalScore,
+              child: const Text('Thử lưu lại'),
+            ),
+        ],
+      );
 
   void _backToDeck() => Navigator.of(context).pop();
 
@@ -120,6 +188,14 @@ class _CefrVocabularyPracticeScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (!_current) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Luyện từ')),
+        body: const Center(
+          child: Text('Phiên luyện đã kết thúc vì tài khoản thay đổi.'),
+        ),
+      );
+    }
     final theme = Theme.of(context);
     final question =
         _questions.isEmpty || _finished ? null : _questions[_index];
@@ -301,7 +377,7 @@ class _CefrVocabularyPracticeScreenState
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Kết quả chỉ tính trong lượt luyện này.',
+                  'Điểm luyện từ, không phải đánh giá trình độ CEFR.',
                   style:
                       theme.textTheme.bodySmall?.copyWith(color: LearnHub.ink),
                 ),
@@ -309,6 +385,8 @@ class _CefrVocabularyPracticeScreenState
             ),
           ),
         ),
+        const SizedBox(height: 10),
+        _receiptStatus(),
         const SizedBox(height: 20),
         if (_missed.isEmpty)
           Text('Không có từ cần ôn lại.', style: theme.textTheme.bodyMedium)

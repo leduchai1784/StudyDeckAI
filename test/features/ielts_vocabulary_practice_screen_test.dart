@@ -2,6 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/flashcard/screens/ielts_practice_questions.dart';
 import 'package:studydeck_ai/features/flashcard/screens/ielts_vocabulary_practice_screen.dart';
@@ -19,6 +22,12 @@ EduWord word(int id, String title, String meaning) => EduWord(
     );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('ielts-vocab');
+  });
+  tearDown(() => UserScope.instance.selectForTesting(null));
   final words = [
     word(1, 'wetland', 'đất ngập nước'),
     word(2, 'drought', 'hạn hán'),
@@ -60,6 +69,7 @@ void main() {
             theme: AppTheme.lightTheme,
             home: IeltsVocabularyPracticeScreen(
               deckTitle: 'Môi trường',
+              deckId: 'environment-topic',
               words: words,
               random: Random(17),
             ),
@@ -104,6 +114,12 @@ void main() {
         expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
         await tap('Tổng kết');
         expect(find.text('Đúng 1 / 2'), findsOneWidget);
+        expect(find.text('Đã lưu điểm lượt đầu trên thiết bị.'), findsOneWidget);
+        final original = await tester.runAsync(() =>
+            VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.ielts));
+        expect(original!.single.deckId, 'environment-topic');
+        expect(original.single.correct, 1);
+        expect(original.single.total, 2);
         await tap('Luyện lại từ sai (1)');
         expect(find.text('Câu 1 / 1'), findsOneWidget);
         expect(find.text(first.word.title), findsOneWidget);
@@ -114,6 +130,14 @@ void main() {
         await tap('Tổng kết');
         expect(find.text('Đúng 1 / 1'), findsOneWidget);
         expect(find.text('Lượt đầu: 1 / 2'), findsOneWidget);
+        final afterRetry = await tester.runAsync(() =>
+            VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.ielts));
+        expect(afterRetry!.single.attemptId, original.single.attemptId);
+        expect(afterRetry.single.correct, 1);
+        UserScope.instance.selectForTesting('other-learner');
+        await tester.pumpAndSettle();
+        expect(find.text('Phiên luyện đã kết thúc vì tài khoản thay đổi.'), findsOneWidget);
+        expect(find.text('Lượt đầu: 1 / 2'), findsNothing);
         expect(find.textContaining('Luyện lại từ sai'), findsNothing);
         expect(tester.takeException(), isNull);
       },

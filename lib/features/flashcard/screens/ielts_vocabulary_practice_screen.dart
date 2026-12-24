@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -5,20 +6,24 @@ import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/edu_word.dart';
+import '../../../services/vocabulary_practice_score_repository.dart';
 import '../../../shared/widgets/learn_hub.dart';
 import 'ielts_practice_questions.dart';
 
-/// An in-memory attempt from an already-authorized topic. No SRS writes.
+/// Meaning-choice practice from an already-authorized topic. Only the
+/// completed first-round score is retained on-device; no SRS writes.
 class IeltsVocabularyPracticeScreen extends StatefulWidget {
   const IeltsVocabularyPracticeScreen({
     super.key,
     required this.deckTitle,
     required this.words,
+    this.deckId,
     this.isCurrent,
     this.random,
   });
 
   final String deckTitle;
+  final String? deckId;
   final List<EduWord> words;
   final bool Function()? isCurrent;
   final Random? random;
@@ -36,7 +41,12 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
   int? _originalTotal;
   int? _selected;
   bool _checked = false, _finished = false, _expired = false, _retrying = false;
-  bool get _current => !_expired && (widget.isCurrent?.call() ?? true);
+  final _lease = UserScope.instance.capture();
+  final _scores = VocabularyPracticeScoreRepository();
+  VocabularyPracticeScore? _originalScore;
+  bool _savingScore = false, _scoreSaved = false, _saveFailed = false;
+  bool get _current =>
+      !_expired && _lease.isCurrent && (widget.isCurrent?.call() ?? true);
 
   @override
   void initState() {
@@ -88,7 +98,52 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
       }
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    if (_finished && !_retrying && _lease.owner != null &&
+        widget.deckId?.trim().isNotEmpty == true) {
+      _originalScore ??= VocabularyPracticeScore.firstRound(
+        deckId: widget.deckId!,
+        kind: VocabularyPracticeKind.ielts,
+        correct: _originalCorrect!,
+        total: _originalTotal!,
+      );
+      unawaited(_saveOriginalScore());
+    }
   }
+
+  Future<void> _saveOriginalScore() async {
+    final score = _originalScore;
+    if (!_current || _savingScore || _scoreSaved || score == null) return;
+    setState(() {
+      _savingScore = true;
+      _saveFailed = false;
+    });
+    try {
+      await _scores.record(score);
+      if (mounted && _current) setState(() => _scoreSaved = true);
+    } catch (_) {
+      if (mounted && _current) setState(() => _saveFailed = true);
+    } finally {
+      if (mounted && _current) setState(() => _savingScore = false);
+    }
+  }
+
+  Widget _receiptStatus() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_scoreSaved
+              ? 'Đã lưu điểm lượt đầu trên thiết bị.'
+              : _savingScore
+                  ? 'Đang lưu điểm lượt đầu...'
+                  : _saveFailed
+                      ? 'Chưa lưu được điểm lượt đầu.'
+                      : 'Điểm lượt đầu chưa được lưu vào tài khoản.'),
+          if (_saveFailed)
+            TextButton(
+              onPressed: _saveOriginalScore,
+              child: const Text('Thử lưu lại'),
+            ),
+        ],
+      );
 
   void _retryMissed() {
     if (!_current || !_finished || _missed.isEmpty) return;
@@ -139,13 +194,15 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
                     _panel(
                       context,
                       'Đúng ${_questions.length - _missed.length} / ${_questions.length}',
-                      'Tự luyện trong phiên này, không đổi lịch ôn hoặc tiến độ bộ thẻ.',
+                      'Điểm luyện từ, không phải band IELTS; không đổi lịch ôn.',
                       LearnHub.mint,
                     ),
                     if (_retrying && _originalTotal != null) ...[
                       const SizedBox(height: 10),
                       Text('Lượt đầu: $_originalCorrect / $_originalTotal'),
                     ],
+                    const SizedBox(height: 10),
+                    _receiptStatus(),
                     if (_missed.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       HubAction(
