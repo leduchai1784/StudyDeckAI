@@ -243,7 +243,11 @@ class IpaMinimalPairCategory {
   final String description;
   final List<IpaQuestion> questions;
 
+  // Only directly constructed local pairs may infer their size.
+  final int? declaredTotalQuestions;
+
   const IpaMinimalPairCategory({
+    this.declaredTotalQuestions,
     required this.id,
     required this.soundPairTitle,
     required this.wordPairLabel,
@@ -256,8 +260,10 @@ class IpaMinimalPairCategory {
     Map<String, dynamic> row, {
     List<IpaQuestion> questions = const [],
   }) {
+    final count = row['total_questions'];
     final typeStr = row['sound_type']?.toString().toLowerCase();
     return IpaMinimalPairCategory(
+      declaredTotalQuestions: count is int ? count : 0,
       id: row['id']?.toString() ?? '',
       soundPairTitle: row['sound_pair_title']?.toString() ?? '',
       wordPairLabel: row['word_pair_label']?.toString() ?? '',

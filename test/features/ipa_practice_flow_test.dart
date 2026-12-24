@@ -28,6 +28,9 @@ import '../support/ipa_practice_fixtures.dart';
 void main() {
   var audioAvailable = true;
   var voiceAvailable = true;
+  Object? declared = 2;
+  var visible = 2;
+  var includeIncomplete = false;
   var empty = false;
   var missingKey = false;
   Completer<void>? speechGate;
@@ -54,6 +57,8 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     audioAvailable = voiceAvailable = true;
+    declared = visible = 2;
+    includeIncomplete = false;
     empty = missingKey = false;
     speechGate = null;
     stopGate = null;
@@ -86,13 +91,21 @@ void main() {
             'sound_pair_title': pair.soundPairTitle,
             'word_pair_label': pair.wordPairLabel,
             'description': pair.description,
+            if (declared != null) 'total_questions': declared,
             'sound_type': 'vowel'
-          }
+          },
+          if (includeIncomplete)
+            {
+              'id': 'incomplete',
+              'sound_pair_title': 'Incomplete',
+              'word_pair_label': 'Incomplete pair',
+              'total_questions': 1,
+            }
         ];
       } else if (request.url.path.endsWith('/ipa_questions')) {
         body = [
           if (!empty)
-            for (final q in pair.questions)
+            for (final q in pair.questions.take(visible))
               {
                 'id': q.id,
                 'category_id': pair.id,
@@ -186,6 +199,24 @@ void main() {
       matching: find.text(text));
 
   for (final width in [320.0, 390.0]) {
+    testWidgets('partial catalog blocks practice until refetched at $width',
+        (tester) async {
+      visible = 1;
+      await pump(tester, fromHub: true, width: width, scale: 2);
+      await tap(tester, find.text('Phân biệt âm IPA'));
+      await tap(tester, find.text(pair.wordPairLabel));
+      expect(progress.attempts, isEmpty);
+      expect(remote.rows, isEmpty);
+      expect(progress.localPracticeEvidence.correct, isNull);
+      expect(find.text('Cặp âm này chưa đủ dữ liệu để luyện.'), findsOneWidget);
+      visible = 2;
+      await tap(tester, find.text('Tải lại cặp âm'));
+      expect(progress.attempts, isEmpty);
+      await tap(tester, find.text('Bắt đầu luyện'));
+      expect(progress.attempts.single.questionIds, ['q1', 'q2']);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
         'catalog to feedback, result and separate wrong-only retry at $width',
         (tester) async {
@@ -443,6 +474,55 @@ void main() {
     await tap(tester, choice('bad'));
     expect(progress.attempts.single.answers, isEmpty);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('invalid sibling does not block a complete pair', (tester) async {
+    includeIncomplete = true;
+    await pump(tester);
+    expect(find.text('Incomplete pair'), findsOneWidget);
+    await tap(tester, find.text(pair.wordPairLabel));
+    expect(progress.attempts.single.questionIds, ['q1', 'q2']);
+  });
+
+  testWidgets('a previously truncated original cannot resume after repair',
+      (tester) async {
+    final old = IpaPracticeAttempt.start(pair, questionIds: ['q1']);
+    remote.rows[old.id] = IpaRemoteRecord(old, 1, newIpaPracticeId());
+    await pump(tester);
+    expect(find.text('Tiếp tục luyện'), findsNothing);
+    await tap(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+    expect(find.text('Tiếp tục bài dở'), findsNothing);
+    await tap(tester, find.text('Bắt đầu luyện'));
+    expect(progress.attempt(old.id)!.questionIds, ['q1']);
+    expect(progress.attempts.first.questionIds, ['q1', 'q2']);
+  });
+
+  for (final count in <Object?>[null, '2', 2.0, false, 0, -1, 1, 3]) {
+    testWidgets('invalid count $count (${count.runtimeType}) blocks practice',
+        (tester) async {
+      declared = count;
+      await pump(tester);
+      await tap(tester, find.text(pair.wordPairLabel));
+      expect(progress.attempts, isEmpty);
+      expect(find.text('Tải lại cặp âm'), findsOneWidget);
+      expect(remote.rows, isEmpty);
+    });
+  }
+
+  testWidgets('incomplete checkpoint keeps unsynced history without uploading',
+      (tester) async {
+    final saved = IpaPracticeAttempt.start(pair);
+    remote.offline = true;
+    await progress.save(saved);
+    await progress.sync();
+    remote.offline = false;
+    declared = 3;
+    await pump(tester, initialAttemptId: saved.id);
+    expect(find.text('Bạn nghe được từ nào?'), findsNothing);
+    expect(find.text('Bắt đầu lượt mới'), findsNothing);
+    expect(find.text('Tải lại cặp âm'), findsOneWidget);
+    expect(remote.rows, isEmpty);
+    expect(progress.attempts.single.id, saved.id);
   });
 
   for (final noRows in [true, false]) {

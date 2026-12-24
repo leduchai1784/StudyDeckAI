@@ -153,23 +153,32 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           .fetchIpaCategories(forceRefresh: refresh);
       await TtsService().init();
       _voice = TtsService().voice;
-      await _progress.load();
+      final detail = refresh && _page == _IpaPage.detail;
+      final id = detail ? _pair?.id : widget.initialSoundPairId;
+      final selected = categories.where((p) => p.id == id).firstOrNull;
+      if (!detail) {
+        // An incomplete checkpoint must not flush queued attempts.
+        await _progress.load(
+            synchronize: (id == null && widget.initialAttemptId == null) ||
+                (selected != null && _canPractice(selected)));
+      }
       if (!mounted || !_progress.lease.isCurrent) return;
       setState(() {
         _categories = categories;
         _loading = false;
-        if (widget.initialSoundPairId != null && _pair == null) {
-          _pair = categories
-              .where((p) => p.id == widget.initialSoundPairId)
-              .firstOrNull;
-        }
+        _pair = selected;
+        if (selected == null) _page = _IpaPage.catalog;
       });
+      if (detail || (selected != null && !_canPractice(selected))) {
+        if (selected != null) _openPair(selected);
+        return;
+      }
       if (widget.initialAttemptId != null) {
         final saved = _progress.attempt(widget.initialAttemptId!);
         if (_pair == null ||
             saved == null ||
             !saved.matches(_pair!) ||
-            (!saved.completed && !_canPractice(_pair!))) {
+            (!saved.completed && !_canResume(saved, _pair!))) {
           throw const FormatException('Saved IPA attempt is unavailable');
         }
         await _openAttempt(saved);
@@ -273,8 +282,15 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     }
   }
 
+  bool _canResume(IpaPracticeAttempt a, IpaMinimalPairCategory pair) =>
+      _canPractice(pair) &&
+      (a.parentId != null || a.questionIds.length == pair.questions.length) &&
+      a.matches(pair);
+
   IpaPracticeAttempt? _resume(IpaMinimalPairCategory pair) =>
-      _history(pair).where((a) => !a.completed && a.matches(pair)).firstOrNull;
+      _history(pair)
+          .where((a) => !a.completed && _canResume(a, pair))
+          .firstOrNull;
 
   Future<void> _enter(IpaMinimalPairCategory pair) async {
     if (_saving) return;
@@ -311,7 +327,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   }
 
   Future<void> _fetchHistory(IpaMinimalPairCategory pair) async {
-    if (_historyLoading) return;
+    if (_historyLoading || !_canPractice(pair)) return;
     setState(() => _historyLoading = true);
     final more = await _progress.loadHistory(pair.id, offset: _historyOffset);
     if (!mounted) return;
@@ -329,7 +345,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     if (pair == null ||
         !_progress.lease.isCurrent ||
         pair.id != attempt.categoryId ||
-        (!attempt.completed && !_canPractice(pair))) {
+        (!attempt.completed && !_canResume(attempt, pair))) {
       return;
     }
     final navigation = ++_navigationGeneration;
@@ -362,6 +378,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   Future<void> _start({IpaPracticeAttempt? retry}) => _act(() async {
         ++_navigationGeneration;
         final pair = _pair!;
+        if (!_canPractice(pair)) return;
         final missed = retry?.missed(pair).map((q) => q.id).toList();
         final attempt = IpaPracticeAttempt.start(pair,
             questionIds: missed, parentId: retry?.id);
@@ -679,6 +696,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   bool _canPractice(IpaMinimalPairCategory pair) =>
       pair.questions.isNotEmpty &&
+      pair.questions.length <= 100 &&
+      (pair.declaredTotalQuestions ?? pair.questions.length) ==
+          pair.questions.length &&
       pair.questions.map((q) => q.id).toSet().length == pair.questions.length &&
       pair.questions.every((q) =>
           q.id.trim().isNotEmpty &&
@@ -755,13 +775,17 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                   }
                 }
               : null),
-      if (!validQuestions)
+      if (!validQuestions) ...[
         _note('Cặp âm này chưa đủ dữ liệu để luyện.', error: true),
+        TextButton(
+            onPressed: _saving ? null : () => _load(refresh: true),
+            child: const Text('Tải lại cặp âm')),
+      ],
       if (resume != null)
         TextButton(
             onPressed: _saving ? null : () => _start(),
             child: const Text('Bắt đầu lượt mới')),
-      _syncNote(),
+      if (validQuestions) _syncNote(),
       if (_actionError != null) _note(_actionError!, error: true),
       if (history.isNotEmpty) ...[
         const LearningSection('Lượt luyện gần đây',
@@ -778,7 +802,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                 ? Text('${a.correct(pair)}/${a.questionIds.length}',
                     style: _type.titleMedium)
                 : const Icon(Icons.chevron_right),
-            onTap: a.completed || (validQuestions && a.matches(pair))
+            onTap: a.completed || _canResume(a, pair)
                 ? () => _openAttempt(a)
                 : null,
           )),
@@ -1007,7 +1031,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             ? 'Lượt luyện cả cặp âm'
             : 'Lượt luyện lại câu sai · không thay kết quả bài trước'),
       ], color: _colors.primaryContainer),
-      _syncNote(a.id),
+      if (_canPractice(_pair!)) _syncNote(a.id),
       const SizedBox(height: AppSpace.s20),
       if (!contentMatches)
         _note(
