@@ -94,7 +94,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme, home: const DictationLibraryScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Gợi ý nhất'));
+    await tester.tap(find.text('Thứ tự mặc định'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Band điểm tăng dần'));
     await tester.pumpAndSettle();
