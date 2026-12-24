@@ -80,6 +80,8 @@ void main() {
   var failSubmit = false, mismatchBegin = false;
   Completer<void>? submitGate;
   var nounsReleased = false, nounsMismatch = false;
+  var remainingReleased = false, remainingMismatch = false;
+  final remainingSubmitted = <String, Map<String, dynamic>>{};
   const nounAttempt = '10000000-0000-0000-0000-000000000003';
   final beginRequests = <Map<String, dynamic>>[];
   var testCase = 0;
@@ -195,14 +197,30 @@ void main() {
 
   // Actual authorized, pinned source; the HTTP transport remains a local
   // fixture, not evidence that the secure production release is enabled.
-  final nouns = (jsonDecode(File('assets/data/grammar_lessons.json')
-          .readAsStringSync()) as List)
-      .cast<Map<String, dynamic>>()
-      .singleWhere((row) => row['id'] == 'grm_02_nouns');
+  final sourceLessons = (jsonDecode(File('assets/data/grammar_lessons.json')
+          .readAsStringSync()) as List).cast<Map<String, dynamic>>();
+  final nouns = sourceLessons.singleWhere((row) => row['id'] == 'grm_02_nouns');
   final nounSections = (nouns['subtopics'] as List).cast<Map<String, dynamic>>();
   final nounQuestions =
       (nounSections.first['questions'] as List).cast<Map<String, dynamic>>();
   topics['grammar']!.add(nouns);
+  final remainingLessons = {
+    for(final id in ['grm_01_word_forms', 'b11_prepositions'])
+      id: sourceLessons.singleWhere((l) => l['id'] == id),
+  };
+  topics['grammar']!.addAll(remainingLessons.values);
+  final remainingSections = {
+    for(final entry in remainingLessons.entries)
+      entry.key: (entry.value['subtopics'] as List).first as Map<String, dynamic>,
+  };
+  final remainingQuestions = {
+    for(final entry in remainingSections.entries)
+      entry.key: (entry.value['questions'] as List).cast<Map<String, dynamic>>(),
+  };
+  const remainingAttemptIds = {
+    'grm_01_word_forms': '10000000-0000-0000-0000-000000000004',
+    'b11_prepositions': '10000000-0000-0000-0000-000000000005',
+  };
 
   setUpAll(() async {
     // Synthetic preview inventory matches the existing production namespaces;
@@ -248,6 +266,67 @@ void main() {
             'created_at': '2026-01-01T00:00:00Z',
             'app_metadata': {},
             'user_metadata': {'full_name': 'Test learner'},
+          };
+        } else if (request.url.path.endsWith('/rpc/get_grammar_remaining_section')) {
+          if (!remainingReleased) {
+            return http.Response('{"message":"release unavailable"}', 403,
+                request: request, headers: {'content-type': 'application/json'});
+          }
+          final body = jsonDecode(request.body) as Map;
+          final section = remainingSections[body['p_external']]!;
+          expect(body['p_section'], section['id']);
+          final projection = publicCatalogContent(section) as Map;
+          if (remainingMismatch) {
+            final question = (projection['questions'] as List).first as Map;
+            question['questionText'] = 'Mismatched fixture revision';
+          }
+          result = projection;
+        } else if (request.url.path.endsWith('/rpc/begin_grammar_remaining_attempt')) {
+          final body = jsonDecode(request.body) as Map;
+          final external = body['p_external'] as String;
+          expect(body['p_section'], remainingSections[external]!['id']);
+          expect(body['p_submission_key'], isA<String>());
+          beginRequests.add(Map<String, dynamic>.from(body));
+          result = {
+            'attempt_id': remainingAttemptIds[external],
+            'total_questions': remainingQuestions[external]!.length,
+          };
+        } else if (request.url.path.endsWith('/rpc/submit_grammar_remaining_answers')) {
+          final body = jsonDecode(request.body) as Map;
+          final attempt = body['p_attempt_id'] as String;
+          final external = remainingAttemptIds.entries.singleWhere((x) => x.value == attempt).key;
+          final questions = remainingQuestions[external]!;
+          final submitted = Map<String, dynamic>.from(body['p_answers'] as Map);
+          expect(submitted.length, questions.length);
+          expect(questions.every((q) => submitted.containsKey(q['id'])), isTrue);
+          remainingSubmitted[attempt] = submitted;
+          result = {
+            'result_id': attempt,
+            'score': questions.where((q) => submitted[q['id']] == q['correctIndex'].toString()).length,
+            'total_questions': questions.length,
+            'band_score': null,
+            'score_origin': 'server_exact_v1',
+          };
+        } else if (request.url.path.endsWith('/rpc/get_grammar_remaining_review')) {
+          if (failReview) {
+            return http.Response('{"message":"review unavailable"}', 503,
+                request: request, headers: {'content-type': 'application/json'});
+          }
+          final body = jsonDecode(request.body) as Map;
+          final attempt = body['p_attempt_id'] as String;
+          final external = remainingAttemptIds.entries.singleWhere((x) => x.value == attempt).key;
+          final questions = remainingQuestions[external]!;
+          result = {
+            'attempt_id': attempt,
+            'transcripts': {},
+            'submitted_answers': remainingSubmitted[attempt],
+            'questions': {
+              for (final q in questions)
+                q['id'] as String: {
+                  'answer': q['correctIndex'].toString(),
+                  'explanation': q['explanation'],
+                },
+            },
           };
         } else if (request.url.path.endsWith('/rpc/get_grammar_nouns_section')) {
           if (!nounsReleased) {
@@ -416,6 +495,9 @@ void main() {
     mismatchBegin = false;
     nounsReleased = false;
     nounsMismatch = false;
+    remainingReleased = false;
+    remainingMismatch = false;
+    remainingSubmitted.clear();
     allCorrect = false;
     zeroCorrect = false;
     calls.clear();
@@ -1287,6 +1369,72 @@ void main() {
       expect(await RoadmapProgressService().getAllCompletedLessonIds(),
           isNot(contains('grm_02_nouns')));
       await capture(tester, 'nouns-${width.toInt()}-reviewed');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Remaining exact Grammar gate and independent source score at $width', (tester) async {
+      if (!CloudLearningCatalog.enabled) return;
+      final lesson = width == 320 ? 'grm_01_word_forms' : 'b11_prepositions';
+      final section = remainingSections[lesson]!['id'] as String;
+      final questions = remainingQuestions[lesson]!;
+      final expected = width == 320 ? questions.length : 0;
+      final router = await open(tester, '/learning', Size(width, 844), 1);
+      router.push('/grammar/lesson', extra: {'lessonId': lesson});
+      await settle(tester);
+      expect(find.text('Lý thuyết'), findsWidgets);
+      await toPractice(tester);
+      final blocked = find.textContaining('Chưa mở chấm điểm phần này');
+      final retryRelease = find.text('Thử lại mở chấm điểm');
+      final option = find.byType(GrammarAnswerOption);
+      expect(blocked, findsOneWidget);
+      expect((await GrammarScoreRepository().readEvidenceForLesson(lesson, subtopicId: section)).correct, isNull);
+      expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNull);
+      await capture(tester, 'remaining-${width.toInt()}-unavailable');
+      remainingReleased = true;
+      remainingMismatch = true;
+      await tap(tester, retryRelease);
+      expect(blocked, findsOneWidget);
+      expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNull);
+      remainingMismatch = false;
+      await tap(tester, retryRelease);
+      expect(blocked, findsNothing);
+      for (var i=0; i<questions.length; i++) {
+        expect(find.text('CÂU ${i+1} / ${questions.length}'), findsOneWidget);
+        final correct = questions[i]['correctIndex'] as int;
+        final selected = width == 320 ? correct : (correct + 1) % (questions[i]['options'] as List).length;
+        await tap(tester, option.at(selected));
+        if (i+1<questions.length) await tap(tester, find.text('Câu tiếp theo'));
+      }
+      failReview = true;
+      await tap(tester, find.text('Nộp bài để kiểm tra'));
+      expect(find.textContaining('Đã nộp bài · Chưa tải được phần giải thích'), findsOneWidget);
+      var receipt = await GrammarScoreRepository().readEvidenceForLesson(lesson, subtopicId: section);
+      expect((receipt.correct,receipt.total,receipt.count), (expected,questions.length,1));
+      failReview = false;
+      if (width == 390) {
+        router.pop();
+        await settle(tester);
+        router.push('/grammar/lesson', extra: {'lessonId': lesson});
+        await settle(tester);
+        await toPractice(tester);
+      } else {
+        await tap(tester, find.text('Thử lại kết nối'));
+      }
+      await tap(tester, find.text('Thử lại'));
+      receipt = await GrammarScoreRepository().readEvidenceForLesson(lesson, subtopicId: section);
+      expect((receipt.correct,receipt.total,receipt.count), (expected,questions.length,1));
+      expect(calls.where((p) => p.endsWith('/rpc/begin_grammar_remaining_attempt')), hasLength(1));
+      expect(calls.where((p) => p.endsWith('/rpc/submit_grammar_remaining_answers')), hasLength(1));
+      expect(calls.where((p) => p.endsWith('/rpc/begin_assessment_attempt')), isEmpty);
+      expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')), isEmpty);
+      expect(calls.where((p) => p.endsWith('/rpc/begin_grammar_nouns_attempt')), isEmpty);
+      expect(tester.widget<GrammarAnswerOption>(option.first).answered, isTrue);
+      expect(await RoadmapProgressService().getAllCompletedLessonIds(), isNot(contains(lesson)));
+      final other = width == 320 ? 'b11_prepositions' : 'grm_01_word_forms';
+      expect((await GrammarScoreRepository().readEvidenceForLesson(other)).correct, isNull);
+      await capture(tester, 'remaining-${width.toInt()}-reviewed');
       expect(tester.takeException(), isNull);
     });
   }
