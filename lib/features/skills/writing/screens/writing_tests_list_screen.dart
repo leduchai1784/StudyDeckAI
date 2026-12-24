@@ -8,6 +8,7 @@ import '../data/writing_catalog_repository.dart';
 import '../models/writing_model.dart';
 import 'writing_practice_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/learning_ui.dart';
 
 class WritingTestsListScreen extends StatefulWidget {
   const WritingTestsListScreen({super.key, this.loadPrompts});
@@ -20,6 +21,7 @@ class WritingTestsListScreen extends StatefulWidget {
 class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   int _selectedMainTab = 0; // 0: Tất cả, 1: Task 1, 2: Task 2
   String _selectedSubCategory = 'all';
+  final _searchController = TextEditingController();
   String _searchQuery = '';
   List<WritingPrompt> _prompts = [];
   bool _loading = true;
@@ -39,7 +41,22 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   void dispose() {
     UserScope.instance.removeListener(_syncDraftScope);
     _drafts.clear();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+  }
+
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _selectedMainTab = 0;
+      _selectedSubCategory = 'all';
+    });
   }
 
   void _syncDraftScope() {
@@ -223,6 +240,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
 
                       // 2. Search Input
                       TextField(
+                        controller: _searchController,
                         onChanged: (val) =>
                             setState(() => _searchQuery = val.trim()),
                         decoration: InputDecoration(
@@ -237,6 +255,13 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                           prefixIcon: Icon(Icons.search_rounded,
                               color: AppColors.of(context).onSurfaceVariant,
                               size: AppDimensions.iconSmall),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  tooltip: 'Xóa tìm kiếm',
+                                  icon: const Icon(Icons.close_rounded),
+                                  onPressed: _clearSearch,
+                                )
+                              : null,
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 10),
                           filled: true,
@@ -336,28 +361,26 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                       const SizedBox(height: 10),
 
                       // 5. Test Cards List
-                      if (displayed.isEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(36),
-                          alignment: Alignment.center,
-                          child: Column(
-                            children: [
-                              Icon(Icons.menu_book_rounded,
-                                  size: 40,
-                                  color:
-                                      AppColors.of(context).onSurfaceVariant),
-                              const SizedBox(height: AppSpace.s8),
-                              Text(
-                                'Không tìm thấy đề thi phù hợp với "$_searchQuery"',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium!
-                                    .copyWith(
-                                        color: AppColors.of(context)
-                                            .onSurfaceVariant),
-                              ),
-                            ],
-                          ),
+                      if (_prompts.isEmpty)
+                        LearningStatePanel(
+                          kind: LearningStateKind.empty,
+                          title: 'Chưa có đề Writing',
+                          message: 'Hiện chưa có đề để luyện tập.',
+                          onRetry: _load,
+                        )
+                      else if (displayed.isEmpty)
+                        Column(
+                          children: [
+                            const LearningStatePanel(
+                              kind: LearningStateKind.empty,
+                              title: 'Không tìm thấy đề thi phù hợp',
+                              message: 'Thử từ khóa khác hoặc xóa bộ lọc.',
+                            ),
+                            OutlinedButton(
+                              onPressed: _resetFilters,
+                              child: const Text('Xóa bộ lọc'),
+                            ),
+                          ],
                         )
                       else
                         ListView.separated(
