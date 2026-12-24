@@ -35,7 +35,7 @@ try{
  await exec(`create role anon;create role authenticated;
  create schema auth;create table auth.users(id uuid primary key,consent boolean);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
- create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('role',current_setting('request.jwt.claim.role',true))$$;
+ create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('role',current_setting('request.jwt.claim.role',true),'is_anonymous',coalesce(nullif(current_setting('request.jwt.claim.is_anonymous',true),''),'false'))$$;
  create function public.has_current_learner_consent() returns boolean language sql stable security definer set search_path='' as $$select coalesce((select consent from auth.users where id=auth.uid()),false)$$;
  grant usage on schema auth to anon,authenticated;
  create table public.courses(id uuid primary key,topic text,description text,review_status text,catalog_access text);
@@ -85,7 +85,7 @@ try{
  });
  await check('direct read still works, keys absent, private tables/functions denied, unrelated access kept',async()=>{
   for(const role of ['anon','authenticated'])await as(role,userA,async()=>{
-   assert.equal(await one("select count(*)::int v from lessons where id=$1 and content not like '%correctIndex%' and content not like '%explanation%'",[lesson]),1);
+   assert.equal(await one("select encode(sha256(convert_to(content::jsonb::text,'UTF8')),'hex') v from lessons where id=$1",[lesson]),pub);
    assert.equal(await one('select id v from studydeck_private.unrelated_probe'),77);
    for(const t of ['source','release','audience','attempt'])await deny(()=>one('select count(*) v from studydeck_private.grammar_nouns_'+t));
    await deny(()=>one("select studydeck_private.grammar_nouns_unit($1,false) v",[releases[0].section_id]));
@@ -99,6 +99,7 @@ try{
   await query('insert into studydeck_private.grammar_nouns_audience values($1,$2)',[r.section_id,userA]);
   await as('authenticated',userB,()=>deny(()=>begin(r,1)));
   await as('anon',null,()=>deny(()=>begin(r,1)));
+  await as('authenticated',userA,async()=>{await query("select set_config('request.jwt.claim.is_anonymous','true',false)");try{await deny(()=>begin(r,1));}finally{await query("select set_config('request.jwt.claim.is_anonymous','false',false)");}});
   await query('update auth.users set consent=true where id=$1',[userB]);
   await as('authenticated',userB,()=>deny(()=>begin(r,1)));
  });
