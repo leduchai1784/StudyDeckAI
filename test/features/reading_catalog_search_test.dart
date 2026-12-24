@@ -138,12 +138,16 @@ void main() {
       final second = find.text('Cambridge 16 · Test 1');
       await waitFor(tester, first);
       await tester.pumpAndSettle();
-      expect(second, findsOneWidget);
       expect(find.text('Chọn đề để xem bài và kiểm tra khả năng chấm.'),
           findsOneWidget);
       expect(find.textContaining('Chưa mở chấm bài'), findsNothing);
       expect(find.text('Làm đề 40 câu'), findsNothing);
       expect(listReads, 1);
+      // ListView lazily mounts cards; large text can place the second below
+      // the viewport. Verify it by scrolling, then return to the search.
+      await tester.scrollUntilVisible(second, 150);
+      expect(second, findsOneWidget);
+      await tester.scrollUntilVisible(find.byType(TextField), -150);
 
       Future<void> frame(String name) async {
         if (capture == null || scale != 1) return;
@@ -175,10 +179,12 @@ void main() {
       expect(tester.widget<TextField>(search).controller!.text, isEmpty);
       expect(find.byTooltip('Xóa tìm kiếm'), findsNothing);
       expect(first, findsOneWidget);
-      expect(second, findsOneWidget);
       expect(listReads, 1);
       expect(tester.takeException(), isNull);
       await frame('restored');
+      await tester.scrollUntilVisible(second, 150);
+      expect(second, findsOneWidget);
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
   }
