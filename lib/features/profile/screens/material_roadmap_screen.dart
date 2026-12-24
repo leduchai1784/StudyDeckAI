@@ -13,6 +13,7 @@ import '../../../services/grammar_study_checkpoint_repository.dart';
 import '../../../services/grammar_timebox_service.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../services/study_plan_service.dart';
+import '../../../services/vocabulary_practice_timebox_service.dart';
 import '../../../services/roadmap_preferences_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/material_progress_widgets.dart';
@@ -60,6 +61,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   StudyPlan? _studyPlan;
   ({GrammarStudyCheckpoint checkpoint, int minutes})? _grammarSession;
   ({GrammarTimeboxTarget target, int minutes})? _grammarTimebox;
+  ({VocabularyTimeboxTarget target, int minutes})? _vocabularySession;
   bool _planning = false;
   bool _planCatalogUnavailable = false;
   int _planVersion = 0;
@@ -320,6 +322,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     _studyPlan = null;
     _grammarSession = null;
     _grammarTimebox = null;
+    _vocabularySession = null;
     _planning = false;
     _planCatalogUnavailable = false;
   }
@@ -404,6 +407,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _studyPlan = null;
       _grammarSession = null;
       _grammarTimebox = null;
+      _vocabularySession = null;
     });
     var catalog = <StudyPlanLesson>[];
     var unavailable = false;
@@ -479,6 +483,20 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       }
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+    VocabularyTimeboxTarget? vocabulary;
+    // Fill only otherwise unused suggested minutes. Keep due review,
+    // Grammar drafts, complete lessons and Grammar practice priority intact.
+    if (checkpoint == null && timebox == null && plan.remainingMinutes > 0) {
+      try {
+        vocabulary = await VocabularyPracticeTimeboxService(
+                _repo.flashcards, _lease)
+            .choose(data, skills)
+            .timeout(const Duration(seconds: 4));
+      } catch (_) {
+        // Optional practice does not block the rest of the plan.
+      }
+    }
+    if (!mounted || !_lease.isCurrent || version != _planVersion) return;
     final resumed = checkpoint;
     setState(() {
       _studyPlan = plan;
@@ -487,6 +505,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _grammarTimebox = timebox == null
           ? null
           : (target: timebox, minutes: remaining);
+      _vocabularySession = vocabulary == null
+          ? null
+          : (target: vocabulary, minutes: plan.remainingMinutes);
       _planCatalogUnavailable = unavailable;
       _planning = false;
     });
@@ -506,10 +527,50 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     }
   }
 
+  Future<void> _startVocabularyTimebox(VocabularyTimeboxTarget target) async {
+    if (_opening || !_lease.isCurrent) return;
+    final version = _planVersion;
+    setState(() => _opening = true);
+    try {
+      final fresh = await VocabularyPracticeTimeboxService(
+              _repo.flashcards, _lease)
+          .revalidate(target)
+          .timeout(const Duration(seconds: 4));
+      if (!mounted || !_lease.isCurrent || version != _planVersion ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      if (fresh == null) {
+        throw const FormatException('Vocabulary session changed');
+      }
+      // Destination rechecks current eligibility and stable saved position.
+      // No raw words or fabricated score/time are passed to it.
+      await _open('/flashcard-review', extra: {
+        'level': fresh.deckId,
+        'levelTitle': fresh.title,
+        'mode': 'study',
+        'startIndex': fresh.startIndex,
+        'cefrPractice': fresh.module == MaterialModule.cefr,
+        'ieltsPractice': fresh.module == MaterialModule.ielts,
+      });
+    } catch (_) {
+      if (mounted && _lease.isCurrent && version == _planVersion) {
+        setState(() => _vocabularySession = null);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'Chưa mở được bộ từ đã lưu. Làm mới gợi ý để kiểm tra bài hiện tại.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
   Widget _studyPlanPanel(MaterialProgressSnapshot data) {
     final plan = _studyPlan;
     final session = _grammarSession;
     final timebox = _grammarTimebox;
+    final vocabulary = _vocabularySession;
     final shortestLessonMinutes = plan?.shortestEligibleLessonMinutes;
     return _panel([
       _text(
@@ -519,9 +580,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       ),
       const SizedBox(height: 8),
       if (plan != null) ...[
-        if (plan.usedMinutes > 0 || session != null)
+        if (plan.usedMinutes > 0 || session != null || vocabulary != null)
           Text(
-            '${plan.usedMinutes + (session?.minutes ?? 0)}/'
+            '${plan.usedMinutes + (session?.minutes ?? 0) + (vocabulary?.minutes ?? 0)}/'
             '${plan.budgetMinutes} phút đề xuất',
           ),
         if (plan.reviewMinutes > 0)
@@ -573,7 +634,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             'Chưa đọc được học liệu hoặc tiến độ Ngữ pháp. Thử lại để '
             'xem các bài có thể học.',
           ),
-        if (plan.lessons.isEmpty && session == null && !_planCatalogUnavailable)
+        if (plan.lessons.isEmpty && session == null && vocabulary == null &&
+            !_planCatalogUnavailable)
           _text(
             plan.reviewMinutes == plan.budgetMinutes
                 ? 'Toàn bộ quỹ thời gian được dành để ôn thẻ đến hạn.'
@@ -584,8 +646,24 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                             widget.planGrammarLoader == null
                         ? 'Ngoại tuyến chưa có học liệu đã xác thực thời lượng.'
                         : 'Chưa có bài mới vừa thời lượng và kỹ năng đã chọn. '
-                            'Hiện chỉ xét bài Ngữ pháp có thời lượng.',
+                            'Có thể học tiếp bộ từ vựng khi đã xác minh được bài đã lưu.',
           ),
+        if (vocabulary != null) ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.timer_outlined),
+            title: Text('Gợi ý học trong ${vocabulary.minutes} phút'),
+            subtitle: Text(
+              '${vocabulary.target.module.label} · Bộ đã lưu: ${vocabulary.target.title}',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _opening
+                ? null
+                : () => _startVocabularyTimebox(vocabulary.target),
+          ),
+          _text('Đây là quỹ phút gợi ý, không phải đồng hồ đếm ngược '
+              'hay thời lượng hoàn thành bộ thẻ. Thời gian học thực được ghi riêng.'),
+        ],
         if (timebox != null) ...[
           ListTile(
             contentPadding: EdgeInsets.zero,

@@ -7,7 +7,16 @@ The existing route is Profile → Lộ trình & học liệu → Xem gợi ý h�
 progress, offers a five-minute due-review timebox, then prefers a real unfinished
 Grammar checkpoint or uses published Grammar duration estimates. The screen
 shows an unsaved suggestion and the learner taps an individual activity.
-Other skills without verified estimates are not silently filled in.
+If suggested minutes remain after due review and Grammar sessions/lessons, a
+separate optional practice timebox can use a currently playable unfinished
+CEFR/IELTS vocabulary checkpoint matching the selected skills. It is a
+suggested allocation, not an estimate of completion or countdown. The scoped
+adapter requires a saved bound topic, a stable saved word, exact current
+membership and incomplete card history; it reuses the existing publication
+gate and revalidates the same checkpoint/content on tap. No learner progress
+is written by proposing it. Actual study time remains tracked separately.
+Unknown, pending, revoked, changed or ambiguous checkpoints are not promoted
+into suggestions; other skills without verified estimates remain unfilled.
 A local unfinished draft is only a resume hint. If the Grammar completion
 ledger is missing, ambiguous or reports a read error, neither the checkpoint
 nor new lessons are proposed; the real due-card timebox remains available.
