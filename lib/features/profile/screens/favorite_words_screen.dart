@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/edu_word.dart';
 import '../../../services/cloud_learning_catalog.dart';
+import '../../../services/favorite_words_resolver.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 
 class FavoriteWordsScreen extends StatefulWidget {
-  const FavoriteWordsScreen({super.key, this.loadCatalog});
+  const FavoriteWordsScreen({super.key, this.loadCatalog, this.catalogFactory});
   final Future<List<Map<String, dynamic>>> Function()? loadCatalog;
+  final CloudLearningCatalog Function()? catalogFactory;
   @override
   State<FavoriteWordsScreen> createState() => _FavoriteWordsScreenState();
 }
@@ -20,10 +20,15 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
   final _lease = UserScope.instance.capture();
   final _progress = FlashcardProgressService();
   final _saving = <int>{};
-  List<EduWord> _words = const [];
+  List<FavoriteWordMatch> _words = const [];
   Set<int> _ids = {};
   bool _loading = true, _error = false;
-  bool _fetching = false;
+  bool _fetching = false, _opening = false;
+  static const _readLimit = Duration(seconds: 20);
+  int _requestVersion = 0;
+
+  FavoriteWordsResolver get _resolver => FavoriteWordsResolver(_progress, _lease,
+      catalogFactory: widget.catalogFactory, loadLocalCatalog: widget.loadCatalog);
   String _query = '';
   int _limit = 40;
   @override
@@ -36,6 +41,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
   void _scopeChanged() {
     if (mounted && !_lease.isCurrent) {
       setState(() {
+        ++_requestVersion;
         _words = const [];
         _ids = {};
       });
@@ -44,6 +50,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
 
   @override
   void dispose() {
+    ++_requestVersion;
     UserScope.instance.removeListener(_scopeChanged);
     super.dispose();
   }
@@ -51,21 +58,18 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
   Future<void> _load() async {
     if (!_lease.isCurrent || _fetching) return;
     _fetching = true;
+    ++_requestVersion;
     setState(() {
       _loading = true;
       _error = false;
     });
     try {
       final ids = await _progress.getFavoriteWordIds();
-      final words = ids.isEmpty ? <EduWord>[] : await _catalogWords();
-      final matched = <int, EduWord>{
-        for (final word in words)
-          if (ids.contains(word.id)) word.id: word
-      };
+      final matched = await _resolver.resolve(ids).timeout(_readLimit);
       if (mounted && _lease.isCurrent) {
         setState(() {
           _ids = ids;
-          _words = matched.values.toList();
+          _words = matched;
         });
       }
     } catch (_) {
@@ -76,37 +80,73 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
     }
   }
 
-  Future<List<EduWord>> _catalogWords() async {
-    final topics = await (widget.loadCatalog?.call() ?? _rawCatalog());
-    // Filter BEFORE EduWord conversion discards review metadata. IELTS Open,
-    // expanded previews and sample libraries are not queried by this resolver.
-    return [
-      ...await _progress.getCustomWords(),
-      for (final topic in topics)
-        for (final raw in topic['words'] as List<dynamic>)
-          if (raw is Map<String, dynamic> &&
-              (raw['review_status'] == null ||
-                  const {'approved', 'ready'}.contains(raw['review_status'])))
-            EduWord.fromJson(raw),
-    ];
+  Future<void> _open(FavoriteWordMatch selected) async {
+    if (!_lease.isCurrent || _opening || _fetching ||
+        _saving.contains(selected.word.id)) {
+      return;
+    }
+    final version = _requestVersion;
+    final route = ModalRoute.of(context);
+    final router = GoRouter.of(context);
+    final location = router.routeInformationProvider.value.uri;
+    bool current() => mounted && _lease.isCurrent &&
+        version == _requestVersion && route?.isCurrent == true &&
+        router.routeInformationProvider.value.uri == location;
+    setState(() => _opening = true);
+    try {
+      _lease.validate(writing: true);
+      final id = selected.word.id;
+      final stars = await _progress.getFavoriteWordIds();
+      _lease.validate(writing: true);
+      if (!current()) return;
+      final fresh = stars.contains(id)
+          ? (await _resolver.resolve({id}).timeout(_readLimit)).firstOrNull
+          : null;
+      if (!current()) return;
+      if (fresh == null || !fresh.matchesSelection(selected)) {
+        // A changed/revoked source must not open the old customWords route.
+        // Keep saved IDs; only update the visible snapshot.
+        setState(() {
+          if (!stars.contains(id)) _ids.remove(id);
+          _words = _words.where((match) => match.word.id != id).toList();
+        });
+        _showUnavailable();
+        return;
+      }
+      // Recheck the star and owner after the remote read, in case another
+      // operation removed it while this request was pending.
+      final currentStars = await _progress.getFavoriteWordIds();
+      if (!current()) return;
+      if (!currentStars.contains(id)) {
+        setState(() {
+          _ids.remove(id);
+          _words = _words.where((match) => match.word.id != id).toList();
+        });
+        _showUnavailable();
+        return;
+      }
+      if (!mounted || !current()) return;
+      await router.push('/flashcard-review', extra: {
+        'level': 'FAVORITES',
+        'levelTitle': 'Từ vựng yêu thích',
+        'customWords': <EduWord>[fresh.word],
+        'mode': 'study',
+      });
+      if (current()) await _load();
+    } catch (_) {
+      if (current()) {
+        setState(() => _error = true);
+        _showUnavailable();
+      }
+    } finally {
+      if (mounted && _lease.isCurrent) setState(() => _opening = false);
+    }
   }
 
-  Future<List<Map<String, dynamic>>> _rawCatalog() async {
-    if (CloudLearningCatalog.enabled) {
-      return [
-        ...await CloudLearningCatalog.instance.load('cefr'),
-        ...await CloudLearningCatalog.instance.load('ielts_legacy'),
-      ];
-    }
-    final base =
-        jsonDecode(await rootBundle.loadString('assets/data/eduwords.json'));
-    final topics =
-        jsonDecode(await rootBundle.loadString('assets/data/ielts_topics.json'))
-            as List;
-    return [
-      {'words': base is Map ? base['data'] : base},
-      ...topics.cast<Map<String, dynamic>>(),
-    ];
+  void _showUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('Chưa xác nhận được từ đã lưu. Tải lại danh sách để thử lại.'),
+    ));
   }
 
   Future<void> _remove(EduWord word) async {
@@ -117,7 +157,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
       if (mounted && _lease.isCurrent) {
         setState(() {
           _ids.remove(word.id);
-          _words = _words.where((w) => w.id != word.id).toList();
+          _words = _words.where((match) => match.word.id != word.id).toList();
           if (_words.isEmpty) _query = '';
         });
       }
@@ -136,11 +176,11 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
   Widget build(BuildContext context) {
     final words = _lease.isCurrent
         ? _words
-            .where((w) => '${w.title} ${w.displayMeaning}'
+            .where((match) => '${match.word.title} ${match.word.displayMeaning}'
                 .toLowerCase()
                 .contains(_query.toLowerCase()))
             .toList()
-        : <EduWord>[];
+        : <FavoriteWordMatch>[];
     final unresolved = _ids.length - _words.length;
     return LearningPage(
         title: 'Từ vựng yêu thích',
@@ -152,14 +192,22 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
               description:
                   'Yêu thích của tài khoản này trên thiết bị. Chạm vào một từ để mở thẻ học.'),
           const SizedBox(height: AppSpace.s16),
-          if (_lease.isCurrent && _loading)
+          if (!_lease.isCurrent)
+            const LearningStatePanel(kind: LearningStateKind.unauthorized)
+          else if (_loading)
             const LearningStatePanel(kind: LearningStateKind.loading)
-          else if (_lease.isCurrent && _error)
-            LearningStatePanel(kind: LearningStateKind.error, onRetry: _load)
+          else if (_error)
+            LearningStatePanel(
+                kind: LearningStateKind.error,
+                message: 'Chưa xác nhận được nguồn của các từ đã lưu. Yêu thích vẫn được giữ nguyên.',
+                onRetry: _load)
           else ...[
             if (unresolved > 0)
               Text(
-                  '$unresolved từ đã lưu chưa tìm thấy trong học liệu hiện có. Mục yêu thích vẫn được giữ lại.'),
+                  '$unresolved từ đã lưu chưa xác nhận được nguồn hoặc quyền học hiện tại. Mục yêu thích vẫn được giữ lại.'),
+            if (unresolved > 0)
+              TextButton(onPressed: _load, child: const Text('Tải lại danh sách')),
+            if (_opening) const Text('Đang kiểm tra nguồn học…'),
             if (_words.isNotEmpty) ...[
               TextField(
                   decoration: const InputDecoration(
@@ -175,36 +223,34 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
               LearningStatePanel(
                   kind: LearningStateKind.empty,
                   title: _query.isEmpty
-                      ? 'Chưa có từ yêu thích để hiển thị'
+                      ? unresolved > 0
+                          ? 'Chưa xác nhận được từ đã lưu'
+                          : 'Chưa có từ yêu thích để hiển thị'
                       : 'Không tìm thấy từ',
                   message: _query.isEmpty
-                      ? 'Chạm biểu tượng trái tim trong thư viện từ vựng để lưu từ.'
+                      ? unresolved > 0
+                          ? 'Tải lại để kiểm tra nguồn học hiện tại.'
+                          : 'Chạm biểu tượng trái tim trong thư viện từ vựng để lưu từ.'
                       : 'Thử từ khóa khác.'),
             if (words.isEmpty && _query.isEmpty && _lease.isCurrent)
               OutlinedButton(
                   onPressed: () => context.go('/learning/vocabulary'),
                   child: const Text('Mở thư viện từ vựng')),
-            for (final word in words.take(_limit))
+            for (final match in words.take(_limit))
               Card(
                   child: ListTile(
-                      title: Text(word.title),
-                      subtitle: Text(word.displayMeaning),
+                      title: Text(match.word.title),
+                      subtitle: Text(match.word.displayMeaning),
                       trailing: IconButton(
-                          tooltip: 'Bỏ yêu thích ${word.title}',
-                          onPressed: _saving.contains(word.id)
+                          tooltip: 'Bỏ yêu thích ${match.word.title}',
+                          onPressed: _saving.contains(match.word.id) || _opening
                               ? null
-                              : () => _remove(word),
+                              : () => _remove(match.word),
                           icon: Icon(Icons.favorite_rounded,
                               color: AppColors.of(context).primary)),
-                      onTap: () async {
-                        await context.push('/flashcard-review', extra: {
-                          'level': 'FAVORITES',
-                          'levelTitle': 'Từ vựng yêu thích',
-                          'customWords': <EduWord>[word],
-                          'mode': 'study'
-                        });
-                        if (mounted && _lease.isCurrent) await _load();
-                      })),
+                      onTap: _opening || _saving.contains(match.word.id)
+                          ? null
+                          : () => _open(match))),
             if (words.length > _limit)
               OutlinedButton(
                   onPressed: () => setState(() => _limit += 40),

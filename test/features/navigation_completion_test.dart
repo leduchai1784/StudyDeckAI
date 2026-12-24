@@ -67,20 +67,29 @@ void main() {
         FavoriteWordsScreen(
             loadCatalog: () async => [
                   {
+                    'id': 'approved-fixture',
                     'words': [
                       {...word.toJson(), 'review_status': 'approved'},
+                    ],
+                  },
+                  {
+                    // A pending sibling in one topic now locks that topic.
+                    // Keep this fixture's independently approved word in
+                    // a separate topic to exercise the explicit unstar flow.
+                    'id': 'pending-fixture',
+                    'words': [
                       {
                         ...word.toJson(),
                         'id': 8,
                         'title': 'Pending fixture word',
                         'review_status': 'pending_review'
                       },
-                    ]
+                    ],
                   }
                 ]));
     expect(find.text('Fixture word'), findsOneWidget);
     expect(find.text('Pending fixture word'), findsNothing);
-    expect(find.textContaining('2 từ đã lưu chưa tìm thấy'), findsOneWidget);
+    expect(find.textContaining('2 từ đã lưu chưa xác nhận'), findsOneWidget);
     await tester.tap(find.byTooltip('Bỏ yêu thích Fixture word'));
     await tester.pumpAndSettle();
     expect(await progress.getFavoriteWordIds(), {8, 99});
