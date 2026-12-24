@@ -395,7 +395,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       bandLevel: _exercise.bandLevel,
       sourceTopic: _exercise.sourceTopic,
       category: _exercise.category,
-      description: 'Luyện lại ${incorrect.length} câu chưa đạt 100%',
+      description: 'Luyện lại ${incorrect.length} câu cần ôn',
       durationMinutes: ((incorrect.length / _exercise.sentences.length) *
               _exercise.durationMinutes)
           .ceil()
@@ -610,13 +610,17 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
     final displayedIndex = _currentIndex;
     final currentSentence = _exercise.sentences[displayedIndex];
+    // Word-match coverage can be 100% even with extra tokens. Exact
+    // sentence correctness alone determines whether the answer is green.
+    final exactFeedback = currentSentence.isAccurate(_inputController.text);
+    final feedbackColor = exactFeedback
+        ? const Color(0xFF10B981)
+        : AppColors.of(context).error;
     final feedbackBorder = _isChecked && !_isRevealed
         ? OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppRadius.input),
             borderSide: BorderSide(
-              color: _lastAccuracy >= 0.70
-                  ? const Color(0xFF10B981)
-                  : const Color(0xFFF59E0B),
+              color: feedbackColor,
               width: 2.5,
             ),
           )
@@ -1253,14 +1257,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: _lastAccuracy >= 0.70
-                        ? const Color(0xFFECFDF5)
-                        : const Color(0xFFFFFBEB),
+                    color: feedbackColor.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: _lastAccuracy >= 0.70
-                          ? const Color(0xFFA7F3D0)
-                          : const Color(0xFFFDE68A),
+                      color: feedbackColor.withValues(alpha: 0.45),
                     ),
                   ),
                   child: Column(
@@ -1270,25 +1270,24 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         runSpacing: AppSpace.s8,
                         children: [
                           Icon(
-                            _lastAccuracy >= 0.70
+                            exactFeedback
                                 ? Icons.check_circle_rounded
-                                : Icons.info_rounded,
+                                : Icons.cancel_rounded,
+                            semanticLabel: exactFeedback
+                                ? 'Câu đúng'
+                                : 'Câu chưa đúng',
                             size: AppDimensions.iconSmall,
-                            color: _lastAccuracy >= 0.70
-                                ? const Color(0xFF059669)
-                                : const Color(0xFFD97706),
+                            color: feedbackColor,
                           ),
                           const SizedBox(width: AppSpace.s8),
                           Text(
-                            'Độ chính xác: ${(_lastAccuracy * 100).toInt()}%',
+                            'Độ khớp từ: ${(_lastAccuracy * 100).toInt()}%',
                             style: Theme.of(context)
                                 .textTheme
                                 .titleSmall!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: _lastAccuracy >= 0.70
-                                      ? const Color(0xFF065F46)
-                                      : const Color(0xFF92400E),
+                                  color: AppColors.of(context).onSurface,
                                 ),
                           ),
                           InkWell(
@@ -1314,6 +1313,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         ],
                       ),
                       const SizedBox(height: AppSpace.s8),
+                      if (!exactFeedback && _lastAccuracy == 1)
+                        const Text('Đã khớp đủ từ của đáp án; kiểm tra từ dư và khoảng trắng.'),
                       if (!_originalFeedback.contains(_currentIndex))
                         const Text('Luyện lại · không đổi kết quả lần kiểm tra đầu tiên.'),
                       Text(
@@ -1449,12 +1450,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     final String feedbackBadge = avgAccuracy == null
         ? 'Chưa kiểm tra câu nào'
         : 'Kết quả lần kiểm tra đầu tiên';
-    Color feedbackColor = AppColors.of(context).onSurfaceVariant;
-    if (avgAccuracy != null && avgAccuracy >= 85) {
-      feedbackColor = const Color(0xFF059669);
-    } else if (avgAccuracy != null && avgAccuracy >= 65) {
-      feedbackColor = AppColors.of(context).primary;
-    }
+    final feedbackColor = AppColors.of(context).onSurfaceVariant;
 
     return Scaffold(
       backgroundColor: AppColors.of(context).surfaceContainerLow,
@@ -1547,9 +1543,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       child: _buildResultStatBox(
                         title: 'Độ khớp từ',
                         value: avgAccuracy == null ? '—' : '$avgAccuracy%',
-                        color: avgAccuracy != null && avgAccuracy >= 75
-                            ? const Color(0xFF059669)
-                            : const Color(0xFFD97706),
+                        color: avgAccuracy == null
+                            ? AppColors.of(context).onSurfaceVariant
+                            : AppColors.of(context).primary,
                       ),
                     ),
                     const SizedBox(width: AppSpace.s8),
@@ -1563,9 +1559,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                     const SizedBox(width: AppSpace.s8),
                     Expanded(
                       child: _buildResultStatBox(
-                        title: 'Đúng 100%',
+                        title: 'Câu đúng',
                         value: done == 0 ? '—' : '$perfectCount câu',
-                        color: const Color(0xFF059669),
+                        color: perfectCount > 0
+                            ? const Color(0xFF059669)
+                            : AppColors.of(context).onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -1585,7 +1583,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
               icon: const Icon(Icons.fitness_center_rounded,
                   size: AppDimensions.iconSmall),
               label: Text(
-                'Luyện lại ${total - perfectCount} câu chưa đạt 100% 🎯',
+                'Luyện lại ${total - perfectCount} câu cần ôn',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -1737,7 +1735,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         child: Text(
                           pct == null
                               ? 'Câu ${idx + 1} • Chưa kiểm tra'
-                              : 'Câu ${idx + 1} • $pct%',
+                              : 'Câu ${idx + 1} • Khớp từ $pct%',
                           style: Theme.of(context)
                               .textTheme
                               .labelMedium!

@@ -364,16 +364,20 @@ void main() {
       await type('Robots');
       await tap(find.text('Kiểm tra câu trả lời'));
       expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
-      expect(find.text('Độ chính xác: 33%'), findsOneWidget);
+      expect(find.text('Độ khớp từ: 33%'), findsOneWidget);
+      expect(find.byWidgetPredicate((widget) =>
+          widget is Icon && widget.semanticLabel == 'Câu chưa đúng' &&
+              widget.color == AppTheme.lightTheme.colorScheme.error),
+          findsOneWidget);
       await tap(find.text('Câu tiếp theo'));
       await tap(find.text('Trước'));
       // Even a low-accuracy checked answer restores its feedback on return.
-      expect(find.text('Độ chính xác: 33%'), findsOneWidget);
+      expect(find.text('Độ khớp từ: 33%'), findsOneWidget);
       await tap(find.text('Đáp án'));
       await tap(find.text('Điền vào ô'));
       expect(find.textContaining('không đổi kết quả lần kiểm tra đầu tiên'),
           findsOneWidget);
-      expect(find.text('Độ chính xác: 100%'), findsNothing);
+      expect(find.text('Độ khớp từ: 100%'), findsNothing);
       await tap(find.text('Câu tiếp theo'));
       await type('People build robots.');
       // Correct-looking draft was never checked.
@@ -389,7 +393,7 @@ void main() {
       expect(originalReceipt.single.exactCount, 0);
       expect(originalReceipt.single.checkedCount, 1);
       expect(originalReceipt.single.totalCount, 2);
-      final review = find.textContaining('Luyện lại 2 câu chưa đạt 100%');
+      final review = find.textContaining('Luyện lại 2 câu cần ôn');
       if (review.evaluate().isEmpty) {
         await tester.scrollUntilVisible(review, 160,
             scrollable: find.byType(Scrollable).last);
@@ -531,7 +535,7 @@ void main() {
     expect(find.text('Gợi ý'), findsNothing);
     await tap(find.text('Kiểm tra câu trả lời'));
     expect(find.text('Đã kiểm tra: 1/1'), findsOneWidget);
-    expect(find.text('Độ chính xác: 100%'), findsOneWidget);
+    expect(find.text('Độ khớp từ: 100%'), findsOneWidget);
     expect(find.textContaining('Chẩn đoán lỗi nghe'), findsNothing);
     await tap(find.text('Hoàn thành bài tập'));
     await tap(find.text('Xem kết quả'));
