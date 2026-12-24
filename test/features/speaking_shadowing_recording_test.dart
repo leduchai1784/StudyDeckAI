@@ -73,7 +73,7 @@ void main() {
     },
   );
   testWidgets(
-    'Hub to Shadowing: failed microphone start never enters recording, retry works',
+    'Hub to Shadowing: local evidence, retries, Back and session isolation',
     (tester) async {
       for (final width in [320.0, 390.0]) {
         tester.view.physicalSize = Size(width, 844);
@@ -81,7 +81,13 @@ void main() {
         addTearDown(tester.view.reset);
         final temporary = Directory.systemTemp.createTempSync();
         addTearDown(() => temporary.deleteSync(recursive: true));
+        UserScope.instance.selectForTesting('fixture');
         var starts = 0;
+        var plays = 0;
+        var mode = 'missing';
+        var path = '';
+        final delayedDuration = Completer<int>();
+        var waiting = false;
         final lateStart = Completer<void>();
         final capture = Platform.environment['SPEAKING_CAPTURE_DIR'];
         final key = GlobalKey();
@@ -114,6 +120,25 @@ void main() {
         handle('xyz.luan/audioplayers.global', (_) async => null);
         handle('xyz.luan/audioplayers.global/events', (_) async => null);
         handle('xyz.luan/audioplayers', (call) async {
+          if (call.method == 'resume') plays++;
+          if (call.method == 'getDuration') {
+            if (mode == 'late') {
+              waiting = true;
+              return delayedDuration.future;
+            }
+            return mode == 'short' ? 1499 : 2000;
+          }
+          if (call.method == 'setSourceUrl') {
+            if (mode == 'unplayable') {
+              throw PlatformException(code: 'bad_format');
+            }
+            final id = call.arguments['playerId'];
+            await messenger.handlePlatformMessage(
+                'xyz.luan/audioplayers/events/$id',
+                const StandardMethodCodec().encodeSuccessEnvelope(
+                    {'event': 'audio.onPrepared', 'value': true}),
+                null);
+          }
           if (call.method == 'create') {
             handle(
               'xyz.luan/audioplayers/events/${call.arguments['playerId']}',
@@ -130,8 +155,18 @@ void main() {
             );
           }
           if (call.method == 'hasPermission') return true;
+          if (call.method == 'stop') {
+            if (mode == 'failed') throw PlatformException(code: 'stop_failed');
+            if (mode != 'missing') {
+              // Container marker only. Decoder status and duration are mocked.
+              File(path).writeAsBytesSync(
+                  mode == 'empty' ? [] : [0, 0, 0, 20, 102, 116, 121, 112]);
+            }
+            return path;
+          }
           if (call.method == 'start') {
             starts++;
+            path = call.arguments['path'] as String;
             if (starts == 3) await lateStart.future;
             expect(call.arguments['path'], endsWith('.m4a'));
             expect(call.arguments['encoder'], 'aacLc');
@@ -171,22 +206,29 @@ void main() {
         }
 
         expect(find.textContaining('Không chấm điểm IELTS'), findsOneWidget);
+        expect(find.text('Câu tiếp theo'), findsOneWidget,
+            reason: 'Navigation must not require an AI score');
         await start(1);
         expect(find.textContaining('Đang lắng nghe'), findsNothing);
         expect(find.textContaining('Không thể bắt đầu ghi âm'), findsOneWidget);
         expect(find.textContaining('Phát âm:'), findsNothing);
-        if (capture != null) {
-          await tester.pump(const Duration(milliseconds: 300));
-          final layer =
-              key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-          await tester.runAsync(() async {
-            final image = await layer.toImage(pixelRatio: 2);
-            final data = await image.toByteData(format: ui.ImageByteFormat.png);
-            File('$capture/${width.toInt()}-shadowing-mic-error-fixture.png')
-                .writeAsBytesSync(data!.buffer.asUint8List());
-            image.dispose();
-          });
+        Future<void> snapshot(String name) async {
+          if (capture != null) {
+            await tester.pump(const Duration(milliseconds: 300));
+            final layer =
+                key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+            await tester.runAsync(() async {
+              final image = await layer.toImage(pixelRatio: 2);
+              final data =
+                  await image.toByteData(format: ui.ImageByteFormat.png);
+              File('$capture/${width.toInt()}-shadowing-$name-fixture.png')
+                  .writeAsBytesSync(data!.buffer.asUint8List());
+              image.dispose();
+            });
+          }
         }
+
+        await snapshot('mic-error');
         await tester.pumpAndSettle();
         await start(2);
         expect(find.textContaining('Không thể bắt đầu ghi âm'), findsNothing);
@@ -205,6 +247,103 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('Bắt đầu'), findsWidgets);
         expect(find.textContaining('Không thể bắt đầu ghi âm'), findsNothing);
+        Future<void> tapText(String label) async {
+          final target = find.text(label).first;
+          await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> record(String result) async {
+          mode = result;
+          await start(starts + 1);
+          await tester.pump(const Duration(seconds: 2));
+          await tester.tap(find.byIcon(Icons.stop_rounded).last);
+          if (mode == 'unplayable') {
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 45));
+          }
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> finish(int expected) async {
+          await tapText('Câu tiếp theo');
+          await tapText('Câu tiếp theo');
+          await tapText('Hoàn tất bài luyện');
+          expect(find.textContaining('$expected/3 câu có bản ghi'),
+              findsOneWidget);
+          expect(find.textContaining('90%'), findsNothing);
+          expect(find.textContaining('xuất sắc'), findsNothing);
+          expect(
+              find.textContaining('Không chấm điểm phát âm'), findsOneWidget);
+        }
+
+        await tapText('Bắt đầu');
+        await finish(0);
+        expect(find.textContaining('Chưa có bản ghi hợp lệ'), findsOneWidget);
+        await snapshot('empty');
+        await tapText('Luyện lại từ đầu');
+        for (final failure in [
+          'failed',
+          'missing',
+          'empty',
+          'short',
+          'unplayable'
+        ]) {
+          await record(failure);
+          expect(find.text('Nghe lại bản ghi'), findsNothing, reason: failure);
+        }
+        await finish(0);
+        await tapText('Luyện lại từ đầu');
+        await record('valid');
+        await tester.ensureVisible(find.text('Nghe lại bản ghi'));
+        await tester.tap(find.text('Nghe lại bản ghi'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('Dừng nghe'));
+        await tester.pumpAndSettle();
+        expect(plays, 1);
+        await tapText('Luyện lại câu này');
+        await record('valid');
+        await record('empty');
+        expect(find.text('Nghe lại bản ghi'), findsOneWidget);
+        await finish(1);
+        await snapshot('partial');
+        await tapText('Luyện lại từ đầu');
+        await finish(0);
+        await tapText('Luyện lại từ đầu');
+        await record('valid');
+        File(path).deleteSync();
+        await finish(0);
+        await tapText('Luyện lại từ đầu');
+        await record('valid');
+        await tapText('Câu tiếp theo');
+        await record('valid');
+        await tapText('Câu tiếp theo');
+        await record('valid');
+        await tapText('Hoàn tất bài luyện');
+        expect(find.textContaining('3/3 câu có bản ghi'), findsOneWidget);
+        expect(find.textContaining('xuất sắc'), findsNothing);
+        await tapText('Luyện lại từ đầu');
+        await record('valid');
+        await finish(1);
+        UserScope.instance.selectForTesting('another');
+        await tester.pumpAndSettle();
+        expect(find.textContaining('1/3 câu có bản ghi'), findsNothing);
+        await tapText('Đóng');
+        await tester.tap(find.byType(AppBackButton));
+        await tester.pumpAndSettle();
+        await tapText('Bắt đầu');
+        await record('late');
+        expect(waiting, isTrue);
+        UserScope.instance.selectForTesting('fixture');
+        await tester.pumpAndSettle();
+        delayedDuration.complete(2000);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Phiên luyện đã kết thúc'), findsOneWidget);
+        expect(find.text('Nghe lại bản ghi'), findsNothing);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
       }

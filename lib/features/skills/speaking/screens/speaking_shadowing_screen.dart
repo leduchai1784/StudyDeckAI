@@ -1,6 +1,5 @@
-import '../../../../core/widgets/custom_loading.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
-import '../../../ai_tutor/services/ai_error.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -12,7 +11,6 @@ import '../../../../core/storage/scoped_temporary_files.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
-import '../../../ai_tutor/services/gemini_ai_tutor_service.dart';
 import '../models/speaking_shadowing_model.dart';
 
 class SpeakingShadowingScreen extends StatefulWidget {
@@ -29,7 +27,6 @@ class SpeakingShadowingScreen extends StatefulWidget {
 }
 
 class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
-  final GeminiAiTutorService _aiService = GeminiAiTutorService();
   final FlutterTts _flutterTts = FlutterTts();
   final ScopedTemporaryFiles _privateMedia = ScopedTemporaryFiles();
   final AudioRecorder _audioRecorder = AudioRecorder();
@@ -42,29 +39,45 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   bool _startingRecording = false;
   bool _startFailed = false;
   int _recordSeconds = 0;
-  DateTime? _recordStartTime;
   Timer? _recordTimer;
   Timer? _recordTimeoutTimer;
   Timer? _safetyTimer;
   double _speechRate = 0.44; // 1.0x normal, 0.35 is 0.75x slow
-  String _selectedAccent =
-      'en-US'; // Default to en-US for 100% Android compatibility
+  String _selectedAccent = 'en-US';
 
-  String? _recordedFilePath;
-  ShadowingEvaluationResult? _evaluationResult;
-  ShadowingWordFeedback? _selectedWordFeedback;
-  bool _isAnalyzing = false;
+  // Only files prepared by the local decoder for this session qualify.
+  final _clips = <String, String>{};
+  String? _pendingPath;
+  int _attempt = 0;
+  bool _checking = false;
+  String? _clipError;
+  bool get _current => mounted && _privateMedia.lease.isCurrent;
+  bool get _busy => _startingRecording || _isRecording || _checking;
+  String? get _recordedFilePath => _clips[_currentSentence.id];
+
+  void _sessionChanged() {
+    if (!mounted || _privateMedia.lease.isCurrent) return;
+    _clips.clear();
+    _recordTimer?.cancel();
+    _recordTimeoutTimer?.cancel();
+    if (_isRecording) unawaited(_audioRecorder.cancel());
+    unawaited(_audioPlayer.stop());
+    unawaited(_stopNativeAudio());
+    setState(() => _isRecording = false);
+  }
+
   bool _showTranslation = true;
 
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_sessionChanged);
     _initTts();
     _initAudioPlayer();
 
     // Auto-play sentence on screen open
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
+      if (_current) {
         _playNativeAudio();
       }
     });
@@ -121,6 +134,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
 
   @override
   void dispose() {
+    UserScope.instance.removeListener(_sessionChanged);
     _safetyTimer?.cancel();
     _recordTimer?.cancel();
     _recordTimeoutTimer?.cancel();
@@ -137,12 +151,13 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
       widget.exercise.sentences[_currentIndex];
 
   Future<void> _playNativeAudio() async {
+    if (!_current || _busy) return;
     try {
       await _audioPlayer.stop();
       await _flutterTts.stop();
       _safetyTimer?.cancel();
 
-      if (!mounted) return;
+      if (!_current || _busy) return;
       setState(() {
         _isPlayingNative = true;
         _isPlayingUser = false;
@@ -184,21 +199,29 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   }
 
   Future<void> _playRecordedAudio() async {
-    if (_recordedFilePath == null) return;
+    final path = _recordedFilePath;
+    if (!_current || _busy || path == null) return;
+    final id = _currentSentence.id;
     try {
       await _flutterTts.stop();
+      if (!_current || _busy || id != _currentSentence.id) return;
       if (_isPlayingUser) {
         await _audioPlayer.stop();
-        setState(() => _isPlayingUser = false);
       } else {
-        setState(() {
-          _isPlayingUser = true;
-          _isPlayingNative = false;
-        });
-        await _audioPlayer.play(DeviceFileSource(_recordedFilePath!));
+        await _audioPlayer.play(DeviceFileSource(path));
+        if (!_current || _busy || id != _currentSentence.id) {
+          await _audioPlayer.stop();
+        } else {
+          setState(() => _isPlayingUser = true);
+        }
       }
     } catch (_) {
-      if (mounted) setState(() => _isPlayingUser = false);
+      if (!_current || id != _currentSentence.id) return;
+      setState(() {
+        _isPlayingUser = false;
+        _clips.remove(id);
+        _clipError = 'Không phát được bản ghi. Hãy ghi lại.';
+      });
     }
   }
 
@@ -223,7 +246,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
           ],
         ),
         content: Text(
-          'StudyDeck AI cần quyền Microphone để thu và phân tích phát âm câu nói của bạn. Vui lòng cấp quyền trong phần Cài đặt thiết bị để tiếp tục bài học.',
+          'StudyDeck AI cần quyền Microphone để ghi âm và nghe lại câu nói của bạn. Vui lòng cấp quyền trong phần Cài đặt thiết bị để tiếp tục bài học.',
           style: Theme.of(context).textTheme.bodyMedium!.copyWith(
               color: AppColors.of(context).onSurfaceVariant, height: 1.4),
         ),
@@ -256,46 +279,46 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   }
 
   Future<void> _startRecording() async {
-    if (kIsWeb || _startingRecording || _isRecording || _isAnalyzing) return;
-    _startingRecording = true;
-    if (_startFailed) setState(() => _startFailed = false);
+    if (kIsWeb || !_current || _busy) return;
+    setState(() {
+      _startingRecording = true;
+      _startFailed = false;
+      _clipError = null;
+    });
     try {
       await _flutterTts.stop();
       await _audioPlayer.stop();
 
-      if (!mounted || !_privateMedia.lease.isCurrent) return;
+      if (!_current) return;
       setState(() {
         _isPlayingNative = false;
         _isPlayingUser = false;
       });
       final hasPermission = await _audioRecorder.hasPermission();
+      if (!_current) return;
       if (!hasPermission) {
-        if (!mounted) return;
         _showPermissionDialog();
         return;
       }
 
       final tempDir = await _privateMedia.directory();
-      if (!mounted) return;
+      if (!_current) return;
       final path =
-          '${tempDir.path}/shadowing_${DateTime.now().millisecondsSinceEpoch}.m4a';
+          '${tempDir.path}/shadowing_${DateTime.now().microsecondsSinceEpoch}_${++_attempt}.m4a';
 
       await _audioRecorder.start(
         const RecordConfig(encoder: AudioEncoder.aacLc),
         path: path,
       );
-      if (!mounted || !_privateMedia.lease.isCurrent) {
+      if (!_current) {
         await _audioRecorder.stop();
         return;
       }
 
       setState(() {
+        _pendingPath = path;
         _isRecording = true;
         _recordSeconds = 0;
-        _recordStartTime = DateTime.now();
-        _recordedFilePath = null;
-        _evaluationResult = null;
-        _selectedWordFeedback = null;
       });
 
       _recordTimer?.cancel();
@@ -308,237 +331,144 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
       _recordTimeoutTimer?.cancel();
       _recordTimeoutTimer = Timer(const Duration(seconds: 30), () {
         if (mounted && _isRecording) {
-          _stopRecording(isTimeout: true);
+          _stopRecording();
         }
       });
     } catch (_) {
-      if (!mounted || !_privateMedia.lease.isCurrent) return;
+      if (!_current) return;
       setState(() => _startFailed = true);
     } finally {
-      _startingRecording = false;
+      if (_current) setState(() => _startingRecording = false);
     }
   }
 
-  Future<void> _stopRecording({bool isTimeout = false}) async {
+  bool _hasFile(String path) {
+    try {
+      return File(path).lengthSync() > 0;
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    if (!_current || !_isRecording || _checking) return;
     _recordTimer?.cancel();
     _recordTimeoutTimer?.cancel();
-
-    final elapsedMs = _recordStartTime != null
-        ? DateTime.now().difference(_recordStartTime!).inMilliseconds
-        : (_recordSeconds * 1000);
-
-    String? path;
-    try {
-      path = await _audioRecorder.stop();
-    } catch (_) {}
-
-    if (!mounted || !_privateMedia.lease.isCurrent) return;
-
-    // Kịch bản 2: Ghi âm quá ngắn (< 1.5 giây / 1500ms)
-    if (elapsedMs < 1500) {
-      if (path != null) {
-        try {
-          final f = File(path);
-          if (await f.exists()) await f.delete();
-        } catch (_) {}
-      }
-
-      if (mounted) {
-        setState(() {
-          _isRecording = false;
-          _isAnalyzing = false;
-          _recordedFilePath = null;
-          _recordSeconds = 0;
-          _selectedWordFeedback = null;
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.info_outline_rounded,
-                    color: Colors.white, size: AppDimensions.iconSmall),
-                const SizedBox(width: AppSpace.s8),
-                Expanded(
-                  child: Text(
-                    'Thời gian ghi âm quá ngắn (< 1.5s). Vui lòng nhấn Micro và đọc trọn vẹn cả câu nhé!',
-                    style: Theme.of(context).textTheme.bodyMedium!,
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: AppColors.of(context).onSurfaceVariant,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
-      return;
-    }
-
-    if (isTimeout && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đã tự động kết thúc ghi âm sau 30 giây!'),
-          backgroundColor: Color(0xFF0284C7),
-          duration: Duration(seconds: 2),
-        ),
-      );
-    }
-
+    final expected = _pendingPath;
+    final id = _currentSentence.id;
     setState(() {
+      _pendingPath = null;
       _isRecording = false;
-      _recordedFilePath = path;
-      _isAnalyzing = true;
-      _selectedWordFeedback = null;
+      _checking = true;
     });
-
-    if (path == null) {
-      setState(() => _isAnalyzing = false);
-      return;
-    }
-
-    // Gọi Gemini Multimodal Audio Evaluation phân tích âm thanh thật
     try {
-      final result = await _aiService.evaluateShadowingAudio(
-        audioFilePath: path,
-        sentence: _currentSentence,
-        durationSeconds: (elapsedMs / 1000).round(),
-      );
-      if (mounted) setState(() => _evaluationResult = result);
-    } catch (error) {
-      if (mounted) {
-        setState(() => _evaluationResult = null);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AiException.messageFor(error))));
+      final path = await _audioRecorder.stop();
+      if (!_current) return;
+      if (path == null || path != expected || !_hasFile(path)) {
+        _clipError = 'Chưa có bản ghi mới. Hãy thử lại.';
+        return;
       }
+      // Wall time is not audio evidence. Ask the platform decoder.
+      await _audioPlayer.setSource(DeviceFileSource(path));
+      if (!_current) return;
+      final duration = await _audioPlayer.getDuration();
+      if (!_current) return;
+      if (duration == null ||
+          duration.inMilliseconds < 1500 ||
+          !_hasFile(path)) {
+        _clipError = 'Cần bản ghi phát được dài ít nhất 1,5 giây.';
+        return;
+      }
+      _clips[id] = path;
+    } catch (_) {
+      if (_current) _clipError = 'Không đọc được bản ghi mới. Hãy thử lại.';
     } finally {
-      if (mounted) setState(() => _isAnalyzing = false);
+      if (_current) setState(() => _checking = false);
     }
+  }
+
+  void _openSentence(int index) {
+    if (!_current || _busy) return;
+    setState(() {
+      _currentIndex = index;
+      _startFailed = false;
+      _clipError = null;
+      _recordSeconds = 0;
+      _isPlayingUser = false;
+    });
+    _playNativeAudio();
   }
 
   void _nextSentence() {
+    if (!_current || _busy) return;
     if (_currentIndex < widget.exercise.sentences.length - 1) {
-      setState(() {
-        _currentIndex++;
-        _startFailed = false;
-        _evaluationResult = null;
-        _recordedFilePath = null;
-        _isRecording = false;
-        _recordSeconds = 0;
-        _selectedWordFeedback = null;
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _playNativeAudio();
-      });
+      _openSentence(_currentIndex + 1);
     } else {
       _showCompletionDialog();
     }
   }
 
-  void _retryCurrentSentence() {
-    setState(() {
-      _evaluationResult = null;
-      _recordedFilePath = null;
-      _isRecording = false;
-      _recordSeconds = 0;
-      _selectedWordFeedback = null;
-    });
-    _playNativeAudio();
-  }
-
   void _showCompletionDialog() {
-    showDialog(
+    unawaited(_stopNativeAudio());
+    unawaited(_audioPlayer.stop());
+    _clips.removeWhere((_, path) => !_hasFile(path));
+    final total = widget.exercise.sentences.map((s) => s.id).toSet().length;
+    showDialog<void>(
       context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: Wrap(
-          runSpacing: AppSpace.s8,
-          children: [
-            const Icon(Icons.stars_rounded,
-                color: Color(0xFFF59E0B), size: AppDimensions.iconLarge),
-            const SizedBox(width: AppSpace.s8),
-            Text(
-              'Hoàn Thành Bài Luyện!',
-              style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).onSurface,
-                  ),
+      builder: (ctx) => ListenableBuilder(
+        listenable: UserScope.instance,
+        builder: (_, child) {
+          if (!_current) {
+            return AlertDialog(
+              title: const Text('Phiên luyện đã kết thúc'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Đóng'),
+                ),
+              ],
+            );
+          }
+          final count = _clips.length;
+          return AlertDialog(
+            scrollable: true,
+            title: const Text('Tổng kết Shadowing'),
+            content: Text(
+              '$count/$total câu có bản ghi trong phiên này.\n\n'
+              '${count == 0 ? "Chưa có bản ghi hợp lệ." : "Mỗi câu chỉ tính một lần."} '
+              'Không chấm điểm phát âm hay IELTS.',
             ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Bạn đã hoàn thành xuất sắc ${widget.exercise.sentences.length} câu Shadowing cho chủ đề "${widget.exercise.title}".',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium!
-                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
-            ),
-            const SizedBox(height: AppSpace.s12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF86EFAC)),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _clips.clear();
+                  _openSentence(0);
+                },
+                child: const Text('Luyện lại từ đầu'),
               ),
-              child: Row(
-                children: [
-                  const Icon(Icons.check_circle_rounded,
-                      color: Color(0xFF16A34A), size: AppDimensions.iconSmall),
-                  const SizedBox(width: AppSpace.s8),
-                  Expanded(
-                    child: Text(
-                      'Ngữ điệu tự nhiên • Độ chuẩn xác trung bình ~90%',
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF166534),
-                          ),
-                    ),
-                  ),
-                ],
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  if (mounted) Navigator.pop(context);
+                },
+                child: const Text('Hoàn tất'),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              setState(() {
-                _currentIndex = 0;
-                _startFailed = false;
-                _evaluationResult = null;
-                _recordedFilePath = null;
-              });
-              _playNativeAudio();
-            },
-            child: const Text('Luyện lại từ đầu'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.pop(context);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.of(context).primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.button)),
-            ),
-            child: const Text('Hoàn tất'),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_current) {
+      return Scaffold(
+        appBar: AppBar(leading: const AppBackButton()),
+        body: const Center(child: Text('Phiên luyện đã kết thúc')),
+      );
+    }
     final sentence = _currentSentence;
     final totalSentences = widget.exercise.sentences.length;
 
@@ -810,733 +740,158 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
             const SizedBox(height: AppSpace.s16),
 
             if (kIsWeb)
-              const Text('Web chưa hỗ trợ ghi âm Shadowing. Hãy nghe và đọc theo câu mẫu.')
-            else Container(
-              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-              decoration: BoxDecoration(
-                color: AppColors.of(context).surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _isRecording
-                      ? const Color(0xFFFCA5A5)
-                      : AppColors.of(context).outlineVariant,
-                  width: _isRecording ? 1.5 : 1.0,
+              const Text(
+                  'Web chưa hỗ trợ ghi âm Shadowing. Hãy nghe và đọc theo câu mẫu.')
+            else
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                decoration: BoxDecoration(
+                  color: AppColors.of(context).surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _isRecording
+                        ? const Color(0xFFFCA5A5)
+                        : AppColors.of(context).outlineVariant,
+                    width: _isRecording ? 1.5 : 1.0,
+                  ),
+                  boxShadow: const [
+                    AppColors.cardShadow,
+                  ],
                 ),
-                boxShadow: const [
-                  AppColors.cardShadow,
-                ],
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    _isRecording
-                        ? 'Đang lắng nghe... Hãy nhại lại theo câu mẫu!'
-                        : _startFailed
-                            ? 'Không thể bắt đầu ghi âm. Hãy thử lại.'
-                            : _evaluationResult != null
-                                ? 'Đã ghi âm xong! Xem kết quả đối chiếu bên dưới.'
-                                : 'Nhấn nút Micro để bắt đầu ghi âm Shadowing',
-                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                          fontWeight: FontWeight.w600,
+                child: Column(
+                  children: [
+                    Text(
+                      _isRecording
+                          ? 'Đang lắng nghe... Hãy nhại lại theo câu mẫu!'
+                          : _startFailed
+                              ? 'Không thể bắt đầu ghi âm. Hãy thử lại.'
+                              : _clipError ??
+                                  (_checking
+                                      ? 'Đang kiểm tra bản ghi…'
+                                      : 'Nhấn nút Micro để bắt đầu ghi âm Shadowing'),
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: _isRecording
+                                ? const Color(0xFFDC2626)
+                                : AppColors.of(context).onSurfaceVariant,
+                          ),
+                    ),
+                    const SizedBox(height: AppSpace.s16),
+
+                    // Micro Button
+                    GestureDetector(
+                      onTap: () {
+                        if (_isRecording) {
+                          _stopRecording();
+                        } else {
+                          _startRecording();
+                        }
+                      },
+                      child: Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
                           color: _isRecording
                               ? const Color(0xFFDC2626)
-                              : AppColors.of(context).onSurfaceVariant,
-                        ),
-                  ),
-                  const SizedBox(height: AppSpace.s16),
-
-                  // Micro Button
-                  GestureDetector(
-                    onTap: () {
-                      if (_isRecording) {
-                        _stopRecording();
-                      } else {
-                        _startRecording();
-                      }
-                    },
-                    child: Container(
-                      width: 68,
-                      height: 68,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _isRecording
-                            ? const Color(0xFFDC2626)
-                            : AppColors.of(context).primary,
-                        boxShadow: [
-                          BoxShadow(
-                            color: (_isRecording
-                                    ? const Color(0xFFDC2626)
-                                    : AppColors.of(context).primary)
-                                .withValues(alpha: 0.35),
-                            blurRadius: _isRecording ? 16 : 8,
-                            spreadRadius: _isRecording ? 4 : 1,
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
-                        color: Colors.white,
-                        size: 34,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.s12),
-
-                  if (_isRecording)
-                    Text(
-                      '00:${_recordSeconds.toString().padLeft(2, '0')}',
-                      style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFFDC2626),
-                          ),
-                    )
-                  else
-                    Text(
-                      _evaluationResult != null
-                          ? 'Bấm Micro nếu muốn ghi âm lại câu này'
-                          : 'Luyện nói theo mẫu · Không chấm điểm IELTS',
-                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                            color: AppColors.of(context).onSurfaceVariant,
-                          ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpace.s16),
-
-            // 3. Kết Quả Phân Tích & Đối Chiếu Giọng Kép (Word Analysis & Dual Playback)
-            if (_isAnalyzing)
-              const CustomLoading()
-            else if (_evaluationResult != null) ...[
-              // Kịch bản 3: Không phát hiện giọng đọc (No Speech Detected)
-              if (_evaluationResult!.noSpeechDetected)
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBEB),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
-                    boxShadow: const [
-                      AppColors.cardShadow,
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.mic_off_rounded,
-                          color: Color(0xFFD97706), size: 36),
-                      const SizedBox(height: AppSpace.s8),
-                      Text(
-                        'Không phát hiện giọng đọc tiếng Anh',
-                        style:
-                            Theme.of(context).textTheme.titleMedium!.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF92400E),
-                                ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        _evaluationResult!.aiFeedback,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                              color: const Color(0xFF78350F),
-                              height: 1.4,
-                            ),
-                      ),
-                      const SizedBox(height: 14),
-                      ElevatedButton.icon(
-                        onPressed: _startRecording,
-                        icon: const Icon(Icons.mic_rounded,
-                            size: AppDimensions.iconExtraSmall),
-                        label: const Text('Thử ghi âm lại'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFD97706),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.button),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              // Kịch bản 6: Bản thu âm chưa khớp câu mẫu (< 40% accuracy hoặc lạc đề)
-              else if (_evaluationResult!.isLowMatch)
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEF2F2),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFECACA)),
-                    boxShadow: const [
-                      AppColors.cardShadow,
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.warning_amber_rounded,
-                          color: Color(0xFFDC2626), size: 36),
-                      const SizedBox(height: AppSpace.s8),
-                      Text(
-                        'Nội dung thu âm chưa khớp câu mẫu',
-                        style:
-                            Theme.of(context).textTheme.titleMedium!.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF991B1B),
-                                ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        _evaluationResult!.aiFeedback,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                              color: const Color(0xFF7F1D1D),
-                              height: 1.4,
-                            ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () {
-                                setState(() => _speechRate = 0.35);
-                                _playNativeAudio();
-                              },
-                              icon: const Icon(Icons.slow_motion_video_rounded,
-                                  size: AppDimensions.iconExtraSmall),
-                              label: const Text('Nghe chậm 0.75x'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF991B1B),
-                                side:
-                                    const BorderSide(color: Color(0xFFFCA5A5)),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 9),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.button),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: _startRecording,
-                              icon: const Icon(Icons.mic_rounded,
-                                  size: AppDimensions.iconExtraSmall),
-                              label: const Text('Ghi âm lại'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFDC2626),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 9),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.button),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                )
-              // Kịch bản 4 & 5: Đọc bình thường (Chuẩn hoặc cần chỉnh sửa)
-              else
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.of(context).surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _evaluationResult!.accuracyScore >= 80
-                          ? const Color(0xFF86EFAC)
-                          : AppColors.of(context).outlineVariant,
-                      width: 1.2,
-                    ),
-                    boxShadow: const [
-                      AppColors.cardShadow,
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header Scores: Phát âm, Hoàn thiện, Ngữ điệu
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          // Accuracy Score
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFDCFCE7),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Wrap(
-                              runSpacing: AppSpace.s8,
-                              children: [
-                                const Icon(Icons.check_circle_rounded,
-                                    size: AppDimensions.iconExtraSmall,
-                                    color: Color(0xFF16A34A)),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Phát âm: ${_evaluationResult!.accuracyScore.toStringAsFixed(0)}%',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleSmall!
-                                      .copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: const Color(0xFF15803D),
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Completeness Score
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFEF3C7),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Wrap(
-                              runSpacing: AppSpace.s8,
-                              children: [
-                                const Icon(Icons.format_list_bulleted_rounded,
-                                    size: AppDimensions.iconExtraSmall,
-                                    color: Color(0xFFD97706)),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Đầy đủ: ${_evaluationResult!.completenessScore.toStringAsFixed(0)}%',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleSmall!
-                                      .copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: const Color(0xFFB45309),
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Fluency / Intonation Score
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: AppTheme.tintIndigoBg,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Wrap(
-                              runSpacing: AppSpace.s8,
-                              children: [
-                                Icon(Icons.waves_rounded,
-                                    size: AppDimensions.iconExtraSmall,
-                                    color: AppColors.of(context).primary),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Ngữ điệu: ${_evaluationResult!.fluencyScore.toStringAsFixed(0)}%',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleSmall!
-                                      .copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.of(context).primary,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Chi Tiết So Khớp Từng Từ
-                      Wrap(
-                        runSpacing: AppSpace.s8,
-                        children: [
-                          Text(
-                            'CHI TIẾT PHÁT ÂM TỪNG TỪ:',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onSurfaceVariant,
-                                  letterSpacing: 0.5,
-                                ),
-                          ),
-                          Text(
-                            '(Chạm từ để xem hướng dẫn)',
-                            style:
-                                Theme.of(context).textTheme.bodySmall!.copyWith(
-                                      color: Colors.blueGrey.shade400,
-                                      fontStyle: FontStyle.italic,
-                                    ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpace.s8),
-
-                      // Word Chips (Interactive)
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: _evaluationResult!.wordFeedbacks.map((fb) {
-                          final isSelected = _selectedWordFeedback == fb;
-                          final isCorrect =
-                              fb.status == ShadowingWordStatus.correct ||
-                                  fb.isMatched;
-
-                          Color bgColor = const Color(0xFFDCFCE7);
-                          Color borderColor = const Color(0xFF86EFAC);
-                          Color textColor = const Color(0xFF15803D);
-
-                          if (fb.status == ShadowingWordStatus.mispronounced ||
-                              (!isCorrect &&
-                                  fb.status != ShadowingWordStatus.missing)) {
-                            bgColor = const Color(0xFFFEE2E2);
-                            borderColor = const Color(0xFFFCA5A5);
-                            textColor = const Color(0xFFDC2626);
-                          } else if (fb.status == ShadowingWordStatus.missing) {
-                            bgColor = const Color(0xFFFEF3C7);
-                            borderColor = const Color(0xFFFCD34D);
-                            textColor = const Color(0xFFD97706);
-                          }
-
-                          return GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _selectedWordFeedback = isSelected ? null : fb;
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: bgColor,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.of(context).primary
-                                      : borderColor,
-                                  width: isSelected ? 2.0 : 1.0,
-                                ),
-                                boxShadow: isSelected
-                                    ? [
-                                        BoxShadow(
-                                          color: AppColors.of(context)
-                                              .primary
-                                              .withValues(alpha: 0.25),
-                                          blurRadius: 4,
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: Text(
-                                fb.word,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall!
-                                    .copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: textColor,
-                                    ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-
-                      // Word Inspector Box khi người dùng chạm vào một từ
-                      if (_selectedWordFeedback != null) ...[
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.of(context).surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                                color: AppColors.of(context).outline,
-                                width: 1.5),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                runSpacing: AppSpace.s8,
-                                children: [
-                                  Text(
-                                    _selectedWordFeedback!.word,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleSmall!
-                                        .copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color:
-                                              AppColors.of(context).onSurface,
-                                        ),
-                                  ),
-                                  const SizedBox(width: AppSpace.s8),
-                                  if (_selectedWordFeedback!.phonetic != null &&
-                                      _selectedWordFeedback!
-                                          .phonetic!.isNotEmpty)
-                                    Text(
-                                      _selectedWordFeedback!.phonetic!,
-                                      style: AppTheme.ipaStyle(
-                                        context: context,
-                                        fontSize: 12.5,
-                                        color: AppColors.of(context)
-                                            .onSurfaceVariant,
-                                      ),
-                                    ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 7, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: (_selectedWordFeedback!
-                                                  .isMatched ||
-                                              _selectedWordFeedback!.status ==
-                                                  ShadowingWordStatus.correct)
-                                          ? const Color(0xFFDCFCE7)
-                                          : const Color(0xFFFEE2E2),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      (_selectedWordFeedback!.isMatched ||
-                                              _selectedWordFeedback!.status ==
-                                                  ShadowingWordStatus.correct)
-                                          ? 'Phát âm chuẩn'
-                                          : 'Cần sửa âm',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelMedium!
-                                          .copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color: (_selectedWordFeedback!
-                                                        .isMatched ||
-                                                    _selectedWordFeedback!
-                                                            .status ==
-                                                        ShadowingWordStatus
-                                                            .correct)
-                                                ? const Color(0xFF15803D)
-                                                : const Color(0xFFDC2626),
-                                          ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (_selectedWordFeedback!.tip != null &&
-                                  _selectedWordFeedback!.tip!.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Icon(Icons.tips_and_updates_rounded,
-                                        size: AppDimensions.iconExtraSmall,
-                                        color: Color(0xFFF59E0B)),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        _selectedWordFeedback!.tip!,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelMedium!
-                                            .copyWith(
-                                              color: AppColors.of(context)
-                                                  .onSurface,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpace.s12),
-
-                      // Nhận xét từ AI Tutor
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppColors.of(context).surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.auto_awesome_rounded,
-                                size: AppDimensions.iconExtraSmall,
-                                color: AppColors.of(context).primary),
-                            const SizedBox(width: AppSpace.s8),
-                            Expanded(
-                              child: Text(
-                                _evaluationResult!.aiFeedback,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall!
-                                    .copyWith(
-                                      color: AppColors.of(context).onSurface,
-                                      height: 1.35,
-                                    ),
-                              ),
+                              : AppColors.of(context).primary,
+                          boxShadow: [
+                            BoxShadow(
+                              color: (_isRecording
+                                      ? const Color(0xFFDC2626)
+                                      : AppColors.of(context).primary)
+                                  .withValues(alpha: 0.35),
+                              blurRadius: _isRecording ? 16 : 8,
+                              spreadRadius: _isRecording ? 4 : 1,
                             ),
                           ],
                         ),
+                        child: Icon(
+                          _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
+                          color: Colors.white,
+                          size: 34,
+                        ),
                       ),
-                      const SizedBox(height: 14),
-                      Divider(
-                          height: 1,
-                          color: AppColors.of(context).surfaceContainerHigh),
-                      const SizedBox(height: AppSpace.s12),
+                    ),
+                    const SizedBox(height: AppSpace.s12),
 
-                      // Thanh Đối Chiếu Âm Thanh Kép (Dual Audio Playback)
-                      Row(
-                        children: [
-                          // Nút 1: Nghe lại giọng bản xứ
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: _isPlayingNative
-                                  ? _stopNativeAudio
-                                  : _playNativeAudio,
-                              icon: Icon(
-                                _isPlayingNative
-                                    ? Icons.stop_rounded
-                                    : Icons.volume_up_rounded,
-                                size: AppDimensions.iconExtraSmall,
-                                color: AppColors.of(context).onSurfaceVariant,
-                              ),
-                              label: Text(
-                                _isPlayingNative ? 'Dừng phát' : 'Giọng Bản Xứ',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium!
-                                    .copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.of(context)
-                                          .onSurfaceVariant,
-                                    ),
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 9),
-                                side: BorderSide(
-                                    color:
-                                        AppColors.of(context).outlineVariant),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                        AppRadius.button)),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-
-                          // Nút 2: Nghe lại giọng của bạn
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: _recordedFilePath != null
-                                  ? _playRecordedAudio
-                                  : null,
-                              icon: Icon(
-                                _isPlayingUser
-                                    ? Icons.stop_rounded
-                                    : Icons.play_arrow_rounded,
-                                size: AppDimensions.iconSmall,
-                                color: Colors.white,
-                              ),
-                              label: Text(
-                                _isPlayingUser
-                                    ? 'Đang phát...'
-                                    : 'Giọng Của Bạn',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium!
-                                    .copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF0D9488),
-                                elevation: 0,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 9),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                        AppRadius.button)),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: AppSpace.s16),
-
-              // Action Buttons: Luyện lại & Sang câu tiếp
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _retryCurrentSentence,
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        side: BorderSide(
-                            color: AppColors.of(context).outlineVariant),
-                        shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.button)),
-                      ),
-                      child: Text(
-                        'Luyện lại câu này',
-                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                              fontWeight: FontWeight.bold,
+                    if (_isRecording)
+                      Text(
+                        '00:${_recordSeconds.toString().padLeft(2, '0')}',
+                        style:
+                            Theme.of(context).textTheme.titleMedium!.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFFDC2626),
+                                ),
+                      )
+                    else
+                      Text(
+                        'Luyện nói theo mẫu · Không chấm điểm IELTS',
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
                               color: AppColors.of(context).onSurfaceVariant,
                             ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.s12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: _nextSentence,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.of(context).primary,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.button)),
-                      ),
-                      child: Text(
-                        _currentIndex < totalSentences - 1
-                            ? 'Câu tiếp theo'
-                            : 'Hoàn tất bài luyện',
-                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ],
+            const SizedBox(height: AppSpace.s16),
+
+            if (_recordedFilePath != null && !_busy)
+              OutlinedButton.icon(
+                onPressed: _playRecordedAudio,
+                icon: Icon(
+                    _isPlayingUser ? Icons.stop_rounded : Icons.play_arrow),
+                label: Text(_isPlayingUser ? 'Dừng nghe' : 'Nghe lại bản ghi'),
+              ),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed:
+                        _busy ? null : () => _openSentence(_currentIndex),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: BorderSide(
+                          color: AppColors.of(context).outlineVariant),
+                      shape: RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.circular(AppRadius.button)),
+                    ),
+                    child: Text(
+                      'Luyện lại câu này',
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.of(context).onSurfaceVariant,
+                          ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _busy ? null : _nextSentence,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.of(context).primary,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.circular(AppRadius.button)),
+                    ),
+                    child: Text(
+                      _currentIndex < totalSentences - 1
+                          ? 'Câu tiếp theo'
+                          : 'Hoàn tất bài luyện',
+                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: AppSpace.s32),
           ],
         ),
