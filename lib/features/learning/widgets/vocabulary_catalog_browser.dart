@@ -15,6 +15,9 @@ import '../../../shared/widgets/learn_hub.dart';
 
 import 'ielts_vocabulary_topic_card.dart';
 import 'learning_module_icons.dart';
+import 'vocabulary_progress_indicator.dart';
+
+typedef _CefrProgress = ({String label, ({int reviewed, int total})? counts});
 
 /// Selecting a topic opens the existing typed detail route. CEFR rows hydrate
 /// only verified progress counts, not a copy of the deck payload.
@@ -39,7 +42,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
   String? _error, _release;
   int? _next;
   int _total = 0, _revision = 0;
-  final _counts = <String, String>{};
+  final _counts = <String, _CefrProgress>{};
   final _queuedCounts = <String, VocabularyTopicSummary>{};
   bool _loadingCounts = false;
   int? _countsGeneration;
@@ -64,6 +67,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
       _lastVisitedCefr = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && widget.cefr && _items.contains(topic)) {
+          setState(() => _counts.remove(topic.lessonId));
           _queueCounts([topic]);
         }
       });
@@ -95,6 +99,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
         final summary = entry.value;
         final level = summary.cefrLevel!;
         String label;
+        ({int reviewed, int total})? counts;
         try {
           final topic = await _catalog
               .vocabularyTopic(summary)
@@ -110,10 +115,12 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
             label = 'Chưa có từ vựng';
           } else {
             final ids = words.map((word) => word['id'] as int).toSet();
-            final stats = await FlashcardProgressService().getCardStats(level);
+            final stats = await FlashcardProgressService()
+                .getCardStats(level, strict: true);
             final reviewed =
                 ids.where((id) => stats[id]?.lastReviewedAt != null).length;
             label = '$reviewed/${ids.length} từ đã học';
+            if (ids.isNotEmpty) counts = (reviewed: reviewed, total: ids.length);
           }
         } catch (_) {
           label = 'Chưa xác định tiến độ';
@@ -121,7 +128,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
         if (mounted && lease.isCurrent && revision == _revision) {
           setState(() {
             _countsGeneration = lease.generation;
-            _counts[entry.key] = label;
+            _counts[entry.key] = (label: label, counts: counts);
           });
         }
       }
@@ -222,15 +229,15 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
     }
   }
 
-  String _cefrProgressLabel(VocabularyTopicSummary topic) {
+  _CefrProgress _cefrProgress(VocabularyTopicSummary topic) {
     final scope = UserScope.instance;
     if (topic.cefrLevel == null || scope.owner == null) {
-      return 'Chưa xác định tiến độ';
+      return (label: 'Chưa xác định tiến độ', counts: null);
     }
     return (_countsGeneration == scope.generation
             ? _counts[topic.lessonId]
             : null) ??
-        'Đang tải tiến độ…';
+        (label: 'Đang tải tiến độ…', counts: null);
   }
 
   static (String, Color) _cefrAppearance(String? level) => switch (level) {
@@ -260,6 +267,9 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
         _next == null &&
         _items.length == cefrLevels.length &&
         viewportHeight.isFinite;
+    // Reserve a little more breathing room for the verified progress bar
+    // without reducing the six full-height card labels/badges.
+    final cardGap = fillLevels ? AppSpace.s8 : levelGap;
     final minLevelHeight = fillLevels
         ? ((viewportHeight -
                         2 * pagePadding -
@@ -359,8 +369,10 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
           }
           final topic = _items[index - 1];
           final (difficulty, accent) = _cefrAppearance(topic.cefrLevel);
+          final progress = _cefrProgress(topic);
+          final counts = progress.counts;
           return Padding(
-            padding: const EdgeInsets.only(bottom: levelGap, right: 3),
+            padding: EdgeInsets.only(bottom: cardGap, right: 3),
             child: !widget.cefr
                 ? IeltsVocabularyTopicCard(
                     key: ValueKey((topic.lessonId, topic.releaseDescription)),
@@ -375,8 +387,15 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
                       badgeLabel: widget.cefr ? topic.cefrLevel : null,
                       prominent: minLevelHeight >= 80,
                       title: topic.cefrLevel != null ? difficulty : topic.title,
-                      description: _cefrProgressLabel(topic),
+                      description: progress.label,
                       tint: accent,
+                      footer: counts == null
+                          ? null
+                          : VocabularyProgressIndicator(
+                              reviewed: counts.reviewed,
+                              total: counts.total,
+                              label: topic.cefrLevel!,
+                            ),
                       onTap: () {
                         _lastVisitedCefr = topic;
                         context.push('/ielts-topic', extra: topic);

@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../deck_words.dart';
+import '../../learning/widgets/vocabulary_progress_indicator.dart';
 
 class DeckDetailScreen extends StatefulWidget {
   final String deckId;
@@ -35,6 +36,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
   List<EduWord> _allWords = [];
   UserDeckProgress? _progress;
   List<QuizSession> _quizSessions = [];
+  ({int reviewed, int total})? _wordCounts;
 
   @override
   void initState() {
@@ -47,6 +49,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
     setState(() {
       _isLoading = true;
       _loadError = false;
+      _wordCounts = null;
     });
     try {
       final upperKey = widget.deckId.toUpperCase();
@@ -57,12 +60,33 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
 
       final progress = await _progressService.getDeckProgress(upperKey);
       final quizSessions = await _progressService.getQuizSessions(upperKey);
+      ({int reviewed, int total})? wordCounts;
+      final ids = words.map((word) => word.id).toSet();
+      if (ids.isNotEmpty) {
+        try {
+          final stats = await _progressService.getCardStats(upperKey, strict: true);
+          // Legacy completion alone has no exact current card identities.
+          // Missing review stats in that case are unavailable rather than 0%.
+          final legacyOnly = stats.isEmpty &&
+              (progress?.isCompleted == true || (progress?.completedCards ?? 0) > 0);
+          if (!legacyOnly) {
+            wordCounts = (
+              reviewed: ids.where((id) => stats[id]?.lastReviewedAt != null).length,
+              total: ids.length,
+            );
+          }
+        } catch (_) {
+          // The lesson remains available even if saved progress cannot be read.
+          // Do not report a fabricated zero or historical 100%.
+        }
+      }
 
       if (mounted) {
         setState(() {
           _allWords = words;
           _progress = progress;
           _quizSessions = quizSessions;
+          _wordCounts = wordCounts;
         });
       }
     } catch (_) {
@@ -168,7 +192,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
                                   badgeTextColor: AppColors.of(context).primary,
                                   title: 'Ôn lại toàn bộ',
                                   subtitle:
-                                      'Luyện tập lại tất cả ${_allWords.length} flashcard từ đầu. Tiến độ 100% của bộ thẻ vẫn được bảo toàn.',
+                                      'Ôn lại tất cả ${_allWords.length} thẻ từ đầu, không đặt lại lịch sử đã học.',
                                   extraInfo:
                                       '${_allWords.length} thẻ flashcard',
                                   onTap: _startReviewAll,
@@ -206,43 +230,56 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
         ? '${_quizSessions.first.score.toInt()}%'
         : '--';
 
-    return Row(
+    final counts = _wordCounts;
+    // Never round an unfinished deck up to 100%.
+    final percent = counts == null
+        ? '—'
+        : '${100 * counts.reviewed ~/ counts.total}%';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: _buildMiniStat(
-            title: 'Tổng số thẻ',
-            value: '$totalCards',
-            icon: Icons.layers_outlined,
-            iconColor: AppColors.of(context).primary,
-          ),
+        LearningGrid(
+          compact: true,
+          children: [
+            _buildMiniStat(
+              title: 'Tổng số thẻ',
+              value: '$totalCards',
+              icon: Icons.layers_outlined,
+              iconColor: AppColors.of(context).primary,
+            ),
+            _buildMiniStat(
+              title: 'Tiến độ',
+              value: percent,
+              icon: Icons.verified_outlined,
+              iconColor: AppTheme.brandSuccess,
+            ),
+            _buildMiniStat(
+              title: 'Lần ôn tập',
+              value: '$reviewCount lần',
+              icon: Icons.repeat_rounded,
+              iconColor: AppTheme.tintIndigoText,
+            ),
+            _buildMiniStat(
+              title: 'Điểm test',
+              value: lastScore,
+              icon: Icons.analytics_outlined,
+              iconColor: AppTheme.tintAmberText,
+            ),
+          ],
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _buildMiniStat(
-            title: 'Tiến độ',
-            value: '100%',
-            icon: Icons.verified_outlined,
-            iconColor: AppTheme.brandSuccess,
+        const SizedBox(height: AppSpace.s12),
+        if (counts == null)
+          const Text('Chưa xác định tiến độ')
+        else ...[
+          Text('${counts.reviewed}/${counts.total} từ đã học'),
+          const SizedBox(height: AppSpace.s4),
+          VocabularyProgressIndicator(
+            reviewed: counts.reviewed,
+            total: counts.total,
+            label: widget.deckTitle,
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _buildMiniStat(
-            title: 'Lần ôn tập',
-            value: '$reviewCount lần',
-            icon: Icons.repeat_rounded,
-            iconColor: AppTheme.tintIndigoText,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _buildMiniStat(
-            title: 'Điểm test',
-            value: lastScore,
-            icon: Icons.analytics_outlined,
-            iconColor: AppTheme.tintAmberText,
-          ),
-        ),
+        ],
       ],
     );
   }
@@ -266,6 +303,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
           const SizedBox(height: 6),
           Text(
             value,
+            textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleSmall!.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppColors.of(context).onSurface,
@@ -274,6 +312,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
           const SizedBox(height: 2),
           Text(
             title,
+            textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall!.copyWith(
                   color: AppColors.of(context).onSurfaceVariant,
                 ),
