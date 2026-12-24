@@ -179,7 +179,8 @@ void main() {
       ..empty = true;
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
-    expect(find.text('Chưa có bài Reading phù hợp.'), findsOneWidget);
+    expect(find.text('Chưa có đề Reading'), findsOneWidget);
+    expect(find.text('Chưa có bài Reading phù hợp.'), findsNothing);
     expect(find.text('Cambridge 10 · Test 1'), findsNothing);
   });
 }

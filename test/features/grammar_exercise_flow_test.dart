@@ -50,6 +50,8 @@ class _TimeboxPlanRepo extends MaterialProgressRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var offline = false, failReview = false, allCorrect = false;
+  var failSubmit = false, mismatchBegin = false;
+  final beginRequests = <Map<String, dynamic>>[];
   var testCase = 0;
   var owner = 'navigation-owner';
   final calls = <String>[];
@@ -207,10 +209,15 @@ void main() {
             'user_metadata': {'full_name': 'Test learner'},
           };
         } else if (request.url.path.endsWith('/rpc/begin_assessment_attempt')) {
-          result = 'attempt-fixture';
+          beginRequests.add(Map<String, dynamic>.from(jsonDecode(request.body) as Map));
+          result = mismatchBegin ? 'attempt-other' : 'attempt-fixture';
         } else if (request.url.path.endsWith(
           '/rpc/submit_assessment_answers',
         )) {
+          if (failSubmit) {
+            return http.Response('{"message":"fixture submit unavailable"}', 503,
+                request: request, headers: {'content-type': 'application/json'});
+          }
           final requestJson = jsonDecode(request.body) as Map;
           expect(requestJson['p_answers'], {
             'q1': allCorrect ? '0' : '2',
@@ -312,8 +319,11 @@ void main() {
   setUp(() async {
     offline = false;
     failReview = false;
+    failSubmit = false;
+    mismatchBegin = false;
     allCorrect = false;
     calls.clear();
+    beginRequests.clear();
     SharedPreferences.setMockInitialValues({});
     owner = 'navigation-owner-${++testCase}';
     // No expiry timer in this local fixture; production auth is unchanged.
@@ -694,6 +704,9 @@ void main() {
         final receipt = await GrammarScoreRepository().readEvidence();
         expect(receipt.correct, 2);
         expect(receipt.count, 1);
+        final sectionReceipt = await GrammarScoreRepository().readEvidenceForLesson(
+            'grm_test', subtopicId: 'test-sub');
+        expect(sectionReceipt.correct, 2);
         failReview = false;
       }
       await rapidTaps(tester, scale == 1 ? find.text('Thử lại') : submit);
@@ -772,6 +785,18 @@ void main() {
       expect(receipt.correct, 2);
       expect(receipt.total, 3);
       expect(receipt.count, 1);
+      final lesson = await GrammarLessonsRepository.instance.getLessonById('grm_test');
+      final hash = grammarSectionFingerprint(lesson!.subtopics.single);
+      final exact = await GrammarScoreRepository().readEvidenceForLesson(
+          'grm_test', subtopicId: 'test-sub', contentFingerprint: hash);
+      expect((exact.correct, exact.total, exact.count), (2, 3, 1));
+      expect(await GrammarScoreRepository().readRecentScoredSubtopicsByLesson(),
+          {'grm_test': {'test-sub'}});
+      expect((await GrammarScoreRepository().readEvidenceForLesson('other')).correct,
+          isNull);
+      expect(beginRequests.single['p_kind'], 'grammar');
+      expect(beginRequests.single['p_resource_id'], 'grm_test');
+      expect(beginRequests.single['p_unit_id'], 'test-sub');
       final storage = UserScopedStorage();
       await storage.run(() async {
         await (await storage.open()).setString('user_name', 'Test learner');
@@ -928,6 +953,56 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('restored unsubmitted Grammar attempt rebinds the same key before scoring',
+      (tester) async {
+    if (!CloudLearningCatalog.enabled) return;
+    final router = await open(tester, '/learning', const Size(390, 844), 1);
+    void openLesson() =>
+        router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+    openLesson();
+    await settle(tester);
+    await toPractice(tester);
+    final options = find.byType(GrammarAnswerOption);
+    await tap(tester, options.at(2));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, options.at(1));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, options.at(2));
+    failSubmit = true;
+    await tap(tester, find.text('Nộp bài để kiểm tra'));
+    expect(find.textContaining('Chưa thể xác nhận kết quả'), findsOneWidget);
+    expect((await GrammarScoreRepository().readEvidence()).correct, isNull);
+    expect(beginRequests, hasLength(1));
+    expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')),
+        hasLength(1));
+    router.pop();
+    await settle(tester);
+    openLesson();
+    await settle(tester);
+    await toPractice(tester);
+    mismatchBegin = true;
+    // The persisted attempt is resumed through the retry action.
+    await tap(tester, find.text('Thử lại'));
+    expect(find.textContaining('Chưa thể xác nhận kết quả'), findsOneWidget);
+    expect(beginRequests, hasLength(2));
+    expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')),
+        hasLength(1));
+    expect((await GrammarScoreRepository().readEvidence()).correct, isNull);
+    mismatchBegin = false;
+    failSubmit = false;
+    await tap(tester, find.text('Thử lại'));
+    expect(beginRequests, hasLength(3));
+    expect(beginRequests.map((row) => row['p_submission_key']).toSet(), hasLength(1));
+    expect(beginRequests.every((row) => row['p_resource_id'] == 'grm_test' &&
+        row['p_unit_id'] == 'test-sub'), isTrue);
+    expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')),
+        hasLength(2));
+    final receipt = await GrammarScoreRepository().readEvidenceForLesson(
+        'grm_test', subtopicId: 'test-sub');
+    expect((receipt.correct, receipt.total, receipt.count), (2, 3, 1));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Timed route reopens the saved section without grading', (
     tester,
