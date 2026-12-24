@@ -112,6 +112,88 @@ class FlashcardStudyCard extends StatelessWidget {
     );
   }
 
+  // Keep the header reachable on a short study viewport. The redundant
+  // flip guidance joins the scrolling content when a fixed footer would
+  // otherwise consume all of the card. At extreme/unbounded heights, scroll
+  // the whole frame rather than shrinking any text or touch target.
+  Widget _buildCardFrame(
+    BuildContext context, {
+    required Widget header,
+    required Widget content,
+    required Widget footer,
+    bool back = false,
+  }) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final scaledLabelSize = MediaQuery.textScalerOf(context).scale(14);
+      final bounded = constraints.hasBoundedHeight;
+      final compact =
+          bounded && constraints.maxHeight < max(240.0, scaledLabelSize * 12);
+      final scrollFrame = !bounded ||
+          constraints.maxHeight < max(84.0, scaledLabelSize * 1.35 + 44);
+      final scrollContent = compact
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                content,
+                const SizedBox(height: AppSpace.s8),
+                footer,
+              ],
+            )
+          : content;
+
+      Widget flipBody(Widget child) => GestureDetector(
+            onTap: onFlip,
+            behavior: HitTestBehavior.opaque,
+            child: child,
+          );
+
+      return Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: AppColors.of(context).surface,
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+          border: Border.all(color: AppColors.of(context).outline, width: 1.5),
+          boxShadow: const [AppColors.cardShadow],
+        ),
+        padding: compact || scrollFrame
+            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6)
+            : const EdgeInsets.all(18),
+        child: scrollFrame
+            ? SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    header,
+                    if (back) const SizedBox(height: AppSpace.s4),
+                    flipBody(content),
+                    footer,
+                  ],
+                ),
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  header,
+                  if (back)
+                    SizedBox(height: compact ? AppSpace.s4 : AppSpace.s8),
+                  Expanded(
+                    child: flipBody(
+                      Center(
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          child: scrollContent,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!compact) footer,
+                ],
+              ),
+      );
+    });
+  }
+
   // --- MẶT TRƯỚC (Front) ---
   Widget _buildCardFront(BuildContext context) {
     final badgeText = isFrontVietnamese
@@ -128,167 +210,137 @@ class FlashcardStudyCard extends StatelessWidget {
         ? 'Chạm thẻ để xem từ tiếng Anh'
         : 'Chạm thẻ để xem giải nghĩa';
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+    return _buildCardFrame(
+      context,
+      header: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Header Mặt Trước
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildBadge(
-                context,
-                label: badgeText,
+          _buildBadge(
+            context,
+            label: badgeText,
+            color: AppColors.of(context).primary,
+            background: AppColors.of(context).primaryContainer,
+            spacing: 6,
+            leading: Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
                 color: AppColors.of(context).primary,
-                background: AppColors.of(context).primaryContainer,
-                spacing: 6,
-                leading: Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: AppColors.of(context).primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    icon: Icon(Icons.volume_up_rounded,
-                        color: AppColors.of(context).primary,
-                        size: AppDimensions.iconMedium),
-                    onPressed: onSpeak,
-                    tooltip: 'Phát âm',
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      useBookmarkIcon
-                          ? (isStarred ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded)
-                          : (isStarred ? Icons.star_rounded : Icons.star_outline_rounded),
-                      color: isStarred
-                          ? AppTheme.brandAccent
-                          : AppColors.of(context).onSurfaceVariant,
-                      size: AppDimensions.iconMedium,
-                    ),
-                    onPressed: onToggleStar,
-                    tooltip: 'Yêu thích',
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ],
-              ),
-            ],
-          ),
-
-          // Vùng thân thẻ: Cuộn an toàn và tap để lật thẻ
-          Expanded(
-            child: GestureDetector(
-              onTap: onFlip,
-              behavior: HitTestBehavior.opaque,
-              child: Center(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Từ vựng to, rõ nét
-                      Text(
-                        mainTitle,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                              fontSize: isFrontVietnamese ? 28 : 34,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.of(context).onSurface,
-                              letterSpacing: -0.5,
-                            ),
-                      ),
-
-                      // Loại từ (chuẩn từ điển) & Phiên âm IPA
-                      if ((!isFrontVietnamese &&
-                              (word.formattedPartOfSpeech.isNotEmpty ||
-                                  (showIpa &&
-                                      word.formattedTranscription
-                                          .isNotEmpty))) ||
-                          (isFrontVietnamese &&
-                              word.formattedPartOfSpeech.isNotEmpty)) ...[
-                        const SizedBox(height: AppSpace.s8),
-                        _buildPosAndIpaRow(
-                          context,
-                          includeIpa: !isFrontVietnamese && showIpa,
-                          ipaFontSize: 18,
-                          posFontSize: 13,
-                        ),
-                      ],
-                      const SizedBox(height: AppSpace.s20),
-
-                      // Nút chạm xem giải nghĩa
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: AppColors.of(context).primaryContainer,
-                          borderRadius:
-                              BorderRadius.circular(AppTheme.radiusSm), // 8px
-                        ),
-                        child: Wrap(
-                          runSpacing: AppSpace.s8,
-                          children: [
-                            Icon(Icons.touch_app_outlined,
-                                size: AppDimensions.iconExtraSmall,
-                                color: AppColors.of(context).primary),
-                            const SizedBox(width: 6),
-                            Text(
-                              hintText,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall!
-                                  .copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.of(context).primary,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                shape: BoxShape.circle,
               ),
             ),
           ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: Icon(Icons.volume_up_rounded,
+                    color: AppColors.of(context).primary,
+                    size: AppDimensions.iconMedium),
+                onPressed: onSpeak,
+                tooltip: 'Phát âm',
+                visualDensity: VisualDensity.compact,
+              ),
+              IconButton(
+                icon: Icon(
+                  useBookmarkIcon
+                      ? (isStarred ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded)
+                      : (isStarred ? Icons.star_rounded : Icons.star_outline_rounded),
+                  color: isStarred
+                      ? AppTheme.brandAccent
+                      : AppColors.of(context).onSurfaceVariant,
+                  size: AppDimensions.iconMedium,
+                ),
+                onPressed: onToggleStar,
+                tooltip: 'Yêu thích',
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
+          ),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Từ vựng to, rõ nét
+          Text(
+            mainTitle,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                  fontSize: isFrontVietnamese ? 28 : 34,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.of(context).onSurface,
+                  letterSpacing: -0.5,
+                ),
+          ),
 
-          // Dưới cùng: Chỉ dẫn lật thẻ
-          GestureDetector(
-            onTap: onFlip,
+          // Loại từ (chuẩn từ điển) & Phiên âm IPA
+          if ((!isFrontVietnamese &&
+                  (word.formattedPartOfSpeech.isNotEmpty ||
+                      (showIpa &&
+                          word.formattedTranscription
+                              .isNotEmpty))) ||
+              (isFrontVietnamese &&
+                  word.formattedPartOfSpeech.isNotEmpty)) ...[
+            const SizedBox(height: AppSpace.s8),
+            _buildPosAndIpaRow(
+              context,
+              includeIpa: !isFrontVietnamese && showIpa,
+              ipaFontSize: 18,
+              posFontSize: 13,
+            ),
+          ],
+          const SizedBox(height: AppSpace.s20),
+
+          // Nút chạm xem giải nghĩa
+          Container(
+            padding: const EdgeInsets.symmetric(
+                horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.of(context).primaryContainer,
+              borderRadius:
+                  BorderRadius.circular(AppTheme.radiusSm), // 8px
+            ),
             child: Wrap(
               runSpacing: AppSpace.s8,
-              alignment: WrapAlignment.center,
               children: [
-                Icon(Icons.sync_alt_rounded,
+                Icon(Icons.touch_app_outlined,
                     size: AppDimensions.iconExtraSmall,
-                    color: AppColors.of(context).onSurfaceVariant),
+                    color: AppColors.of(context).primary),
                 const SizedBox(width: 6),
                 Text(
-                  'Chạm bất kỳ đâu trên thẻ để lật',
-                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                        color: AppColors.of(context).onSurfaceVariant,
+                  hintText,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall!
+                      .copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.of(context).primary,
                       ),
                 ),
               ],
             ),
           ),
         ],
+      ),
+      footer: GestureDetector(
+        onTap: onFlip,
+        child: Wrap(
+          runSpacing: AppSpace.s8,
+          alignment: WrapAlignment.center,
+          children: [
+            Icon(Icons.sync_alt_rounded,
+                size: AppDimensions.iconExtraSmall,
+                color: AppColors.of(context).onSurfaceVariant),
+            const SizedBox(width: 6),
+            Text(
+              'Chạm bất kỳ đâu trên thẻ để lật',
+              style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                    color: AppColors.of(context).onSurfaceVariant,
+                  ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -309,219 +361,189 @@ class FlashcardStudyCard extends StatelessWidget {
                 backMeaning.characters.skip(1).toString()
             : backMeaning);
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMd), // 12px
-        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+    return _buildCardFrame(
+      context,
+      header: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Header Mặt Sau
+          _buildBadge(
+            context,
+            label: backBadgeText,
+            outlined: !isFrontVietnamese,
+            color: backBadgeColor,
+            background: isFrontVietnamese
+                ? AppColors.of(context).primaryContainer
+                : Color.lerp(AppColors.surface, AppColors.mint, 0.45)!,
+            spacing: AppSpace.s4,
+            leading: Icon(
+              Icons.check_circle_outline_rounded,
+              size: AppDimensions.iconExtraSmall,
+              color: backBadgeColor,
+            ),
+          ),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _buildBadge(
-                context,
-                label: backBadgeText,
-                outlined: !isFrontVietnamese,
-                color: backBadgeColor,
-                background: isFrontVietnamese
-                    ? AppColors.of(context).primaryContainer
-                    : Color.lerp(AppColors.surface, AppColors.mint, 0.45)!,
-                spacing: AppSpace.s4,
-                leading: Icon(
-                  Icons.check_circle_outline_rounded,
-                  size: AppDimensions.iconExtraSmall,
-                  color: backBadgeColor,
-                ),
+              IconButton(
+                icon: Icon(Icons.volume_up_rounded,
+                    color: AppColors.of(context).primary,
+                    size: AppDimensions.iconMedium),
+                onPressed: onSpeak,
+                tooltip: 'Phát âm',
+                visualDensity: VisualDensity.compact,
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    icon: Icon(Icons.volume_up_rounded,
-                        color: AppColors.of(context).primary,
-                        size: AppDimensions.iconMedium),
-                    onPressed: onSpeak,
-                    tooltip: 'Phát âm',
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      useBookmarkIcon
-                          ? (isStarred ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded)
-                          : (isStarred ? Icons.star_rounded : Icons.star_outline_rounded),
-                      color: isStarred
-                          ? AppTheme.brandAccent
-                          : AppColors.of(context).onSurfaceVariant,
-                      size: AppDimensions.iconMedium,
-                    ),
-                    onPressed: onToggleStar,
-                    tooltip: 'Yêu thích',
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ],
+              IconButton(
+                icon: Icon(
+                  useBookmarkIcon
+                      ? (isStarred ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded)
+                      : (isStarred ? Icons.star_rounded : Icons.star_outline_rounded),
+                  color: isStarred
+                      ? AppTheme.brandAccent
+                      : AppColors.of(context).onSurfaceVariant,
+                  size: AppDimensions.iconMedium,
+                ),
+                onPressed: onToggleStar,
+                tooltip: 'Yêu thích',
+                visualDensity: VisualDensity.compact,
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.s8),
-
-          // Nội dung cuộn an toàn chống tràn layout
-          Expanded(
-            child: GestureDetector(
-              onTap: onFlip,
-              behavior: HitTestBehavior.opaque,
-              child: Center(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Từ vựng mặt sau nổi bật
-                      Text(
-                        backMainTitle,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                              fontSize: isFrontVietnamese ? 30 : 24,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.of(context).onSurface,
-                            ),
-                      ),
-
-                      // Nếu mặt trước là Tiếng Việt, mặt sau hiện loại từ & IPA nếu showIpa; ngược lại hiện loại từ cạnh nghĩa
-                      if (word.formattedPartOfSpeech.isNotEmpty ||
-                          (isFrontVietnamese &&
-                              showIpa &&
-                              word.formattedTranscription.isNotEmpty)) ...[
-                        const SizedBox(height: 6),
-                        _buildPosAndIpaRow(
-                          context,
-                          includeIpa: isFrontVietnamese && showIpa,
-                          ipaFontSize: 16,
-                          posFontSize: 12.5,
-                        ),
-                      ],
-
-                      if (word.description.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          word.description,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium!
-                              .copyWith(
-                                fontStyle: FontStyle.italic,
-                                color: AppColors.of(context).onSurfaceVariant,
-                              ),
-                        ),
-                      ],
-
-                      if (word.videscription.isNotEmpty) ...[
-                        const SizedBox(height: AppSpace.s4),
-                        Text(word.videscription,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium!
-                                .copyWith(
-                                    color: AppColors.of(context)
-                                        .onSurfaceVariant)),
-                      ],
-
-                      // Khung Ví dụ ngữ cảnh (chỉ hiện khi showExample = true)
-                      if (showExample && word.example.isNotEmpty) ...[
-                        const SizedBox(height: 14),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.backgroundOf(context),
-                            borderRadius:
-                                BorderRadius.circular(AppTheme.radiusSm), // 8px
-                            border: Border.all(
-                                color: AppColors.of(context).outlineVariant),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'VÍ DỤ:',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium!
-                                    .copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.of(context)
-                                          .onSurfaceVariant,
-                                      letterSpacing: 0.5,
-                                    ),
-                              ),
-                              const SizedBox(height: AppSpace.s4),
-                              Text(
-                                word.example,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall!
-                                    .copyWith(
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.of(context).onSurface,
-                                      height: 1.4,
-                                    ),
-                              ),
-                              if (word.exampleVi.isNotEmpty) ...[
-                                const SizedBox(height: AppSpace.s4),
-                                Text(
-                                  word.exampleVi,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall!
-                                      .copyWith(
-                                        color: AppColors.of(context)
-                                            .onSurfaceVariant,
-                                      ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // Dưới cùng: Chỉ dẫn quay lại
-          GestureDetector(
-            onTap: onFlip,
-            child: Wrap(
-              runSpacing: AppSpace.s8,
-              alignment: WrapAlignment.center,
-              children: [
-                Icon(Icons.sync_alt_rounded,
-                    size: AppDimensions.iconExtraSmall,
-                    color: AppColors.of(context).onSurfaceVariant),
-                const SizedBox(width: 6),
-                Text(
-                  'Chạm để quay lại mặt trước',
-                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                        color: AppColors.of(context).onSurfaceVariant,
-                      ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Từ vựng mặt sau nổi bật
+          Text(
+            backMainTitle,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                  fontSize: isFrontVietnamese ? 30 : 24,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.of(context).onSurface,
+                ),
+          ),
+
+          // Nếu mặt trước là Tiếng Việt, mặt sau hiện loại từ & IPA nếu showIpa; ngược lại hiện loại từ cạnh nghĩa
+          if (word.formattedPartOfSpeech.isNotEmpty ||
+              (isFrontVietnamese &&
+                  showIpa &&
+                  word.formattedTranscription.isNotEmpty)) ...[
+            const SizedBox(height: 6),
+            _buildPosAndIpaRow(
+              context,
+              includeIpa: isFrontVietnamese && showIpa,
+              ipaFontSize: 16,
+              posFontSize: 12.5,
+            ),
+          ],
+
+          if (word.description.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              word.description,
+              textAlign: TextAlign.center,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium!
+                  .copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: AppColors.of(context).onSurfaceVariant,
+                  ),
+            ),
+          ],
+
+          if (word.videscription.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.s4),
+            Text(word.videscription,
+                textAlign: TextAlign.center,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium!
+                    .copyWith(
+                        color: AppColors.of(context)
+                            .onSurfaceVariant)),
+          ],
+
+          // Khung Ví dụ ngữ cảnh (chỉ hiện khi showExample = true)
+          if (showExample && word.example.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.backgroundOf(context),
+                borderRadius:
+                    BorderRadius.circular(AppTheme.radiusSm), // 8px
+                border: Border.all(
+                    color: AppColors.of(context).outlineVariant),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'VÍ DỤ:',
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelMedium!
+                        .copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.of(context)
+                              .onSurfaceVariant,
+                          letterSpacing: 0.5,
+                        ),
+                  ),
+                  const SizedBox(height: AppSpace.s4),
+                  Text(
+                    word.example,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall!
+                        .copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.of(context).onSurface,
+                          height: 1.4,
+                        ),
+                  ),
+                  if (word.exampleVi.isNotEmpty) ...[
+                    const SizedBox(height: AppSpace.s4),
+                    Text(
+                      word.exampleVi,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall!
+                          .copyWith(
+                            color: AppColors.of(context)
+                                .onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+      footer: GestureDetector(
+        onTap: onFlip,
+        child: Wrap(
+          runSpacing: AppSpace.s8,
+          alignment: WrapAlignment.center,
+          children: [
+            Icon(Icons.sync_alt_rounded,
+                size: AppDimensions.iconExtraSmall,
+                color: AppColors.of(context).onSurfaceVariant),
+            const SizedBox(width: 6),
+            Text(
+              'Chạm để quay lại mặt trước',
+              style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                    color: AppColors.of(context).onSurfaceVariant,
+                  ),
+            ),
+          ],
+        ),
+      ),
+      back: true,
     );
   }
 

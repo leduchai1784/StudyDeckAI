@@ -1,0 +1,53 @@
+name: Flashcard short viewport fixture
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/features/flashcard/widgets/flashcard_study_card.dart'
+      - 'lib/features/flashcard/widgets/flashcard_mode_bottom_bar.dart'
+      - 'test/features/flashcard_short_viewport_test.dart'
+      - '.github/workflows/flashcard-short-viewport.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flashcard-short-viewport-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  fixture:
+    name: Flashcard short viewport and visual fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Check short-card controls, flip, scroll and visual fixtures
+        run: |
+          capture="$RUNNER_TEMP/flashcard-short-capture"
+          mkdir -p "$capture"
+          flutter test --no-pub --dart-define=FLASHCARD_SHORT_CAPTURE_DIR="$capture" test/features/flashcard_short_viewport_test.dart test/features/flashcard_study_card_layout_test.dart test/features/flashcard_study_modes_test.dart
+          for viewport in 320-640-1.0 320-640-1.3 390-844-1.0 390-844-1.5; do
+            for face in front back; do
+              test -s "$capture/$viewport-$face.png"
+            done
+          done
+      - name: Upload synthetic Flutter fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: flashcard-short-fixtures-${{ github.sha }}
+          path: ${{ runner.temp }}/flashcard-short-capture/*.png
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,254 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
+import 'package:studydeck_ai/features/flashcard/widgets/flashcard_study_card.dart';
+import 'package:studydeck_ai/models/edu_word.dart';
+
+void main() {
+  final word = EduWord(
+    id: 42,
+    title: 'Open word 1',
+    viword: 'Nghĩa thử nghiệm',
+    description: 'A synthetic practice definition with several lines to read.',
+    videscription:
+        'Giải nghĩa thử nghiệm dài hơn để kiểm tra cuộn nội dung của thẻ.',
+    transcription: '/test/',
+    partOfSpeech: 'noun',
+    example: 'A longer synthetic practice example for the back of the card.',
+    exampleVi: 'Một ví dụ thử nghiệm để kiểm tra bố cục mặt sau của thẻ.',
+    level: 'A1',
+  );
+
+  setUpAll(() async {
+    final fonts = FontLoader('BeVietnamPro');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      fonts.addFont(rootBundle.load(
+          'assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+    }
+    await fonts.load();
+    await (FontLoader('MaterialIcons')
+          ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+        .load();
+  });
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('short-card-test-owner');
+  });
+
+  tearDown(() => UserScope.instance.selectForTesting(null));
+
+  Future<void> capture(WidgetTester tester, GlobalKey boundary, String name)
+      async {
+    const directory = String.fromEnvironment('FLASHCARD_SHORT_CAPTURE_DIR');
+    if (directory.isEmpty) return;
+    await tester.pump();
+    await tester.runAsync(() async {
+      final image = await (boundary.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary)
+          .toImage(pixelRatio: 1);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      await Directory(directory).create(recursive: true);
+      await File('$directory/$name.png').writeAsBytes(bytes!.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+
+  void viewport(WidgetTester tester, Size size) {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = size;
+    addTearDown(tester.view.reset);
+  }
+
+  Widget app({required Widget child, required double scale}) => MaterialApp(
+        theme: AppTheme.lightTheme,
+        builder: (context, view) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(scale),
+          ),
+          child: view!,
+        ),
+        home: child,
+      );
+
+  void expectHeader(WidgetTester tester) {
+    final speaker = find.byTooltip('Phát âm');
+    final bookmark = find.byTooltip('Yêu thích');
+    expect(speaker.hitTestable(), findsOneWidget);
+    expect(bookmark.hitTestable(), findsOneWidget);
+    expect(tester.getRect(speaker).right,
+        lessThanOrEqualTo(tester.getRect(bookmark).left));
+    // Flutter IconButton uses the dedicated semantics tooltip field.
+    // Confirm the accessible control name and actual activation action.
+    for (final (finder, name) in [
+      (speaker, 'Phát âm'),
+      (bookmark, 'Yêu thích'),
+    ]) {
+      final data = tester.getSemantics(finder).getSemanticsData();
+      expect('${data.label} ${data.tooltip}', contains(name));
+      expect(data.hasAction(ui.SemanticsAction.tap), isTrue);
+    }
+  }
+
+  for (final (size, scale) in [
+    (const Size(320, 640), 1.0),
+    (const Size(320, 640), 1.3),
+    (const Size(390, 844), 1.0),
+    (const Size(390, 844), 1.5),
+  ]) {
+    testWidgets('Study route at $size / text scale $scale', (tester) async {
+      viewport(tester, size);
+      final semantics = tester.ensureSemantics();
+      try {
+        final boundary = GlobalKey();
+        final spoken = <Object?>[];
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        const channel = MethodChannel('flutter_tts');
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'speak') spoken.add(call.arguments);
+          return 1;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+        // The real study screen/controls with one synthetic, locally provided
+        // word. No Cloud catalog/account, real audio, or grading is used.
+        await tester.pumpWidget(RepaintBoundary(
+          key: boundary,
+          child: app(
+            scale: scale,
+            child: FlashcardReviewScreen(
+              level: 'A1',
+              levelTitle: 'Ôn đến hạn',
+              mode: 'review_all',
+              cefrPractice: true,
+              customWords: [word],
+            ),
+          ),
+        ));
+        await tester.pumpAndSettle();
+
+        final card = find.byType(FlashcardStudyCard);
+        final front = find.text(word.title);
+        final stem = '${size.width.toInt()}-${size.height.toInt()}-$scale';
+        expect(tester.takeException(), isNull);
+        expect(card, findsOneWidget);
+        expect(front.hitTestable(), findsOneWidget);
+        expectHeader(tester);
+        expect(find.text('0/1 từ đã học'), findsOneWidget);
+        expect(find.text('Đang xem 1/1'), findsOneWidget);
+        expect(find.text('Chưa nhớ').hitTestable(), findsOneWidget);
+        expect(find.text('Đã nhớ').hitTestable(), findsOneWidget);
+        expect(find.text('Đổi chế độ').hitTestable(), findsOneWidget);
+        expect(find.text('Đang học: Lật thẻ (SRS)'), findsOneWidget);
+        await capture(tester, boundary, '$stem-front');
+
+        await tester.tap(find.byTooltip('Phát âm'));
+        await tester.pumpAndSettle();
+        expect(spoken, isNotEmpty);
+        await tester.tap(find.byTooltip('Yêu thích'));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+
+        await tester.tap(front.hitTestable());
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text(word.viword), findsOneWidget);
+        expectHeader(tester);
+        expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+        await capture(tester, boundary, '$stem-back');
+
+        // The long explanation and example can be reached with the header
+        // still fixed and its actions still available.
+        final example = find.text('VÍ DỤ:');
+        await tester.ensureVisible(example);
+        await tester.pumpAndSettle();
+        expect(example.hitTestable(), findsOneWidget);
+        expectHeader(tester);
+
+        final flipBack = find.text('Chạm để quay lại mặt trước');
+        await tester.ensureVisible(flipBack);
+        await tester.pumpAndSettle();
+        await tester.tap(flipBack.hitTestable());
+        await tester.pumpAndSettle();
+        expect(front.hitTestable(), findsOneWidget);
+        expectHeader(tester);
+        expect(find.text('0/1 từ đã học'), findsOneWidget);
+        expect(find.text('Đang xem 1/1'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      } finally {
+        semantics.dispose();
+      }
+    });
+  }
+
+  testWidgets('Card at a directly constrained 108 dp remains scrollable',
+      (tester) async {
+    viewport(tester, const Size(320, 640));
+    final semantics = tester.ensureSemantics();
+    try {
+      var flipped = false;
+      var speaks = 0;
+      var favorites = 0;
+      await tester.pumpWidget(app(
+        scale: 1.3,
+        child: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 284,
+              height: 108,
+              child: StatefulBuilder(
+                builder: (context, setState) => FlashcardStudyCard(
+                  word: word,
+                  isStarred: favorites.isOdd,
+                  isFlipped: flipped,
+                  flipAnimation: AlwaysStoppedAnimation(flipped ? 1 : 0),
+                  onFlip: () => setState(() => flipped = !flipped),
+                  onSpeak: () => speaks++,
+                  onToggleStar: () => setState(() => favorites++),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      expect(tester.takeException(), isNull);
+      expectHeader(tester);
+      await tester.tap(find.byTooltip('Phát âm'));
+      await tester.tap(find.byTooltip('Yêu thích'));
+      await tester.pump();
+      expect(speaks, 1);
+      expect(favorites, 1);
+      expect(flipped, isFalse);
+      final frontHint = find.text('Chạm bất kỳ đâu trên thẻ để lật');
+      await tester.ensureVisible(frontHint);
+      await tester.pumpAndSettle();
+      expectHeader(tester);
+      await tester.tap(frontHint.hitTestable());
+      await tester.pumpAndSettle();
+      expect(flipped, isTrue);
+      expectHeader(tester);
+      final backHint = find.text('Chạm để quay lại mặt trước');
+      await tester.ensureVisible(backHint);
+      await tester.pumpAndSettle();
+      await tester.tap(backHint.hitTestable());
+      await tester.pumpAndSettle();
+      expect(flipped, isFalse);
+      expect(tester.takeException(), isNull);
+    } finally {
+      semantics.dispose();
+    }
+  });
+}
