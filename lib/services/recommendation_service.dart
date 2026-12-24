@@ -2,6 +2,7 @@ import '../features/onboarding/domain/practice_priority.dart';
 import '../features/placement_test/domain/entry_check.dart';
 import 'entry_check_recommendation.dart';
 import 'vocabulary_practice_score_repository.dart';
+import 'vocabulary_review_recommendation.dart';
 
 /// Shared recommendation policy for Home and the learning roadmap.
 /// This chooses a real lesson, not a proficiency level or a generated plan.
@@ -67,7 +68,8 @@ class RecommendationService {
       }
       if (allowed.isNotEmpty) {
         try {
-          final suggestion = await review(allowed);
+          final suggestion = await review(allowed)
+              .timeout(VocabularyReviewRecommendation.defaultMaxWait);
           if (suggestion != null) return suggestion;
         } catch (_) {
           // Optional local evidence must never break the existing rule fallback.

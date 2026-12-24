@@ -83,11 +83,13 @@ void main() {
     VocabularyReviewPageReader? readPage,
     VocabularyReviewTopicReader? readTopic,
     Map<String, UserDeckProgress>? progress,
+    Duration maxWait = VocabularyReviewRecommendation.defaultMaxWait,
   }) =>
       VocabularyReviewRecommendation(
         decks: progress ?? decks(),
         scope: scope,
         now: () => _now,
+        maxWait: maxWait,
         readHistory: readHistory,
         readCefrPage: readCefrPage ?? (_) async => page(_cefrSummary),
         readPage: readPage ?? (_, __) async => page(_ieltsSummary),
@@ -220,6 +222,61 @@ void main() {
     expect(await service().suggest({cefr}), isNull);
     scope.selectForTesting(null);
     expect(await service().suggest({cefr}), isNull);
+  });
+
+  test('one deadline stops later source and catalog calls after a slow read',
+      () async {
+    final slowHistory = Completer<List<VocabularyPracticeScore>>();
+    var historyReads = 0;
+    var catalogReads = 0;
+    final pending = service(
+      maxWait: const Duration(milliseconds: 100),
+      readHistory: (_) {
+        historyReads++;
+        return slowHistory.future;
+      },
+      readCefrPage: (_) async {
+        catalogReads++;
+        return page(_cefrSummary);
+      },
+      readPage: (_, __) async {
+        catalogReads++;
+        return page(_ieltsSummary);
+      },
+    ).suggest({cefr, ielts});
+    expect(await pending, isNull);
+    slowHistory.complete([score('late', 0)]);
+    await Future<void>.delayed(Duration.zero);
+    expect(historyReads, 1);
+    expect(catalogReads, 0);
+  });
+
+  testWidgets('Home fallback does not wait beyond optional review deadline',
+      (tester) async {
+    final slowReview = Completer<EntryCheckRecommendation?>();
+    const fallback = FirstLessonSuggestion(
+        id: 'first', title: 'First', route: '/learning');
+    final recommender = RecommendationService(
+      recommender: EntryCheckRecommender(
+        catalog: (_) async => [],
+        firstLesson: FirstLessonService(load: (_) async => fallback),
+      ),
+      vocabularyReview: (_) => slowReview.future,
+    );
+    EntryCheckRecommendation? result;
+    var completed = false;
+    unawaited(recommender.suggest().then((value) {
+      result = value;
+      completed = true;
+    }));
+    await tester.pump(const Duration(seconds: 2));
+    expect(completed, isFalse);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(completed, isTrue);
+    expect(result?.lesson, same(fallback));
+    slowReview.complete(null);
+    await tester.pump();
   });
 
   test('Home rule keeps resume and due first, respects exact skill selection',

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../core/storage/user_scope.dart';
 import '../core/storage/user_scoped_storage.dart';
 import '../features/learning/topic_flashcard_entry.dart';
@@ -26,6 +28,7 @@ class VocabularyReviewRecommendation {
     required Map<String, UserDeckProgress> decks,
     UserScope? scope,
     DateTime Function()? now,
+    Duration maxWait = defaultMaxWait,
     VocabularyReviewHistoryReader? readHistory,
     VocabularyReviewCefrPageReader? readCefrPage,
     VocabularyReviewPageReader? readPage,
@@ -33,6 +36,7 @@ class VocabularyReviewRecommendation {
   })  : _lease = (scope ?? UserScope.instance).capture(),
         _decks = Map.unmodifiable(decks),
         _now = now ?? DateTime.now,
+        _maxWait = maxWait,
         _readHistory = readHistory ??
             VocabularyPracticeScoreRepository(
                     storage: UserScopedStorage(scope: scope))
@@ -49,12 +53,13 @@ class VocabularyReviewRecommendation {
   final UserLease _lease;
   final Map<String, UserDeckProgress> _decks;
   final DateTime Function() _now;
+  final Duration _maxWait;
   final VocabularyReviewHistoryReader _readHistory;
   final VocabularyReviewCefrPageReader _readCefrPage;
   final VocabularyReviewPageReader _readPage;
   final VocabularyReviewTopicReader _readTopic;
   static const recentWindow = Duration(days: 14);
-  static const _readLimit = Duration(seconds: 8);
+  static const defaultMaxWait = Duration(seconds: 3);
 
   Future<EntryCheckRecommendation?> suggest(
       Set<VocabularyPracticeKind> allowed) async {
@@ -62,27 +67,29 @@ class VocabularyReviewRecommendation {
       return null;
     }
     final now = _now().toUtc();
+    final deadline = _ReviewDeadline(_maxWait);
     final candidates = <VocabularyPracticeScore>[];
     for (final kind in VocabularyPracticeKind.values.where(allowed.contains)) {
       try {
-        final rows = await _readHistory(kind).timeout(_readLimit);
+        final rows = await deadline.run(() => _readHistory(kind));
         _lease.validate(writing: true);
         final candidate = _latestMissed(rows, kind, now);
         if (candidate != null) candidates.add(candidate);
       } catch (_) {
         // An unreadable history is not a score of zero.
-        if (!_lease.isCurrent) return null;
+        if (!_lease.isCurrent || deadline.expired) return null;
       }
     }
     // Most recent need, not a comparison of different test percentages.
     candidates.sort(_recentFirst);
     for (final score in candidates) {
       try {
-        final suggestion = await _resolve(score).timeout(_readLimit);
+        final suggestion = await _resolve(score, deadline);
         _lease.validate(writing: true);
+        if (deadline.expired) return null;
         if (suggestion != null) return suggestion;
       } catch (_) {
-        if (!_lease.isCurrent) return null;
+        if (!_lease.isCurrent || deadline.expired) return null;
       }
     }
     return null;
@@ -123,15 +130,18 @@ class VocabularyReviewRecommendation {
         !row.completedAt.isAfter(now) &&
         !row.completedAt.isBefore(now.subtract(recentWindow)) &&
         row.total - row.correct >= 2);
+    // At most one candidate per kind. If its current catalog ID is absent,
+    // try the other kind or the original rule, not an unbounded old score scan.
     return eligible.firstOrNull;
   }
 
-  Future<EntryCheckRecommendation?> _resolve(VocabularyPracticeScore score)
-      async {
+  Future<EntryCheckRecommendation?> _resolve(VocabularyPracticeScore score,
+      _ReviewDeadline deadline) async {
     final VocabularyTopicSummary? summary;
     if (score.kind == VocabularyPracticeKind.cefr) {
       if (!cefrLevels.contains(score.deckId)) return null;
       summary = await _uniqueSummary(
+        deadline,
         _readCefrPage,
         (row) => row.collection.isCefr &&
             row.cefrLevel == score.deckId &&
@@ -150,13 +160,14 @@ class VocabularyReviewRecommendation {
           !value.isCefr && value.name == progress.catalogCollection).firstOrNull;
       if (collection == null) return null;
       summary = await _uniqueSummary(
+          deadline,
           (offset) => _readPage(collection, offset),
           (row) => row.collection == collection &&
               row.lessonId == progress.catalogLessonId);
     }
     if (summary == null) return null;
     _lease.validate(writing: true);
-    final topic = await _readTopic(summary);
+    final topic = await deadline.run(() => _readTopic(summary));
     _lease.validate(writing: true);
     if (topic['id'] != score.deckId ||
         topic['title'] is! String ||
@@ -194,6 +205,7 @@ class VocabularyReviewRecommendation {
   }
 
   Future<VocabularyTopicSummary?> _uniqueSummary(
+      _ReviewDeadline deadline,
       Future<VocabularyCatalogPage> Function(int offset) read,
       bool Function(VocabularyTopicSummary row) match) async {
     VocabularyTopicSummary? found;
@@ -205,7 +217,7 @@ class VocabularyReviewRecommendation {
     // ambiguous or changed release rather than guessing by title.
     for (var pageIndex = 0; pageIndex < 20; pageIndex++) {
       _lease.validate(writing: true);
-      final page = await read(offset);
+      final page = await deadline.run(() => read(offset));
       _lease.validate(writing: true);
       if ((release != null && release != page.releaseDescription) ||
           (total != null && total != page.totalTopics) ||
@@ -234,5 +246,25 @@ class VocabularyReviewRecommendation {
       offset = next;
     }
     return null;
+  }
+}
+
+/// One monotonic end-to-end budget for the optional review, not per-request
+/// timeouts. In-flight public catalog reads may finish, but a timeout never
+/// starts a later page, another source, or publishes a late suggestion.
+class _ReviewDeadline {
+  _ReviewDeadline(this.limit);
+  final Duration limit;
+  final _clock = Stopwatch()..start();
+
+  Duration get remaining => limit - _clock.elapsed;
+  bool get expired => remaining <= Duration.zero;
+
+  Future<T> run<T>(Future<T> Function() start) {
+    final budget = remaining;
+    if (budget <= Duration.zero) {
+      throw TimeoutException('Vocabulary review deadline');
+    }
+    return start().timeout(budget);
   }
 }
