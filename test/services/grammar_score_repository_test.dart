@@ -133,7 +133,7 @@ void main() {
       questions: [
         GrammarQuestion(
           id: 'q', questionText: 'Choose a word.', options: ['a', 'b'],
-          correctIndex: -1),
+          correctIndex: -1, explanation: ''),
       ],
     );
     const changed = GrammarSubTopic(
@@ -143,7 +143,7 @@ void main() {
       questions: [
         GrammarQuestion(
           id: 'q', questionText: 'Choose a word.', options: ['b', 'a'],
-          correctIndex: -1),
+          correctIndex: -1, explanation: ''),
       ],
     );
     final hash = grammarSectionFingerprint(first);
