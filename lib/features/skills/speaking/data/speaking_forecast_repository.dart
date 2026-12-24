@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import '../models/speaking_model.dart';
 import '../../../../services/speaking_service.dart';
 
@@ -229,6 +229,10 @@ class SpeakingForecastRepository {
   static final SpeakingService _cloud = SpeakingService();
   static Future<void>? _pending;
 
+  // Explicit source fixture only; archive files are not application assets.
+  @visibleForTesting
+  static Future<String> Function(String file)? fixtureLoaderForTesting;
+
   static void clearCache() {
     _cachedTopics = null;
     _cloud.clearCache();
@@ -245,12 +249,15 @@ class SpeakingForecastRepository {
       sources =
           await _cloud.loadForecast().timeout(const Duration(seconds: 60));
     } else {
-      // Explicit fixture mode only. A failed Cloud read never uses assets.
+      // Fixture mode requires an explicit test loader. Cloud errors cannot
+      // reach this branch, and no application build bundles these archives.
+      final load = fixtureLoaderForTesting;
+      if (load == null) {
+        throw const FormatException('Speaking fixture unavailable');
+      }
       sources = {};
       for (final file in SpeakingService.inventories.keys) {
-        sources[file] =
-            jsonDecode(await rootBundle.loadString('assets/data/$file'))
-                as List;
+        sources[file] = jsonDecode(await load(file)) as List;
       }
     }
     final topics = <SpeakingTopic>[];

@@ -84,9 +84,7 @@ flutter:
     - assets/data/eduwords.json
     - assets/data/ielts_topics.json
     - assets/data/ielts_open_topics.json
-    - assets/data/speaking_forecast_part1.json
-    - assets/data/speaking_forecast_part1_compulsory.json
-    - assets/data/speaking_forecast_part2_3.json
+    # Speaking archives are retained for explicit source fixtures, not bundled.
     - assets/data/writing_translation_buoc1.json
     - assets/data/writing_translation_buoc2.json
     - assets/data/writing_translation_buoc3.json

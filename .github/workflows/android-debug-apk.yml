@@ -9,6 +9,7 @@ on:
       - 'android/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
+      - 'tool/check_speaking_fixture_bundle.py'
 
 permissions:
   contents: read
@@ -55,6 +56,7 @@ jobs:
           apk="build/app/outputs/flutter-apk/app-debug.apk"
           test -s "$apk"
           unzip -tq "$apk"
+          python3 -B tool/check_speaking_fixture_bundle.py --apk "$apk"
           signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$signer"
           "$signer" verify "$apk"

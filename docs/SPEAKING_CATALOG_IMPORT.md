@@ -20,6 +20,10 @@ One atomic 164,631-byte SQL transaction; SHA256 `994dd068110818bf8aff6478adccc89
 
 Existing Roulette/Shadowing content sources and recording/evaluation implementations remain outside this import; no claim that their catalogs or real media are newly Cloud-integrated. Speaking reference content is not trusted assessment, and no official scores, transcripts, progress or learning history are invented.
 
+## Packaging boundary (24/12)
+
+The three Speaking source JSON files remain in the repository but are not declared as application assets. Default Cloud loading remains unchanged. Explicit `USE_CLOUD_CATALOG=false` tests inject a source loader using `fixtureLoaderForTesting`; without this loader, fixture mode reports unavailable, not a mock result. Test source transport may read archived files directly. CI checks the compiled Web and debug APK asset file names and manifests for all three exclusions, separately from any Cloud/runtime/provenance review. No other data assets are changed.
+
 ## Actual checks
 
 - `node tool/test_speaking_import.mjs`: **3 PASS**, disposable PostgreSQL/PGlite: all112 raw payloads/576 prompts including cue cards round trip; idempotent replay/timestamps and old row preservation; conflict rejection without overwrite.
