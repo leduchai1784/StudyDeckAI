@@ -20,6 +20,8 @@ import 'package:studydeck_ai/features/skills/writing/models/writing_translation_
 import 'package:studydeck_ai/features/skills/writing/screens/writing_translation_topics_screen.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_translation_practice_screen.dart';
 
+import 'writing_translation_fixture.dart';
+
 class _FailFirstWrite extends InMemorySharedPreferencesStore {
   _FailFirstWrite() : super.empty();
 
@@ -36,6 +38,7 @@ class _FailFirstWrite extends InMemorySharedPreferencesStore {
 }
 
 void main() {
+  useWritingTranslationFixture();
   final boundary = GlobalKey();
   late List<WritingTranslationExercise> lessons;
   setUpAll(() async {
@@ -59,11 +62,6 @@ void main() {
 
   for (final width in [320.0, 390.0]) {
     Future<void> mount(WidgetTester t, Widget home) async {
-      // Cached futures from another widget test belong to its fake clock.
-      for (final step in WritingTranslationStepMeta.allSteps) {
-        rootBundle
-            .evict('assets/data/writing_translation_buoc${step.step}.json');
-      }
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = Size(width, width == 320 ? 640 : 844);
       addTearDown(t.view.reset);
@@ -102,7 +100,7 @@ void main() {
       if (!const bool.fromEnvironment('USE_CLOUD_CATALOG',
           defaultValue: true)) {
         await t.pump();
-        // Allow real asset decoding between frames while loading the offline catalog.
+        // Allow the fixture-backed catalog screen futures to settle.
         for (var i = 0; i < 100 && t.binding.hasScheduledFrame; i++) {
           await t.runAsync(
               () => Future<void>.delayed(const Duration(milliseconds: 20)));

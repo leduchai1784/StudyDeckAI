@@ -1,9 +1,38 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_translation_repository.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_translation_model.dart';
 
+import 'writing_translation_fixture.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  useWritingTranslationFixture();
+
+  test('Writing translation source archives are preserved, not bundled',
+      () async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    for (var step = 1; step <= 5; step++) {
+      final path = 'assets/data/writing_translation_buoc$step.json';
+      expect(File(path).existsSync(), isTrue);
+      expect(manifest.listAssets(), isNot(contains(path)));
+    }
+  });
+
+  test('Explicit offline mode requires a test loader, then retries',
+      () async {
+    final loader = WritingTranslationRepository.fixtureLoaderForTesting;
+    WritingTranslationRepository.fixtureLoaderForTesting = null;
+    addTearDown(
+        () => WritingTranslationRepository.fixtureLoaderForTesting = loader);
+
+    final repo = WritingTranslationRepository(useCloud: false);
+    await expectLater(repo.getExercisesByStep(1), throwsFormatException);
+    WritingTranslationRepository.fixtureLoaderForTesting = loader;
+    expect(await repo.getExercisesByStep(1), hasLength(8));
+  });
 
   group('Writing Translation Models & Data Tests', () {
     test('WritingTranslationSentence and Exercise model serialization', () {
