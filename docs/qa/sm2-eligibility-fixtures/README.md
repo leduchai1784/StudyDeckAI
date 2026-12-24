@@ -1,0 +1,3 @@
+# SM2 eligibility widget fixture evidence
+
+Exact PR #162 head `f55494623499868b5ea1b0622669da294d00bbad`, tree `e2119625ce07cfe9dda2bf9662cbe717957ef4d0`. Synthetic MockClient + local scoped due IDs, no actual learner, source content or device screenshots. Approved and revoked states at 320×844, 390×844, 320×640 default, 390×844 150% text passed. `sm2-r2-320.0-640.0-1.3-approved.png` is **known 41px overflow failure**, not a passing screenshot; flashcard_study_card.dart:142, existing layout issue outside eligibility slice. No scores generated from fixture and no backend calls. QA-only evidence branch; do not merge or deploy.
