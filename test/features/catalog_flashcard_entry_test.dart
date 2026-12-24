@@ -9,6 +9,7 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_study_card.dart';
 import 'package:studydeck_ai/features/flashcard/screens/ielts_vocabulary_practice_screen.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
 import 'package:studydeck_ai/features/learning/widgets/vocabulary_catalog_browser.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
@@ -168,6 +169,31 @@ void main() {
           await tester.tap(start);
           await tester.pumpAndSettle();
           expect(find.byType(IeltsVocabularyPracticeScreen), findsOneWidget);
+          expect(tester.widget<IeltsVocabularyPracticeScreen>(find.byType(IeltsVocabularyPracticeScreen)).deckId, deck);
+          // Opening a route alone has no score.
+          final before = await tester.runAsync(() =>
+              VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.ielts));
+          expect(before, isEmpty);
+          for (var i = 0; i < 2; i++) {
+            final correctId = find.text('fixture-card-0').evaluate().isNotEmpty ? 0 : 1;
+            final choice = find.text('nghĩa thẻ $correctId');
+            await tester.ensureVisible(choice);
+            await tester.tap(choice);
+            await tester.pumpAndSettle();
+            final submit = find.text('Nộp đáp án');
+            await tester.ensureVisible(submit);
+            await tester.tap(submit);
+            await tester.pumpAndSettle();
+            final advance = find.text(i == 0 ? 'Tiếp tục' : 'Tổng kết');
+            await tester.ensureVisible(advance);
+            await tester.tap(advance);
+            await tester.pumpAndSettle();
+          }
+          expect(find.text('Đúng 2 / 2'), findsOneWidget);
+          final after = await tester.runAsync(() =>
+              VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.ielts));
+          expect(after!.single.deckId, deck);
+          expect(after.single.correct, 2);
           Navigator.of(
             tester.element(find.byType(IeltsVocabularyPracticeScreen)),
           ).pop();

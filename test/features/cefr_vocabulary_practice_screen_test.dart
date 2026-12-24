@@ -2,6 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import 'package:studydeck_ai/features/flashcard/screens/cefr_practice_questions.dart';
 import 'package:studydeck_ai/features/flashcard/screens/cefr_vocabulary_practice_screen.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
@@ -28,6 +31,12 @@ final words = [
 ];
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('cefr-vocab');
+  });
+  tearDown(() => UserScope.instance.selectForTesting(null));
   test('caps at five questions and uses distinct existing glosses', () {
     final data = [
       ...words,
@@ -83,6 +92,7 @@ void main() {
                     MaterialPageRoute<void>(
                       builder: (_) => CefrVocabularyPracticeScreen(
                         deckTitle: 'CEFR A1',
+                        deckId: 'A1',
                         words: words,
                         random: Random(3),
                       ),
@@ -139,6 +149,12 @@ void main() {
         }
 
         expect(find.text('4/5 câu đúng'), findsOneWidget);
+        expect(find.text('Đã lưu điểm lượt đầu trên thiết bị.'), findsOneWidget);
+        final initialScore = await tester.runAsync(() =>
+            VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.cefr));
+        expect(initialScore!.single.deckId, 'A1');
+        expect(initialScore.single.correct, 4);
+        expect(initialScore.single.total, 5);
         expect(find.text('Làm lại từ đầu'), findsNothing);
         final missedGloss = questions.first.word.viword;
         final displayGloss = missedGloss[0].toUpperCase() + missedGloss.substring(1);
@@ -157,6 +173,11 @@ void main() {
         await tester.tap(find.text('Xem kết quả'));
         await tester.pumpAndSettle();
         expect(find.text('1/1 câu đúng'), findsOneWidget);
+        expect(find.text('Lượt đầu: 4 / 5'), findsOneWidget);
+        final afterRetry = await tester.runAsync(() =>
+            VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.cefr));
+        expect(afterRetry!.single.attemptId, initialScore.single.attemptId);
+        expect(afterRetry.single.correct, 4);
         expect(find.text('Luyện lại từ sai'), findsNothing);
         expect(find.text('Làm lại từ đầu'), findsOneWidget);
         await tester.tap(find.text('Về bộ thẻ'));

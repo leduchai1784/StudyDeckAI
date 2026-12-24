@@ -104,6 +104,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
           MaterialPageRoute(
             builder: (_) => CefrVocabularyPracticeScreen(
               deckTitle: widget.levelTitle,
+              deckId: widget.level,
               words: List.unmodifiable(_originalDeckWords),
               isCurrent: () => _lease.isCurrent,
             ),
@@ -116,6 +117,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
           MaterialPageRoute(
             builder: (_) => IeltsVocabularyPracticeScreen(
               deckTitle: widget.levelTitle,
+              deckId: widget.level,
               words: List.unmodifiable(_originalDeckWords),
               isCurrent: () => _lease.isCurrent,
             ),
