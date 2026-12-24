@@ -1,3 +1,4 @@
+import '../../../app/routes/study_time_tracking.dart';
 import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
@@ -102,6 +103,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       if (widget.cefrPractice && mode == FlashcardStudyMode.quiz) {
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
+            settings: activeStudyRouteSettings,
             builder: (_) => CefrVocabularyPracticeScreen(
               deckTitle: widget.levelTitle,
               deckId: widget.level,
@@ -115,6 +117,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       if (widget.ieltsPractice && mode == FlashcardStudyMode.quiz) {
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
+            settings: activeStudyRouteSettings,
             builder: (_) => IeltsVocabularyPracticeScreen(
               deckTitle: widget.levelTitle,
               deckId: widget.level,
