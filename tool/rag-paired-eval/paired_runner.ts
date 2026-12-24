@@ -3,7 +3,7 @@
 // does not read env, call fetch itself, add secrets to messages, or log raw data.
 import fixture from './fixed_cases.synthetic.json' with {type:'json'};
 import { deepSeekExtract } from '../rag-qa-isolated/functions/ai-gateway-rag-qa/tutor_deepseek.ts';
-import { missingTutorEvidence, retrieveTutorNote, tutorExtract } from '../rag-qa-isolated/functions/ai-gateway-rag-qa/tutor_rag.ts';
+import { missingTutorEvidence, retrieveTutorNote, tutorExtract, tutorCorpusSnapshot } from '../rag-qa-isolated/functions/ai-gateway-rag-qa/tutor_rag.ts';
 
 type Case = typeof fixture.cases[number];
 type Provider = 'deepseek' | 'gemini';
@@ -172,11 +172,10 @@ function summarize(trials:Trial[]){
   };
 }
 export async function pairedFixtureIdentity() {
-  const corpus=new Map();
-  for(const test of fixture.cases){const note=retrieveTutorNote(test.question);if(note)corpus.set(note.id,note);}
+  const corpus=tutorCorpusSnapshot().sort((a,b)=>a.id.localeCompare(b.id));
   return {
-    fixtureSha256:await digest(fixture),corpusSha256:await digest([...corpus.values()].sort((a,b)=>a.id.localeCompare(b.id))),
-    fixtureCaseCount:fixture.cases.length,corpusNoteCount:corpus.size,
+    fixtureSha256:await digest(fixture),corpusSha256:await digest(corpus),
+    fixtureCaseCount:fixture.cases.length,corpusNoteCount:corpus.length,
   };
 }
 export async function evaluatePairedRag({transports,mode='mock',permitProviderCalls=false,
