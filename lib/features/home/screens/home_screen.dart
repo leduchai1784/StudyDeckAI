@@ -170,6 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
         priority: priority,
         goal: goal,
         studyMinutes: preferences.minutes,
+        remainingMinutes: roadmap.studyTime.remainingMinutes,
         roadmapSkills: preferences.savedSkills,
         hasContinuing: regular != null || usePersonal || personalChoice,
         dueCount: due.totalDueCount,

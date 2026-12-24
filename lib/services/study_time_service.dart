@@ -9,6 +9,19 @@ class DailyStudyTime {
   final int milliseconds;
   final int? goalMinutes;
   int get wholeMinutes => milliseconds ~/ Duration.millisecondsPerMinute;
+
+  /// Optional remaining time hint; never a limit on lesson duration or access.
+  /// Round up the final partial minute so a non-zero remainder stays usable.
+  int? get remainingMinutes {
+    final goal = goalMinutes;
+    if (goal == null || goal <= 0) return null;
+    final remaining = goal * Duration.millisecondsPerMinute - milliseconds;
+    return remaining <= 0
+        ? 0
+        : (remaining + Duration.millisecondsPerMinute - 1) ~/
+            Duration.millisecondsPerMinute;
+  }
+
   double get fraction {
     final goal = goalMinutes;
     return goal == null || goal <= 0
