@@ -152,6 +152,8 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
   bool _saving = false;
   String? _displayDay;
   int _lastMotionMs = -1000;
+  int _lastTextPulseMs = -1000;
+  TextEditingController? _focusedController;
   Listenable get _signal => widget.observer?.revision ?? widget.active;
 
   @override
@@ -165,6 +167,7 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
             wallNow: DateTime.now);
     WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_onKey);
+    FocusManager.instance.addListener(_refreshEditorBinding);
     _signal.addListener(_routeChanged);
     _collect(_meter.foreground(
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed));
@@ -232,6 +235,7 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
     _collect(_meter.learning(widget.active.value,
         restart: widget.observer != null,
         startOnEnter: widget.observer?.needsInputOnEnter != true));
+    _refreshEditorBinding();
     _refreshTimer();
     unawaited(_flush());
   }
@@ -263,6 +267,45 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
     _interaction();
   }
 
+  // Soft keyboards send editing changes through EditableText rather than
+  // hardware KeyEvents. Observe only the focused controller's notifications,
+  // not its contents, selection or values. Focus alone never extends time.
+  void _refreshEditorBinding() {
+    TextEditingController? next;
+    if (_meter.isTracking && _ledger.lease.isCurrent &&
+        _ledger.lease.owner != null) {
+      final context = FocusManager.instance.primaryFocus?.context;
+      if (context != null && context.mounted) {
+        try {
+          final focusWidget = context.widget;
+          final editor = focusWidget is EditableText
+              ? focusWidget
+              : context.findAncestorWidgetOfExactType<EditableText>();
+          next = editor?.controller;
+        } catch (_) {
+          // The focused element may be deactivating during a route change.
+        }
+      }
+    }
+    if (identical(_focusedController, next)) return;
+    _focusedController?.removeListener(_editorChanged);
+    _focusedController = next;
+    _lastTextPulseMs = -1000;
+    try {
+      _focusedController?.addListener(_editorChanged);
+    } catch (_) {
+      // A controller disposed in the same route transition is not usable.
+      _focusedController = null;
+    }
+  }
+
+  void _editorChanged() {
+    final now = _meter.elapsedMilliseconds();
+    if (now - _lastTextPulseMs < 250) return;
+    _lastTextPulseMs = now;
+    _interaction();
+  }
+
   bool _onKey(KeyEvent event) {
     if (event is KeyDownEvent || event is KeyRepeatEvent) _interaction();
     return false;
@@ -272,6 +315,7 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _checkDate();
     _collect(_meter.foreground(state == AppLifecycleState.resumed));
+    _refreshEditorBinding();
     _refreshTimer();
     unawaited(_flush());
   }
@@ -291,6 +335,9 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
     _signal.removeListener(_routeChanged);
     WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(_onKey);
+    FocusManager.instance.removeListener(_refreshEditorBinding);
+    _focusedController?.removeListener(_editorChanged);
+    _focusedController = null;
     _timer?.cancel();
     _collect(_meter.learning(false));
     unawaited(_flush());
