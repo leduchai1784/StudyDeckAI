@@ -8,6 +8,7 @@ import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../grammar/data/grammar_lessons_repository.dart';
 import '../../grammar/models/grammar_lesson_model.dart';
+import '../../../shared/widgets/learning_ui.dart';
 
 class CourseListScreen extends StatefulWidget {
   const CourseListScreen(
@@ -173,6 +174,16 @@ class _CourseListScreenState extends State<CourseListScreen> {
     }
   }
 
+  Future<void> _reloadCatalog() async {
+    GrammarLessonsRepository.instance.clearCache();
+    await _loadData();
+  }
+
+  void _clearQuery() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+  }
+
   @override
   Widget build(BuildContext context) {
     final rawQ = _searchQuery.toLowerCase();
@@ -226,17 +237,18 @@ class _CourseListScreenState extends State<CourseListScreen> {
                   child: CustomLoading(color: AppColors.of(context).primary))
               : _loadError
                   ? Center(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Text('Không thể tải bài học ngữ pháp.'),
-                      TextButton(
-                          onPressed: () {
-                            GrammarLessonsRepository.instance.clearCache();
-                            _loadData();
-                          },
-                          child: const Text('Thử lại')),
-                    ]))
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(AppSpace.s16),
+                        child: LearningStatePanel(
+                          kind: LearningStateKind.error,
+                          title: 'Không thể tải bài học ngữ pháp.',
+                          message: 'Kiểm tra kết nối rồi tải lại danh sách.',
+                          onRetry: _reloadCatalog,
+                        ),
+                      ),
+                    )
                   : RefreshIndicator(
-                      onRefresh: _loadData,
+                      onRefresh: _reloadCatalog,
                       color: AppColors.of(context).primary,
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -271,10 +283,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                                   .onSurfaceVariant,
                                               size: AppDimensions.iconSmall),
                                           tooltip: 'Xóa từ khóa',
-                                          onPressed: () {
-                                            _searchController.clear();
-                                            setState(() => _searchQuery = '');
-                                          },
+                                          onPressed: _clearQuery,
                                         )
                                       : null,
                                   contentPadding: const EdgeInsets.symmetric(
@@ -311,7 +320,9 @@ class _CourseListScreenState extends State<CourseListScreen> {
 
                               // Nội dung theo Tab ở Level 1
                               if (_selectedTabIndex == 0) ...[
-                                if (_searchQuery.isNotEmpty) ...[
+                                if (_allRefLessons.isEmpty)
+                                  _buildCatalogEmpty(advanced: false)
+                                else if (_searchQuery.isNotEmpty) ...[
                                   // Khi đang tìm kiếm: Hiện danh sách kết quả khớp
                                   _buildSearchResultsList(refLessons),
                                 ] else ...[
@@ -320,7 +331,9 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                 ],
                               ] else ...[
                                 // Tab Nâng Cao Theo Band
-                                if (advLessons.isEmpty)
+                                if (_allAdvLessons.isEmpty)
+                                  _buildCatalogEmpty(advanced: true)
+                                else if (advLessons.isEmpty)
                                   _buildEmptySearchResult()
                                 else
                                   ListView.separated(
@@ -400,9 +413,9 @@ class _CourseListScreenState extends State<CourseListScreen> {
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.card),
             child: InkWell(
-              onTap: () {
-                setState(() => _selectedPart = pNum);
-              },
+              onTap: partLessons.isEmpty
+                  ? null
+                  : () => setState(() => _selectedPart = pNum),
               borderRadius: BorderRadius.circular(AppRadius.card),
               child: Padding(
                 padding:
@@ -458,7 +471,9 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                   ),
                                   const SizedBox(height: AppSpace.s4),
                                   Text(
-                                    '${partLessons.length} chủ đề • $partTotalQ câu hỏi',
+                                    partLessons.isEmpty
+                                        ? 'Chưa có bài học'
+                                        : '${partLessons.length} chủ đề • $partTotalQ câu hỏi',
                                     textAlign: TextAlign.start,
                                     style: Theme.of(context)
                                         .textTheme
@@ -487,12 +502,13 @@ class _CourseListScreenState extends State<CourseListScreen> {
                           ),
                         ),
                         const SizedBox(width: AppSpace.s4),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Icon(Icons.arrow_forward_ios_rounded,
-                              size: AppDimensions.iconExtraSmall,
-                              color: AppColors.of(context).onSurfaceVariant),
-                        ),
+                        if (partLessons.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Icon(Icons.arrow_forward_ios_rounded,
+                                size: AppDimensions.iconExtraSmall,
+                                color: AppColors.of(context).onSurfaceVariant),
+                          ),
                       ],
                     ),
                     if (completedCount > 0) ...[
@@ -523,7 +539,14 @@ class _CourseListScreenState extends State<CourseListScreen> {
       List<GrammarLessonModel> lessons, Map<String, dynamic> part) {
     final pNum = part['partNumber'] as int;
     final partLessons = lessons.where((l) => l.partNumber == pNum).toList();
-    if (partLessons.isEmpty) return const SizedBox.shrink();
+    if (partLessons.isEmpty) {
+      return LearningStatePanel(
+        kind: LearningStateKind.empty,
+        title: 'Phần này chưa có bài học',
+        message: 'Quay lại để chọn phần khác hoặc tải lại danh sách.',
+        onRetry: _reloadCatalog,
+      );
+    }
 
     return ListView.separated(
       shrinkWrap: true,
@@ -1055,7 +1078,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
         children: [
           Expanded(
             child: _buildTabItem(
-              title: 'Toàn Tập (25 Chủ Đề)',
+              title: 'Toàn Tập (${_allRefLessons.length} Chủ Đề)',
               index: 0,
             ),
           ),
@@ -1112,24 +1135,32 @@ class _CourseListScreenState extends State<CourseListScreen> {
     );
   }
 
+  Widget _buildCatalogEmpty({required bool advanced}) {
+    return LearningStatePanel(
+      kind: LearningStateKind.empty,
+      title: advanced
+          ? 'Chưa có bài ngữ pháp nâng cao'
+          : 'Chưa có bài ngữ pháp toàn tập',
+      message: 'Tải lại để cập nhật danh sách học liệu.',
+      onRetry: _reloadCatalog,
+    );
+  }
+
   Widget _buildEmptySearchResult() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      alignment: Alignment.center,
-      child: Column(
-        children: [
-          Icon(Icons.search_off_rounded,
-              size: 40, color: AppColors.of(context).onSurfaceVariant),
-          const SizedBox(height: AppSpace.s8),
-          Text(
-            'Không tìm thấy chủ đề nào cho "$_searchQuery"',
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium!
-                .copyWith(color: AppColors.of(context).onSurfaceVariant),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LearningStatePanel(
+          kind: LearningStateKind.empty,
+          title: 'Không tìm thấy chủ đề nào',
+          message: 'Thử từ khóa khác hoặc xóa tìm kiếm.',
+        ),
+        const SizedBox(height: AppSpace.s8),
+        TextButton(
+          onPressed: _clearQuery,
+          child: const Text('Xóa tìm kiếm'),
+        ),
+      ],
     );
   }
 }
