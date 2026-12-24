@@ -17,6 +17,7 @@ import '../../../services/roadmap_preferences_service.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/entry_check_service.dart';
 import '../../../services/recommendation_service.dart';
+import '../../../services/vocabulary_review_recommendation.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../shared/widgets/learning_ui.dart';
@@ -165,7 +166,10 @@ class _HomeScreenState extends State<HomeScreen> {
           );
       final priority = preferences.surveyPriority;
       final goal = preferences.goal;
-      final suggestion = await RecommendationService().suggest(
+      if (!mounted || !_lease.isCurrent || version != _version) return;
+      final suggestion = await RecommendationService(
+        vocabularyReview: VocabularyReviewRecommendation(decks: decks).suggest,
+      ).suggest(
         entryCheck: entryCheck,
         priority: priority,
         goal: goal,

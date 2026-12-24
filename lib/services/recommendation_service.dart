@@ -1,14 +1,22 @@
 import '../features/onboarding/domain/practice_priority.dart';
 import '../features/placement_test/domain/entry_check.dart';
 import 'entry_check_recommendation.dart';
+import 'vocabulary_practice_score_repository.dart';
+import 'vocabulary_review_recommendation.dart';
 
 /// Shared recommendation policy for Home and the learning roadmap.
 /// This chooses a real lesson, not a proficiency level or a generated plan.
 class RecommendationService {
-  RecommendationService({EntryCheckRecommender? recommender})
-      : _recommender = recommender ?? EntryCheckRecommender();
+  RecommendationService({
+    EntryCheckRecommender? recommender,
+    Future<EntryCheckRecommendation?> Function(Set<VocabularyPracticeKind>)?
+        vocabularyReview,
+  })  : _recommender = recommender ?? EntryCheckRecommender(),
+        _vocabularyReview = vocabularyReview;
 
   final EntryCheckRecommender _recommender;
+  final Future<EntryCheckRecommendation?> Function(Set<VocabularyPracticeKind>)?
+      _vocabularyReview;
 
   Future<EntryCheckRecommendation?> suggest({
     EntryCheckState? entryCheck,
@@ -37,6 +45,37 @@ class RecommendationService {
               else if (PracticePriority.fromCode(skill) case final parsed?)
                 if (parsed != PracticePriority.noPreference) parsed,
           };
+    // A recent exact vocabulary practice receipt can provide a more direct
+    // review target than a historic onboarding answer. Keep the saved filter,
+    // and do not treat an IELTS topic as evidence for CEFR or vice versa.
+    final review = _vocabularyReview;
+    if (review != null) {
+      final allowed = <VocabularyPracticeKind>{};
+      if (roadmapSkills != null && roadmapSkills.isNotEmpty) {
+        if (roadmapSkills.contains('cefr') ||
+            roadmapSkills.contains('vocabulary')) {
+          allowed.add(VocabularyPracticeKind.cefr);
+        }
+        if (roadmapSkills.contains('ielts')) {
+          allowed.add(VocabularyPracticeKind.ielts);
+        }
+      } else if (roadmapSkills != null ||
+          priority == null ||
+          priority == PracticePriority.noPreference) {
+        allowed.addAll(VocabularyPracticeKind.values);
+      } else if (priority == PracticePriority.vocabulary) {
+        allowed.add(VocabularyPracticeKind.cefr);
+      }
+      if (allowed.isNotEmpty) {
+        try {
+          final suggestion = await review(allowed)
+              .timeout(VocabularyReviewRecommendation.defaultMaxWait);
+          if (suggestion != null) return suggestion;
+        } catch (_) {
+          // Optional local evidence must never break the existing rule fallback.
+        }
+      }
+    }
     if (selected?.isEmpty == true) return null;
     final configuredHint = const {5, 10, 15, 30}.contains(studyMinutes)
         ? studyMinutes
