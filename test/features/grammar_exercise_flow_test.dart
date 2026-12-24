@@ -982,7 +982,8 @@ void main() {
     await settle(tester);
     await toPractice(tester);
     mismatchBegin = true;
-    await tap(tester, find.text('Nộp bài để kiểm tra'));
+    // The persisted attempt is resumed through the retry action.
+    await tap(tester, find.text('Thử lại'));
     expect(find.textContaining('Chưa thể xác nhận kết quả'), findsOneWidget);
     expect(beginRequests, hasLength(2));
     expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')),
