@@ -133,6 +133,9 @@ class UserService {
             .select()
             .eq('id', activeUser.id)
             .maybeSingle()
+            // A failed optional profile fetch should fall back immediately,
+            // not keep retrying behind the UI's four-second deadline.
+            .retry(enabled: false, requestTimeout: const Duration(seconds: 4))
             .timeout(const Duration(seconds: 4));
       } catch (exception) {
         return _failure(exception);

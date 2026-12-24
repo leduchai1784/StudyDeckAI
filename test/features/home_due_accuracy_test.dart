@@ -24,6 +24,7 @@ void main() {
   var owner = 'fixture';
   final requests = <String>[];
   Completer<void>? authGate, authEntered, readingGate;
+  var profileUnavailable = false;
   Map<String, dynamic> user() => {
         'id': owner,
         'aud': 'authenticated',
@@ -60,6 +61,9 @@ void main() {
               }
             }
           case '/rest/v1/users':
+            if (profileUnavailable) {
+              return http.Response('{}', 503, request: request);
+            }
             body = {
               'id': owner,
               'full_name': 'Older DB name',
@@ -150,6 +154,22 @@ void main() {
       authEntered = null;
       gate.complete();
       await pending;
+    }
+  });
+
+  test('unavailable profile read falls back without retry backoff', () async {
+    await signIn('profile-unavailable');
+    requests.clear();
+    profileUnavailable = true;
+    try {
+      final service = UserService();
+      final result = await service.getUserInfo();
+      expect(result['success'], isFalse);
+      expect(requests.where((path) => path == '/rest/v1/users'), hasLength(1));
+      final presentation = await service.localPresentation();
+      expect(presentation['user_name'], 'Fixture Learner');
+    } finally {
+      profileUnavailable = false;
     }
   });
 
