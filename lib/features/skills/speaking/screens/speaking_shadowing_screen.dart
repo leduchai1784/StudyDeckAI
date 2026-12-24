@@ -3,6 +3,7 @@ import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../ai_tutor/services/ai_error.dart';
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:record/record.dart';
@@ -38,6 +39,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   bool _isPlayingNative = false;
   bool _isPlayingUser = false;
   bool _isRecording = false;
+  bool _startingRecording = false;
+  bool _startFailed = false;
   int _recordSeconds = 0;
   DateTime? _recordStartTime;
   Timer? _recordTimer;
@@ -253,10 +256,18 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   }
 
   Future<void> _startRecording() async {
+    if (kIsWeb || _startingRecording || _isRecording || _isAnalyzing) return;
+    _startingRecording = true;
+    if (_startFailed) setState(() => _startFailed = false);
     try {
       await _flutterTts.stop();
       await _audioPlayer.stop();
 
+      if (!mounted || !_privateMedia.lease.isCurrent) return;
+      setState(() {
+        _isPlayingNative = false;
+        _isPlayingUser = false;
+      });
       final hasPermission = await _audioRecorder.hasPermission();
       if (!hasPermission) {
         if (!mounted) return;
@@ -301,16 +312,10 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         }
       });
     } catch (_) {
-      setState(() {
-        _isRecording = true;
-        _recordSeconds = 0;
-        _recordStartTime = DateTime.now();
-      });
-      _recordTimer?.cancel();
-      _recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!mounted) return;
-        setState(() => _recordSeconds++);
-      });
+      if (!mounted || !_privateMedia.lease.isCurrent) return;
+      setState(() => _startFailed = true);
+    } finally {
+      _startingRecording = false;
     }
   }
 
@@ -326,6 +331,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     try {
       path = await _audioRecorder.stop();
     } catch (_) {}
+
+    if (!mounted || !_privateMedia.lease.isCurrent) return;
 
     // Kịch bản 2: Ghi âm quá ngắn (< 1.5 giây / 1500ms)
     if (elapsedMs < 1500) {
@@ -413,6 +420,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     if (_currentIndex < widget.exercise.sentences.length - 1) {
       setState(() {
         _currentIndex++;
+        _startFailed = false;
         _evaluationResult = null;
         _recordedFilePath = null;
         _isRecording = false;
@@ -503,6 +511,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
               Navigator.pop(ctx);
               setState(() {
                 _currentIndex = 0;
+                _startFailed = false;
                 _evaluationResult = null;
                 _recordedFilePath = null;
               });
@@ -800,8 +809,9 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
             ),
             const SizedBox(height: AppSpace.s16),
 
-            // 2. Khu Vực Thu Âm Giọng Nói (Microphone Recording Section)
-            Container(
+            if (kIsWeb)
+              const Text('Web chưa hỗ trợ ghi âm Shadowing. Hãy nghe và đọc theo câu mẫu.')
+            else Container(
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
               decoration: BoxDecoration(
                 color: AppColors.of(context).surface,
@@ -821,9 +831,11 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                   Text(
                     _isRecording
                         ? 'Đang lắng nghe... Hãy nhại lại theo câu mẫu!'
-                        : (_evaluationResult != null
-                            ? 'Đã ghi âm xong! Xem kết quả đối chiếu bên dưới.'
-                            : 'Nhấn nút Micro để bắt đầu ghi âm Shadowing'),
+                        : _startFailed
+                            ? 'Không thể bắt đầu ghi âm. Hãy thử lại.'
+                            : _evaluationResult != null
+                                ? 'Đã ghi âm xong! Xem kết quả đối chiếu bên dưới.'
+                                : 'Nhấn nút Micro để bắt đầu ghi âm Shadowing',
                     style: Theme.of(context).textTheme.titleSmall!.copyWith(
                           fontWeight: FontWeight.w600,
                           color: _isRecording
@@ -872,7 +884,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
 
                   if (_isRecording)
                     Text(
-                      '00:0${_recordSeconds < 10 ? '0$_recordSeconds' : _recordSeconds}',
+                      '00:${_recordSeconds.toString().padLeft(2, '0')}',
                       style: Theme.of(context).textTheme.titleMedium!.copyWith(
                             fontWeight: FontWeight.bold,
                             color: const Color(0xFFDC2626),
@@ -882,7 +894,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                     Text(
                       _evaluationResult != null
                           ? 'Bấm Micro nếu muốn ghi âm lại câu này'
-                          : 'Nói to, rõ ràng và bắt chước ngữ điệu ngắt nghỉ',
+                          : 'Luyện nói theo mẫu · Không chấm điểm IELTS',
                       style: Theme.of(context).textTheme.bodySmall!.copyWith(
                             color: AppColors.of(context).onSurfaceVariant,
                           ),
