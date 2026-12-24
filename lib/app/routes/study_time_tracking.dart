@@ -151,6 +151,7 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
   Timer? _timer;
   bool _saving = false;
   String? _displayDay;
+  int _lastMotionMs = -1000;
   Listenable get _signal => widget.observer?.revision ?? widget.active;
 
   @override
@@ -183,6 +184,7 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
   }
 
   void _collect(Map<String, int> credit) {
+    if (credit.isEmpty) return;
     if (!_ledger.lease.isCurrent || _ledger.lease.owner == null) {
       _pending.clear();
       return;
@@ -249,7 +251,16 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
 
   void _interaction() {
     _checkDate();
-    _collect(_meter.interaction());
+    if (_meter.isTracking) _collect(_meter.interaction());
+  }
+
+  // Pointer hover, touch motion and wheel events can arrive many times
+  // per frame. A bounded heartbeat is sufficient to extend the idle timer.
+  void _motion() {
+    final now = _clock.elapsedMilliseconds;
+    if (now - _lastMotionMs < 250) return;
+    _lastMotionMs = now;
+    _interaction();
   }
 
   bool _onKey(KeyEvent event) {
@@ -269,9 +280,9 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
   Widget build(BuildContext context) => Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => _interaction(),
-        onPointerMove: (_) => _interaction(),
-        onPointerSignal: (_) => _interaction(),
-        onPointerHover: (_) => _interaction(),
+        onPointerMove: (_) => _motion(),
+        onPointerSignal: (_) => _motion(),
+        onPointerHover: (_) => _motion(),
         child: _StudyObserverScope(observer: widget.observer, child: widget.child),
       );
 
