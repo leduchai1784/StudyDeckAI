@@ -36,7 +36,22 @@ const _fixture = ListeningTest(
 );
 
 void main() {
+  late String events;
+  final calls = <String>[];
+  Future<void> emit(String event) async {
+    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+      events,
+      const StandardMethodCodec().encodeSuccessEnvelope({
+        'event': event,
+        'value': true,
+      }),
+      null,
+    );
+  }
+
   setUp(() {
+    calls.clear();
     SharedPreferences.setMockInitialValues({});
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -56,16 +71,71 @@ void main() {
     messenger.setMockMethodCallHandler(
       const MethodChannel('xyz.luan/audioplayers'),
       (call) async {
+        calls.add(call.method);
+        if (call.method == 'setSourceUrl') await emit('audio.onPrepared');
+        if (call.method == 'seek') await emit('audio.onSeekComplete');
         if (call.method == 'create') {
           final id = (call.arguments as Map)['playerId'];
+          events = 'xyz.luan/audioplayers/events/$id';
           messenger.setMockMethodCallHandler(
-            MethodChannel('xyz.luan/audioplayers/events/$id'),
+            MethodChannel(events),
             (_) async => null,
           );
         }
         return null;
       },
     );
+  });
+
+  // Keep the plugin's global initialization in one fake async scope.
+  testWidgets('replay starts from zero after completion at 320 and 390 dp',
+      (tester) async {
+    for (final width in [320.0, 390.0]) {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.reset);
+      final test = _fixture.copyWithSections([
+        ListeningSection(
+          partNumber: 1,
+          sectionTitle: 'Practice',
+          sectionInstruction: '',
+          fullTranscript: '',
+          audioUrl: 'https://example.invalid/test.mp3',
+          questions: _fixture.sections.single.questions,
+        ),
+      ]);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: CambridgeTestsListScreen(volume: 10, tests: [test]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Luyện tập'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      await emit('audio.onComplete');
+      await tester.pumpAndSettle();
+      calls.clear();
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      expect(calls, contains('resume'));
+      expect(calls, isNot(contains('seek')));
+      expect(find.text('Chỉ xem'), findsOneWidget);
+      await emit('audio.onComplete');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Lùi 5s'));
+      await tester.pumpAndSettle();
+      calls.clear();
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      expect(calls, contains('seek'));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
   });
 
   for (final width in [320.0, 390.0]) {
@@ -90,6 +160,10 @@ void main() {
       expect(find.text('Customer Name: [1]'), findsOneWidget);
       expect(find.text('Chỉ xem'), findsOneWidget);
       expect(find.byTooltip('Tốc độ phát'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('chưa có audio'), findsOneWidget);
+      expect(calls, isNot(contains('resume')));
       final field = find.byType(TextField).first;
       await tester.ensureVisible(field);
       await tester.enterText(field, 'Miller');
