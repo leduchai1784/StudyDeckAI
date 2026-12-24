@@ -119,15 +119,38 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       final service = _assessment ??= AssessmentService(
         SupabaseService.instance.client,
       );
-      final key = _submissionKeys.putIfAbsent(
-        sub.id,
-        AssessmentService.submissionKey,
-      );
+      final restoredAttempt = _attemptIds[sub.id];
+      // A restored legacy attempt without its original key cannot establish
+      // lesson/section identity. Keep aggregate scoring compatible, but
+      // never synthesize a new key or bind its result to a section.
+      final key = restoredAttempt == null
+          ? _submissionKeys.putIfAbsent(
+              sub.id,
+              AssessmentService.submissionKey,
+            )
+          : _submissionKeys[sub.id];
       await _saveDraft();
       if (!mounted || !_draftStorage.lease.isCurrent) return;
-      final attempt =
-          _attemptIds[sub.id] ??
-          await service.beginAttempt('grammar', lesson.id, key, unitId: sub.id);
+      late final String attempt;
+      var exactSection = false;
+      if (restoredAttempt == null) {
+        attempt = await service.beginAttempt(
+            'grammar', lesson.id, key!, unitId: sub.id);
+        exactSection = true;
+      } else {
+        attempt = restoredAttempt;
+        if (!_submitted.contains(sub.id) && key != null) {
+          // Server begin is idempotent for the same owner/key/resource/unit.
+          // Confirm a restored opaque attempt before identifying its score.
+          final confirmed = await service.beginAttempt(
+              'grammar', lesson.id, key, unitId: sub.id);
+          if (confirmed != attempt) {
+            throw const FormatException('Mismatched Grammar attempt identity');
+          }
+          exactSection = true;
+        }
+      }
+      if (!mounted || !_draftStorage.lease.isCurrent) return;
       _attemptIds[sub.id] = attempt;
       await _saveDraft();
       if (!mounted || !_draftStorage.lease.isCurrent) return;
@@ -144,7 +167,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               attemptId: attempt,
               expectedTotal: sub.questions.length,
               outcome: outcome,
-              receivedAt: DateTime.now());
+              receivedAt: DateTime.now(),
+              lessonId: exactSection ? lesson.id : null,
+              subtopicId: exactSection ? sub.id : null,
+              contentFingerprint: exactSection
+                  ? grammarSectionFingerprint(sub)
+                  : null);
         } catch (_) {
           // An inconsistent receipt is never shown as a persisted score.
         }

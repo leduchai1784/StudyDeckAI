@@ -1,24 +1,57 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import '../core/storage/user_scoped_storage.dart';
+import '../features/grammar/models/grammar_lesson_model.dart';
 import 'assessment_service.dart';
 import 'skill_evidence_service.dart';
+
+/// Fingerprint of the public question snapshot used in a practice section.
+/// It identifies local question changes, not an independently verified
+/// server content revision. No question or answer text is stored in scores.
+String grammarSectionFingerprint(GrammarSubTopic subtopic) => sha256
+    .convert(utf8.encode(jsonEncode([
+      for (final question in subtopic.questions)
+        [
+          question.id,
+          question.questionText,
+          question.options,
+          question.correctIndex,
+        ],
+    ])))
+    .toString();
 
 /// A receipt from a completed server-scored Grammar attempt. The device-local
 /// history is not authoritative proficiency; it does not contain any answers.
 class GrammarPracticeScore {
   const GrammarPracticeScore._(
-      this.attemptId, this.correct, this.total, this.receivedAt);
+      this.attemptId, this.correct, this.total, this.receivedAt,
+      {this.lessonId, this.subtopicId, this.contentFingerprint});
 
   final String attemptId;
   final int correct, total;
   final DateTime receivedAt;
+  // Historical receipts lack these fields. Never infer them from a draft.
+  final String? lessonId, subtopicId, contentFingerprint;
+  bool get hasExactSection => lessonId != null;
+
+  static bool _validId(Object? value) =>
+      value is String && value.trim().isNotEmpty && value.length <= 128;
+  static bool _validFingerprint(Object? value) =>
+      value is String && RegExp(r'^[0-9a-f]{64}$').hasMatch(value);
+  static bool _validIdentity(Object? lesson, Object? subtopic, Object? hash) =>
+      (lesson == null && subtopic == null && hash == null) ||
+      (_validId(lesson) && _validId(subtopic) && _validFingerprint(hash));
 
   factory GrammarPracticeScore.fromOutcome({
     required String attemptId,
     required int expectedTotal,
     required Object? outcome,
     required DateTime receivedAt,
+    String? lessonId,
+    String? subtopicId,
+    String? contentFingerprint,
   }) {
     final data = AssessmentService.validateOutcome(outcome);
     // The Grammar RPC returns the attempt id as its result id because the
@@ -26,11 +59,15 @@ class GrammarPracticeScore {
     if (attemptId.isEmpty ||
         data['result_id'] != attemptId ||
         expectedTotal < 1 ||
-        data['total_questions'] != expectedTotal) {
+        data['total_questions'] != expectedTotal ||
+        !_validIdentity(lessonId, subtopicId, contentFingerprint)) {
       throw const FormatException('Mismatched Grammar score receipt');
     }
     return GrammarPracticeScore._(
-        attemptId, data['score'] as int, expectedTotal, receivedAt.toUtc());
+        attemptId, data['score'] as int, expectedTotal, receivedAt.toUtc(),
+        lessonId: lessonId,
+        subtopicId: subtopicId,
+        contentFingerprint: contentFingerprint);
   }
 
   Map<String, Object> toJson() => {
@@ -39,11 +76,14 @@ class GrammarPracticeScore {
         'total': total,
         'receivedAt': receivedAt.toIso8601String(),
         'origin': 'server_exact_v1',
+        if (hasExactSection) 'lessonId': lessonId!,
+        if (hasExactSection) 'subtopicId': subtopicId!,
+        if (hasExactSection) 'contentFingerprint': contentFingerprint!,
       };
 
   factory GrammarPracticeScore.fromJson(Object? raw) {
     if (raw is! Map ||
-        raw.length != 5 ||
+        (raw.length != 5 && raw.length != 8) ||
         raw['attemptId'] is! String ||
         (raw['attemptId'] as String).isEmpty ||
         raw['score'] is! int ||
@@ -53,14 +93,21 @@ class GrammarPracticeScore {
         (raw['score'] as int) > (raw['total'] as int) ||
         raw['receivedAt'] is! String ||
         DateTime.tryParse(raw['receivedAt'] as String) == null ||
-        raw['origin'] != 'server_exact_v1') {
+        raw['origin'] != 'server_exact_v1' ||
+        (raw.length == 8 &&
+            (!_validId(raw['lessonId']) ||
+                !_validId(raw['subtopicId']) ||
+                !_validFingerprint(raw['contentFingerprint'])))) {
       throw const FormatException('Invalid stored Grammar score receipt');
     }
     return GrammarPracticeScore._(
         raw['attemptId'] as String,
         raw['score'] as int,
         raw['total'] as int,
-        DateTime.parse(raw['receivedAt'] as String).toUtc());
+        DateTime.parse(raw['receivedAt'] as String).toUtc(),
+        lessonId: raw['lessonId'] as String?,
+        subtopicId: raw['subtopicId'] as String?,
+        contentFingerprint: raw['contentFingerprint'] as String?);
   }
 }
 
@@ -82,7 +129,11 @@ class GrammarScoreRepository {
       final matches = scores.where((entry) => entry.attemptId == score.attemptId);
       if (matches.isNotEmpty) {
         final prior = matches.single;
-        if (prior.correct != score.correct || prior.total != score.total) {
+        if (prior.correct != score.correct ||
+            prior.total != score.total ||
+            prior.lessonId != score.lessonId ||
+            prior.subtopicId != score.subtopicId ||
+            prior.contentFingerprint != score.contentFingerprint) {
           throw const FormatException('Conflicting Grammar score receipt');
         }
         return;
@@ -94,13 +145,54 @@ class GrammarScoreRepository {
     });
   }
 
-  Future<PracticeEvidence> readEvidence() async {
-    if (_storage.lease.owner == null) return const PracticeEvidence();
+  Future<PracticeEvidence> readEvidence() => _readWhere((_) => true);
+
+  /// Latest retained server receipt for this exact lesson/section. An optional
+  /// snapshot hash restricts to the same local question version. Old receipts
+  /// without bound identity stay aggregate-only and never become progress.
+  Future<PracticeEvidence> readEvidenceForLesson(String lessonId,
+      {String? subtopicId, String? contentFingerprint}) {
+    if (!GrammarPracticeScore._validId(lessonId) ||
+        (subtopicId != null && !GrammarPracticeScore._validId(subtopicId)) ||
+        (contentFingerprint != null &&
+            (subtopicId == null ||
+                !GrammarPracticeScore._validFingerprint(contentFingerprint)))) {
+      throw ArgumentError('Invalid grammar section identity');
+    }
+    return _readWhere((score) =>
+        score.lessonId == lessonId &&
+        (subtopicId == null || score.subtopicId == subtopicId) &&
+        (contentFingerprint == null ||
+            score.contentFingerprint == contentFingerprint));
+  }
+
+  /// One bounded recent-history read for catalog labels. These are NOT
+  /// lifetime completed sections and are not current-revision certification.
+  /// A corrupt/expired storage read is an error rather than invented absence.
+  Future<Map<String, Set<String>>> readRecentScoredSubtopicsByLesson() async {
+    final result = <String, Set<String>>{};
+    for (final score in await _readHistory()) {
+      if (!score.hasExactSection) continue;
+      result.putIfAbsent(score.lessonId!, () => <String>{})
+          .add(score.subtopicId!);
+    }
+    return Map<String, Set<String>>.unmodifiable(result.map((lesson, sections) =>
+        MapEntry(lesson, Set<String>.unmodifiable(sections))));
+  }
+
+  Future<List<GrammarPracticeScore>> _readHistory() async {
+    _storage.lease.validate();
+    if (_storage.lease.owner == null) return const [];
+    return _storage.run(() async {
+      final prefs = await _storage.open();
+      return _decode(prefs.getString(key));
+    });
+  }
+
+  Future<PracticeEvidence> _readWhere(
+      bool Function(GrammarPracticeScore) matches) async {
     try {
-      final scores = await _storage.run(() async {
-        final prefs = await _storage.open();
-        return _decode(prefs.getString(key));
-      });
+      final scores = (await _readHistory()).where(matches).toList();
       if (scores.isEmpty) return const PracticeEvidence();
       return PracticeEvidence(
           correct: scores.first.correct,

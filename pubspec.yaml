@@ -13,6 +13,7 @@ dependencies:
   go_router: ^14.0.0
   get_it: ^7.7.0
   http: ^1.6.0
+  crypto: 3.0.8
   dio: ^5.5.0
   shared_preferences: ^2.2.3
   flutter_riverpod: ^2.5.1
@@ -31,7 +32,6 @@ dependency_overrides:
   record_web: 1.1.9
 
 dev_dependencies:
-  crypto: 3.0.8
   flutter_test:
     sdk: flutter
   integration_test:
