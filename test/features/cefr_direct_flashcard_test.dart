@@ -16,6 +16,7 @@ import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/models/vocabulary_completeness.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import 'package:studydeck_ai/shared/widgets/material_progress_widgets.dart';
 import 'package:studydeck_ai/shared/widgets/learn_hub.dart';
 
@@ -213,7 +214,28 @@ void main() {
     await tester.tap(find.text('Bắt đầu với Luyện từ'));
     await tester.pumpAndSettle();
     expect(find.byType(CefrVocabularyPracticeScreen), findsOneWidget);
+    expect(tester.widget<CefrVocabularyPracticeScreen>(find.byType(CefrVocabularyPracticeScreen)).deckId, 'A2');
     expect(find.text('Câu 1/2'), findsOneWidget);
+    // The actual authorized deck route, not only an isolated practice widget.
+    for (var i = 0; i < 2; i++) {
+      final target = find.text('Fixture-card-0').evaluate().isNotEmpty ? 0 : 1;
+      final correct = find.textContaining('Nghĩa thẻ $target');
+      await tester.ensureVisible(correct);
+      await tester.tap(correct);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kiểm tra'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(i == 0 ? 'Tiếp tục' : 'Xem kết quả'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('2/2 câu đúng'), findsOneWidget);
+    final stored = await tester.runAsync(() =>
+        VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.cefr));
+    expect(stored!.single.deckId, 'A2');
+    expect(stored.single.correct, 2);
+    final cardStats = await tester.runAsync(() =>
+        FlashcardProgressService().getCardStats('A2'));
+    expect(cardStats, isEmpty);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(CefrVocabularyPracticeScreen), findsNothing);
