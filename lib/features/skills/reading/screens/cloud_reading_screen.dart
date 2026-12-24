@@ -7,12 +7,14 @@ import '../../../../core/network/supabase_service.dart';
 import '../../../../core/storage/user_scope.dart';
 import '../../../../services/assessment_service.dart';
 import '../../../../services/reading_catalog_service.dart';
+import '../../../../services/reading_cam15_three_service.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learning_ui.dart';
 import '../../../../shared/widgets/foundation_buttons.dart';
 import '../models/cloud_reading_models.dart';
 import '../models/reading_full_exam.dart';
+import '../models/reading_cam15_three_pin.dart';
 import 'reading_full_exam_screen.dart';
 import 'reading_original_practice_screen.dart';
 
@@ -22,10 +24,12 @@ class CloudReadingScreen extends StatefulWidget {
     super.key,
     this.service,
     this.assessmentService,
+    this.cam15ThreeService,
     this.initialTestId,
   });
   final ReadingCatalogService? service;
   final AssessmentService? assessmentService;
+  final ReadingCam15ThreeService? cam15ThreeService;
   final String? initialTestId;
   @override
   State<CloudReadingScreen> createState() => _CloudReadingScreenState();
@@ -46,7 +50,8 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   String? _currentPart;
   int _readinessRevision = 0;
   bool _checkingScoring = false;
-  ({ReadingFullExam exam, AssessmentService service, UserLease lease})? _ready;
+  ({ReadingFullExam exam, AssessmentService? service,
+    ReadingCam15ThreeService? cam15ThreeService, UserLease lease})? _ready;
 
   List<ReadingCatalogPassage> get _sections => _passages ?? const [];
   String get _testTitle =>
@@ -161,20 +166,30 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   Future<void> _checkScoring(
       ReadingCatalogItem item, List<ReadingCatalogPassage> passages) async {
     final lease = UserScope.instance.capture();
-    if (item.questionCount != ReadingFullExam.length || lease.owner == null) {
+    if (item.questionCount != ReadingFullExam.length || lease.owner == null ||
+        (item.id != 'cam-15-4' && item.id != ReadingCam15ThreePin.testId)) {
       return;
     }
     final revision = ++_readinessRevision;
     setState(() => _checkingScoring = true);
     try {
-      final service = widget.assessmentService ??
-          AssessmentService(SupabaseService.instance.client);
-      final payload = await service
-          .getFullReadingContent(item.id)
+      final isCandidate = item.id == ReadingCam15ThreePin.testId;
+      final AssessmentService? service = isCandidate
+          ? null
+          : widget.assessmentService ??
+              AssessmentService(SupabaseService.instance.client);
+      final ReadingCam15ThreeService? cam15ThreeService = isCandidate
+          ? widget.cam15ThreeService ?? ReadingCam15ThreeService(_service.client)
+          : null;
+      final payload = await (isCandidate
+              ? cam15ThreeService!.getContent()
+              : service!.getFullReadingContent(item.id))
           .timeout(const Duration(seconds: 8));
       final exam = ReadingFullExam.parse(item, passages, payload);
       if (mounted && revision == _readinessRevision && lease.isCurrent) {
-        setState(() => _ready = (exam: exam, service: service, lease: lease));
+        setState(() => _ready = (
+              exam: exam, service: service,
+              cam15ThreeService: cam15ThreeService, lease: lease));
       }
     } catch (_) {
       // Content, key eligibility and authorization each fail closed to preview.
@@ -194,6 +209,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
         builder: (_) => ReadingFullExamScreen(
           exam: ready.exam,
           service: ready.service,
+          cam15ThreeService: ready.cam15ThreeService,
           lease: ready.lease,
         ),
       ),
