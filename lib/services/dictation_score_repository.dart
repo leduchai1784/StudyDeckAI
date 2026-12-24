@@ -9,7 +9,9 @@ import '../features/skills/listening/models/dictation_practice_evidence.dart';
 
 /// Identifies the exact ordered scoring content, not a server release or an
 /// audio recording. Only TTS text and explicitly public, unsigned Supabase
-/// object URLs can supply a stable media identity. Do not hash query strings,
+/// object URLs can supply a stable media locator, not immutable media bytes or
+/// version. A future recommendation still needs current publication/access
+/// and release-revision evidence where content can change. Do not hash query strings,
 /// credentials, temporary/private URLs or assume they identify stable media.
 /// A null result leaves the ordinary score usable as historical evidence only.
 String? dictationExerciseFingerprint(DictationExercise exercise) {
