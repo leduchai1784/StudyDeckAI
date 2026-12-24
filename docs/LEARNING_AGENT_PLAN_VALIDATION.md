@@ -8,6 +8,10 @@ progress, offers a five-minute due-review timebox, then prefers a real unfinishe
 Grammar checkpoint or uses published Grammar duration estimates. The screen
 shows an unsaved suggestion and the learner taps an individual activity.
 Other skills without verified estimates are not silently filled in.
+A local unfinished draft is only a resume hint. If the Grammar completion
+ledger is missing, ambiguous or reports a read error, neither the checkpoint
+nor new lessons are proposed; the real due-card timebox remains available.
+Retry loads fresh scoped completion evidence before considering either.
 
 `StudyPlanService` remains a deterministic, read-only rule planner. It is neither
 an LLM planner nor a saved schedule. The existing UI now shares a deterministic
