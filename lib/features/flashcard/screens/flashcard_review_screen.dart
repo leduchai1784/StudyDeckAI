@@ -14,6 +14,7 @@ import '../../../services/catalog_study_resume.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/foundation_buttons.dart';
 import '../../../shared/widgets/learn_hub.dart';
 import '../../../shared/widgets/material_progress_widgets.dart';
 import '../../../core/storage/user_scope.dart';
@@ -567,6 +568,11 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
 
     if (_loadError || (!_isLoading && _words.isEmpty)) {
+      // The saved SM2 schedule is not a promise that a card can be opened.
+      // Keep the original error/retry state and offer a separate intentional
+      // escape to the learning directory; never rewrite due stats here.
+      final dueReview = widget.level.toUpperCase() == 'SM2_REVIEW' &&
+          widget.mode == 'smart_review' && _lease.isCurrent;
       return LearningPage(
           title: widget.levelTitle,
           showBackButton: true,
@@ -578,12 +584,27 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 title: _loadError
                     ? 'Không thể tải bộ thẻ'
                     : 'Không có thẻ cần học hoặc ôn',
+                message: dueReview
+                    ? _loadError
+                        ? 'Chưa mở được các thẻ đến hạn lúc này. '
+                            'Lịch ôn đã lưu không bị thay đổi.'
+                        : 'Bạn có thể chọn nội dung khác để tiếp tục học.'
+                    : null,
                 onRetry: _loadError && _lease.isCurrent
                     ? () {
                         CloudLearningCatalog.instance.clearCache();
                         _loadWords();
                       }
                     : null),
+            if (dueReview) ...[
+              const SizedBox(height: AppSpace.s12),
+              PrimaryButton(
+                label: 'Chọn bài học khác',
+                onPressed: () {
+                  if (mounted && _lease.isCurrent) context.go('/learning');
+                },
+              ),
+            ],
           ]);
     }
     if (_isLoading) {
