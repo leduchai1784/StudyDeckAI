@@ -489,7 +489,11 @@ void main() {
         1081683338144, false,
         targetDeckId: 'IELTS_OPEN_TEST');
     await open(tester, '/');
-    expect(find.text('Ôn lại từ vựng đến hạn'), findsOneWidget);
+    expect(find.text('Kiểm tra thẻ đến hạn'), findsOneWidget);
+    expect(
+        find.text(
+            '1 thẻ đến hạn đã lưu. Ứng dụng kiểm tra thẻ nào có thể ôn khi bạn mở.'),
+        findsOneWidget);
     final start = find.text('Ôn ngay');
     await tester.ensureVisible(start);
     await tester.tap(start);
