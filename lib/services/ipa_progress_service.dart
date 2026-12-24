@@ -210,35 +210,55 @@ class IpaProgressService extends ChangeNotifier {
     if (!_disposed && lease.isCurrent) notifyListeners();
   }
 
-  Future<void> _persist() => _storage.run(() async {
-        final prefs = await _storage.open();
-        await prefs.setString(
-            'ipa_practice_v1',
-            jsonEncode({
-              'version': 1,
-              'attempts': _entries.values.map((e) => e.toJson()).toList(),
-            }));
-      });
+  Map<String, _Entry> _readEntries(ScopedPreferences prefs) {
+    final raw = prefs.getString('ipa_practice_v1');
+    if (raw == null) return {};
+    final data = jsonDecode(raw) as Map;
+    if (data['version'] != 1) {
+      throw const FormatException('Invalid IPA cache');
+    }
+    final entries = <String, _Entry>{};
+    for (final item in data['attempts'] as List) {
+      final e = item as Map;
+      final state = IpaPracticeAttempt.fromJson(
+          Map<String, dynamic>.from(e['state'] as Map));
+      entries[state.id] = _Entry(state, e['revision'] as int,
+          e['operation_id'] as String, e['pending'] as bool,
+          conflict: e['conflict'] == true);
+    }
+    return entries;
+  }
+
+  void _replaceEntries(Map<String, _Entry> entries) => _entries
+    ..clear()
+    ..addAll(entries);
+
+  // An older screen/service can finish a request after another instance has
+  // written progress for the same owner. Apply only the intended mutation to
+  // the latest committed cache inside the scoped transaction, never persist
+  // a stale in-memory snapshot over the owner's newer attempts.
+  Future<void> _change(void Function(Map<String, _Entry>) update) async {
+    final entries = await _storage.run(() async {
+      final prefs = await _storage.open();
+      final current = _readEntries(prefs);
+      update(current);
+      await prefs.setString(
+          'ipa_practice_v1',
+          jsonEncode({
+            'version': 1,
+            'attempts': current.values.map((e) => e.toJson()).toList(),
+          }));
+      return current;
+    });
+    _replaceEntries(entries);
+  }
 
   Future<void> load({bool synchronize = true}) async {
     if (!canSave) return;
     try {
-      await _storage.run(() async {
-        final raw = (await _storage.open()).getString('ipa_practice_v1');
-        if (raw == null) return;
-        final data = jsonDecode(raw) as Map;
-        if (data['version'] != 1) {
-          throw const FormatException('Invalid IPA cache');
-        }
-        for (final item in data['attempts'] as List) {
-          final e = item as Map;
-          final state = IpaPracticeAttempt.fromJson(
-              Map<String, dynamic>.from(e['state'] as Map));
-          _entries[state.id] = _Entry(state, e['revision'] as int,
-              e['operation_id'] as String, e['pending'] as bool,
-              conflict: e['conflict'] == true);
-        }
-      });
+      final entries =
+          await _storage.run(() async => _readEntries(await _storage.open()));
+      _replaceEntries(entries);
     } catch (_) {
       // Preserve the original cache; do not replace corrupt private history.
       _entries.clear();
@@ -257,11 +277,11 @@ class IpaProgressService extends ChangeNotifier {
     try {
       final remote = await _remote.fetch();
       lease.validate(writing: true);
-      _merge(remote);
+      if (_disposed) return;
+      await _change((entries) => _merge(entries, remote));
       _status = _entries.values.any((e) => e.conflict)
           ? IpaSyncStatus.conflict
           : IpaSyncStatus.saved;
-      await _persist();
       _notify();
       await sync();
     } catch (error) {
@@ -269,14 +289,15 @@ class IpaProgressService extends ChangeNotifier {
     }
   }
 
-  void _merge(List<IpaRemoteRecord> remote) {
+  void _merge(Map<String, _Entry> entries, List<IpaRemoteRecord> remote) {
     for (final row in remote) {
-      final local = _entries[row.attempt.id];
+      final local = entries[row.attempt.id];
+      if (local != null && row.revision < local.revision) continue;
       if (local == null ||
-          !local.pending ||
+          (!local.pending && row.revision > local.revision) ||
           (local.operationId == row.operationId &&
               _same(local.attempt, row.attempt))) {
-        _entries[row.attempt.id] =
+        entries[row.attempt.id] =
             _Entry(row.attempt, row.revision, row.operationId, false);
       } else if (local.revision != row.revision) {
         local.conflict = true;
@@ -289,8 +310,8 @@ class IpaProgressService extends ChangeNotifier {
     try {
       final rows = await _remote.fetch(categoryId: categoryId, offset: offset);
       lease.validate(writing: true);
-      _merge(rows);
-      await _persist();
+      if (_disposed) return false;
+      await _change((entries) => _merge(entries, rows));
       _notify();
       return rows.length == 20;
     } catch (error) {
@@ -302,23 +323,22 @@ class IpaProgressService extends ChangeNotifier {
   Future<void> save(IpaPracticeAttempt attempt) async {
     lease.validate(writing: true);
     if (localError != null) throw StateError('IPA cache is unavailable');
-    final old = _entries[attempt.id];
-    final entry = _Entry(attempt, old?.revision ?? 0, newIpaPracticeId(), true,
-        conflict: old?.conflict ?? false);
-    _entries[attempt.id] = entry;
-    try {
-      await _persist();
-    } catch (_) {
-      if (identical(_entries[attempt.id], entry)) {
-        if (old == null) {
-          _entries.remove(attempt.id);
-        } else {
-          _entries[attempt.id] = old;
+    if (_disposed) throw StateError('IPA practice is closed');
+    await _change((entries) {
+      final old = entries[attempt.id];
+      if (old != null) {
+        if (_same(old.attempt, attempt)) return;
+        if (!_continues(old.attempt, attempt)) {
+          throw StateError('IPA practice has newer or conflicting progress');
         }
       }
-      rethrow;
-    }
-    _status = entry.conflict ? IpaSyncStatus.conflict : IpaSyncStatus.pending;
+      entries[attempt.id] = _Entry(
+          attempt, old?.revision ?? 0, newIpaPracticeId(), true,
+          conflict: old?.conflict ?? false);
+    });
+    _status = _entries[attempt.id]?.conflict == true
+        ? IpaSyncStatus.conflict
+        : IpaSyncStatus.pending;
     _notify();
     unawaited(sync());
   }
@@ -351,16 +371,44 @@ class IpaProgressService extends ChangeNotifier {
                 !_same(ack.attempt, state)) {
               throw const FormatException('Invalid IPA acknowledgement');
             }
-            final latest = _entries[state.id]!;
-            latest.revision = ack.revision;
-            if (latest.operationId == operationId) latest.pending = false;
-            await _persist();
+            await _change((entries) {
+              final latest = entries[state.id];
+              if (latest == null || latest.revision != expectedRevision) return;
+              if (latest.operationId == operationId &&
+                  _same(latest.attempt, state)) {
+                latest.revision = ack.revision;
+                latest.pending = false;
+                latest.conflict = false;
+              } else if (latest.pending &&
+                  !latest.conflict &&
+                  _continues(state, latest.attempt)) {
+                // The acknowledged payload is an earlier prefix of the exact
+                // same attempt; retain all newer answers and its operation ID.
+                latest.revision = ack.revision;
+              } else if (latest.pending) {
+                latest.conflict = true;
+              }
+            });
           } catch (error) {
             if (canSave &&
                 error is PostgrestException &&
                 error.code == '40001') {
-              _entries[state.id]?.conflict = true;
-              await _persist();
+              var staleFailure = false;
+              await _change((entries) {
+                final latest = entries[state.id];
+                if (latest != null &&
+                    latest.pending &&
+                    latest.revision == expectedRevision &&
+                    latest.operationId == operationId) {
+                  latest.conflict = true;
+                } else {
+                  // A different operation may already have succeeded or be
+                  // in flight. Do not mark its receipt conflicted based on an
+                  // obsolete request; let that operation get its own result.
+                  staleFailure = true;
+                }
+              });
+              if (staleFailure) continue;
             }
             _setRemoteError(error);
             break;
@@ -403,6 +451,17 @@ class IpaProgressService extends ChangeNotifier {
       mapEquals(a.answers, b.answers) &&
       mapEquals(a.targetWords, b.targetWords);
 
+  bool _continues(IpaPracticeAttempt prior, IpaPracticeAttempt next) =>
+      !prior.completed &&
+      prior.id == next.id &&
+      prior.categoryId == next.categoryId &&
+      prior.parentId == next.parentId &&
+      prior.startedAt == next.startedAt &&
+      listEquals(prior.questionIds, next.questionIds) &&
+      mapEquals(prior.targetWords, next.targetWords) &&
+      prior.cursor <= next.cursor &&
+      prior.answers.entries.every((e) => next.answers[e.key] == e.value);
+
   /// Keep both versions: a local fork is a new practice attempt, never an overwrite.
   Future<String> resolveConflict(String id, {required bool useRemote}) async {
     final local = _entries[id];
@@ -412,19 +471,21 @@ class IpaProgressService extends ChangeNotifier {
     final row = rows.where((r) => r.attempt.id == id).firstOrNull;
     if (row == null) throw StateError('Remote IPA attempt unavailable');
     final fork = useRemote ? null : local.attempt.fork();
-    final previous = Map<String, _Entry>.from(_entries);
-    _entries[id] = _Entry(row.attempt, row.revision, row.operationId, false);
-    if (fork != null) {
-      _entries[fork.id] = _Entry(fork, 0, newIpaPracticeId(), true);
-    }
-    try {
-      await _persist();
-    } catch (_) {
-      _entries
-        ..clear()
-        ..addAll(previous);
-      rethrow;
-    }
+    if (_disposed) throw StateError('IPA practice is closed');
+    await _change((entries) {
+      final current = entries[id];
+      if (current == null ||
+          !current.conflict ||
+          current.operationId != local.operationId ||
+          current.revision != local.revision ||
+          row.revision < current.revision) {
+        throw StateError('IPA conflict changed; reload before resolving');
+      }
+      entries[id] = _Entry(row.attempt, row.revision, row.operationId, false);
+      if (fork != null) {
+        entries[fork.id] = _Entry(fork, 0, newIpaPracticeId(), true);
+      }
+    });
     _notify();
     unawaited(sync());
     return fork?.id ?? id;
