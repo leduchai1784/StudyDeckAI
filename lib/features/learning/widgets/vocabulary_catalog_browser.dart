@@ -267,6 +267,9 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
         _next == null &&
         _items.length == cefrLevels.length &&
         viewportHeight.isFinite;
+    // Reserve a little more breathing room for the verified progress bar
+    // without reducing the six full-height card labels/badges.
+    final cardGap = fillLevels ? AppSpace.s8 : levelGap;
     final minLevelHeight = fillLevels
         ? ((viewportHeight -
                         2 * pagePadding -
@@ -369,7 +372,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
           final progress = _cefrProgress(topic);
           final counts = progress.counts;
           return Padding(
-            padding: const EdgeInsets.only(bottom: levelGap, right: 3),
+            padding: EdgeInsets.only(bottom: cardGap, right: 3),
             child: !widget.cefr
                 ? IeltsVocabularyTopicCard(
                     key: ValueKey((topic.lessonId, topic.releaseDescription)),

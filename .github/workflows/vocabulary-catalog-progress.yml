@@ -10,6 +10,7 @@ on:
       - 'test/features/vocabulary_catalog_progress_test.dart'
       - 'lib/features/flashcard/screens/deck_detail_screen.dart'
       - 'test/features/deck_detail_progress_test.dart'
+      - 'test/features/cefr_direct_flashcard_test.dart'
       - '.github/workflows/vocabulary-catalog-progress.yml'
 
 permissions:
@@ -43,7 +44,7 @@ jobs:
         run: |
           export VOCABULARY_PROGRESS_CAPTURE_DIR="$RUNNER_TEMP/vocabulary-progress-capture"
           mkdir -p "$VOCABULARY_PROGRESS_CAPTURE_DIR"
-          flutter test --no-pub test/features/vocabulary_catalog_progress_test.dart test/features/deck_detail_progress_test.dart
+          flutter test --no-pub test/features/vocabulary_catalog_progress_test.dart test/features/deck_detail_progress_test.dart test/features/cefr_direct_flashcard_test.dart
           for width in 320 390; do
             for kind in cefr ielts deck; do
               for frame in verified unavailable; do
