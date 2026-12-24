@@ -60,8 +60,8 @@ class _ExamMetadata {
       : id = test.id,
         sections = test.sections.length,
         questions = test.sections
-            .fold(0, (sum, section) => sum + section.questions.length),
-        structural = test.sections.fold(
+            .fold<int>(0, (sum, section) => sum + section.questions.length),
+        structural = test.sections.fold<int>(
             0,
             (sum, section) =>
                 sum + section.questions.where(_structuralQuestion).length),
@@ -121,8 +121,8 @@ Map<String, Object> auditListeningReference(Iterable<ListeningTest> tests) {
   return {
     'scope': 'repository_source_metadata_only',
     'exam_count': exams.length,
-    'section_count': exams.fold(0, (sum, exam) => sum + exam.sections),
-    'question_count': exams.fold(0, (sum, exam) => sum + exam.questions),
+    'section_count': exams.fold<int>(0, (sum, exam) => sum + exam.sections),
+    'question_count': exams.fold<int>(0, (sum, exam) => sum + exam.questions),
     'complete_numbered_exams': count((exam) => exam.complete),
     'four_https_reference_exams': count((exam) => exam.fourHttpsReferences),
     'complete_four_https_reference_exams':
