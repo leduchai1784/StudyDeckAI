@@ -132,6 +132,27 @@ void main() {
     expect(catalog.ordinaryCalls, 0);
   });
 
+  testWidgets('partial approved review cannot open or upload queued work',
+      (tester) async {
+    final saved = IpaPracticeAttempt.start(pair);
+    remote.offline = true;
+    await progress.save(saved);
+    await progress.sync();
+    remote.offline = false;
+    catalog.response = () async => IpaMinimalPairCategory.fromRow(
+          {'id': pair.id, 'total_questions': 2},
+          questions: [pair.questions.first],
+        );
+    await showLauncher(tester, scope.capture());
+    await open(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa tải được bài luyện'), findsOneWidget);
+    expect(find.text('Bắt đầu luyện'), findsNothing);
+    expect(progress.attempts.single.id, saved.id);
+    expect(remote.rows, isEmpty);
+    expect(catalog.ordinaryCalls, 0);
+  });
+
   testWidgets('server failure never presents reference content', (tester) async {
     await showLauncher(tester, scope.capture());
     catalog.response = () async => throw StateError('offline');
