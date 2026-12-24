@@ -1,3 +1,4 @@
+import '../../../../app/routes/study_time_tracking.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../shared/responsive/responsive_builder.dart';
@@ -51,6 +52,7 @@ class _ReadingOriginalPracticeScreenState
       final answers = Map<int, int>.unmodifiable(_answers);
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
+          settings: activeStudyRouteSettings,
           builder: (_) => _ReadingOriginalSummary(answers: answers),
         ),
       );
@@ -261,6 +263,7 @@ class _ReadingOriginalSummary extends StatelessWidget {
               label: 'Luyện lại',
               onPressed: () => Navigator.of(context).pushReplacement<void, void>(
                 MaterialPageRoute(
+                  settings: activeStudyRouteSettings,
                   builder: (_) => const ReadingOriginalPracticeScreen(),
                 ),
               ),

@@ -10,15 +10,114 @@ import '../../services/study_time_service.dart';
 /// Catalogs, navigation hubs, settings, and account screens are not study.
 const activeStudyRouteName = '/studydeck/active-study';
 const activeStudyRouteSettings = RouteSettings(name: activeStudyRouteName);
+// A chat opened without an input event is not yet an active learning session.
+const activeStudyInteractionRouteName = '/studydeck/active-study-input';
+const activeStudyInteractionRouteSettings =
+    RouteSettings(name: activeStudyInteractionRouteName);
 
 class StudyTimeNavigatorObserver extends NavigatorObserver {
   final ValueNotifier<bool> active = ValueNotifier(false);
+  final ValueNotifier<int> revision = ValueNotifier(0);
+  final _phases = <Route<dynamic>, bool>{};
+  Route<dynamic>? _topRoute;
+
+  bool get needsInputOnEnter =>
+      _topRoute?.settings.name == activeStudyInteractionRouteName;
+
+  void _publish({bool changedRoute = false}) {
+    final top = _topRoute;
+    final nowActive = top != null && (_phases[top] ??
+        (top.settings.name == activeStudyRouteName || needsInputOnEnter));
+    final changed = active.value != nowActive;
+    active.value = nowActive;
+    if (changed || changedRoute) revision.value++;
+  }
+
+  void _setPhase(Route<dynamic> route, bool value) {
+    _phases[route] = value;
+    if (identical(route, _topRoute)) _publish();
+  }
+
+  void _clearPhase(Route<dynamic> route) {
+    _phases.remove(route);
+    if (identical(route, _topRoute)) _publish();
+  }
 
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
     super.didChangeTop(topRoute, previousTopRoute);
-    active.value = topRoute.settings.name == activeStudyRouteName;
+    _topRoute = topRoute;
+    _publish(changedRoute: true);
   }
+}
+
+/// A catalog that changes into real learning content inside its same route
+/// (e.g. IPA, reading preview) must explicitly announce that phase, rather
+/// than count the entire catalog. Covered or inactive routes remain excluded.
+class StudyTimeRoutePhase extends StatefulWidget {
+  const StudyTimeRoutePhase({
+    super.key,
+    required this.active,
+    required this.child,
+  });
+  final bool active;
+  final Widget child;
+
+  @override
+  State<StudyTimeRoutePhase> createState() => _StudyTimeRoutePhaseState();
+}
+
+class _StudyTimeRoutePhaseState extends State<StudyTimeRoutePhase> {
+  StudyTimeNavigatorObserver? _observer;
+  ModalRoute<dynamic>? _route;
+
+  void _detach() {
+    final route = _route;
+    if (route != null) _observer?._clearPhase(route);
+    _observer = null;
+    _route = null;
+  }
+
+  void _publish() {
+    final route = _route;
+    if (route != null) _observer?._setPhase(route, widget.active);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final observer = context.dependOnInheritedWidgetOfExactType<_StudyObserverScope>()?.observer;
+    final route = ModalRoute.of(context);
+    if (!identical(_observer, observer) || !identical(_route, route)) {
+      _detach();
+      _observer = observer;
+      _route = route;
+      _publish();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant StudyTimeRoutePhase oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) _publish();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+
+  @override
+  void dispose() {
+    _detach();
+    super.dispose();
+  }
+}
+
+class _StudyObserverScope extends InheritedWidget {
+  const _StudyObserverScope({required this.observer, required super.child});
+  final StudyTimeNavigatorObserver? observer;
+  @override
+  bool updateShouldNotify(_StudyObserverScope oldWidget) =>
+      !identical(observer, oldWidget.observer);
 }
 
 /// Exactly one tracker per account's app root. A normal push, modal or tab
@@ -30,12 +129,14 @@ class StudyTimeTracking extends StatefulWidget {
     required this.child,
     this.ledger,
     this.meter,
+    this.observer,
   });
 
   final ValueListenable<bool> active;
   final Widget child;
   final StudyTimeLedger? ledger;
   final StudyTimeMeter? meter;
+  final StudyTimeNavigatorObserver? observer;
 
   @override
   State<StudyTimeTracking> createState() => _StudyTimeTrackingState();
@@ -49,18 +150,21 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
   final _pending = <String, int>{};
   Timer? _timer;
   bool _saving = false;
+  String? _displayDay;
+  Listenable get _signal => widget.observer?.revision ?? widget.active;
 
   @override
   void initState() {
     super.initState();
     _ledger = widget.ledger ?? StudyTimeLedger();
+    _displayDay = _ledger.currentDateKey;
     _meter = widget.meter ??
         StudyTimeMeter(
             elapsedMilliseconds: () => _clock.elapsedMilliseconds,
             wallNow: DateTime.now);
     WidgetsBinding.instance.addObserver(this);
     HardwareKeyboard.instance.addHandler(_onKey);
-    widget.active.addListener(_routeChanged);
+    _signal.addListener(_routeChanged);
     _collect(_meter.foreground(
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed));
     _routeChanged();
@@ -69,9 +173,10 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
   @override
   void didUpdateWidget(covariant StudyTimeTracking oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.active, widget.active)) {
-      oldWidget.active.removeListener(_routeChanged);
-      widget.active.addListener(_routeChanged);
+    final oldSignal = oldWidget.observer?.revision ?? oldWidget.active;
+    if (!identical(oldSignal, _signal)) {
+      oldSignal.removeListener(_routeChanged);
+      _signal.addListener(_routeChanged);
       _collect(_meter.learning(false));
       _routeChanged();
     }
@@ -111,8 +216,20 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
     }
   }
 
+  void _checkDate() {
+    final day = _ledger.currentDateKey;
+    if (day == _displayDay) return;
+    _displayDay = day;
+    scheduleMicrotask(() {
+      if (mounted) _ledger.refreshDisplay();
+    });
+  }
+
   void _routeChanged() {
-    _collect(_meter.learning(widget.active.value));
+    _checkDate();
+    _collect(_meter.learning(widget.active.value,
+        restart: widget.observer != null,
+        startOnEnter: widget.observer?.needsInputOnEnter != true));
     _refreshTimer();
     unawaited(_flush());
   }
@@ -130,7 +247,10 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
     }
   }
 
-  void _interaction() => _collect(_meter.interaction());
+  void _interaction() {
+    _checkDate();
+    _collect(_meter.interaction());
+  }
 
   bool _onKey(KeyEvent event) {
     if (event is KeyDownEvent || event is KeyRepeatEvent) _interaction();
@@ -139,6 +259,7 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _checkDate();
     _collect(_meter.foreground(state == AppLifecycleState.resumed));
     _refreshTimer();
     unawaited(_flush());
@@ -150,12 +271,13 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
         onPointerDown: (_) => _interaction(),
         onPointerMove: (_) => _interaction(),
         onPointerSignal: (_) => _interaction(),
-        child: widget.child,
+        onPointerHover: (_) => _interaction(),
+        child: _StudyObserverScope(observer: widget.observer, child: widget.child),
       );
 
   @override
   void dispose() {
-    widget.active.removeListener(_routeChanged);
+    _signal.removeListener(_routeChanged);
     WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _timer?.cancel();

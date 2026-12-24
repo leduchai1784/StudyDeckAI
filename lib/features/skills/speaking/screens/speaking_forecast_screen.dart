@@ -1,3 +1,4 @@
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
@@ -278,6 +279,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
+                      settings: activeStudyRouteSettings,
                       builder: (context) => SpeakingPracticeScreen(
                         topic: examTopic,
                         initialQuestionIndex: 0,
@@ -931,6 +933,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
+                                settings: activeStudyRouteSettings,
                                 builder: (context) => SpeakingPracticeScreen(
                                   topic: topic,
                                   initialQuestionIndex: 0,
@@ -1147,6 +1150,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
+                    settings: activeStudyRouteSettings,
                     builder: (context) => SpeakingPracticeScreen(
                       topic: topic,
                       initialQuestionIndex: 0,
@@ -1192,6 +1196,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: activeStudyRouteSettings,
                 builder: (context) => SpeakingPracticeScreen(
                   topic: topic,
                   initialQuestionIndex: originalIndex >= 0 ? originalIndex : 0,

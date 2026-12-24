@@ -1,3 +1,4 @@
+import '../../../app/routes/study_time_tracking.dart';
 import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 
@@ -52,7 +53,9 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
   @override
   Widget build(BuildContext context) {
     final words = topic['words'] as List<dynamic>;
-    return Scaffold(
+    return StudyTimeRoutePhase(
+      active: words.isNotEmpty,
+      child: Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(),
         title: Text(topic['title'] as String),
@@ -182,6 +185,6 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
           },
         ),
       ),
-    );
+    ));
   }
 }

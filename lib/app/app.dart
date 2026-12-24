@@ -34,7 +34,6 @@ class _StudyDeckAppState extends State<StudyDeckApp> {
   void _scopeChanged() {
     if (!mounted || _epoch == UserScope.instance.generation) return;
     final previous = _router;
-    final previousObserver = _studyObserver;
     setState(() {
       _epoch = UserScope.instance.generation;
       // Discard the old back stack, route extras and shell branch caches.
@@ -44,7 +43,6 @@ class _StudyDeckAppState extends State<StudyDeckApp> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       previous.dispose();
-      previousObserver.active.dispose();
     });
   }
 
@@ -52,7 +50,6 @@ class _StudyDeckAppState extends State<StudyDeckApp> {
   void dispose() {
     UserScope.instance.removeListener(_scopeChanged);
     _router.dispose();
-    _studyObserver.active.dispose();
     super.dispose();
   }
 
@@ -72,6 +69,7 @@ class _StudyDeckAppState extends State<StudyDeckApp> {
                   builder: (context, child) {
                     return StudyTimeTracking(
                       active: _studyObserver.active,
+                      observer: _studyObserver,
                       child: GestureDetector(
                       behavior: HitTestBehavior.translucent,
                       onTap: () {

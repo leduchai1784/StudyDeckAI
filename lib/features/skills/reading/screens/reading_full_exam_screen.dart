@@ -1,3 +1,4 @@
+import '../../../../app/routes/study_time_tracking.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -136,6 +137,7 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
       if (!mounted) return;
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
+          settings: activeStudyRouteSettings,
           builder: (_) => _ReadingFullResult(
             exam: widget.exam,
             lease: widget.lease,
