@@ -12,6 +12,9 @@ A local unfinished draft is only a resume hint. If the Grammar completion
 ledger is missing, ambiguous or reports a read error, neither the checkpoint
 nor new lessons are proposed; the real due-card timebox remains available.
 Retry loads fresh scoped completion evidence before considering either.
+A saved empty priority list means no skill restriction; only an unset field
+may fall back to the historical goal when no effective skill priority exists. The
+goal remains unchanged when the learner clears or edits priorities.
 
 `StudyPlanService` remains a deterministic, read-only rule planner. It is neither
 an LLM planner nor a saved schedule. The existing UI now shares a deterministic

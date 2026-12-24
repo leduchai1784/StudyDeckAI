@@ -424,6 +424,163 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final fixture in [
+    (goal: 'Luyện thi IELTS', skills: <String>[], allowGrammar: true, width: 320.0),
+    (goal: 'Giao tiếp', skills: <String>[], allowGrammar: true, width: 390.0),
+    (goal: 'Luyện thi IELTS', skills: null, allowGrammar: false, width: 390.0),
+    (goal: 'Giao tiếp', skills: ['reading'], allowGrammar: false, width: 320.0),
+    (goal: 'Giao tiếp', skills: ['grammar'], allowGrammar: true, width: 390.0),
+  ]) {
+    testWidgets(
+      'saved priority overrides goal fallback: ${fixture.goal}/${fixture.skills}',
+      (tester) async {
+        tester.view.physicalSize = Size(fixture.width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        SharedPreferences.setMockInitialValues({});
+        UserScope.instance.selectForTesting('plan-priority-fixture');
+        addTearDown(() => UserScope.instance.selectForTesting(null));
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          final prefs = await storage.open();
+          await prefs.setString('roadmap.goal', fixture.goal);
+          await prefs.setInt('roadmap.minutes', 10);
+          final skills = fixture.skills;
+          if (skills != null) await prefs.setStringList('roadmap.skills', skills);
+        });
+
+        var checkpointReads = 0;
+        var catalogReads = 0;
+        await tester.pumpWidget(MaterialApp(
+          home: MaterialRoadmapScreen(
+            repository: _PlanRepo(),
+            grammarCheckpointLoader: () async {
+              checkpointReads++;
+              return null;
+            },
+            planGrammarLoader: () async {
+              catalogReads++;
+              return const [
+                StudyPlanLesson(
+                  id: 'eligible-fixture',
+                  title: 'Bài có thời lượng đã xác minh',
+                  skill: 'grammar',
+                  minutes: 5,
+                ),
+              ];
+            },
+          ),
+        ));
+        await tester.pumpAndSettle();
+        final propose = find.text('Xem gợi ý hôm nay');
+        await tester.ensureVisible(propose);
+        await tester.tap(propose);
+        await tester.pumpAndSettle();
+        expect(checkpointReads, fixture.allowGrammar ? 1 : 0);
+        expect(catalogReads, fixture.allowGrammar ? 1 : 0);
+        expect(find.text('Ôn thẻ đến hạn'), findsOneWidget);
+        expect(
+          find.text('Bài có thời lượng đã xác minh'),
+          fixture.allowGrammar ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text(fixture.allowGrammar
+              ? '10/10 phút đề xuất'
+              : '5/10 phút đề xuất'),
+          findsOneWidget,
+        );
+        // Planning is read-only: never persist defaults or change the goal.
+        final saved = await storage.run(() async {
+          final prefs = await storage.open();
+          return (prefs.getString('roadmap.goal'),
+              prefs.getStringList('roadmap.skills'));
+        });
+        expect(saved.$1, fixture.goal);
+        expect(saved.$2, fixture.skills);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('clearing a priority in the edit sheet survives refresh and reopen',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('plan-edit-priority-fixture');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+    final storage = UserScopedStorage();
+    await storage.run(() async {
+      final prefs = await storage.open();
+      await prefs.setString('roadmap.goal', 'Giao tiếp');
+      await prefs.setInt('roadmap.minutes', 10);
+      await prefs.setStringList('roadmap.skills', ['speaking']);
+    });
+
+    var catalogReads = 0;
+    Widget page() => MaterialApp(
+          home: MaterialRoadmapScreen(
+            repository: _PlanRepo(),
+            grammarCheckpointLoader: () async => null,
+            planGrammarLoader: () async {
+              catalogReads++;
+              return const [
+                StudyPlanLesson(
+                  id: 'after-clear',
+                  title: 'Bài được gợi ý sau khi bỏ ưu tiên',
+                  skill: 'grammar',
+                  minutes: 5,
+                ),
+              ];
+            },
+          ),
+        );
+
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    await tap(find.text('Xem gợi ý hôm nay'));
+    expect(catalogReads, 0);
+
+    await tap(find.byTooltip('Chỉnh kế hoạch'));
+    final speaking = find.widgetWithText(FilterChip, 'Nói');
+    expect(tester.widget<FilterChip>(speaking).selected, isTrue);
+    await tap(speaking);
+    expect(tester.widget<FilterChip>(speaking).selected, isFalse);
+    await tap(find.text('Lưu kế hoạch'));
+
+    await tap(find.text('Xem gợi ý hôm nay'));
+    expect(catalogReads, 1);
+    expect(find.text('Bài được gợi ý sau khi bỏ ưu tiên'), findsOneWidget);
+    await tap(find.text('Làm mới gợi ý'));
+    expect(catalogReads, 2);
+    expect(find.text('Bài được gợi ý sau khi bỏ ưu tiên'), findsOneWidget);
+
+    final saved = await storage.run(() async {
+      final prefs = await storage.open();
+      return (prefs.getString('roadmap.goal'),
+          prefs.getStringList('roadmap.skills'));
+    });
+    expect(saved.$1, 'Giao tiếp');
+    expect(saved.$2, isEmpty);
+
+    // Close and reopen the screen to exercise the actual saved preferences.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    await tap(find.text('Xem gợi ý hôm nay'));
+    expect(catalogReads, 3);
+    expect(find.text('Bài được gợi ý sau khi bỏ ưu tiên'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('explains the remaining time when no new Grammar lesson fits', (
     tester,
   ) async {
