@@ -17,6 +17,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/listening/models/ipa_practice_attempt.dart';
+import 'package:studydeck_ai/features/skills/listening/models/dictation_model.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_ipa_screen.dart';
 import 'package:studydeck_ai/services/ipa_progress_service.dart';
 import 'package:studydeck_ai/services/listening_service.dart';
@@ -25,12 +26,52 @@ import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
 
 import '../support/ipa_practice_fixtures.dart';
 
+
+const _secondPair = IpaMinimalPairCategory(
+    id: 'second-pair',
+    soundPairTitle: '/ɪ/ – /iː/',
+    wordPairLabel: 'ship / sheep',
+    description: 'Test-only second pair',
+    questions: [
+      IpaQuestion(
+          id: 'second-q',
+          wordA: 'ship',
+          ipaA: '/ʃɪp/',
+          wordB: 'sheep',
+          ipaB: '/ʃiːp/',
+          targetWord: 'sheep'),
+    ]);
+
+class _HistoryFixtureRemote extends FakeIpaRemote {
+  bool categoryOnly = false;
+  final requested = <(String, int)>[];
+  final holdNext = <(String, int), Completer<void>>{};
+  final failNext = <(String, int)>{};
+
+  @override
+  Future<List<IpaRemoteRecord>> fetch(
+      {String? attemptId, String? categoryId, int offset = 0}) async {
+    if (categoryOnly && categoryId == null && attemptId == null) return [];
+    if (categoryId != null) {
+      final key = (categoryId, offset);
+      requested.add(key);
+      final gate = holdNext.remove(key);
+      final fail = failNext.remove(key);
+      if (gate != null) await gate.future;
+      if (fail) throw StateError('Synthetic history read failed');
+    }
+    return super.fetch(
+        attemptId: attemptId, categoryId: categoryId, offset: offset);
+  }
+}
+
 void main() {
   var audioAvailable = true;
   var voiceAvailable = true;
   Object? declared = 2;
   var visible = 2;
   var includeIncomplete = false;
+  var includeSecondPair = false;
   var empty = false;
   var missingKey = false;
   Completer<void>? speechGate;
@@ -38,7 +79,7 @@ void main() {
   final spoken = <String>[];
   late UserScope scope;
   late IpaProgressService progress;
-  late FakeIpaRemote remote;
+  late _HistoryFixtureRemote remote;
   late SupabaseClient catalogClient;
   final boundary = GlobalKey();
 
@@ -59,6 +100,7 @@ void main() {
     audioAvailable = voiceAvailable = true;
     declared = visible = 2;
     includeIncomplete = false;
+    includeSecondPair = false;
     empty = missingKey = false;
     speechGate = null;
     stopGate = null;
@@ -77,7 +119,7 @@ void main() {
       return 1;
     });
     scope = UserScope.forTesting()..selectForTesting('ipa-fixture-owner');
-    remote = FakeIpaRemote();
+    remote = _HistoryFixtureRemote();
     progress = IpaProgressService(scope: scope, remote: remote);
     catalogClient = SupabaseClient(
         'https://ipa-fixture.invalid', 'public-fixture-key',
@@ -94,6 +136,15 @@ void main() {
             if (declared != null) 'total_questions': declared,
             'sound_type': 'vowel'
           },
+          if (includeSecondPair)
+            {
+              'id': _secondPair.id,
+              'sound_pair_title': _secondPair.soundPairTitle,
+              'word_pair_label': _secondPair.wordPairLabel,
+              'description': _secondPair.description,
+              'total_questions': _secondPair.questions.length,
+              'sound_type': 'vowel',
+            },
           if (includeIncomplete)
             {
               'id': 'incomplete',
@@ -114,7 +165,18 @@ void main() {
                 'word_b': q.wordB,
                 'ipa_b': q.ipaB,
                 if (!missingKey) 'target_word': q.targetWord,
-              }
+              },
+          if (includeSecondPair)
+            for (final q in _secondPair.questions)
+              {
+                'id': q.id,
+                'category_id': _secondPair.id,
+                'word_a': q.wordA,
+                'ipa_a': q.ipaA,
+                'word_b': q.wordB,
+                'ipa_b': q.ipaB,
+                'target_word': q.targetWord,
+              },
         ];
       }
       return http.Response(jsonEncode(body), 200,
@@ -329,6 +391,141 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  void seedPairHistory(IpaMinimalPairCategory category, int count) {
+    for (var i = 0; i < count; i++) {
+      var attempt = IpaPracticeAttempt.start(category);
+      for (final question in category.questions) {
+        attempt = attempt.answer(question, question.targetWord).next();
+      }
+      remote.rows[attempt.id] =
+          IpaRemoteRecord(attempt, 1, newIpaPracticeId());
+    }
+  }
+
+  Future<void> tapPending(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(target.hitTestable(), findsOneWidget);
+    await tester.tap(target.hitTestable());
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  testWidgets('IPA second-pair history loads while previous pair page is held',
+      (tester) async {
+    includeSecondPair = true;
+    remote.categoryOnly = true;
+    seedPairHistory(pair, 21);
+    seedPairHistory(_secondPair, 1);
+    await pump(tester);
+    final gate = Completer<void>();
+    addTearDown(() {
+      if (!gate.isCompleted) gate.complete();
+    });
+    remote.holdNext[(pair.id, 0)] = gate;
+    await tapPending(tester, find.byTooltip('Nghe mẫu và xem lịch sử').first);
+    expect(remote.requested, [(pair.id, 0)]);
+    // Back while A is still in flight, then select B's own history.
+    await tapPending(tester, find.byTooltip('Quay lại'));
+    expect(find.text('Chọn nhóm âm'), findsOneWidget);
+    await tap(tester, find.byTooltip('Nghe mẫu và xem lịch sử').last);
+    expect(remote.requested, [(pair.id, 0), (_secondPair.id, 0)]);
+    expect(find.text(_secondPair.wordPairLabel), findsOneWidget);
+    expect(find.text('Luyện cả cặp âm'), findsOneWidget);
+    expect(find.text('Xem lượt cũ hơn'), findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
+    // The old rows can merge into same-account cache, but not B's UI/cursor.
+    expect(find.text(_secondPair.wordPairLabel), findsOneWidget);
+    expect(find.text('Luyện cả cặp âm'), findsOneWidget);
+    expect(find.text('Xem lượt cũ hơn'), findsNothing);
+    expect(progress.attempts.where((a) => a.categoryId == pair.id), hasLength(20));
+    expect(progress.attempts.where((a) => a.categoryId == _secondPair.id), hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('IPA reopening same pair refreshes page zero and ignores old cursor',
+      (tester) async {
+    remote.categoryOnly = true;
+    seedPairHistory(pair, 41);
+    await pump(tester);
+    await tap(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+    expect(remote.requested, [(pair.id, 0)]);
+    expect(find.text('Luyện cả cặp âm'), findsNWidgets(20));
+    final gate = Completer<void>();
+    addTearDown(() {
+      if (!gate.isCompleted) gate.complete();
+    });
+    remote.holdNext[(pair.id, 20)] = gate;
+    await tapPending(tester, find.text('Xem lượt cũ hơn'));
+    expect(remote.requested, [(pair.id, 0), (pair.id, 20)]);
+    await tapPending(tester, find.byTooltip('Quay lại'));
+    await tap(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+    expect(remote.requested, [(pair.id, 0), (pair.id, 20), (pair.id, 0)]);
+    expect(find.text('Luyện cả cặp âm'), findsNWidgets(20));
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Luyện cả cặp âm'), findsNWidgets(20));
+    final before = remote.requested.length;
+    await tap(tester, find.text('Xem lượt cũ hơn'));
+    expect(remote.requested.skip(before), [(pair.id, 20)]);
+    expect(find.text('Luyện cả cặp âm'), findsNWidgets(40));
+    await tap(tester, find.text('Xem lượt cũ hơn'));
+    expect(remote.requested.last, (pair.id, 40));
+    expect(find.text('Luyện cả cặp âm'), findsNWidgets(41));
+    expect(find.text('Xem lượt cũ hơn'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('IPA older history read failure retries the exact page',
+      (tester) async {
+    remote.categoryOnly = true;
+    seedPairHistory(pair, 21);
+    await pump(tester);
+    await tap(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+    remote.failNext.add((pair.id, 20));
+    await tap(tester, find.text('Xem lượt cũ hơn'));
+    expect(find.text('Chưa tải được lịch sử của cặp âm này.'), findsOneWidget);
+    expect(find.text('Luyện cả cặp âm'), findsNWidgets(20));
+    expect(remote.requested, [(pair.id, 0), (pair.id, 20)]);
+    await tap(tester, find.text('Thử tải lại lịch sử'));
+    expect(remote.requested, [(pair.id, 0), (pair.id, 20), (pair.id, 20)]);
+    expect(find.text('Luyện cả cặp âm'), findsNWidgets(21));
+    expect(find.text('Chưa tải được lịch sử của cặp âm này.'), findsNothing);
+    expect(find.text('Xem lượt cũ hơn'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+
+  testWidgets('IPA held history response cannot return after account switch',
+      (tester) async {
+    remote.categoryOnly = true;
+    seedPairHistory(pair, 1);
+    await pump(tester);
+    final gate = Completer<void>();
+    addTearDown(() {
+      if (!gate.isCompleted) gate.complete();
+    });
+    remote.holdNext[(pair.id, 0)] = gate;
+    final prefs = await SharedPreferences.getInstance();
+    const oldKey = 'user:ipa-fixture-owner:private:v1';
+    final before = prefs.getString(oldKey);
+    await tapPending(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+    expect(remote.requested, [(pair.id, 0)]);
+    scope.selectForTesting('other-fixture-owner');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Chọn nhóm âm'), findsOneWidget);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Chọn nhóm âm'), findsOneWidget);
+    expect(find.text('Luyện cả cặp âm'), findsNothing);
+    expect(find.text('Thử tải lại lịch sử'), findsNothing);
+    expect(progress.attempts, isEmpty);
+    expect(prefs.getString(oldKey), before);
+    expect(prefs.getString('user:other-fixture-owner:private:v1'), isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('optional samples keep history accessible without starting',
       (tester) async {
     await pump(tester);

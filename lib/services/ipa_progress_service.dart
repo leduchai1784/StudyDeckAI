@@ -410,18 +410,19 @@ class IpaProgressService extends ChangeNotifier {
     }
   }
 
-  Future<bool> loadHistory(String categoryId, {int offset = 0}) async {
-    if (!canSave || localError != null) return false;
+  /// Null means the requested page could not be loaded, not the last page.
+  Future<bool?> loadHistory(String categoryId, {int offset = 0}) async {
+    if (!canSave || localError != null) return null;
     try {
       final rows = await _remote.fetch(categoryId: categoryId, offset: offset);
       lease.validate(writing: true);
-      if (_disposed) return false;
+      if (_disposed) return null;
       await _change((entries) => _merge(entries, rows));
       _notify();
       return rows.length == 20;
     } catch (error) {
       _setRemoteError(error);
-      return false;
+      return null;
     }
   }
 
