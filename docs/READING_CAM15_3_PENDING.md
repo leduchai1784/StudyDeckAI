@@ -1,0 +1,88 @@
+# Reading Cam 15 Test 3 — isolated pending candidate (not approved)
+
+Issue #12, DOT ONE, base `1969545eedc709600c6f4ff6d4e2ab384bdd5c5f`.
+This is an **offline-only**, separate pending scorer. It does not authorize
+grading the exam or change any app routes, data, schema, grants or deployments.
+Do not run the pending SQL against any live project. No key bank, content text
+or SQL containing private answers is generated or saved.
+
+## Immutable candidate metadata
+
+| Field | Candidate |
+|---|---|
+| exam / scope | cam-15-3 exclusively |
+| source SHA256 | c7a57b4d777e004d71413b7f1c18f40e18b2d5338dc9108ca124e2c969c7d17b |
+| catalog fingerprint (JSONB incl. sanitized group block config) | 74dca6e9be93c857af788061e25b80c066989cb88bf163ac64837ea60ed5ebde |
+| release fingerprint (source + catalog + private map) | 23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a |
+| identity | 3 passages / 40 distinct cam-15-3_q1…q40 |
+| q1–7 | TFNG, exact allowed truth domain |
+| q8–13, q21–26 | plain exact text; no inferred alternate forms |
+| q14–20 | shared heading bank, ten explicit Roman options i–x; exact source IDs |
+| q27–31 | shared sentence-ending bank, six explicit A–F choices |
+| q32–36 | shared summary bank, nine explicit A–I choices, uniquely mapped source labels |
+| q37–40 | four each explicit A–D single choices |
+| status | source-derived structural mapping only, not linguistic/rights reviewed |
+
+The hashes are computed from the existing source in disposable PGlite 0.6.3;
+they are **candidate fingerprints**, not owner/lecturer approval or live
+catalog verification. SQL rejects any other source, catalog or release hash
+including a structurally valid changed key, and never rewrites a release.
+Review semantics are exact case/outer-space normalization; no guessed
+aliases, paired selection, language inference, extra points, IELTS band, or
+score on viewing the answer.
+
+## Isolated implementation and boundaries
+
+- `tool/prepare_reading_cam15_3.py` reuses the existing preview projection
+  and validates source identity, question order, explicit Roman labels/group
+  membership, matching group ranges, sentence-ending bank, and summary
+  options; default CLI prints metadata only. Private mapping exists only
+  within the subprocess captured by a disposable test.
+- `tool/reading_scoring_drafts/cam15_3_exact_v1.sql.pending` adapts the
+  existing exact scorer with new names only, hard-pins the candidate and
+  requires all forty canonical IDs. Separate release/audience/attempt tables
+  and explicit response codes. Default disabled, audience-only (no public
+  switch), consent checked each time, private object effective ACLs fail
+  closed without altering shared schema permissions. The pending DTO,
+  score and review include the exact release SHA. Owner-only submitted
+  review; idempotent begin, same-answer replay returns the same receipt,
+  changed replay and foreign account rejected.
+- Existing cam-15-4 RPCs, release, receipts, catalog, and private privileges
+  remain unchanged. This is not a generalized admission gate or a migration.
+  There are **no production/client modifications**. The existing client
+  still pins cam-15-4 and cannot use this exam. Later, after review, a
+  separate client PR would need a reviewed allowlist of the exact
+  exam/release and dedicated pending contract (not a permissive fallback).
+
+## Disposable evidence
+
+```sh
+python -m unittest discover -s tool -p test_prepare_reading_cam15_3.py
+python tool/prepare_reading_cam15_3.py
+# Use the pinned PGlite dependency installed in the Reading scoped CI job.
+node tool/test_reading_cam15_3.mjs
+```
+
+Fixture imports exact public source projections for both cam-15-4 and
+cam-15-3 into an in-memory database, executes both pending SQL files there
+only, and verifies the old release and zero-score receipt survive unchanged.
+For cam-15-3 the exact source-derived canonical submission scores 40/40;
+a separate blank attempt 0/40, and two correct / two wrong selected choices
+2/40. No user attempts are involved. Explicit test-audience enable is local
+to the disposable DB, not a real activation. Test guards for changed key,
+source, catalog, unknown option, owner/consent, no review before submission,
+replay conflict, audience revocation, config drift and inherited grant
+rollback. Only counts and hashes are emitted, and raw source errors are
+suppressed.
+
+## Still required before real grading
+
+Owner must separately verify permission to grade and independently check all
+40 answer/explanation semantics and instructions (including heading and sentence
+bank labels). Authorized read-only production catalog fingerprint parity and
+privacy/ACL review, separate client work, 320/390 Flutter + actual authenticated
+limited-audience Web/Android smoke, and an explicit operator decision on the
+exact reviewed release are mandatory. Any mismatch requires a fresh reviewed
+candidate, not relaxing pins. AAA owns review/integration and all real release
+operations. Other Cambridge exams stay view-only. No live SQL, no activation,
+no production deployment, no live scores or learning progress evidence here.

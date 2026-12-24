@@ -172,14 +172,16 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
                 history: RetainedSource.dictation),
             const Divider(),
             _row(context, 'Phân biệt âm IPA', _ipa,
-                'Lượt nghe phân biệt âm gốc đã lưu trên máy, không phải điểm Nói'),
+                'Chỉ tính lượt gốc đã hoàn thành trong các lượt đang lưu trên máy này, không phải điểm Nói.',
+                history: RetainedSource.ipa),
             const Divider(),
             _row(context, 'Nói', const PracticeEvidence(), 'Chưa có nguồn điểm kỹ năng này'),
             const Divider(),
             _row(context, 'Viết', const PracticeEvidence(), 'Chưa có nguồn điểm kỹ năng này'),
             const Divider(),
             _row(context, 'Ngữ pháp', _grammar,
-                'Lượt chấm máy chủ đã lưu trên máy'),
+                'Lượt chấm máy chủ đã lưu trên máy',
+                history: RetainedSource.grammar),
             if (_lease.owner != null)
               Align(
                 alignment: Alignment.centerLeft,

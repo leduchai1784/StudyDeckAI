@@ -143,6 +143,31 @@ class IpaProgressService extends ChangeNotifier {
       return const PracticeEvidence();
     }
     if (localError != null) return const PracticeEvidence(unavailable: true);
+    final scores = _originalScores();
+    if (scores.isEmpty) return const PracticeEvidence();
+    final latest = _score(scores.first);
+    return PracticeEvidence(
+        correct: latest.correct, total: latest.total, count: scores.length);
+  }
+
+  /// Only derived results, newest completion first. Load locally before reading.
+  List<({DateTime completedAt, int correct, int total})> get localPracticeHistory {
+    if (!canSave) return const [];
+    if (localError != null) throw StateError('IPA cache is unavailable');
+    return List.unmodifiable(_originalScores().map(_score));
+  }
+
+  static ({DateTime completedAt, int correct, int total}) _score(
+          IpaPracticeAttempt attempt) =>
+      (
+        completedAt: attempt.completedAt!,
+        correct: attempt.answers.entries
+            .where((entry) => entry.value == attempt.targetWords[entry.key])
+            .length,
+        total: attempt.questionIds.length,
+      );
+
+  List<IpaPracticeAttempt> _originalScores() {
     final groups = <(String, DateTime), List<_Entry>>{};
     for (final entry in _entries.values) {
       final attempt = entry.attempt;
@@ -166,14 +191,7 @@ class IpaProgressService extends ChangeNotifier {
       final date = b.completedAt!.compareTo(a.completedAt!);
       return date != 0 ? date : b.id.compareTo(a.id);
     });
-    if (scores.isEmpty) return const PracticeEvidence();
-    final latest = scores.first;
-    return PracticeEvidence(
-        correct: latest.answers.entries
-            .where((entry) => entry.value == latest.targetWords[entry.key])
-            .length,
-        total: latest.questionIds.length,
-        count: scores.length);
+    return scores;
   }
 
   IpaPracticeAttempt? attempt(String id) =>

@@ -152,12 +152,6 @@ class GrammarScoreRepository {
     return scores.where((score) => score.attemptId == attemptId).firstOrNull;
   }
 
-  /// Only retained server-exact section receipts, scoped to this account.
-  /// Aggregate legacy receipts have no section identity and stay excluded.
-  Future<List<GrammarPracticeScore>> readExactHistory() async =>
-      List<GrammarPracticeScore>.unmodifiable(
-          (await _readHistory()).where((score) => score.hasExactSection));
-
   Future<PracticeEvidence> readEvidence() => _readWhere((_) => true);
 
   /// Latest retained server receipt for this exact lesson/section. An optional
@@ -192,6 +186,9 @@ class GrammarScoreRepository {
     return Map<String, Set<String>>.unmodifiable(result.map((lesson, sections) =>
         MapEntry(lesson, Set<String>.unmodifiable(sections))));
   }
+
+  Future<List<GrammarPracticeScore>> readHistory() async =>
+      List.unmodifiable(await _readHistory());
 
   Future<List<GrammarPracticeScore>> _readHistory() async {
     _storage.lease.validate();

@@ -172,7 +172,8 @@ void main() {
     expect(result?.reason, contains('41/45'));
     expect(result?.reason, contains('Xem lại lý thuyết và bài tập'));
     expect(result?.reason, isNot(contains('Band')));
-    expect((await repo.readExactHistory()).single.attemptId, actual.attemptId);
+    expect((await repo.readHistory()).where((score) => score.hasExactSection)
+        .single.attemptId, actual.attemptId);
     expect((await repo.readEvidence()).count, 2);
   });
 

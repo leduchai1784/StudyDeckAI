@@ -36,7 +36,7 @@ class GrammarReviewRecommendation {
         _cloudEnabled = cloudEnabled,
         _readHistory = readHistory ??
             GrammarScoreRepository(storage: UserScopedStorage(scope: scope))
-                .readExactHistory,
+                .readHistory,
         _readCatalog = readCatalog ??
             (() => CloudLearningCatalog.instance.load('grammar')),
         _readModels = readModels ??
