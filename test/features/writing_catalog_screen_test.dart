@@ -118,4 +118,22 @@ void main() {
     expect(calls, 2);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Empty injected catalogue reloads without a search miss',
+      (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(MaterialApp(
+        home: WritingTestsListScreen(loadPrompts: () async {
+      if (calls++ == 0) return [];
+      return [item('Available after reload', WritingTaskType.task2)];
+    })));
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa có đề Writing'), findsOneWidget);
+    expect(find.text('Không tìm thấy đề thi phù hợp'), findsNothing);
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('Available after reload'), findsOneWidget);
+    expect(calls, 2);
+    expect(tester.takeException(), isNull);
+  });
+
 }
