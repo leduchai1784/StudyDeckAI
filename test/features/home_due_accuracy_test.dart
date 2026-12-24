@@ -267,8 +267,16 @@ void main() {
       expect(requests, isNot(contains('/auth/v1/user')));
       expect(requests, isNot(contains('/rest/v1/users')));
       final choose = find.text('Chọn bài');
-      await tester.ensureVisible(choose);
-      await tester.tap(choose);
+      // UserScope renews its session-expiry timer on the actual tap. Use the
+      // same real clock as the test's sign-in and production service reads.
+      await tester.runAsync(() async {
+        await tester.ensureVisible(choose);
+        await tester.tap(choose);
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
       await tester.pumpAndSettle();
       expect(find.text('Learning catalog'), findsOneWidget);
       await tester.runAsync(() async {
