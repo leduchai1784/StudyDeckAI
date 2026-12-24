@@ -29,6 +29,7 @@ class VocabularyReviewRecommendation {
     UserScope? scope,
     DateTime Function()? now,
     Duration maxWait = defaultMaxWait,
+    Duration Function()? monotonicNow,
     VocabularyReviewHistoryReader? readHistory,
     VocabularyReviewCefrPageReader? readCefrPage,
     VocabularyReviewPageReader? readPage,
@@ -37,6 +38,7 @@ class VocabularyReviewRecommendation {
         _decks = Map.unmodifiable(decks),
         _now = now ?? DateTime.now,
         _maxWait = maxWait,
+        _monotonicNow = monotonicNow,
         _readHistory = readHistory ??
             VocabularyPracticeScoreRepository(
                     storage: UserScopedStorage(scope: scope))
@@ -54,6 +56,7 @@ class VocabularyReviewRecommendation {
   final Map<String, UserDeckProgress> _decks;
   final DateTime Function() _now;
   final Duration _maxWait;
+  final Duration Function()? _monotonicNow;
   final VocabularyReviewHistoryReader _readHistory;
   final VocabularyReviewCefrPageReader _readCefrPage;
   final VocabularyReviewPageReader _readPage;
@@ -67,7 +70,7 @@ class VocabularyReviewRecommendation {
       return null;
     }
     final now = _now().toUtc();
-    final deadline = _ReviewDeadline(_maxWait);
+    final deadline = _ReviewDeadline(_maxWait, monotonicNow: _monotonicNow);
     final candidates = <VocabularyPracticeScore>[];
     for (final kind in VocabularyPracticeKind.values.where(allowed.contains)) {
       try {
@@ -254,18 +257,36 @@ class VocabularyReviewRecommendation {
 /// timeouts. In-flight public catalog reads may finish, but a timeout never
 /// starts a later page, another source, or publishes a late suggestion.
 class _ReviewDeadline {
-  _ReviewDeadline(this.limit);
-  final Duration limit;
-  final _clock = Stopwatch()..start();
+  _ReviewDeadline(this.limit, {Duration Function()? monotonicNow})
+      : _monotonicNow = monotonicNow ?? _systemClock() {
+    _started = _monotonicNow();
+  }
 
-  Duration get remaining => limit - _clock.elapsed;
-  bool get expired => remaining <= Duration.zero;
+  final Duration limit;
+  final Duration Function() _monotonicNow;
+  late final Duration _started;
+  bool _timedOut = false;
+
+  static Duration Function() _systemClock() {
+    final clock = Stopwatch()..start();
+    return () => clock.elapsed;
+  }
+
+  Duration get remaining => limit - (_monotonicNow() - _started);
+  bool get expired => _timedOut || remaining <= Duration.zero;
 
   Future<T> run<T>(Future<T> Function() start) {
     final budget = remaining;
-    if (budget <= Duration.zero) {
+    if (_timedOut || budget <= Duration.zero) {
+      _timedOut = true;
       throw TimeoutException('Vocabulary review deadline');
     }
-    return start().timeout(budget);
+    // A timer can fire just before the monotonic stopwatch reaches the exact
+    // deadline (timer precision differs). Its expiry is terminal regardless
+    // of the next clock sample; no later source or page may begin.
+    return start().timeout(budget, onTimeout: () {
+      _timedOut = true;
+      throw TimeoutException('Vocabulary review deadline');
+    });
   }
 }
