@@ -81,7 +81,17 @@ class MaterialProgressSnapshot {
       required this.completedDecks});
   final List<MaterialModuleProgress> modules;
   final double? targetBand;
-  final int dueCards, reviewedToday, completedDecks;
+  /// Historical local due IDs; null means the schedule could not be read.
+  /// Current playable eligibility is checked when opening the SM2 queue.
+  final int? dueCards;
+  final int reviewedToday, completedDecks;
+
+  MaterialProgressSnapshot withDueCards(int? count) => MaterialProgressSnapshot(
+      modules: modules,
+      targetBand: targetBand,
+      dueCards: count,
+      reviewedToday: reviewedToday,
+      completedDecks: completedDecks);
   List<MaterialActivity> get continuing => [
         for (final m in modules)
           ...m.activities.where((a) =>

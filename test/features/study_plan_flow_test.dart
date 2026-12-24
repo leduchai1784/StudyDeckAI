@@ -10,6 +10,7 @@ import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.da
 import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
+import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/grammar_study_checkpoint_repository.dart';
@@ -44,10 +45,13 @@ class _PlanRepo extends MaterialProgressRepository {
 // count lookup, which can access the remote public catalog.
 class _LocalPlanRepo extends MaterialProgressRepository {
   _LocalPlanRepo() : super(loadIpa: false);
+  int overviewReads = 0;
 
   @override
-  Future<RoadmapProgressSnapshot> loadRoadmapProgress() async =>
-      RoadmapProgressSnapshot({});
+  Future<RoadmapProgressSnapshot> loadRoadmapProgress() async {
+    overviewReads++;
+    return RoadmapProgressSnapshot({});
+  }
 }
 
 void main() {
@@ -87,6 +91,123 @@ void main() {
       },
       skip: CloudLearningCatalog.enabled,
     );
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Unknown local due schedule is retryable at $width dp',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting('due-retry-fixture');
+      addTearDown(() => UserScope.instance.selectForTesting(null));
+      final storage = UserScopedStorage();
+      const key = 'studydeck_card_stats_v1_A1';
+      await storage.run(
+          () async => (await storage.open()).setString(key, 'bad'));
+      final repo = _LocalPlanRepo();
+      var catalogReads = 0;
+      Map<String, Object?>? reviewArgs;
+      final router = GoRouter(
+        initialLocation: '/profile/roadmap',
+        routes: [
+          GoRoute(
+            path: '/profile/roadmap',
+            builder: (_, __) => MaterialRoadmapScreen(
+              repository: repo,
+              grammarCheckpointLoader: () async => null,
+              planGrammarLoader: () async {
+                catalogReads++;
+                return const [
+                  StudyPlanLesson(
+                      id: 'safe-grammar',
+                      title: 'Bài ngữ pháp khả dụng',
+                      skill: 'grammar',
+                      minutes: 10),
+                ];
+              },
+            ),
+          ),
+          GoRoute(
+            path: '/flashcard-review',
+            builder: (_, state) {
+              reviewArgs = Map<String, Object?>.from(state.extra! as Map);
+              return const Scaffold(body: Text('Review route'));
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa đọc được'), findsOneWidget);
+      expect(find.text('Mở hàng đợi ôn tập'), findsNothing);
+      expect(find.text('Ôn thẻ đến hạn'), findsNothing);
+      expect(repo.overviewReads, 1);
+      expect(catalogReads, 0);
+
+      final propose = find.text('Xem gợi ý hôm nay');
+      await tester.ensureVisible(propose);
+      await tester.tap(propose);
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa đọc được lịch ôn. Gợi ý chưa tính lượt ôn đến hạn.'),
+          findsOneWidget);
+      expect(find.text('Bài ngữ pháp khả dụng'), findsOneWidget);
+      expect(find.text('10/10 phút đề xuất'), findsOneWidget);
+      expect(find.text('Ôn thẻ đến hạn'), findsNothing);
+      expect(catalogReads, 1);
+      expect(
+          await storage.run(() async => (await storage.open()).getString(key)),
+          'bad');
+
+      // Repair only the synthetic fixture. Retry reads the local schedule,
+      // without reloading the overview catalog or silently re-running planning.
+      if (width == 320) {
+        await storage.run(() async => (await storage.open()).remove(key));
+      } else {
+        await repo.flashcards.saveCardStats('A1', {
+          1: CardLearningStat(wordId: 1, deckId: 'A1', incorrectCount: 1),
+          2: CardLearningStat(wordId: 2, deckId: 'A1', incorrectCount: 1),
+        });
+      }
+      final retry = find.text('Thử lại lịch ôn');
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa đọc được'), findsNothing);
+      expect(find.text('Thử lại lịch ôn'), findsNothing);
+      expect(repo.overviewReads, 1);
+      expect(catalogReads, 1);
+      expect(find.text('Bài ngữ pháp khả dụng'), findsNothing);
+      await tester.ensureVisible(propose);
+      await tester.tap(propose);
+      await tester.pumpAndSettle();
+      if (width == 320) {
+        expect(find.text('Ôn thẻ đến hạn'), findsNothing);
+        expect(find.text('Bài ngữ pháp khả dụng'), findsOneWidget);
+        expect(find.text('Mở hàng đợi ôn tập'), findsNothing);
+      } else {
+        expect(find.text('Ôn thẻ đến hạn'), findsOneWidget);
+        expect(
+            find.text(
+                'Dành 5 phút · 2 thẻ đến hạn đã lưu. Kiểm tra thẻ có thể ôn khi mở.'),
+            findsOneWidget);
+        final queue = find.text('Mở hàng đợi ôn tập');
+        await tester.ensureVisible(queue);
+        await tester.tap(queue);
+        await tester.pumpAndSettle();
+        expect(reviewArgs, {
+          'level': 'SM2_REVIEW',
+          'levelTitle': 'Ôn đến hạn',
+          'mode': 'smart_review',
+        });
+      }
+      expect(tester.takeException(), isNull);
+    });
   }
 
   const checkpoint = GrammarStudyCheckpoint(
@@ -402,7 +523,7 @@ void main() {
     await tester.ensureVisible(propose);
     await tester.tap(propose);
     await tester.pumpAndSettle();
-    expect(find.text('Dành 5 phút · 1 thẻ đang chờ'), findsOneWidget);
+    expect(find.text('Dành 5 phút · 1 thẻ đến hạn đã lưu. Kiểm tra thẻ có thể ôn khi mở.'), findsOneWidget);
     expect(find.text('5/10 phút đề xuất'), findsOneWidget);
     expect(find.textContaining('phút học tiếp'), findsNothing);
     expect(catalogReads, 0);
@@ -416,7 +537,7 @@ void main() {
     await tester.tap(retry);
     await tester.pumpAndSettle();
     expect(catalogReads, 1);
-    expect(find.text('Dành 5 phút · 1 thẻ đang chờ'), findsOneWidget);
+    expect(find.text('Dành 5 phút · 1 thẻ đến hạn đã lưu. Kiểm tra thẻ có thể ôn khi mở.'), findsOneWidget);
     expect(find.text('5/10 phút đề xuất'), findsOneWidget);
     expect(find.textContaining('phút học tiếp'), findsNothing);
     expect(find.text('Không đề xuất lại bài đã hoàn thành'), findsNothing);

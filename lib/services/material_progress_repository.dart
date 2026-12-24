@@ -25,6 +25,23 @@ class MaterialProgressRepository {
   final bool loadIpa;
   final lease = UserScope.instance.capture();
 
+  /// The same local strict historical-ID scan used by Home. Do not hydrate
+  /// catalogs here; availability is verified by the existing SM2 destination.
+  Future<int?> readSavedDueCount() async {
+    lease.validate();
+    try {
+      final summary =
+          await flashcards.getGlobalDueFlashcardsSummary(strict: true);
+      lease.validate();
+      return summary.totalDueCount;
+    } on UserScopeException {
+      rethrow;
+    } catch (_) {
+      lease.validate();
+      return null;
+    }
+  }
+
   Future<MaterialProgressSnapshot> load() async {
     lease.validate();
     final decks = await flashcards.getAllDeckProgress();
@@ -32,7 +49,7 @@ class MaterialProgressRepository {
       for (final m in MaterialModule.values) m: <MaterialActivity>[]
     };
     final errors = <MaterialModule, String>{};
-    final dueIds = <int>{}, todayIds = <int>{};
+    final todayIds = <int>{};
     final now = DateTime.now();
     var completedDecks = 0;
     for (final deck in decks.values) {
@@ -44,7 +61,6 @@ class MaterialProgressRepository {
               (ids == null || ids.contains(s.wordId)))
           .toList();
       for (final stat in stats.values) {
-        if (stat.nextReviewDue?.isAfter(now) == false) dueIds.add(stat.wordId);
         final date = stat.lastReviewedAt?.toLocal();
         if (date != null &&
             date.year == now.year &&
@@ -164,6 +180,7 @@ class MaterialProgressRepository {
         ipa?.dispose();
       }
     }
+    final dueCards = await readSavedDueCount();
     final target = await flashcards.getSavedTargetBand();
     lease.validate();
     return MaterialProgressSnapshot(
@@ -173,7 +190,7 @@ class MaterialProgressRepository {
                 error: errors[module])
         ],
         targetBand: target,
-        dueCards: dueIds.length,
+        dueCards: dueCards,
         reviewedToday: todayIds.length,
         completedDecks: completedDecks);
   }

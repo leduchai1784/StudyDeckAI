@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
@@ -105,6 +106,63 @@ void main() {
     expect(data.completedDecks, 1);
     expect(
         data.dueCards, 2); // Due cards remain separate from completed lessons.
+  });
+
+  test('Saved due IDs match Home without a checkpoint and reject corruption',
+      () async {
+    final fixture = ApprovedCatalogFixture();
+    addTearDown(fixture.client.dispose);
+    final storage = UserScopedStorage();
+    // Simulate an older tracked deck whose checkpoint was never saved.
+    await storage.run(() async {
+      final prefs = await storage.open();
+      await prefs.setStringList(
+          'studydeck_all_tracked_deck_ids_v1', ['HISTORICAL']);
+    });
+    final now = DateTime.now();
+    await service.saveCardStats('HISTORICAL', {
+      1: CardLearningStat(
+          wordId: 1, deckId: 'HISTORICAL', incorrectCount: 1),
+      2: CardLearningStat(
+          wordId: 2, deckId: 'HISTORICAL', incorrectCount: 2),
+    });
+    await service.saveCardStats('A1', {
+      1: CardLearningStat(
+          wordId: 1,
+          deckId: 'A1',
+          lastReviewedAt: now.subtract(const Duration(days: 2)),
+          nextReviewDue: now.subtract(const Duration(days: 1))),
+      3: CardLearningStat(
+          wordId: 3,
+          deckId: 'A1',
+          lastReviewedAt: now,
+          nextReviewDue: now.add(const Duration(days: 1))),
+    });
+    final repo =
+        MaterialProgressRepository(catalog: fixture.catalog, loadIpa: false);
+    final summary = await service.getGlobalDueFlashcardsSummary(strict: true);
+    expect(summary.orderedIds.toSet(), {1, 2});
+    expect((await repo.load()).dueCards, 2);
+    expect(await repo.readSavedDueCount(), summary.totalDueCount);
+    expect(await service.getAllDeckProgress(), isEmpty);
+
+    // An unreadable deck must not turn the other valid due IDs into a
+    // supposedly complete count. No repair or schedule write happens here.
+    const key = 'studydeck_card_stats_v1_B2';
+    await storage.run(() async => (await storage.open()).setString(key, 'bad'));
+    expect((await repo.load()).dueCards, isNull);
+    expect(await repo.readSavedDueCount(), isNull);
+    expect(await storage.run(() async => (await storage.open()).getString(key)),
+        'bad');
+    await storage.run(() async => (await storage.open()).remove(key));
+    expect(await repo.readSavedDueCount(), 2);
+    expect(fixture.requests, isEmpty);
+
+    UserScope.instance.selectForTesting('progress-owner-b');
+    await expectLater(
+        repo.readSavedDueCount(), throwsA(isA<UserScopeException>()));
+    expect(await MaterialProgressRepository(loadIpa: false).readSavedDueCount(),
+        0);
   });
 
   test('Legacy max-index counter stays unknown until content IDs are linked',
