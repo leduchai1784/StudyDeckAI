@@ -6,6 +6,9 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme.dart';
+import '../../../../app/routes/study_time_tracking.dart';
+import '../../../../core/storage/user_scope.dart';
+import '../../../../services/dictation_score_repository.dart';
 import '../../../../services/listening_service.dart';
 import '../models/dictation_model.dart';
 import '../models/dictation_practice_evidence.dart';
@@ -14,10 +17,13 @@ import '../../../../shared/widgets/learn_hub.dart';
 
 class ListeningDictationScreen extends StatefulWidget {
   final DictationExercise? exercise;
+  /// A wrong-only child is for review, not a new original score.
+  final bool isWrongReview;
 
   const ListeningDictationScreen({
     super.key,
     this.exercise,
+    this.isWrongReview = false,
   });
 
   @override
@@ -53,10 +59,17 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   final _revealedIndices = <int>{};
   final _evidence = DictationPracticeEvidence();
   bool _reviewOpening = false;
+  final _lease = UserScope.instance.capture();
+  final _scores = DictationScoreRepository();
+  DictationPracticeScore? _originalScore;
+  bool _expired = false;
+  bool _savingScore = false, _scoreSaved = false, _saveFailed = false;
+  bool get _current => !_expired && _lease.isCurrent;
 
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_accountChanged);
     _exercise = widget.exercise ??
         const DictationExercise(
           id: '',
@@ -81,6 +94,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   Future<void> _loadExerciseDetail({bool forceRefresh = false}) async {
+    if (!_current) return;
     setState(() {
       _isLoadingDetail = true;
       _loadError = null;
@@ -98,13 +112,13 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       final detailed = await ListeningService.effective
           .fetchDictationDetail(target, forceRefresh: forceRefresh)
           .timeout(const Duration(seconds: 30));
-      if (!mounted) return;
+      if (!mounted || !_current) return;
       setState(() {
         _exercise = detailed;
         _isLoadingDetail = false;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _exercise.sentences.isNotEmpty) {
+        if (mounted && _current && _exercise.sentences.isNotEmpty) {
           _playCurrentSentence(isSlow: false);
         }
       });
@@ -117,9 +131,24 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     }
   }
 
+  void _accountChanged() {
+    if (!mounted || _current || _expired) return;
+    setState(() {
+      _expired = true;
+      _userAnswers.clear();
+      _feedbackAnswers.clear();
+      _originalFeedback.clear();
+      _revealedIndices.clear();
+      _evidence.clear();
+      _originalScore = null;
+      _inputController.clear();
+    });
+    unawaited(_stopAllAudio());
+  }
+
   void _initAudioPlayer() {
     _playerStateSub = _audioPlayer.onPlayerStateChanged.listen((state) {
-      if (!mounted) return;
+      if (!mounted || !_current) return;
       if (state == PlayerState.completed || state == PlayerState.stopped) {
         setState(() => _isPlaying = false);
       } else if (state == PlayerState.playing) {
@@ -153,6 +182,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   @override
   void dispose() {
+    UserScope.instance.removeListener(_accountChanged);
     _playerStateSub?.cancel();
     _audioPlayer.dispose();
     try {
@@ -181,15 +211,17 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   void _playCurrentSentence({required bool isSlow}) async {
-    if (_isFinished) return;
+    if (!_current || _isFinished) return;
     final sentence = _exercise.sentences[_currentIndex];
     final speed = isSlow ? 0.75 : 1.0;
 
     await _stopAllAudio();
+    if (!mounted || !_current) return;
 
     if (sentence.audioUrl != null && sentence.audioUrl!.trim().isNotEmpty) {
       try {
         await _audioPlayer.setPlaybackRate(speed);
+        if (!mounted || !_current) return;
         await _audioPlayer.play(UrlSource(sentence.audioUrl!.trim()));
         if (mounted) setState(() => _isPlaying = true);
         return;
@@ -202,10 +234,13 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   void _playSpecificSentence(DictationSentence sentence) async {
+    if (!_current) return;
     await _stopAllAudio();
+    if (!mounted || !_current) return;
     if (sentence.audioUrl != null && sentence.audioUrl!.trim().isNotEmpty) {
       try {
         await _audioPlayer.setPlaybackRate(1.0);
+        if (!mounted || !_current) return;
         await _audioPlayer.play(UrlSource(sentence.audioUrl!.trim()));
         if (mounted) setState(() => _isPlaying = true);
         return;
@@ -219,10 +254,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   void _speakTts(String text, {required bool isSlow}) async {
     try {
       await _flutterTts.stop();
-      if (!mounted) return;
+      if (!mounted || !_current) return;
       setState(() => _isPlaying = true);
       await _flutterTts.setLanguage(_selectedAccent);
       await _flutterTts.setSpeechRate(isSlow ? 0.30 : 0.46);
+      if (!mounted || !_current) return;
       await _flutterTts.speak(text);
     } catch (_) {
       if (mounted) setState(() => _isPlaying = false);
@@ -230,7 +266,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   void _checkAnswer() {
-    if (_isFinished || _isChecked) return;
+    if (!_current || _isFinished || _isChecked) return;
     final current = _exercise.sentences[_currentIndex];
     final text = _inputController.text.trim();
     if (text.isEmpty) return;
@@ -254,6 +290,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   void _revealAnswer() {
+    if (!_current || _isFinished) return;
     final current = _exercise.sentences[_currentIndex];
     _evidence.revealed(_currentIndex);
     _revealedIndices.add(_currentIndex);
@@ -267,6 +304,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   void _copyAnswerToInput() {
+    if (!_current || _isFinished) return;
     final current = _exercise.sentences[_currentIndex];
     setState(() {
       _inputController.text = current.targetText;
@@ -280,6 +318,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   void _resetCurrentSentence() {
+    if (!_current || _isFinished) return;
     setState(() {
       _isChecked = false;
       _isRevealed = false;
@@ -297,12 +336,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   void _moveFrom(int displayedIndex, int offset) {
     // A second tap before the next frame must not skip or finish a sentence.
-    if (_isFinished || _currentIndex != displayedIndex) return;
+    if (!_current || _isFinished || _currentIndex != displayedIndex) return;
     _jumpToSentence(displayedIndex + offset);
   }
 
   void _jumpToSentence(int index) {
-    if (index >= 0 &&
+    if (_current && index >= 0 &&
         index < _exercise.sentences.length &&
         index != _currentIndex) {
       _saveCurrentAnswer();
@@ -346,7 +385,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   Future<void> _practiceIncorrectSentences() async {
-    if (_reviewOpening) return;
+    if (!_current || _reviewOpening) return;
     final incorrect = _evidence.toReview(_exercise.sentences);
     if (incorrect.isEmpty) return;
     _reviewOpening = true;
@@ -373,13 +412,15 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       } catch (_) {
         // The retry can still open even when audio is unavailable.
       }
-      if (!mounted) return;
+      if (!mounted || !_current) return;
       setState(() => _isPlaying = false);
       // The retry has its own session evidence; Back restores this result.
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => ListeningDictationScreen(exercise: reviewEx),
+          settings: activeStudyRouteSettings,
+          builder: (context) => ListeningDictationScreen(
+              exercise: reviewEx, isWrongReview: true),
         ),
       );
     } finally {
@@ -390,7 +431,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   bool _confirmingFinish = false;
 
   Future<void> _showFinishConfirmation() async {
-    if (_isFinished || _confirmingFinish) return;
+    if (!_current || _isFinished || _confirmingFinish) return;
     _confirmingFinish = true;
     _stopAllAudio();
     final completedCount = _evidence.checkedCount;
@@ -426,7 +467,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx);
+              if (!mounted || !_current || _isFinished) return;
               setState(() => _isFinished = true);
+              _retainOriginalScore();
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.of(context).primary,
@@ -441,8 +484,62 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     ).whenComplete(() => _confirmingFinish = false);
   }
 
-  void _resetExercise() {
+  void _retainOriginalScore() {
+    if (!_current || widget.isWrongReview || _lease.owner == null ||
+        _exercise.id.trim().isEmpty || _evidence.checkedCount == 0) return;
+    try {
+      _originalScore ??= DictationPracticeScore.fromEvidence(_exercise, _evidence);
+      unawaited(_saveOriginalScore());
+    } catch (_) {
+      if (mounted && _current) setState(() => _saveFailed = true);
+    }
+  }
+
+  Future<void> _saveOriginalScore() async {
+    final receipt = _originalScore;
+    if (!_current || _savingScore || _scoreSaved || receipt == null) return;
     setState(() {
+      _savingScore = true;
+      _saveFailed = false;
+    });
+    try {
+      await _scores.record(receipt);
+      if (mounted && _current) setState(() => _scoreSaved = true);
+    } catch (_) {
+      if (mounted && _current) setState(() => _saveFailed = true);
+    } finally {
+      if (mounted && _current) setState(() => _savingScore = false);
+    }
+  }
+
+  Widget _scoreStatus() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.isWrongReview
+              ? 'Lượt ôn không tạo điểm gốc mới.'
+              : _evidence.checkedCount == 0
+                  ? 'Chưa có câu được kiểm tra để lưu điểm.'
+                  : _scoreSaved
+                      ? 'Đã lưu kết quả lượt này trên thiết bị.'
+                      : _savingScore
+                          ? 'Đang lưu kết quả...'
+                          : _saveFailed
+                              ? 'Chưa lưu được kết quả lượt này.'
+                              : 'Kết quả lượt này chưa lưu vào tài khoản.'),
+          if (_saveFailed && _originalScore != null)
+            TextButton(
+              onPressed: _saveOriginalScore,
+              child: const Text('Thử lưu lại'),
+            ),
+        ],
+      );
+
+  void _resetExercise() {
+    if (!_current || _savingScore) return;
+    setState(() {
+      _originalScore = null;
+      _scoreSaved = false;
+      _saveFailed = false;
       _currentIndex = 0;
       _isChecked = false;
       _isRevealed = false;
@@ -462,6 +559,14 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_current) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Chép chính tả')),
+        body: const Center(
+          child: Text('Phiên luyện đã kết thúc vì tài khoản thay đổi.'),
+        ),
+      );
+    }
     if (_isLoadingDetail || _loadError != null || _exercise.sentences.isEmpty) {
       return Scaffold(
         backgroundColor: AppColors.backgroundOf(context),
@@ -1444,6 +1549,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           ),
           const SizedBox(height: AppSpace.s16),
 
+          _scoreStatus(),
+          const SizedBox(height: AppSpace.s16),
+
           // 2. Action Buttons Section
           if (hasErrorsToReview) ...[
             ElevatedButton.icon(
@@ -1475,6 +1583,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
+                      settings: activeStudyRouteSettings,
                       builder: (_) =>
                           ListeningDictationScreen(exercise: nextExercise)),
                 );
@@ -1502,7 +1611,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: _resetExercise,
+                  onPressed: _savingScore ? null : _resetExercise,
                   icon: const Icon(Icons.replay_rounded,
                       size: AppDimensions.iconExtraSmall),
                   label: const Text('Làm lại từ đầu'),
