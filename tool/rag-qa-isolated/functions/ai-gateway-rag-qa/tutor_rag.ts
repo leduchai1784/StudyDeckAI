@@ -28,6 +28,17 @@ const notes = [
 
 export type Note = (typeof notes)[number];
 
+// Evaluation identities must include every local note, not just notes a fixed
+// query fixture happens to retrieve. Return a detached snapshot so an offline
+// evaluator cannot mutate runtime retrieval data.
+export function tutorCorpusSnapshot() {
+  return notes.map(note => ({
+    id: note.id, title: note.title, revision: note.revision,
+    aliases: [...note.aliases], sections: [...note.sections],
+  }));
+}
+
+
 export function normalize(text: string): string {
   return ' ' + text.toLowerCase().normalize('NFD')
     .replace(/\p{M}/gu, '').replace(/đ/g, 'd')
