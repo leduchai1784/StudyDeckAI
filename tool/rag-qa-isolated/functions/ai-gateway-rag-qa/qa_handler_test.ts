@@ -18,24 +18,31 @@ function fixture({
   sourceId = 'sd-grammar-tense-01',
   env = {}, user = learner, production = false,
   now = () => Date.parse('2026-12-23T05:00:00Z'),
+  onQuota = () => {}, onProvider = () => {},
+  beforeEnvRead = (_name: string) => {},
 }: {
   question?: string; sections?: number[] | null; sourceId?: string;
   env?: Record<string, string>; user?: string; production?: boolean; now?: () => number;
+  onQuota?: () => void; onProvider?: () => void;
+  beforeEnvRead?: (name: string) => void;
 } = {}) {
   const events: string[] = [];
   const handler = createIsolatedRagQaHandler({
     production,
     now,
-    env: name => ({
-      SUPABASE_URL: 'https://example.invalid',
-      SUPABASE_ANON_KEY: 'synthetic-public',
-      API_TUTOR: 'synthetic-fixture',
-      // Simulate production having other settings; the isolated adapter ignores them.
-      ENABLE_TUTOR_RAG: 'true',
-      TUTOR_RAG_TEST_USER_IDS: learner,
-      GEMINI_API_KEY: 'synthetic-fixture',
-      ...env,
-    })[name],
+    env: name => {
+      beforeEnvRead(name);
+      return ({
+        SUPABASE_URL: 'https://example.invalid',
+        SUPABASE_ANON_KEY: 'synthetic-public',
+        API_TUTOR: 'synthetic-fixture',
+        // Simulate production having other settings; the isolated adapter ignores them.
+        ENABLE_TUTOR_RAG: 'true',
+        TUTOR_RAG_TEST_USER_IDS: learner,
+        GEMINI_API_KEY: 'synthetic-fixture',
+        ...env,
+      })[name];
+    },
     fetcher: async (input, init) => {
       const url = String(input);
       if (url.endsWith('/auth/v1/user')) {
@@ -44,6 +51,7 @@ function fixture({
       }
       if (url.endsWith('/reserve_ai_chat_request')) {
         events.push('quota');
+        onQuota();
         return Response.json(200);
       }
       if (url !== 'https://api.deepseek.com/chat/completions') {
@@ -51,6 +59,7 @@ function fixture({
         throw new Error('Unexpected provider');
       }
       events.push('DeepSeek mock');
+      onProvider();
       const payload = JSON.parse(String(init?.body));
       check(payload.model === 'deepseek-flash');
       check(!JSON.stringify(payload).includes('learner-private-fixture'));
@@ -223,4 +232,70 @@ Deno.test('a valid grant automatically stops accepting chat after expiry', async
   time += 1000;
   check((await f.send('rag_chat', origin)).status === 422);
   check(f.events.join() === 'auth,auth');
+});
+
+Deno.test('expiry during quota denies the admitted request before any provider or excerpt', async () => {
+  const origin = 'https://studydeck-ai-omega.vercel.app';
+  const expiry = Date.parse(productionEnabled.TUTOR_RAG_QA_EXPIRES_AT);
+  for (const question of [
+    'Khi nào dùng Past Simple?',
+    'Past Simple và nội dung riêng tư learner-private-fixture?',
+    'Giải thích câu điều kiện loại ba.',
+  ]) {
+    let time = expiry - 1;
+    const f = fixture({
+      env: productionEnabled, production: true, question,
+      now: () => time, onQuota: () => { time = expiry; },
+    });
+    const result = await f.send('rag_chat', origin);
+    check(result.status === 422);
+    check(JSON.stringify(await result.json()) === '{"error":"unsupported_operation"}');
+    check(f.events.join() === 'auth,quota');
+  }
+});
+
+Deno.test('expiry during provider denies an exact quote or fallback related source', async () => {
+  const origin = 'https://studydeck-ai-omega.vercel.app';
+  const expiry = Date.parse(productionEnabled.TUTOR_RAG_QA_EXPIRES_AT);
+  for (const sections of [[1], [2], null]) {
+    let time = expiry - 1;
+    const f = fixture({
+      env: productionEnabled, production: true, question: 'Khi nào dùng Past Simple?',
+      sections, now: () => time, onProvider: () => { time = expiry; },
+    });
+    const result = await f.send('rag_chat', origin);
+    check(result.status === 422);
+    check(JSON.stringify(await result.json()) === '{"error":"unsupported_operation"}');
+    check(f.events.join() === 'auth,quota,DeepSeek mock');
+  }
+});
+
+Deno.test('a revoked or unreadable grant fails closed at both asynchronous boundaries', async () => {
+  const origin = 'https://studydeck-ai-omega.vercel.app';
+  for (const boundary of ['quota', 'provider']) {
+    for (const failure of ['revoked', 'unreadable']) {
+      const grant = { ...productionEnabled };
+      let interrupted = false;
+      const interrupt = () => {
+        interrupted = true;
+        if (failure === 'revoked') grant.ENABLE_TUTOR_RAG_QA = 'false';
+      };
+      const f = fixture({
+        env: grant, production: true, question: 'Khi nào dùng Past Simple?', sections: [1],
+        onQuota: boundary === 'quota' ? interrupt : undefined,
+        onProvider: boundary === 'provider' ? interrupt : undefined,
+        beforeEnvRead: name => {
+          if (name === 'ENABLE_TUTOR_RAG_QA' && interrupted && failure === 'unreadable') {
+            throw new Error('synthetic configuration read error');
+          }
+        },
+      });
+      const result = await f.send('rag_chat', origin);
+      check(result.status === (failure === 'revoked' ? 422 : 503));
+      check(JSON.stringify(await result.json()) === (failure === 'revoked'
+        ? '{"error":"unsupported_operation"}'
+        : '{"error":"unavailable"}'));
+      check(f.events.join() === (boundary === 'quota' ? 'auth,quota' : 'auth,quota,DeepSeek mock'));
+    }
+  }
 });

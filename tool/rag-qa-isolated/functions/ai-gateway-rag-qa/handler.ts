@@ -112,11 +112,17 @@ export function createHandler({ fetcher = fetch, env = name => Deno.env.get(name
         const code = status === 403 ? 'consent_required' : status === 409 ? 'duplicate_request' : status === 429 ? 'rate_limited' : 'quota_unavailable';
         throw new Failure([403, 409, 429].includes(Number(status)) ? Number(status) : 503, code);
       }
+      // A grant can expire while the authenticated quota RPC is in flight.
+      // Do not start retrieval/provider work under a stale temporary grant.
+      if (!canUseRag(user.id, env)) throw new Failure(422, 'unsupported_operation');
       const note = retrieveTutorNote(payload.text);
       if (!note) return reply(200, { output: missingTutorEvidence() });
       const output = await deepSeekExtract({
         key: env('API_TUTOR')?.trim(), note, question: payload.text, fetcher, signal, json,
       });
+      // The provider may complete after the temporary pilot expires. Do not
+      // release a quote or related source to an account that is no longer allowed.
+      if (!canUseRag(user.id, env)) throw new Failure(422, 'unsupported_operation');
       return reply(200, { output: output ?? tutorExtract(note) });
     } catch (error) {
       if (signal.aborted) return reply(504, { error: 'timeout' });
