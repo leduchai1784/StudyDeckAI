@@ -8,7 +8,8 @@ import 'skill_evidence_service.dart';
 /// Device-local evidence of an acknowledged, server-scored full Reading
 /// attempt, not an IELTS band, an authoritative history or a local grader.
 class ReadingFullPracticeScore {
-  const ReadingFullPracticeScore._(this.attemptId, this.correct, this.receivedAt);
+  const ReadingFullPracticeScore._(
+      this.attemptId, this.correct, this.receivedAt, this.answeredCount);
 
   static const testId = 'cam-15-4';
   // The only staged full-exam release is immutable under the server's
@@ -23,6 +24,9 @@ class ReadingFullPracticeScore {
   final String attemptId;
   final int correct;
   final DateTime receivedAt;
+  // Count of the original frozen answers acknowledged by the server. Legacy
+  // seven-field receipts lack it; never infer misses from score alone.
+  final int? answeredCount;
 
   factory ReadingFullPracticeScore.fromOutcome({
     required String examId,
@@ -42,7 +46,7 @@ class ReadingFullPracticeScore {
       throw const FormatException('Mismatched full Reading score receipt');
     }
     return ReadingFullPracticeScore._(
-        attemptId, data['score'] as int, receivedAt.toUtc());
+        attemptId, data['score'] as int, receivedAt.toUtc(), answeredCount);
   }
 
   Map<String, Object> toJson() => {
@@ -53,11 +57,12 @@ class ReadingFullPracticeScore {
         'total': total,
         'receivedAt': receivedAt.toIso8601String(),
         'origin': 'server_exact_v1',
+        if (answeredCount != null) 'answeredCount': answeredCount!,
       };
 
   factory ReadingFullPracticeScore.fromJson(Object? raw) {
     if (raw is! Map ||
-        raw.length != 7 ||
+        (raw.length != 7 && raw.length != 8) ||
         raw['attemptId'] is! String ||
         !_attemptPattern.hasMatch(raw['attemptId'] as String) ||
         raw['testId'] != testId ||
@@ -67,6 +72,10 @@ class ReadingFullPracticeScore {
         raw['score'] is! int ||
         (raw['score'] as int) < 0 ||
         (raw['score'] as int) > total ||
+        (raw.length == 8 &&
+            (raw['answeredCount'] is! int ||
+                (raw['answeredCount'] as int) < (raw['score'] as int) ||
+                (raw['answeredCount'] as int) > total)) ||
         raw['receivedAt'] is! String ||
         DateTime.tryParse(raw['receivedAt'] as String) == null) {
       throw const FormatException('Invalid full Reading score receipt');
@@ -74,7 +83,8 @@ class ReadingFullPracticeScore {
     return ReadingFullPracticeScore._(
         raw['attemptId'] as String,
         raw['score'] as int,
-        DateTime.parse(raw['receivedAt'] as String).toUtc());
+        DateTime.parse(raw['receivedAt'] as String).toUtc(),
+        raw['answeredCount'] as int?);
   }
 }
 
@@ -95,9 +105,14 @@ class ReadingFullScoreRepository {
       final rows = _decode(prefs.getString(key));
       final prior = rows.where((row) => row.attemptId == score.attemptId);
       if (prior.isNotEmpty) {
-        if (prior.single.correct != score.correct) {
+        final existing = prior.single;
+        if (existing.correct != score.correct ||
+            (existing.answeredCount != null &&
+                score.answeredCount != null &&
+                existing.answeredCount != score.answeredCount)) {
           throw const FormatException('Conflicting full Reading score receipt');
         }
+        // Replaying an old seven-field receipt never backfills its count.
         return;
       }
       rows.add(score);

@@ -19,6 +19,7 @@ import '../../../services/entry_check_service.dart';
 import '../../../services/recommendation_service.dart';
 import '../../../services/vocabulary_review_recommendation.dart';
 import '../../../services/grammar_review_recommendation.dart';
+import '../../../services/reading_review_recommendation.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../shared/widgets/learning_ui.dart';
@@ -169,10 +170,11 @@ class _HomeScreenState extends State<HomeScreen> {
       final goal = preferences.goal;
       if (!mounted || !_lease.isCurrent || version != _version) return;
       final suggestion = await RecommendationService(
-        practiceReview: (allowed, allowGrammar) =>
+        practiceReview: (allowed, allowGrammar, allowReading) =>
             VocabularyReviewRecommendation(decks: decks).suggest(
           allowed,
           grammar: allowGrammar ? GrammarReviewRecommendation() : null,
+          reading: allowReading ? ReadingReviewRecommendation() : null,
         ),
       ).suggest(
         entryCheck: entryCheck,
@@ -293,6 +295,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
   HomeSnapshot get data => widget.data;
   Future<void> Function()? get onActivityReturned => widget.onActivityReturned;
   bool _openingPersonal = false;
+  bool _openingReadingReview = false;
 
   @override
   Widget build(BuildContext context) {
@@ -312,15 +315,19 @@ class _HomeFoundationState extends State<HomeFoundation> {
         !hasContinuing && !hasReview && data.personalChoiceRequired;
     final firstLesson =
         !hasContinuing && !hasReview && !personalChoice ? data.firstLesson : null;
+    final launch = firstLesson?.extra;
+    final readingReview = launch is ReadingReviewLaunch ? launch : null;
     final primaryAction = hasContinuing
         ? 'Học tiếp'
         : hasReview
             ? 'Ôn ngay'
             : personalChoice
                 ? 'Chọn bộ thẻ'
-                : firstLesson != null
-                    ? 'Học bài này'
-                    : 'Chọn bài';
+                : readingReview != null
+                    ? (_openingReadingReview ? 'Đang kiểm tra…' : 'Luyện lại đề')
+                    : firstLesson != null
+                        ? 'Học bài này'
+                        : 'Chọn bài';
     final showReviewShortcut = hasContinuing || !hasReview;
 
     Future<void> openPersonal() async {
@@ -385,6 +392,39 @@ class _HomeFoundationState extends State<HomeFoundation> {
       if (context.mounted) await onActivityReturned?.call();
     }
 
+    Future<void> openReadingReview(ReadingReviewLaunch launch,
+        FirstLessonSuggestion lesson) async {
+      if (_openingReadingReview || !launch.isCurrent) return;
+      setState(() => _openingReadingReview = true);
+      try {
+        final ready = await launch.revalidate();
+        if (!context.mounted ||
+            !launch.isCurrent ||
+            !identical(data.firstLesson?.extra, launch) ||
+            data.continuingDeck != null ||
+            data.dueCount > 0 ||
+            data.personalChoiceRequired ||
+            GoRouter.of(context).routerDelegate.currentConfiguration.uri.path !=
+                '/') {
+          return;
+        }
+        if (!ready) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
+            content: Text('Đề Reading hiện không khả dụng. Vui lòng thử lại.'),
+          ));
+          await onActivityReturned?.call();
+          return;
+        }
+        // The existing Reading destination rechecks catalog and full exam
+        // access before allowing a learner to explicitly begin. No receipt,
+        // score or launch lease is sent as route data.
+        await context.push(lesson.route);
+        if (context.mounted) await onActivityReturned?.call();
+      } finally {
+        if (mounted) setState(() => _openingReadingReview = false);
+      }
+    }
+
     void startLearning() {
       if (hasContinuing) {
         openCards(due: false);
@@ -392,6 +432,8 @@ class _HomeFoundationState extends State<HomeFoundation> {
         openCards(due: true);
       } else if (personalChoice) {
         openPersonal();
+      } else if (firstLesson != null && readingReview != null) {
+        openReadingReview(readingReview, firstLesson);
       } else if (firstLesson != null) {
         context.push(firstLesson.route, extra: firstLesson.extra).then((_) {
           if (context.mounted) onActivityReturned?.call();
@@ -470,7 +512,8 @@ class _HomeFoundationState extends State<HomeFoundation> {
                           ? 'Ôn lại từ vựng đến hạn'
                           : personalChoice
                               ? 'Tiếp tục một bộ thẻ cá nhân'
-                              : firstLesson != null && data.warmup
+                              : firstLesson != null && data.warmup &&
+                                      readingReview == null
                                   ? 'Thử một bài khởi động'
                                   : firstLesson?.title ??
                                       'Tự chọn bài trong Học tập',

@@ -10,6 +10,7 @@ import 'entry_check_recommendation.dart';
 import 'first_lesson_service.dart';
 import 'grammar_review_recommendation.dart';
 import 'practice_review_deadline.dart';
+import 'reading_review_recommendation.dart';
 import 'vocabulary_practice_score_repository.dart';
 
 typedef VocabularyReviewHistoryReader = Future<List<VocabularyPracticeScore>> Function(
@@ -21,7 +22,7 @@ typedef VocabularyReviewTopicReader = Future<Map<String, dynamic>> Function(
     VocabularyTopicSummary summary);
 
 /// A small rule-based review signal from original scored practice rounds.
-/// Optional Grammar review shares this exact deadline, not another budget.
+/// Optional Grammar and Reading reviews share this deadline, not new budgets.
 /// No rates are compared between skills, no learner level or mastery is inferred,
 /// and no result or checkpoint is written during recommendation.
 class VocabularyReviewRecommendation {
@@ -68,9 +69,10 @@ class VocabularyReviewRecommendation {
   Future<EntryCheckRecommendation?> suggest(
       Set<VocabularyPracticeKind> allowed, {
       GrammarReviewRecommendation? grammar,
+      ReadingReviewRecommendation? reading,
   }) async {
     if (_lease.owner == null || !_lease.isCurrent ||
-        (allowed.isEmpty && grammar == null)) {
+        (allowed.isEmpty && grammar == null && reading == null)) {
       return null;
     }
     final now = _now().toUtc();
@@ -109,6 +111,23 @@ class VocabularyReviewRecommendation {
             timestamp: candidate.receivedAt,
             priority: VocabularyPracticeKind.values.length,
             resolve: () => grammarReview.resolve(candidate, deadline),
+          ));
+        }
+      } catch (_) {
+        if (!_lease.isCurrent || deadline.expired) return null;
+      }
+    }
+    final readingReview = reading;
+    if (readingReview != null) {
+      try {
+        final candidate = await readingReview.readCandidate(deadline, now);
+        _lease.validate(writing: true);
+        if (deadline.expired) return null;
+        if (candidate != null) {
+          candidates.add((
+            timestamp: candidate.receivedAt,
+            priority: VocabularyPracticeKind.values.length + 1,
+            resolve: () => readingReview.resolve(candidate, deadline),
           ));
         }
       } catch (_) {

@@ -12,7 +12,7 @@ class RecommendationService {
     Future<EntryCheckRecommendation?> Function(Set<VocabularyPracticeKind>)?
         vocabularyReview,
     Future<EntryCheckRecommendation?> Function(
-            Set<VocabularyPracticeKind>, bool)? practiceReview,
+            Set<VocabularyPracticeKind>, bool, bool)? practiceReview,
   })  : _recommender = recommender ?? EntryCheckRecommender(),
         _vocabularyReview = vocabularyReview,
         _practiceReview = practiceReview;
@@ -21,7 +21,7 @@ class RecommendationService {
   final Future<EntryCheckRecommendation?> Function(Set<VocabularyPracticeKind>)?
       _vocabularyReview;
   final Future<EntryCheckRecommendation?> Function(
-      Set<VocabularyPracticeKind>, bool)? _practiceReview;
+      Set<VocabularyPracticeKind>, bool, bool)? _practiceReview;
 
   Future<EntryCheckRecommendation?> suggest({
     EntryCheckState? entryCheck,
@@ -52,12 +52,13 @@ class RecommendationService {
           };
     // A recent exact practice receipt can provide a more direct review target
     // than a historic onboarding answer. Keep the saved filter and separate
-    // Grammar, CEFR and IELTS results.
+    // Grammar, CEFR, IELTS and Reading results.
     final review = _vocabularyReview;
     final practice = _practiceReview;
     if (review != null || practice != null) {
       final allowed = <VocabularyPracticeKind>{};
       var allowGrammar = false;
+      var allowReading = false;
       if (roadmapSkills != null && roadmapSkills.isNotEmpty) {
         if (roadmapSkills.contains('cefr') ||
             roadmapSkills.contains('vocabulary')) {
@@ -67,20 +68,25 @@ class RecommendationService {
           allowed.add(VocabularyPracticeKind.ielts);
         }
         allowGrammar = roadmapSkills.contains('grammar');
+        allowReading = roadmapSkills.contains('reading');
       } else if (roadmapSkills != null ||
           priority == null ||
           priority == PracticePriority.noPreference) {
         allowed.addAll(VocabularyPracticeKind.values);
         allowGrammar = true;
+        allowReading = true;
       } else if (priority == PracticePriority.vocabulary) {
         allowed.add(VocabularyPracticeKind.cefr);
       } else if (priority == PracticePriority.grammar) {
         allowGrammar = true;
+      } else if (priority == PracticePriority.reading) {
+        allowReading = true;
       }
-      if (allowed.isNotEmpty || (allowGrammar && practice != null)) {
+      if (allowed.isNotEmpty ||
+          ((allowGrammar || allowReading) && practice != null)) {
         try {
           final optional = practice != null
-              ? practice(allowed, allowGrammar)
+              ? practice(allowed, allowGrammar, allowReading)
               : review!(allowed);
           final suggestion = await optional
               .timeout(VocabularyReviewRecommendation.defaultMaxWait);
