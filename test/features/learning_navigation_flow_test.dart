@@ -13,11 +13,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/flashcard/screens/deck_detail_screen.dart';
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
 import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
+import 'package:studydeck_ai/features/skills/reading/data/reading_sample_words.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
@@ -553,6 +555,50 @@ void main() {
     legacy['id'] = openId;
     expect((await smartReviewQueue(service, lease)).single.id, 1000);
     expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount, 2);
+  });
+
+  Future<FlashcardProgressService> seedPrivate(int id, List<String> titles) async {
+    final storage = UserScopedStorage();
+    await storage.run(() async {
+      final prefs = await storage.open();
+      await prefs.setString('studydeck_custom_flashcards_v1', jsonEncode([
+        for (final title in titles) {'id': id, 'title': title},
+      ]));
+    });
+    final service = FlashcardProgressService();
+    await service.updateCardAnswerGlobal(id, false, targetDeckId: 'A1');
+    return service;
+  }
+
+  for (final (source, id, titles) in [
+    ('CEFR', 1000, ['private']),
+    ('sample', ReadingSampleWords.words.first.id, ['private']),
+    ('private', 99112233, ['first', 'second']),
+  ]) {
+    test('SM2 rejects private ID shared with $source and preserves stats', () async {
+      final service = await seedPrivate(id, titles);
+      final lease = UserScope.instance.capture();
+      final before = (await service.getCardStats('A1'))[id]!.toJson();
+      await expectLater(smartReviewQueue(service, lease), throwsFormatException);
+      expect((await service.getCardStats('A1'))[id]!.toJson(), before);
+      expect(calls.where((path) => path.endsWith('/vocabulary')), isEmpty);
+      await service.updateCardAnswerGlobal(800001, false, targetDeckId: 'A1');
+      final queue = await smartReviewQueue(service, lease);
+      expect(queue.single.id, 800001);
+      expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount, 2);
+    });
+  }
+
+  test('SM2 keeps unique private card without fetching topic details', () async {
+    final service = await seedPrivate(99112233, ['private']);
+    final queue = await smartReviewQueue(service, UserScope.instance.capture());
+    expect(queue.single.id, 99112233);
+    expect(queue.single.title, 'private');
+    expect(calls.where((path) => path.endsWith('/lessons')), hasLength(3));
+    offline = true;
+    await expectLater(smartReviewQueue(service, UserScope.instance.capture()),
+        throwsA(isA<PostgrestException>()));
+    expect(calls.where((path) => path.endsWith('/vocabulary')), isEmpty);
   });
 
   test('SM2 loses its lease during an approval read', () async {

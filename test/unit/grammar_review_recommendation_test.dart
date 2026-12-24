@@ -370,7 +370,7 @@ void main() {
 
   test('due/resume and exact explicit skill filter retain rule priority',
       () async {
-    final permitted = <(Set<VocabularyPracticeKind>, bool)>[];
+    final permitted = <(Set<VocabularyPracticeKind>, bool, bool)>[];
     const fallback = FirstLessonSuggestion(
         id: 'reading', title: 'Reading', route: '/reading');
     const review = EntryCheckRecommendation(FirstLessonSuggestion(
@@ -380,8 +380,8 @@ void main() {
         catalog: (_) async => [],
         firstLesson: FirstLessonService(load: (_) async => fallback),
       ),
-      practiceReview: (allowed, grammar) async {
-        permitted.add((Set.of(allowed), grammar));
+      practiceReview: (allowed, grammar, reading) async {
+        permitted.add((Set.of(allowed), grammar, reading));
         return grammar ? review : null;
       },
     );
@@ -390,17 +390,22 @@ void main() {
     expect(permitted, isEmpty);
     expect((await recommender.suggest(
         priority: PracticePriority.reading))?.lesson, same(fallback));
-    expect(permitted, isEmpty);
+    expect(permitted.single.$1, isEmpty);
+    expect(permitted.single.$2, isFalse);
+    expect(permitted.single.$3, isTrue);
     expect(await recommender.suggest(priority: PracticePriority.grammar),
         same(review));
     expect(permitted.last.$1, isEmpty);
     expect(permitted.last.$2, isTrue);
+    expect(permitted.last.$3, isFalse);
     expect(await recommender.suggest(roadmapSkills: {'cefr', 'grammar'}),
         same(review));
     expect(permitted.last.$1, {_cefr});
     expect(permitted.last.$2, isTrue);
+    expect(permitted.last.$3, isFalse);
     expect(await recommender.suggest(roadmapSkills: {'ielts'}), isNull);
     expect(permitted.last.$1, {VocabularyPracticeKind.ielts});
     expect(permitted.last.$2, isFalse);
+    expect(permitted.last.$3, isFalse);
   });
 }

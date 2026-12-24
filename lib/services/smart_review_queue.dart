@@ -26,23 +26,26 @@ Future<List<EduWord>> smartReviewQueue(
   final ids = due.orderedIds.toSet();
   if (ids.isEmpty) return [];
   final eligible = <int, EduWord>{};
+  // Saved IDs lack a namespace. Any second match invalidates the first,
+  // including private and sample cards and topics that cannot be played.
+  final seen = <int>{};
   for (final word in [
     ...await progress.getCustomWords(),
     ...ReadingSampleWords.words
   ]) {
-    if (ids.contains(word.id)) eligible[word.id] = word;
+    if (!ids.contains(word.id)) continue;
+    if (seen.add(word.id)) {
+      eligible[word.id] = word;
+    } else {
+      eligible.remove(word.id);
+    }
   }
   final catalog = CloudLearningCatalog();
-  final catalogIds = ids.difference(eligible.keys.toSet());
-  // A historical due ID has no namespace. A second catalog match must
-  // invalidate the first, even if only one topic is currently playable.
-  final seen = <int>{};
   for (final collection in [
     VocabularyCollection.cefr,
     VocabularyCollection.ieltsLegacy,
     VocabularyCollection.ieltsOpen,
   ]) {
-    if (catalogIds.isEmpty) break;
     lease.validate(writing: true);
     // The bulk payload is only an index. Never render its text or grant
     // access from its source review_status or release readiness.
@@ -51,7 +54,7 @@ Future<List<EduWord>> smartReviewQueue(
       final matches = <int>{};
       for (final row in raw['words'] as List) {
         final id = row['id'] as int;
-        if (!catalogIds.contains(id)) continue;
+        if (!ids.contains(id)) continue;
         if (!seen.add(id)) {
           eligible.remove(id);
           matches.remove(id);
