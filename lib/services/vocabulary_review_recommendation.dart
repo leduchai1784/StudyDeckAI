@@ -165,9 +165,10 @@ class VocabularyReviewRecommendation {
           (row) => row.collection == collection &&
               row.lessonId == progress.catalogLessonId);
     }
-    if (summary == null) return null;
+    final selectedSummary = summary;
+    if (selectedSummary == null) return null;
     _lease.validate(writing: true);
-    final topic = await deadline.run(() => _readTopic(summary));
+    final topic = await deadline.run(() => _readTopic(selectedSummary));
     _lease.validate(writing: true);
     if (topic['id'] != score.deckId ||
         topic['title'] is! String ||
@@ -186,8 +187,8 @@ class VocabularyReviewRecommendation {
       if (word.title.isEmpty) return null;
     }
     if (score.kind == VocabularyPracticeKind.ielts &&
-        (topic['catalog_lesson_id'] != summary.lessonId ||
-            topic['catalog_collection'] != summary.collection.name)) {
+        (topic['catalog_lesson_id'] != selectedSummary.lessonId ||
+            topic['catalog_collection'] != selectedSummary.collection.name)) {
       return null;
     }
     final kindLabel = score.kind == VocabularyPracticeKind.cefr ? 'CEFR' : 'IELTS';
@@ -196,7 +197,7 @@ class VocabularyReviewRecommendation {
         id: score.deckId,
         title: topic['title'] as String,
         route: '/ielts-topic',
-        extra: summary,
+        extra: selectedSummary,
       ),
       'Lần luyện từ vựng $kindLabel gần đây, bạn đúng '
       '${score.correct}/${score.total} câu trong bộ này. '
