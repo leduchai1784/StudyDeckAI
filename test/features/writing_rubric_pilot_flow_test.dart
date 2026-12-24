@@ -1,0 +1,154 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/writing_rubric_adapter.dart';
+import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
+import 'package:studydeck_ai/features/skills/writing/screens/writing_practice_screen.dart';
+
+const prompt = WritingPrompt(
+  id: 'task2-fixture', taskType: WritingTaskType.task2,
+  category: WritingCategory.opinion, categoryLabel: 'Opinion',
+  title: 'Public transport', promptText: 'Should cities invest in public transport?',
+  sampleEssayBand8: 'Sample must not be sent.',
+);
+const imageTask = WritingPrompt(
+  id: 'task1-fixture', taskType: WritingTaskType.task1,
+  category: WritingCategory.barChart, categoryLabel: 'Chart',
+  title: 'Chart', promptText: 'Describe the chart.',
+  imageUrl: 'fixture-image', minWords: 150, sampleEssayBand8: '',
+);
+const excerpt = 'Public transport reduces traffic.';
+final essay = List.filled(70, excerpt).join(' ');
+Map<String,dynamic> output(Map<String,dynamic> input) => {
+  'request_id':input['request_id'],'prompt_id':input['prompt_id'],
+  'rubric_version':input['rubric_version'],'task_type':'task2',
+  'assessment_kind':'practice_estimate',
+  'criteria': [
+    for (final id in ['task_response','coherence','lexical','grammar'])
+      {'id':id, 'score':6.5,'evidence':excerpt,'feedback':'Nhận xét thử nghiệm.'}
+  ],
+  'line_corrections': <Map<String,dynamic>>[],
+  'general_feedback':'Nhận xét kiểm thử.',
+};
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('writer-fixture');
+  });
+  tearDown(() => UserScope.instance.selectForTesting(null));
+
+  WritingRubricAdapter adapter(AiTransport transport) =>
+      WritingRubricAdapter.forTesting(gateway: AiGateway.forTesting(
+          transport:transport,userId:()=>UserScope.instance.owner));
+
+  Future<void> mount(WidgetTester t, WritingRubricAdapter a,
+      {bool granted=true, WritingPrompt question=prompt,
+        String text='', double width=390}) async {
+    t.view.devicePixelRatio=1;
+    t.view.physicalSize=Size(width, width==320 ? 640 : 844);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(theme:AppTheme.lightTheme,
+      builder:(context,child)=>MediaQuery(
+        data:MediaQuery.of(context).copyWith(
+          textScaler:TextScaler.linear(width==320 ? 1.5 : 1)),
+        child:child!),
+      home:WritingPracticeScreen(prompt:question, initialDraft:text,
+        rubricAdapter:a,rubricAccessCheck:() async=>granted)));
+    await t.pumpAndSettle();
+  }
+  Future<void> tap(WidgetTester t,String label) async {
+    final target=find.text(label);
+    await t.ensureVisible(target);
+    await t.pumpAndSettle();
+    await t.tap(target);
+    await t.pump(const Duration(milliseconds:300));
+  }
+
+  for (final width in [320.0,390.0]) {
+    testWidgets('Task2 explicit consent, error/retry and evidence at $width',(t) async {
+      int calls=0;
+      final a=adapter((op,input) async {
+        calls++;
+        expect(op,WritingRubricAdapter.operation);
+        expect(input['essay_text'],essay);
+        expect(input['prompt_text'],prompt.promptText);
+        return calls==1 ? const AiGatewayReply(429,{})
+            : AiGatewayReply(200,{'output':output(input)});
+      });
+      await mount(t,a,text:essay,width:width);
+      await tap(t,'Chấm bài bằng AI');
+      await t.pumpAndSettle();
+      expect(find.text('Gửi bài viết để AI nhận xét?'),findsOneWidget);
+      await tap(t,'Hủy');
+      await t.pumpAndSettle();
+      expect(calls,0);
+      await tap(t,'Chấm bài bằng AI');
+      await t.pumpAndSettle();
+      await tap(t,'Đồng ý và chấm bài');
+      await t.pumpAndSettle();
+      expect(calls,1);
+      expect(find.textContaining('Chưa có điểm AI:'),findsOneWidget);
+      expect(find.textContaining('Ước tính 6.5/9'),findsNothing);
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text,essay);
+      await tap(t,'Thử chấm AI lại');
+      await t.pumpAndSettle();
+      await tap(t,'Đồng ý và chấm bài');
+      await t.pumpAndSettle();
+      expect(calls,2);
+      expect(find.text('Ước tính 6.5/9'),findsOneWidget);
+      expect(find.text(WritingRubricFeedback.notice),findsOneWidget);
+      expect(find.text('Trích bài viết: “$excerpt”'),findsNWidgets(4));
+      expect(find.text('Grammatical Range & Accuracy · 6.5/9'),findsOneWidget);
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text,essay);
+      expect(t.takeException(),isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('unavailable or short text never sends AI and local review survives',(t) async {
+    var calls=0;
+    final a=adapter((_,input) async {
+      calls++;return AiGatewayReply(200,{'output':output(input)});
+    });
+    await mount(t,a,granted:false,text:'My own draft.');
+    expect(find.text('Chấm bài bằng AI'),findsNothing);
+    await tap(t,'Nộp bài');
+    await t.pumpAndSettle();
+    expect(find.text('Chưa có chấm điểm hay nhận xét AI.'),findsOneWidget);
+    await tap(t,'Sửa bài');
+    await t.pumpAndSettle();
+    expect(t.widget<TextField>(find.byType(TextField)).controller!.text,'My own draft.');
+    expect(calls,0);
+    await t.pumpWidget(const SizedBox());
+    await mount(t,a,text:'Short draft.');
+    final button=find.widgetWithText(OutlinedButton,'Chấm bài bằng AI');
+    expect(t.widget<OutlinedButton>(button).onPressed,isNull);
+    expect(calls,0);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('same owner relogin never renders late old estimate',(t) async {
+    final pending=Completer<AiGatewayReply>();
+    late Map<String,dynamic> request;
+    final a=adapter((_,input) {request=input;return pending.future;});
+    await mount(t,a,text:essay);
+    await tap(t,'Chấm bài bằng AI');
+    await t.pumpAndSettle();
+    await tap(t,'Đồng ý và chấm bài');
+    UserScope.instance.selectForTesting('B');
+    UserScope.instance.selectForTesting('writer-fixture');
+    await t.pump();
+    pending.complete(AiGatewayReply(200,{'output':output(request)}));
+    await t.pumpAndSettle();
+    expect(find.text('Phiên viết đã kết thúc vì tài khoản thay đổi.'),findsOneWidget);
+    expect(find.text('Ước tính 6.5/9'),findsNothing);
+    expect(find.byType(TextField),findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+}

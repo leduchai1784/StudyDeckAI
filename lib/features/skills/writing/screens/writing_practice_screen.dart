@@ -3,7 +3,8 @@ import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../core/storage/scoped_temporary_files.dart';
 import '../../../../core/storage/user_scope.dart';
 import '../../../ai_tutor/services/ai_error.dart';
-import '../../../ai_tutor/services/ai_evaluation_parser.dart';
+import '../../../ai_tutor/services/ai_gateway.dart';
+import '../../../ai_tutor/services/writing_rubric_adapter.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
@@ -18,12 +19,17 @@ class WritingPracticeScreen extends StatefulWidget {
   final WritingPrompt prompt;
   final String initialDraft;
   final ValueChanged<String>? onDraftChanged;
+  // Explicit fixture boundaries; production uses the dedicated gated pilot.
+  final WritingRubricAdapter? rubricAdapter;
+  final Future<bool> Function()? rubricAccessCheck;
 
   const WritingPracticeScreen({
     super.key,
     required this.prompt,
     this.initialDraft = '',
     this.onDraftChanged,
+    this.rubricAdapter,
+    this.rubricAccessCheck,
   });
 
   @override
@@ -37,9 +43,19 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   final TextEditingController _textController = TextEditingController();
   final _reportKey = GlobalKey();
   final _editorFocus = FocusNode();
-  // The current gateway supports chat only. Keep in sync with WritingHubScreen.
-  bool get _aiAvailable => false;
-  static const _aiMinimum = 50;
+  late final WritingRubricAdapter _rubric =
+      widget.rubricAdapter ?? WritingRubricAdapter.pilot();
+  bool _rubricGranted = false;
+  bool get _rubricAvailable => _rubricGranted && _rubric.isAvailable &&
+      _lease.isCurrent;
+  // OCR and image assessment remain unavailable; Task 2 is text only.
+  bool get _ocrAvailable => false;
+  bool _confirmingRubric = false;
+  String? _rubricError;
+  int get _rubricMinimum => widget.prompt.minWords > 250
+      ? widget.prompt.minWords : 250;
+  bool get _isTask2 => widget.prompt.taskType == WritingTaskType.task2 &&
+      (widget.prompt.imageUrl?.trim().isEmpty ?? true);
   int _wordCount = 0;
   int _elapsedSeconds = 0;
   Timer? _timer;
@@ -52,7 +68,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   // AI Evaluation state
   bool _isEvaluating = false;
   bool _reviewingLocally = false;
-  WritingEvaluationResult? _evaluationResult;
+  WritingRubricFeedback? _evaluationResult;
 
   // External Attachment state (Image OCR, Word, PDF)
   File? _attachedFile;
@@ -68,6 +84,18 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     _wordCount = _countWords(widget.initialDraft);
     _lease.scope.addListener(_accountChanged);
     _startTimer();
+    unawaited(_checkRubricAccess());
+  }
+
+  Future<void> _checkRubricAccess() async {
+    if (!_isTask2 || !_rubric.isAvailable || !_lease.isCurrent) return;
+    try {
+      final allowed = await (widget.rubricAccessCheck ??
+          AiGateway.mayUseWritingRubric)();
+      if (mounted && _lease.isCurrent) setState(() => _rubricGranted = allowed);
+    } catch (_) {
+      // No pilot access is the safe fallback.
+    }
   }
 
   @override
@@ -84,7 +112,16 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     _timer?.cancel();
     _editorFocus.unfocus();
     _textController.clear();
-    setState(() => _wordCount = 0);
+    setState(() {
+      _wordCount = 0;
+      _evaluationResult = null;
+      _rubricError = null;
+      _rubricGranted = false;
+      _attachedFile = null;
+      _attachedFileName = null;
+      _attachedFileType = null;
+      _attachedFileSize = null;
+    });
   }
 
   void _startTimer() {
@@ -108,6 +145,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     setState(() {
       _wordCount = _countWords(text);
       _evaluationResult = null;
+      _rubricError = null;
     });
   }
 
@@ -561,72 +599,78 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     }
   }
 
+  bool get _canEvaluateRubric => _rubricAvailable && _canSubmit &&
+      !_confirmingRubric && _wordCount >= _rubricMinimum &&
+      _textController.text.trim().length <= 16000;
+
   Future<void> _evaluateEssayWithAI() async {
-    FocusScope.of(context).unfocus();
-    // If text is too short but an image was attached and not yet OCR'd, auto OCR first
-    if (_wordCount < _aiMinimum &&
-        _attachedFile != null &&
-        _attachedFileType == 'image') {
-      await _extractTextFromAttachment();
-    }
-
-    if (!mounted) return;
-
+    if (!_canEvaluateRubric) return;
+    _editorFocus.unfocus();
     final text = _textController.text.trim();
-    if (_wordCount < _aiMinimum) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-              'Bài viết cần đạt tối thiểu 50 từ để Giám khảo AI chấm điểm!'),
-          backgroundColor: Color(0xFFEF4444),
+    // Consent covers only this exact draft, not attachments or future essays.
+    setState(() => _confirmingRubric = true);
+    bool confirmed = false;
+    try {
+      confirmed = (await showDialog<bool>(
+        context: context,
+        builder: (ctx) => ListenableBuilder(
+          listenable: _lease.scope,
+          builder: (_, __) => AlertDialog(
+            title: const Text('Gửi bài viết để AI nhận xét?'),
+            content: Text(_lease.isCurrent
+                ? 'Gửi nội dung đề và bài viết đang nhập tới dịch vụ Gemini để ước tính theo 4 tiêu chí. Không gửi tệp đính kèm. Kết quả chỉ để luyện tập, không phải điểm IELTS chính thức.'
+                : 'Phiên viết đã kết thúc vì tài khoản thay đổi.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Hủy')),
+              if (_lease.isCurrent)
+                FilledButton(onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('Đồng ý và chấm bài')),
+            ],
+          ),
         ),
-      );
-      return;
+      )) == true;
+    } finally {
+      if (mounted) setState(() => _confirmingRubric = false);
     }
+    if (!mounted || !confirmed || !_canEvaluateRubric ||
+        text != _textController.text.trim()) return;
 
+    final running = _isTimerRunning;
     setState(() {
       _isEvaluating = true;
+      _isTimerRunning = false;
+      _evaluationResult = null;
+      _rubricError = null;
     });
-
     try {
-      final output = await _aiService.evaluateWriting(
-          prompt: widget.prompt.promptText, text: text);
-      if (!mounted || text != _textController.text.trim()) return;
-      final result = AiEvaluationParser.writing(output,
-          text: text,
-          wordCount: _wordCount,
-          task1: widget.prompt.taskType == WritingTaskType.task1);
+      final result = await _rubric.evaluate(prompt: widget.prompt, essay: text);
+      if (!mounted || !_lease.isCurrent ||
+          text != _textController.text.trim()) return;
       setState(() => _evaluationResult = result);
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_lease.isCurrent) return;
         final report = _reportKey.currentContext;
         if (report != null) Scrollable.ensureVisible(report);
       });
     } catch (error) {
-      if (mounted) {
-        setState(() => _evaluationResult = null);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AiException.messageFor(error))));
+      if (mounted && _lease.isCurrent && text == _textController.text.trim()) {
+        setState(() => _rubricError = AiException.messageFor(error));
       }
     } finally {
-      if (mounted) setState(() => _isEvaluating = false);
+      if (mounted && _lease.isCurrent) setState(() {
+        _isEvaluating = false;
+        _isTimerRunning = running;
+      });
     }
   }
 
-  bool get _canSubmit {
-    if (!_lease.isCurrent || _isEvaluating || _isExtractingText ||
-        _reviewingLocally) {
-      return false;
-    }
-    if (!_aiAvailable) return _wordCount > 0;
-    return _wordCount >= _aiMinimum || _attachedFileType == 'image';
-  }
+  bool get _canSubmit =>
+      _lease.isCurrent && !_isEvaluating && !_confirmingRubric &&
+      !_isExtractingText && !_reviewingLocally && _wordCount > 0;
 
   Future<void> _submitEssay() async {
     if (!_canSubmit) return;
-    if (_aiAvailable) {
-      await _evaluateEssayWithAI();
-      return;
-    }
     _editorFocus.unfocus();
     final running = _isTimerRunning;
     setState(() {
@@ -788,11 +832,16 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                 const SizedBox(height: AppSpace.s12),
 
                 if (!preview) ...[
-                  if (!_aiAvailable)
+                  if (!_rubricAvailable)
                     const Padding(
                         padding: EdgeInsets.only(bottom: 12),
                         child: Text(
                             'Chấm chữa bằng AI hiện chưa khả dụng. Nộp bài để tự xem lại.')),
+                  if (_rubricAvailable)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text('Thử chấm Writing Task 2 theo 4 tiêu chí. Cần tối thiểu $_rubricMinimum từ; kết quả chỉ là ước tính luyện tập.'),
+                    ),
                   ExpansionTile(
                       dense: true,
                       tilePadding: EdgeInsets.zero,
@@ -813,8 +862,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                   _buildEditorTextArea(),
                   const SizedBox(height: 14),
 
-                  if (_evaluationResult == null)
-                    ElevatedButton.icon(
+                  ElevatedButton.icon(
                       onPressed: _canSubmit ? _submitEssay : null,
                       icon: _isEvaluating
                           ? const SizedBox(
@@ -845,6 +893,18 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                       ),
                     ),
 
+                  if (_rubricAvailable) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _canEvaluateRubric ? _evaluateEssayWithAI : null,
+                      icon: const Icon(Icons.auto_awesome_outlined),
+                      label: Text(_rubricError != null
+                          ? 'Thử chấm AI lại' : 'Chấm bài bằng AI'),
+                    ),
+                    if (_rubricError != null)
+                      Text('Chưa có điểm AI: $_rubricError. Bản nháp vẫn còn.',
+                          style: TextStyle(color: AppColors.of(context).error)),
+                  ],
                   // 5. AI Evaluation Report Result Card
                   if (_evaluationResult != null) ...[
                     const SizedBox(height: AppSpace.s16),
@@ -956,7 +1016,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
             'TXT tự nhập vào bài viết. Với Word và PDF, hãy sao chép nội dung vào ô viết.',
             style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: AppSpace.s8),
-        if (_aiAvailable) ...[
+        if (_ocrAvailable) ...[
 // 1. Chụp ảnh camera
           OutlinedButton.icon(
             onPressed: () => _pickImage(ImageSource.camera),
@@ -1322,198 +1382,70 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     );
   }
 
-  Widget _buildEvaluationReport(WritingEvaluationResult result) {
+  Widget _buildEvaluationReport(WritingRubricFeedback result) {
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF86EFAC), width: 1.5),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
+        border: Border.all(color: colors.outline, width: 1.5),
+        boxShadow: const [AppColors.cardShadow],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Overall Band Header
-          Wrap(
-            runSpacing: AppSpace.s8,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFA7F3D0)),
-                ),
-                child: Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    const Icon(Icons.verified_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFF059669)),
-                    const SizedBox(width: AppSpace.s4),
-                    Text(
-                      'Band ${result.overallBand.toStringAsFixed(1)}',
-                      style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF065F46)),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                'Ước tính AI • Tham khảo',
-                style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    color: AppColors.of(context).onSurfaceVariant,
-                    fontWeight: FontWeight.w500),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
+          Text('Kết quả AI • ${result.wordCount} từ', style: type.titleMedium),
+          const SizedBox(height: 8),
+          Text('Ước tính ${result.practiceEstimate.toStringAsFixed(1)}/9',
+              style: type.headlineSmall),
+          const SizedBox(height: 6),
+          const Text(WritingRubricFeedback.notice),
+          const SizedBox(height: 12),
           Text(result.generalFeedback),
-          const SizedBox(height: 14),
-          // 4 Criteria Scores
-          Text(
-            'Chi tiết 4 tiêu chí chấm thi IELTS Writing:',
-            style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppColors.of(context).onSurface),
-          ),
-          const SizedBox(height: AppSpace.s8),
-          ...result.criteria.map((c) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(10),
+          const SizedBox(height: 16),
+          Text('Chi tiết 4 tiêu chí', style: type.titleSmall),
+          for (final criterion in result.criteria)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.of(context).surfaceContainerLow,
+                color: colors.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                    color: AppColors.of(context).outline, width: 1.5),
+                border: Border.all(color: colors.outline),
               ),
-              child: Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.of(context).primary,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      c.score.toStringAsFixed(1),
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.s8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${c.criterion} (${c.criterionVi})',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelMedium!
-                              .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onSurface),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          c.feedback,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall!
-                              .copyWith(
-                                  color:
-                                      AppColors.of(context).onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
+                  Text('${criterion.label} · ${criterion.score.toStringAsFixed(1)}/9',
+                      style: type.titleSmall),
+                  const SizedBox(height: 6),
+                  Text('Trích bài viết: “${criterion.evidence}”'),
+                  const SizedBox(height: 6),
+                  Text(criterion.feedback),
                 ],
               ),
-            );
-          }),
-          const SizedBox(height: 14),
-
-          // Line by line corrections
-          if (result.lineCorrections.isNotEmpty) ...[
-            Text(
-              'Sửa lỗi ngữ pháp & câu từ (Line-by-line):',
-              style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.of(context).onSurface),
             ),
-            const SizedBox(height: AppSpace.s8),
-            ...result.lineCorrections.map((corr) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFFECACA)),
-                ),
+          if (result.corrections.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text('Gợi ý sửa câu', style: type.titleSmall),
+            for (final correction in result.corrections)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '❌ Câu gốc: "${corr.originalSentence}"',
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall!
-                          .copyWith(color: const Color(0xFF991B1B)),
-                    ),
-                    const SizedBox(height: AppSpace.s4),
-                    Text(
-                      '✅ Sửa lại: "${corr.correctedSentence}"',
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF166534)),
-                    ),
-                    const SizedBox(height: AppSpace.s4),
-                    Text(
-                      '💡 ${corr.explanation}',
-                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                          color: AppColors.of(context).onSurfaceVariant),
-                    ),
+                    Text('Câu gốc: ${correction.originalSentence}'),
+                    Text('Gợi ý: ${correction.correctedSentence}'),
+                    Text(correction.explanation),
+                    const Divider(),
                   ],
                 ),
-              );
-            }),
-            const SizedBox(height: AppSpace.s12),
+              ),
           ],
-
-          // Upgraded Essay Sample
-          Text(
-            'Bài viết tham khảo:',
-            style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppColors.of(context).onSurface),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0FDF4),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFF86EFAC)),
-            ),
-            child: Text(
-              result.upgradedEssay,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium!
-                  .copyWith(color: const Color(0xFF166534), height: 1.45),
-            ),
-          ),
+          const SizedBox(height: 8),
+          const Text('Chỉ hiển thị trong phiên viết này; chưa lưu điểm vào tiến độ.'),
         ],
       ),
     );

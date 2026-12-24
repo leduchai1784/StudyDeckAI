@@ -1,0 +1,41 @@
+name: Writing Task 2 isolated pilot
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/writing-rubric-pilot.yml'
+      - 'tool/writing-rubric-isolated/**'
+      - 'tool/test_writing_rubric_reservation.mjs'
+      - 'tool/package_writing_rubric_pilot.sh'
+      - 'lib/features/ai_tutor/services/writing_rubric_adapter.dart'
+      - 'lib/features/ai_tutor/services/ai_gateway.dart'
+      - 'lib/features/skills/writing/screens/writing_practice_screen.dart'
+      - 'test/features/writing_rubric_pilot_flow_test.dart'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify private pilot contract using only injected fixtures
+        run: npm exec --yes --package=deno@2.5.6 -- deno test tool/writing-rubric-isolated/handler_test.ts
+      - name: Test isolated reservation SQL (no cloud)
+        run: |
+          npm install --prefix scratch/phase3-db --no-save @electric-sql/pglite@0.6.3
+          node tool/test_writing_rubric_reservation.mjs
+      - name: Package and check exact isolated function entry (no deployment)
+        run: |
+          out="$RUNNER_TEMP/writing-rubric-bundle"
+          target="$(bash tool/package_writing_rubric_pilot.sh "$out")"
+          test "$(basename "$target")" = ai-writing-rubric-pilot
+          test "$(find "$target" -maxdepth 1 -type f | wc -l)" -eq 2
+          (cd "$target" && sha256sum -c "$out/SHA256SUMS")
+          npm exec --yes --package=deno@2.5.6 -- deno check "$target/index.ts"
+          if bash tool/package_writing_rubric_pilot.sh "$out"; then exit 1; fi
