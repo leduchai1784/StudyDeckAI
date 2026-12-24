@@ -17,6 +17,7 @@ import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/models/vocabulary_completeness.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import 'package:studydeck_ai/shared/widgets/material_progress_widgets.dart';
 import 'package:studydeck_ai/shared/widgets/learn_hub.dart';
@@ -109,8 +110,25 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
+    final observer = timeObserver;
     await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
+      MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        routerConfig: router,
+        // Match the production inherited phase scope when asserting route
+        // activity. Freeze the measured clock: this test checks routes/score.
+        builder: observer == null
+            ? null
+            : (_, child) => StudyTimeTracking(
+                  active: observer.active,
+                  observer: observer,
+                  meter: StudyTimeMeter(
+                    elapsedMilliseconds: () => 0,
+                    wallNow: () => DateTime(2026, 12, 24, 9),
+                  ),
+                  child: child!,
+                ),
+      ),
     );
     await tester.pumpAndSettle();
     return router;
@@ -200,6 +218,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 1280));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final timeObserver = StudyTimeNavigatorObserver();
+    addTearDown(() {
+      timeObserver.active.dispose();
+      timeObserver.revision.dispose();
+    });
     await build(tester, _Catalog(), timeObserver: timeObserver);
     expect(timeObserver.active.value, isFalse);
     await tester.tap(find.text('A2'));
@@ -250,6 +272,7 @@ void main() {
     expect(timeObserver.active.value, isTrue);
     expect(tester.widget<FlashcardReviewScreen>(deck).level, 'A2');
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets(

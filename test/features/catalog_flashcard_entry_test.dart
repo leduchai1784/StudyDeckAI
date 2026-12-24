@@ -17,6 +17,7 @@ import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
 
 class _IeltsTopicsFixture extends CloudLearningCatalog {
   bool revoked = false;
@@ -138,11 +139,27 @@ void main() {
           ],
         );
         await tester.pumpWidget(
-          MaterialApp.router(routerConfig: router, theme: AppTheme.lightTheme),
+          MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.lightTheme,
+            // Production phases need the inherited tracker scope, not just a
+            // NavigatorObserver attached to static route names. This fixture
+            // checks route activity only and gives no measured time.
+            builder: (_, child) => StudyTimeTracking(
+              active: timeObserver.active,
+              observer: timeObserver,
+              meter: StudyTimeMeter(
+                elapsedMilliseconds: () => 0,
+                wallNow: () => DateTime(2026, 12, 24, 9),
+              ),
+              child: child!,
+            ),
+          ),
         );
         await tester.pumpAndSettle();
         expect(find.text('Học bộ thẻ'), findsOneWidget);
-        expect(timeObserver.active.value, isFalse);
+        // This detail already displays actual vocabulary material.
+        expect(timeObserver.active.value, isTrue);
         await tester.tap(find.text('Học bộ thẻ'));
         await tester.pumpAndSettle();
         final screen = tester.widget<FlashcardReviewScreen>(
@@ -215,10 +232,13 @@ void main() {
         }
         router.pop();
         await tester.pumpAndSettle();
-        expect(timeObserver.active.value, isFalse);
+        // Back to the visible vocabulary detail, not the catalog list.
+        expect(timeObserver.active.value, isTrue);
         expect(find.text('Học bộ thẻ'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
         router.dispose();
+        timeObserver.active.dispose();
+        timeObserver.revision.dispose();
       },
     );
   }
