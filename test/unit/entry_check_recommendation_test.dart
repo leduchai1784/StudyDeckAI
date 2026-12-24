@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/features/onboarding/domain/practice_priority.dart';
 import 'package:studydeck_ai/features/placement_test/domain/entry_check.dart';
+import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/services/entry_check_recommendation.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
 
@@ -28,6 +29,36 @@ Map<String, dynamic> grammar(String id, String title,
         for (final title in subtopics) {'title': title}
       ],
     };
+
+CefrStarterResolver cefrFixture({bool pending = false}) {
+  final summaries = [
+    for (final (index, level) in (pending ? ['A1', 'A2'] : ['A1']).indexed)
+      VocabularyTopicSummary(
+          collection: VocabularyCollection.cefr, courseId: 'combined-cefr',
+          lessonId: 'combined-cefr-$level', title: 'CEFR $level',
+          orderIndex: index, releaseDescription: 'combined-release',
+          cefrLevel: level, sources: [VocabularyTopicSummary(
+              collection: VocabularyCollection.cefr, courseId: 'fixture-base',
+              lessonId: 'fixture-$level', title: 'Base $level',
+              orderIndex: index, releaseDescription: 'base-release')]),
+  ];
+  return CefrStarterResolver(
+    readPage: () async => VocabularyCatalogPage(items: summaries,
+        totalTopics: summaries.length, nextOffset: null,
+        releaseDescription: 'combined-release'),
+    readTopic: (summary) async => {
+      'id': summary.cefrLevel,
+      'title': summary.title,
+      'catalog_preview': pending && summary.cefrLevel == 'A2',
+      'words': [
+        {'id': 17, 'title': 'umbrella', 'viword': 'ô',
+          'description': 'definition', 'part_of_speech': 'noun',
+          'transcription': '/test/', 'example': 'example',
+          if (pending && summary.cefrLevel == 'A1') 'review_status': 'pending_review'},
+      ],
+    },
+  );
+}
 
 const fallback = FirstLessonSuggestion(
     id: 'catalog-reading-1',
@@ -65,15 +96,8 @@ void main() {
             ? [
                 grammar('grammar-a2', 'Grammar A2', subtopics: ['Quá khứ đơn'])
               ]
-            : [
-                {
-                  'id': 'everyday-words',
-                  'title': 'Everyday objects',
-                  'words': [
-                    {'title': 'umbrella', 'review_status': 'approved'}
-                  ]
-                }
-              ],
+            : [],
+        cefrStarter: cefrFixture(),
         firstLesson: FirstLessonService(load: (_) async => null));
     final grammarResult = await recommender.suggest(
         completed(wrong: {'q1', 'q6'}),
@@ -82,8 +106,10 @@ void main() {
     final vocabularyResult = await recommender.suggest(
         completed(wrong: {'q1', 'q6'}),
         priority: PracticePriority.vocabulary);
-    expect(vocabularyResult!.lesson.id, 'everyday-words');
+    expect(vocabularyResult!.lesson.id, 'A1');
     expect(vocabularyResult.lesson.route, '/ielts-topic');
+    expect(vocabularyResult.lesson.extra, isA<VocabularyTopicSummary>());
+    expect(vocabularyResult.reason, contains('umbrella'));
   });
 
   test('missing matching topic returns genuine setup fallback without q6 claim',
@@ -203,23 +229,8 @@ void main() {
   test('pending vocabulary content cannot become a matched recommendation',
       () async {
     final recommender = EntryCheckRecommender(
-        catalog: (_) async => [
-              {
-                'id': 'pending-words',
-                'title': 'Pending',
-                'words': [
-                  {'title': 'umbrella', 'review_status': 'pending_review'}
-                ]
-              },
-              {
-                'id': 'preview-words',
-                'title': 'Preview',
-                'catalog_preview': true,
-                'words': [
-                  {'title': 'umbrella'}
-                ]
-              },
-            ],
+        catalog: (_) async => [],
+        cefrStarter: cefrFixture(pending: true),
         firstLesson: FirstLessonService(load: (_) async => null));
     expect(
         await recommender.suggest(completed(wrong: {'q1'}),
