@@ -84,12 +84,14 @@ void main() {
     VocabularyReviewTopicReader? readTopic,
     Map<String, UserDeckProgress>? progress,
     Duration maxWait = VocabularyReviewRecommendation.defaultMaxWait,
+    Duration Function()? monotonicNow,
   }) =>
       VocabularyReviewRecommendation(
         decks: progress ?? decks(),
         scope: scope,
         now: () => _now,
         maxWait: maxWait,
+        monotonicNow: monotonicNow,
         readHistory: readHistory,
         readCefrPage: readCefrPage ?? (_) async => page(_cefrSummary),
         readPage: readPage ?? (_, __) async => page(_ieltsSummary),
@@ -224,13 +226,18 @@ void main() {
     expect(await service().suggest({cefr}), isNull);
   });
 
-  test('one deadline stops later source and catalog calls after a slow read',
-      () async {
+  testWidgets('one deadline stops later source and catalog calls after a slow read',
+      (tester) async {
     final slowHistory = Completer<List<VocabularyPracticeScore>>();
     var historyReads = 0;
     var catalogReads = 0;
+    var completed = false;
+    EntryCheckRecommendation? result;
     final pending = service(
       maxWait: const Duration(milliseconds: 100),
+      // Deterministically simulate a timer firing before the stopwatch reaches
+      // its deadline. The timer expiry itself must be terminal.
+      monotonicNow: () => Duration.zero,
       readHistory: (_) {
         historyReads++;
         return slowHistory.future;
@@ -244,11 +251,74 @@ void main() {
         return page(_ieltsSummary);
       },
     ).suggest({cefr, ielts});
-    expect(await pending, isNull);
+    unawaited(pending.then((value) {
+      result = value;
+      completed = true;
+    }));
+    await tester.pump(const Duration(milliseconds: 99));
+    expect(completed, isFalse);
+    expect(historyReads, 1);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(completed, isTrue);
+    expect(result, isNull);
     slowHistory.complete([score('late', 0)]);
-    await Future<void>.delayed(Duration.zero);
+    await tester.pump();
     expect(historyReads, 1);
     expect(catalogReads, 0);
+  });
+
+  testWidgets('one monotonic budget is shared with catalog summary reads',
+      (tester) async {
+    var elapsed = Duration.zero;
+    final slowPage = Completer<VocabularyCatalogPage>();
+    var summaryReads = 0;
+    var detailReads = 0;
+    var completed = false;
+    EntryCheckRecommendation? result;
+    unawaited(service(
+      maxWait: const Duration(milliseconds: 100),
+      monotonicNow: () => elapsed,
+      readHistory: (_) async {
+        elapsed = const Duration(milliseconds: 40);
+        return [score('miss', 0)];
+      },
+      readCefrPage: (_) {
+        summaryReads++;
+        return slowPage.future;
+      },
+      readTopic: (summary) async {
+        detailReads++;
+        return topic(summary);
+      },
+    ).suggest({cefr}).then((value) {
+      result = value;
+      completed = true;
+    }));
+    await tester.pump();
+    expect(summaryReads, 1);
+    await tester.pump(const Duration(milliseconds: 59));
+    expect(completed, isFalse);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(completed, isTrue);
+    expect(result, isNull);
+    slowPage.complete(page(_cefrSummary));
+    await tester.pump();
+    expect(summaryReads, 1);
+    expect(detailReads, 0);
+  });
+
+  test('upstream source timeout before own deadline can try other proof',
+      () async {
+    final result = await service(
+      monotonicNow: () => Duration.zero,
+      readHistory: (kind) async {
+        if (kind == cefr) throw TimeoutException('Source failed early');
+        return [score('ielts-miss', 0, kind: ielts)];
+      },
+    ).suggest({cefr, ielts});
+    expect(result?.lesson.extra, same(_ieltsSummary));
   });
 
   testWidgets('Home fallback does not wait beyond optional review deadline',
