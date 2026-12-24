@@ -17,11 +17,11 @@ Map<String, dynamic> outcome(String attempt, int correct) => {
       'score_origin': 'server_exact_v1',
     };
 
-ReadingFullPracticeScore score(int i, int correct, {int day = 1}) =>
+ReadingFullPracticeScore score(int i, int correct, {int day = 1, int answered = 40}) =>
     ReadingFullPracticeScore.fromOutcome(
         examId: ReadingFullPracticeScore.testId,
         attemptId: id(i),
-        answeredCount: 40,
+        answeredCount: answered,
         receivedAt: DateTime.utc(2026, 12, day),
         outcome: outcome(id(i), correct));
 
@@ -46,6 +46,7 @@ void main() {
             receivedAt: DateTime.utc(2026, 12, 1),
             outcome: data);
     expect(parse(valid).correct, 0);
+    expect(parse(valid).answeredCount, 0);
     expect(() => parse(valid, exam: 'cam-15-3'), throwsFormatException);
     expect(() => parse(valid, answered: 41), throwsFormatException);
     expect(() => parse(valid, answered: -1), throwsFormatException);
@@ -77,15 +78,43 @@ void main() {
     expect((await repo.readReceipts()).single.receivedAt,
         DateTime.utc(2026, 12, 1));
     await expectLater(repo.record(score(1, 1)), throwsFormatException);
+    await expectLater(repo.record(score(1, 0, answered: 2)), throwsFormatException);
+    expect((await repo.readReceipts()).single.answeredCount, 40);
     final storage = UserScopedStorage();
     final raw = await storage.run(() async =>
         (await storage.open()).getString(ReadingFullScoreRepository.key));
     final row = (jsonDecode(raw!) as List).single as Map;
     expect(row.keys, unorderedEquals(['attemptId', 'testId', 'releaseId',
-      'score', 'total', 'receivedAt', 'origin']));
+      'score', 'total', 'receivedAt', 'origin', 'answeredCount']));
     expect(row['testId'], 'cam-15-4');
     expect(row['releaseId'], ReadingFullPracticeScore.releaseId);
     expect(row['origin'], 'server_exact_v1');
+    expect(row['answeredCount'], 40);
+  });
+
+  test('legacy seven fields stay visible but never gain a frozen answer count',
+      () async {
+    final repo = ReadingFullScoreRepository();
+    final raw = score(1, 3, answered: 5).toJson()..remove('answeredCount');
+    final legacy = ReadingFullPracticeScore.fromJson(raw);
+    expect(legacy.answeredCount, isNull);
+    expect(legacy.toJson(), raw);
+    await repo.record(legacy);
+    await repo.record(score(1, 3, day: 2, answered: 5));
+    final saved = (await repo.readReceipts()).single;
+    expect(saved.correct, 3);
+    expect(saved.answeredCount, isNull);
+    expect(saved.receivedAt, DateTime.utc(2026, 12, 1));
+    expect((await repo.readEvidence()).correct, 3);
+    for (final invalid in [null, -1, 2, 41, 5.0, '5']) {
+      expect(() => ReadingFullPracticeScore.fromJson({
+        ...raw, 'answeredCount': invalid,
+      }), throwsFormatException);
+    }
+    final exact = ReadingFullPracticeScore.fromJson({
+      ...raw, 'answeredCount': 5,
+    });
+    expect(exact.answeredCount, 5);
   });
 
   test('latest 20 bounded; stale duplicate does not replace newer evidence',

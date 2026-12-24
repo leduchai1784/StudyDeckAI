@@ -372,6 +372,9 @@ void main() {
         () => ReadingFullScoreRepository().readEvidence());
     expect(receipt?.correct, 3);
     expect(receipt?.count, 1);
+    final retained = await tester.runAsync(
+        () => ReadingFullScoreRepository().readReceipts());
+    expect(retained?.single.answeredCount, 5);
     UserScope.instance.selectForTesting('another-fixture-reader');
     final other = await tester.runAsync(
         () => ReadingFullScoreRepository().readEvidence());
@@ -441,6 +444,7 @@ void main() {
       } else {
         expect(rows!.single.attemptId, _attempt);
         expect(rows.single.correct, 0);
+        expect(rows.single.answeredCount, 0);
       }
     });
   }
@@ -469,6 +473,9 @@ void main() {
       expect(saved?.correct, 0);
       expect(saved?.total, 40);
       expect(saved?.count, 1);
+      final retained = await tester.runAsync(
+          () => ReadingFullScoreRepository().readReceipts());
+      expect(retained?.single.answeredCount, 0);
       expect(store.writes, hasLength(2));
       expect(store.writes.last, store.writes.first);
       await waitFor(tester, find.text('Câu sai (0)'));
