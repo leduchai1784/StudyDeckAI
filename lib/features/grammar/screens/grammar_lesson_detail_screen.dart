@@ -14,6 +14,7 @@ import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/grammar_study_checkpoint_repository.dart';
 import '../../../services/grammar_score_repository.dart';
 import '../../../services/grammar_nouns_assessment_service.dart';
+import '../../../services/grammar_remaining_assessment_service.dart';
 import '../../../services/grammar_timebox_service.dart';
 import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scoped_storage.dart';
@@ -82,50 +83,73 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   String? _submissionError;
   AssessmentService? _assessment;
   GrammarNounsAssessmentService? _nounsAssessment;
-  final _nounsBackendSections = <String>{};
-  final _nounsChecking = <String>{};
-  final _nounsReady = <String, bool>{};
-  int _nounsGeneration = 0;
+  GrammarRemainingAssessmentService? _remainingAssessment;
+  final _exactBackendSections = <String, String>{};
+  final _exactChecking = <String>{};
+  final _exactReady = <String, bool>{};
+  int _exactGeneration = 0;
 
-  // Legacy attempts keep their original transport. New Nouns sessions may
-  // use only the exact bounded release, never the generic assessment RPC.
-  bool _usesNounsRelease(String sectionId) =>
-      CloudLearningCatalog.enabled &&
-      _lesson?.id == GrammarNounsAssessmentService.lessonId &&
-      (!_attemptIds.containsKey(sectionId) ||
-          _nounsBackendSections.contains(sectionId));
+  // Legacy opaque attempts keep their original transport. New exact lessons
+  // use solely their dedicated backend; disabled/mismatched stays reference.
+  String? _exactBackendFor(String sectionId) {
+    if (!CloudLearningCatalog.enabled) return null;
+    final lessonId = _lesson?.id;
+    final candidate = lessonId == GrammarNounsAssessmentService.lessonId
+        ? GrammarNounsAssessmentService.backend
+        : lessonId != null &&
+                GrammarRemainingAssessmentService.supportsLesson(lessonId)
+            ? GrammarRemainingAssessmentService.backend
+            : null;
+    if (candidate == null ||
+        (_attemptIds.containsKey(sectionId) &&
+            _exactBackendSections[sectionId] != candidate)) {
+      return null;
+    }
+    return candidate;
+  }
 
-  bool _nounsUnavailable(String sectionId) =>
-      _usesNounsRelease(sectionId) && _nounsReady[sectionId] != true;
+  bool _exactUnavailable(String sectionId) =>
+      _exactBackendFor(sectionId) != null && _exactReady[sectionId] != true;
 
   GrammarNounsAssessmentService get _nounsService =>
       _nounsAssessment ??= GrammarNounsAssessmentService(
         SupabaseService.instance.client,
       );
 
-  Future<void> _checkNounsSection(GrammarSubTopic? sub,
+  GrammarRemainingAssessmentService get _remainingService =>
+      _remainingAssessment ??= GrammarRemainingAssessmentService(
+        SupabaseService.instance.client,
+      );
+
+  Future<void> _checkExactSection(GrammarSubTopic? sub,
       {bool retry = false}) async {
     final lesson = _lesson;
     if (!mounted || lesson == null || sub == null ||
-        !_draftStorage.lease.isCurrent || !_usesNounsRelease(sub.id) ||
-        _nounsChecking.contains(sub.id) ||
-        (!retry && _nounsReady.containsKey(sub.id))) {
+        !_draftStorage.lease.isCurrent ||
+        _exactChecking.contains(sub.id) ||
+        (!retry && _exactReady.containsKey(sub.id))) {
       return;
     }
-    final generation = _nounsGeneration;
-    setState(() => _nounsChecking.add(sub.id));
+    final backend = _exactBackendFor(sub.id);
+    if (backend == null) return;
+    final generation = _exactGeneration;
+    setState(() => _exactChecking.add(sub.id));
     bool available = false;
     try {
-      await _nounsService.checkSection(lesson.id, sub);
+      if (backend == GrammarNounsAssessmentService.backend) {
+        await _nounsService.checkSection(lesson.id, sub);
+      } else {
+        await _remainingService.checkSection(lesson.id, sub);
+      }
       available = _draftStorage.lease.isCurrent;
     } catch (_) {
       // Reference browsing survives unavailable/unreleased/changed scoring.
     }
     if (mounted && _draftStorage.lease.isCurrent && _lesson == lesson &&
-        generation == _nounsGeneration) {
+        generation == _exactGeneration) {
       setState(() {
-        _nounsChecking.remove(sub.id);
-        _nounsReady[sub.id] = available;
+        _exactChecking.remove(sub.id);
+        _exactReady[sub.id] = available;
       });
     }
   }
@@ -155,7 +179,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     final sub = _currentSubtopic;
     final lesson = _lesson;
     if (sub == null || lesson == null || _submitting || _reviewed(sub.id) ||
-        _nounsUnavailable(sub.id)) {
+        _exactUnavailable(sub.id)) {
       return;
     }
     final answers = Map<int, int>.from(_currentAnswers);
@@ -167,19 +191,23 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       _submissionError = null;
     });
     try {
-      final useNouns = _usesNounsRelease(sub.id);
-      final service = useNouns ? null : (_assessment ??= AssessmentService(
+      final exactBackend = _exactBackendFor(sub.id);
+      final useNouns = exactBackend == GrammarNounsAssessmentService.backend;
+      final useRemaining = exactBackend == GrammarRemainingAssessmentService.backend;
+      final service = exactBackend != null ? null : (_assessment ??= AssessmentService(
         SupabaseService.instance.client,
       ));
       final restoredAttempt = _attemptIds[sub.id];
-      if (useNouns && !_nounsBackendSections.contains(sub.id)) {
-        // Preserve choices, but never reuse a generic transport's submission key.
+      if (exactBackend != null && _exactBackendSections[sub.id] != exactBackend) {
+        // Preserve choices, but never reuse another transport's submission key.
         _submissionKeys.remove(sub.id);
-        _nounsBackendSections.add(sub.id);
+        _exactBackendSections[sub.id] = exactBackend;
       }
-      Future<String> begin(String key) => useNouns
-          ? _nounsService.begin(lesson.id, sub, key)
-          : service!.beginAttempt('grammar', lesson.id, key, unitId: sub.id);
+      Future<String> begin(String key) {
+        if (useNouns) return _nounsService.begin(lesson.id, sub, key);
+        if (useRemaining) return _remainingService.begin(lesson.id, sub, key);
+        return service!.beginAttempt('grammar', lesson.id, key, unitId: sub.id);
+      }
       final submittedAnswers = {
         for (final entry in answers.entries)
           sub.questions[entry.key].id: entry.value.toString(),
@@ -228,7 +256,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       if (!_submitted.contains(sub.id)) {
         final outcome = useNouns
             ? await _nounsService.submit(lesson.id, sub, attempt, submittedAnswers)
-            : await service!.submitAnswers(attempt, submittedAnswers);
+            : useRemaining
+                ? await _remainingService.submit(lesson.id, sub, attempt, submittedAnswers)
+                : await service!.submitAnswers(attempt, submittedAnswers);
         // An acknowledged server result is real even if the learner has
         // already left this screen. Keep the original owner lease, validated
         // identity and immutable receipt; never depend on a mounted widget.
@@ -256,7 +286,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       if (!mounted || !_draftStorage.lease.isCurrent) return;
       final review = useNouns
           ? await _nounsService.review(lesson.id, sub, attempt, submittedAnswers)
-          : await service!.getReview(attempt);
+          : useRemaining
+              ? await _remainingService.review(lesson.id, sub, attempt, submittedAnswers)
+              : await service!.getReview(attempt);
       final reviewed = review['questions'] as Map;
       for (final question in sub.questions) {
         final item = reviewed[question.id];
@@ -281,9 +313,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     } catch (_) {
       if (mounted) {
         setState(() {
-          final nouns = _usesNounsRelease(sub.id);
-          if (nouns) _nounsReady[sub.id] = false;
-          _submissionError = nouns && _submitted.contains(sub.id)
+          final exact = _exactBackendFor(sub.id) != null;
+          if (exact) _exactReady[sub.id] = false;
+          _submissionError = exact && _submitted.contains(sub.id)
               ? null
               : 'Chưa thể xác nhận kết quả. Đáp án đã chọn được giữ lại; vui lòng thử lại.';
         });
@@ -328,7 +360,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       if (mounted) {
         setState(() {});
         if (_tabController.index == 1) {
-          unawaited(_checkNounsSection(_currentSubtopic));
+          unawaited(_checkExactSection(_currentSubtopic));
         }
       }
     });
@@ -357,9 +389,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       if (mounted) {
         setState(() {
           _contentIdentities.clear();
-          _nounsGeneration++;
-          _nounsReady.clear();
-          _nounsChecking.clear();
+          _exactGeneration++;
+          _exactReady.clear();
+          _exactChecking.clear();
           _lesson = repoLesson;
           _activeSubtopicIndex = widget.initialSubtopicIndex
               .clamp(
@@ -381,7 +413,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         if (!mounted) return;
         setState(() => _isLoading = false);
         if (_tabController.index == 1) {
-          unawaited(_checkNounsSection(_currentSubtopic));
+          unawaited(_checkExactSection(_currentSubtopic));
         }
         _checkInitialCompletion();
       }
@@ -538,9 +570,17 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         if (!CloudLearningCatalog.enabled) continue;
         final key = entry['submissionKey'];
         final attempt = entry['attemptId'];
-        if (entry['assessmentBackend'] == GrammarNounsAssessmentService.backend &&
-            GrammarNounsAssessmentService.supports(widget.lessonId, sub.id)) {
-          _nounsBackendSections.add(sub.id);
+        final backend = entry['assessmentBackend'];
+        if (backend != null) {
+          final valid =
+              backend == GrammarNounsAssessmentService.backend &&
+                  GrammarNounsAssessmentService.supports(widget.lessonId, sub.id) ||
+              backend == GrammarRemainingAssessmentService.backend &&
+                  GrammarRemainingAssessmentService.supports(widget.lessonId, sub.id);
+          // A marker for a different backend/resource must not carry opaque
+          // attempts or keys into another assessment. Preserve choices only.
+          if (!valid || backend is! String) continue;
+          _exactBackendSections[sub.id] = backend;
         }
         if (key is String && key.isNotEmpty) _submissionKeys[sub.id] = key;
         if (attempt is String &&
@@ -587,8 +627,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             },
             if (_submissionKeys.containsKey(sub.id))
               'submissionKey': _submissionKeys[sub.id],
-            if (_nounsBackendSections.contains(sub.id))
-              'assessmentBackend': GrammarNounsAssessmentService.backend,
+            if (_exactBackendSections.containsKey(sub.id))
+              'assessmentBackend': _exactBackendSections[sub.id],
             if (_attemptIds.containsKey(sub.id))
               'attemptId': _attemptIds[sub.id],
             if (_submitted.contains(sub.id) &&
@@ -721,7 +761,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     });
     _scrollToActiveQuestion(_currentQuestionIndex);
     if (_tabController.index == 1) {
-          unawaited(_checkNounsSection(_currentSubtopic));
+          unawaited(_checkExactSection(_currentSubtopic));
         }
     _saveDraft();
   }
@@ -745,7 +785,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
   void _onOptionSelected(int qIndex, int optIndex) {
     final sub = _currentSubtopic;
-    if (sub == null || _nounsUnavailable(sub.id) ||
+    if (sub == null || _exactUnavailable(sub.id) ||
         (!CloudLearningCatalog.enabled &&
             !sub.questions[qIndex].hasAnswerKey)) {
       return;
@@ -1622,8 +1662,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           // Horizontal Question Jumper (Auto-scrolling)
           if (CloudLearningCatalog.enabled && !_reviewed(subtopic.id)) ...[
             Text(
-              _nounsUnavailable(subtopic.id)
-                  ? (_nounsChecking.contains(subtopic.id)
+              _exactUnavailable(subtopic.id)
+                  ? (_exactChecking.contains(subtopic.id)
                       ? 'Đang kiểm tra khả năng chấm điểm…'
                       : _submitted.contains(subtopic.id)
                           ? 'Đã nộp bài · Chưa tải được phần giải thích.'
@@ -1632,15 +1672,15 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: AppSpace.s8),
-            if (_nounsUnavailable(subtopic.id))
+            if (_exactUnavailable(subtopic.id))
               Wrap(
                 spacing: AppSpace.s8,
                 children: [
                   TextButton(
-                    onPressed: _nounsChecking.contains(subtopic.id)
+                    onPressed: _exactChecking.contains(subtopic.id)
                         ? null
-                        : () => _checkNounsSection(subtopic, retry: true),
-                    child: Text(_nounsChecking.contains(subtopic.id)
+                        : () => _checkExactSection(subtopic, retry: true),
+                    child: Text(_exactChecking.contains(subtopic.id)
                         ? 'Đang kiểm tra…'
                         : _submitted.contains(subtopic.id)
                             ? 'Thử lại kết nối'
@@ -1726,7 +1766,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               correct: isAnswered && q.correctIndex == idx,
               onTap:
                   _submitting ||
-                      _nounsUnavailable(subtopic.id) ||
+                      _exactUnavailable(subtopic.id) ||
                       _attemptIds.containsKey(subtopic.id) ||
                       (!CloudLearningCatalog.enabled && !q.hasAnswerKey)
                   ? null
@@ -2106,7 +2146,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           : _attemptIds.containsKey(sub.id)
           ? 'Thử lại'
           : 'Nộp bài để kiểm tra';
-      action = _nounsUnavailable(sub.id) ? null : _submitSubtopic;
+      action = _exactUnavailable(sub.id) ? null : _submitSubtopic;
     } else if (!last) {
       label = 'Câu tiếp theo';
       action = () => go(current + 1);

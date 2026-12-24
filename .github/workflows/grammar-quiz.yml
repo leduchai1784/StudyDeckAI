@@ -42,11 +42,13 @@ jobs:
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Analyze Grammar code and tests
-        run: flutter analyze --no-pub lib/features/grammar lib/services/grammar_nouns_assessment_service.dart test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart
+        run: flutter analyze --no-pub lib/features/grammar lib/services/grammar_nouns_assessment_service.dart lib/services/grammar_remaining_assessment_service.dart test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart test/unit/grammar_remaining_assessment_service_test.dart
       - name: Test Grammar Quiz with mocked catalog
-        run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart
+        run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart test/unit/grammar_remaining_assessment_service_test.dart
       - name: Test Grammar Quiz in local-catalog mode
         run: flutter test --no-pub --dart-define=USE_CLOUD_CATALOG=false test/features/grammar_exercise_flow_test.dart
+      - name: Test exact and legacy Grammar viewport consistency
+        run: flutter test --no-pub test/features/ui_consistency_test.dart --plain-name 'Grammar'
       - name: Verify exact Nouns fixture images
         run: |
           for width in 320 390; do
@@ -59,5 +61,19 @@ jobs:
         with:
           name: grammar-nouns-fixture-${{ github.sha }}
           path: /tmp/one-grammar-flow/grammar-nouns-*.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify remaining Grammar fixture images
+        run: |
+          for width in 320 390; do
+            for frame in unavailable reviewed; do
+              test -s "/tmp/one-grammar-flow/grammar-remaining-$width-$frame.png"
+            done
+          done
+      - name: Upload remaining Grammar fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: grammar-remaining-fixture-${{ github.sha }}
+          path: /tmp/one-grammar-flow/grammar-remaining-*.png
           if-no-files-found: error
           retention-days: 7

@@ -15,15 +15,28 @@ import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.da
 import 'package:studydeck_ai/features/flashcard/screens/deck_list_screen.dart';
 
 void main() {
-  const lessonId = 'grm_01_word_forms';
+  const sourceLessonId = 'grm_01_word_forms';
+  const mismatchSourceId = 'grm_03_pronouns';
+  const lessonId = 'ui_fixture_grammar_word_forms';
   const attemptId = 'ui-consistency-attempt';
   final asset =
       jsonDecode(File('assets/data/grammar_lessons.json').readAsStringSync())
           as List;
-  final lesson = asset
+  final sourceLesson = asset
       .cast<Map<String, dynamic>>()
-      .singleWhere((entry) => entry['id'] == lessonId);
+      .singleWhere((entry) => entry['id'] == sourceLessonId);
+  // A deliberately shortened legacy layout fixture cannot claim the actual
+  // 50-question exact release identity. Keep the real content text and controls,
+  // but use a distinct synthetic lesson ID for the original 3-question test.
+  final lesson = <String, dynamic>{
+    ...sourceLesson,
+    'id': lessonId,
+    'slug': 'ui-fixture-grammar-word-forms',
+  };
   final unit = (lesson['subtopics'] as List).first as Map<String, dynamic>;
+  final mismatchLesson = asset.cast<Map<String,dynamic>>()
+      .singleWhere((entry) => entry['id'] == mismatchSourceId);
+  final mismatchUnit = (mismatchLesson['subtopics'] as List).first as Map<String,dynamic>;
   final bundledQuestions =
       (unit['questions'] as List).cast<Map<String, dynamic>>();
   // Keep the original theory and controls, but submit a short, deterministic
@@ -33,6 +46,7 @@ void main() {
     for (final question in questions) question['id']: '0'
   };
   var assessmentSteps = <String>[];
+  var exactGateRequests = 0;
   useCatalogFixture(
       grammarLessons: [
         {
@@ -42,9 +56,27 @@ void main() {
             ...(lesson['subtopics'] as List).skip(1),
           ],
         },
+        sourceLesson,
+        {
+          ...mismatchLesson,
+          'subtopics': [
+            {...mismatchUnit, 'questions': (mismatchUnit['questions'] as List).take(3).toList()},
+            ...(mismatchLesson['subtopics'] as List).skip(1),
+          ],
+        },
       ],
       assessmentRpc: (request) {
         final rpc = request.url.pathSegments.last;
+        if (rpc == 'get_grammar_remaining_section') {
+          expect(request.method, 'POST');
+          final params = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(params['p_external'], sourceLessonId);
+          expect(params['p_section'], unit['id']);
+          exactGateRequests++;
+          // Simulate a missing/disabled matching server release. Unlike the
+          // legacy shortened fixture, this exact source may not be answered.
+          return <Object>[];
+        }
         if (!const {
           'begin_assessment_attempt',
           'submit_assessment_answers',
@@ -90,6 +122,7 @@ void main() {
       });
   setUp(() {
     assessmentSteps = [];
+    exactGateRequests = 0;
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('ui-consistency-owner');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -215,6 +248,7 @@ void main() {
           expect(find.textContaining('Đáp án chính xác là:'), findsNothing);
           expect(assessmentSteps, isEmpty,
               reason: 'selection is not submission');
+          expect(exactGateRequests, 0, reason: 'legacy fixture avoids exact RPC');
           final next = find.text('Câu tiếp theo');
           for (var index = 1; index < questions.length; index++) {
             await tester.tap(next);
@@ -261,6 +295,89 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: 'answer feedback');
       });
+
+      testWidgets('Exact Grammar unavailable reference preview $size scale $scale',
+          (tester) async {
+        if (!CloudLearningCatalog.enabled) return;
+        final originalErrorHandler = FlutterError.onError;
+        FlutterError.onError = (details) {
+          debugPrint(details.toString());
+          originalErrorHandler?.call(details);
+        };
+        addTearDown(() => FlutterError.onError = originalErrorHandler);
+        tester.view.physicalSize = size * (scale == 1.3 ? 3 : 1);
+        tester.view.devicePixelRatio = scale == 1.3 ? 3 : 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.runAsync(() => GrammarLessonsRepository.instance.getAllLessons());
+        await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!),
+          home: const GrammarLessonDetailScreen(lessonId: sourceLessonId),
+        ));
+        await tester.pumpAndSettle();
+        expect(find.text('Lý thuyết'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'exact theory');
+        await tester.tap(find.widgetWithText(Tab, 'Bài tập'));
+        for (var i = 0; i < 20; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+          await tester.pump();
+          if (find.textContaining('Chưa mở chấm điểm phần này').evaluate().isNotEmpty) break;
+        }
+        await tester.pumpAndSettle();
+        final gate = find.textContaining('Chưa mở chấm điểm phần này');
+        expect(gate, findsOneWidget);
+        await tester.ensureVisible(gate);
+        await tester.pumpAndSettle();
+        expect(find.text('CÂU 1 / ${bundledQuestions.length}'), findsOneWidget);
+        final first = find.byType(GrammarAnswerOption).first;
+        await tester.ensureVisible(first);
+        await tester.pumpAndSettle();
+        final answer = tester.widget<GrammarAnswerOption>(first);
+        expect(answer.onTap, isNull);
+        expect(answer.selected, isFalse);
+        expect(answer.answered, isFalse);
+        expect(exactGateRequests, greaterThanOrEqualTo(1));
+        expect(assessmentSteps, isEmpty);
+        expect(tester.takeException(), isNull, reason: 'exact unavailable preview');
+      });
     }
   }
+
+  testWidgets('Grammar exact wrong-count production ID rejects before RPC at 320dp x2',
+      (tester) async {
+    if (!CloudLearningCatalog.enabled) return;
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.runAsync(() => GrammarLessonsRepository.instance.getAllLessons());
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!),
+      home: const GrammarLessonDetailScreen(lessonId: mismatchSourceId),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(Tab, 'Bài tập'));
+    await tester.pumpAndSettle();
+    final gate = find.textContaining('Chưa mở chấm điểm phần này');
+    expect(gate, findsOneWidget);
+    await tester.ensureVisible(gate);
+    await tester.pumpAndSettle();
+    expect(find.text('CÂU 1 / 3'), findsOneWidget);
+    final first = find.byType(GrammarAnswerOption).first;
+    await tester.ensureVisible(first);
+    await tester.pumpAndSettle();
+    final answer = tester.widget<GrammarAnswerOption>(first);
+    expect(answer.onTap, isNull);
+    expect(answer.selected, isFalse);
+    expect(answer.answered, isFalse);
+    expect(exactGateRequests, 0, reason: 'wrong count rejected before transport');
+    expect(assessmentSteps, isEmpty);
+    expect(tester.takeException(), isNull, reason: 'exact wrong-count reference preview');
+  });
 }
