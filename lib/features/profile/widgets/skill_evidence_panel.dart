@@ -51,49 +51,43 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
   Future<void> _load() async {
     if (!_lease.isCurrent || _lease.owner == null || _loading) return;
     final version = ++_version;
-    setState(() => _loading = true);
-    try {
-      final service = SkillEvidenceService(SupabaseService.instance.client);
-      final evidence = await Future.wait([
-        service.reading(),
-        service.listening(),
-        GrammarScoreRepository().readEvidence(),
-        _readIpaEvidence(),
-      ]);
-      if (!mounted || !_lease.isCurrent || version != _version) return;
-      setState(() {
-        _reading = evidence[0];
-        _listening = evidence[1];
-        _grammar = evidence[2];
-        _ipa = evidence[3];
-      });
-    } catch (_) {
-      if (mounted && _lease.isCurrent && version == _version) {
-        setState(() {
-          _reading = const PracticeEvidence(unavailable: true);
-          _listening = const PracticeEvidence(unavailable: true);
-          _grammar = const PracticeEvidence(unavailable: true);
-          _ipa = const PracticeEvidence(unavailable: true);
-        });
+    setState(() {
+      _loading = true;
+      _reading = _listening = _grammar = _ipa = null;
+    });
+
+    bool current() => mounted && _lease.isCurrent && version == _version;
+
+    Future<void> loadRow(Future<PracticeEvidence> Function() read,
+        ValueChanged<PracticeEvidence> publish) async {
+      PracticeEvidence result;
+      try {
+        result = await read();
+      } catch (_) {
+        result = const PracticeEvidence(unavailable: true);
       }
-    } finally {
-      if (mounted && _lease.isCurrent && version == _version) {
-        setState(() => _loading = false);
-      }
+      if (current()) setState(() => publish(result));
     }
+
+    SkillEvidenceService service() =>
+        SkillEvidenceService(SupabaseService.instance.client);
+    await Future.wait([
+      loadRow(() => service().reading(), (value) => _reading = value),
+      loadRow(() => service().listening(), (value) => _listening = value),
+      loadRow(() => GrammarScoreRepository().readEvidence(),
+          (value) => _grammar = value),
+      loadRow(_readIpaEvidence, (value) => _ipa = value),
+    ]);
+    if (current()) setState(() => _loading = false);
   }
 
   Future<PracticeEvidence> _readIpaEvidence() async {
+    final progress = IpaProgressService();
     try {
-      final progress = IpaProgressService();
-      try {
-        await progress.load(synchronize: false);
-        return progress.localPracticeEvidence;
-      } finally {
-        progress.dispose();
-      }
-    } catch (_) {
-      return const PracticeEvidence(unavailable: true);
+      await progress.load(synchronize: false);
+      return progress.localPracticeEvidence;
+    } finally {
+      progress.dispose();
     }
   }
 
@@ -135,9 +129,9 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             _row(context, 'Phân biệt âm IPA', _ipa,
                 'Lượt nghe phân biệt âm gốc đã lưu trên máy, không phải điểm Nói'),
             const Divider(),
-            _row(context, 'Nói', null, 'Chưa có nguồn điểm kỹ năng này'),
+            _row(context, 'Nói', const PracticeEvidence(), 'Chưa có nguồn điểm kỹ năng này'),
             const Divider(),
-            _row(context, 'Viết', null, 'Chưa có nguồn điểm kỹ năng này'),
+            _row(context, 'Viết', const PracticeEvidence(), 'Chưa có nguồn điểm kỹ năng này'),
             const Divider(),
             _row(context, 'Ngữ pháp', _grammar,
                 'Lượt chấm máy chủ đã lưu trên máy'),
@@ -164,7 +158,7 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
       summary = 'Chưa tải được kết quả';
     } else if (evidence?.correct != null && evidence?.total != null) {
       summary = '${evidence!.correct}/${evidence.total} câu đúng';
-    } else if (cloud && _loading) {
+    } else if (evidence == null && _loading) {
       summary = 'Đang tải kết quả';
     } else {
       summary = 'Chưa có điểm';
