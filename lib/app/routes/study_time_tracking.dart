@@ -149,6 +149,7 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
   late final StudyTimeMeter _meter;
   final _pending = <String, int>{};
   Timer? _timer;
+  Timer? _dateTimer;
   bool _saving = false;
   String? _displayDay;
   int _lastMotionMs = -1000;
@@ -240,10 +241,42 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
     unawaited(_flush());
   }
 
+  // Home and Profile are not study routes and have no sampling timer. A
+  // visible, untouched screen must still stop displaying yesterday's total.
+  // Recheck periodically in case the civil clock/timezone changes, and wake
+  // at local midnight when it is sooner. Never sample or grant study credit.
+  void _refreshDateTimer() {
+    final lease = _ledger.lease;
+    if (!_meter.isForeground || !lease.isCurrent || lease.owner == null) {
+      _dateTimer?.cancel();
+      _dateTimer = null;
+      return;
+    }
+    if (_dateTimer != null) return;
+    const maxWait = Duration(minutes: 1);
+    final untilDate = _ledger.untilNextLocalDate;
+    final delay = untilDate <= Duration.zero
+        ? const Duration(seconds: 1)
+        : untilDate < maxWait
+            ? untilDate
+            : maxWait;
+    _dateTimer = Timer(delay, () {
+      _dateTimer = null;
+      if (!mounted || !_meter.isForeground || !lease.isCurrent ||
+          lease.owner == null) {
+        return;
+      }
+      _checkDate();
+      _refreshDateTimer();
+    });
+  }
+
   void _refreshTimer() {
+    _refreshDateTimer();
     if (_meter.isTracking && _ledger.lease.isCurrent &&
         _ledger.lease.owner != null) {
       _timer ??= Timer.periodic(const Duration(seconds: 10), (_) {
+        _checkDate();
         _collect(_meter.sample());
         unawaited(_flush());
       });
@@ -339,6 +372,7 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
     _focusedController?.removeListener(_editorChanged);
     _focusedController = null;
     _timer?.cancel();
+    _dateTimer?.cancel();
     _collect(_meter.learning(false));
     unawaited(_flush());
     _clock.stop();

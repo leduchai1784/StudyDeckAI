@@ -51,6 +51,14 @@ class StudyTimeLedger {
   static Listenable get changes => _changes;
   String get currentDateKey => dateKey(_now());
 
+  /// The next local civil day may begin in less or more than 24 hours.
+  /// This is a display deadline only, not a source of measured duration.
+  Duration get untilNextLocalDate {
+    final now = _now().toLocal();
+    final next = DateTime(now.year, now.month, now.day + 1);
+    return next.difference(now);
+  }
+
   /// Keep an already-open Home/Profile display honest after a local midnight.
   /// No activity or time is written by refreshing the display.
   void refreshDisplay() {
@@ -188,5 +196,6 @@ class StudyTimeMeter {
     return credit;
   }
 
+  bool get isForeground => _foreground;
   bool get isTracking => _learning && _foreground;
 }
