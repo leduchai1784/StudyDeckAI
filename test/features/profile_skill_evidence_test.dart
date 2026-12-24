@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  Completer<void>? readingGate;
   final requests = <Uri>[];
   final ipaRequests = <Uri>[];
   setUpAll(() async {
@@ -41,6 +43,7 @@ void main() {
         requests.add(uri);
         final owner = (uri.queryParameters['user_id'] ?? '').replaceFirst('eq.', '');
         final reading = uri.path.endsWith('/reading_results');
+        if (reading && readingGate != null) await readingGate!.future;
         final results = <Map<String, Object>>[];
         if (owner.startsWith('learner-') && reading) {
           results.add({
@@ -210,7 +213,30 @@ void main() {
           !uri.queryParameters['select']!.contains('user_answers')), isTrue);
       expect(tester.takeException(), isNull);
 
-      await tester.runAsync(() => signIn('new-$width'));
+      final refresh = find.text('Làm mới kết quả');
+      await tester.ensureVisible(refresh);
+      await tester.pumpAndSettle();
+      requests.clear();
+      readingGate = Completer<void>();
+      try {
+        await tester.tap(refresh);
+        await tester.pump();
+        expect(find.text('Đang tải kết quả'), findsWidgets);
+        expect(find.text('4/6 câu đúng'), findsNothing);
+        for (var i = 0; i < 20 && requests.length < 2; i++) {
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        expect(requests.any((uri) => uri.path.endsWith('/reading_results')), isTrue);
+        expect(find.text('Đang tải kết quả'), findsWidgets);
+        expect(find.text('1/3 câu đúng'), findsOneWidget);
+        expect(find.text('1/2 câu đúng'), findsOneWidget);
+        await tester.runAsync(() => signIn('new-$width'));
+      } finally {
+        readingGate!.complete();
+        readingGate = null;
+      }
       await tester.pumpAndSettle();
       expect(find.text('4/6 câu đúng'), findsNothing);
       expect(find.text('0/10 câu đúng'), findsNothing);
