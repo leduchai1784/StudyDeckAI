@@ -49,6 +49,8 @@ void main() {
   String? legacyReview;
   String? openReview;
   Completer<void>? reviewGate;
+  var openReviewLesson = 'ielts_open-0';
+  final openPageOffsets = <int>[];
   var reviewOffline = false;
   var testCase = 0;
   var owner = 'navigation-owner';
@@ -171,18 +173,22 @@ void main() {
           if (request.url.path.endsWith('/vocabulary')) {
             final legacy = request.url.queryParameters['lesson_id'] == 'eq.ielts_legacy-0';
             expect(request.url.queryParameters['lesson_id'],
-                legacy ? 'eq.ielts_legacy-0' : 'eq.ielts_open-0');
+                legacy ? 'eq.ielts_legacy-0' : 'eq.$openReviewLesson');
             expect(request.url.queryParameters['select'], 'id,review_status');
+            // Capture the server response at request time. A held, approved
+            // response may arrive after the subsequent Retry has been rejected.
+            final review = legacy ? legacyReview : openReview;
+            final failReview = reviewOffline;
             await reviewGate?.future;
-            if (reviewOffline) {
+            if (failReview) {
               return http.Response('{"message":"offline"}', 400, request: request);
             }
             result = [
-              if (legacy && legacyReview != null)
-                {'id': 'legacy-binding', 'review_status': legacyReview},
-              if (!legacy && openReview != null)
+              if (legacy && review != null)
+                {'id': 'legacy-binding', 'review_status': review},
+              if (!legacy && review != null)
                 for (var i = 0; i < 3; i++)
-                  {'id': 'bound-$i', 'review_status': openReview},
+                  {'id': 'bound-$i', 'review_status': review},
             ];
           } else if (request.url.path == '/auth/v1/user') {
             result = {
@@ -223,6 +229,11 @@ void main() {
             var limit = isGet
                 ? int.parse(params['limit'] as String)
                 : params['p_limit'] as int;
+            if (isGet &&
+                ns == 'ielts_open' &&
+                params['select'] == 'id,title,order_index') {
+              openPageOffsets.add(offset);
+            }
             if (isGet && params['id'] != null) {
               offset = int.parse((params['id'] as String).split('-').last);
               limit = 1;
@@ -266,6 +277,8 @@ void main() {
     legacyReview = null;
     openReview = null;
     reviewGate = null;
+    openReviewLesson = 'ielts_open-0';
+    openPageOffsets.clear();
     SharedPreferences.setMockInitialValues({});
     // Resolve the shared preferences future in the real zone, before widgets
     // and the SDK can access it from different test clocks.
@@ -647,6 +660,187 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+
+  testWidgets('normal page-two resume rejects late approval after timed-out Retry',
+      (tester) async {
+    final originalTopics = topics['ielts_open']!;
+    topics['ielts_open'] = [
+      for (var i = 0; i < 10; i++)
+        {
+          'id': 'OTHER_TEST_$i',
+          'title': 'Other topic $i',
+          'words': [word(910000 + i, 'Other word $i', 'IELTS')],
+        },
+      ...originalTopics,
+    ];
+    // Only the test's exact second-page topic has a current owner binding.
+    addTearDown(() {
+      topics['ielts_open'] = originalTopics;
+    });
+    openReviewLesson = 'ielts_open-10';
+    bindOpen = true;
+    openReview = 'approved';
+    const id = 'IELTS_OPEN_TEST';
+    final service = FlashcardProgressService();
+    await service.saveDeckCheckpoint(id,
+        wordIds: const [1081683338143, 1081683338144, 1081683338145],
+        index: 1,
+        catalogLessonId: openReviewLesson,
+        catalogCollection: 'ieltsOpen',
+        title: 'Open topic');
+    final seeded = (await service.getDeckProgress(id))!;
+    await service.saveDeckProgress(seeded.copyWith(status: DeckStatus.inProgress));
+    final before = (await service.getDeckProgress(id))!.toJson();
+    final beforeStats = await service.getCardStats(id);
+    final router = await open(tester, '/');
+    final gate = Completer<void>();
+    addTearDown(() {
+      if (!gate.isCompleted) gate.complete();
+    });
+    reviewGate = gate;
+    calls.clear();
+    openPageOffsets.clear();
+    await tester.ensureVisible(find.text('Học tiếp'));
+    await tester.tap(find.text('Học tiếp'));
+    // The gate may be reached during the push animation, before the
+    // destination becomes visible. Settle only that animation (not the
+    // intentionally pending load), then inspect the actual Home-launched route.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    for (var i = 0;
+        i < 120 &&
+            (!calls.contains('/rest/v1/vocabulary') ||
+                find.byType(FlashcardReviewScreen).evaluate().isEmpty);
+        i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump(const Duration(milliseconds: 25));
+    }
+    expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+    expect(calls, contains('/rest/v1/vocabulary'));
+    expect(openPageOffsets, containsAllInOrder([0, 10]));
+    final screen = tester.widget<FlashcardReviewScreen>(
+        find.byType(FlashcardReviewScreen));
+    expect(screen.customWords, isNull);
+    await tester.pump(const Duration(seconds: 21));
+    await settle(tester);
+    expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+    expect((await service.getDeckProgress(id))!.toJson(), before);
+
+    // Retry must make a new approval request while the old one remains held.
+    reviewGate = null;
+    openReview = 'rejected';
+    openPageOffsets.clear();
+    await tester.tap(find.text('Thử lại'));
+    await settle(tester);
+    expect(openPageOffsets, containsAllInOrder([0, 10]));
+    expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+    expect(find.text('Open word 1'), findsNothing);
+    gate.complete();
+    await settle(tester);
+    expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+    expect(find.text('Open word 1'), findsNothing);
+    expect((await service.getDeckProgress(id))!.toJson(), before);
+
+    // A later genuine approval restores the stable card, not the index of
+    // the topic's catalog page; the viewing action grants no answer credit.
+    openReview = 'approved';
+    await tester.tap(find.text('Thử lại'));
+    await settle(tester);
+    expect(find.text('Đang xem 2/3'), findsOneWidget);
+    expect(find.text('Open word 1'), findsOneWidget);
+    final after = (await service.getDeckProgress(id))!;
+    expect(after.lastViewedWordId, seeded.lastViewedWordId);
+    expect(after.lastStudiedIndex, 1);
+    expect(after.catalogLessonId, openReviewLesson);
+    expect(after.completedCards, seeded.completedCards);
+    expect(after.progress, seeded.progress);
+    expect(await service.getCardStats(id), beforeStats);
+    router.pop();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('normal approved resume preserves a missing stable checkpoint',
+      (tester) async {
+    bindOpen = true;
+    openReview = 'approved';
+    const id = 'IELTS_OPEN_TEST';
+    final service = FlashcardProgressService();
+    await service.saveDeckCheckpoint(id,
+        wordIds: const [1081683338143, 999999, 1081683338145],
+        index: 1,
+        catalogLessonId: 'ielts_open-0',
+        catalogCollection: 'ieltsOpen');
+    final before = (await service.getDeckProgress(id))!.toJson();
+    final router = await open(tester, '/learning');
+    router.push('/flashcard-review', extra: {'level': id});
+    await settle(tester);
+    expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+    expect(find.text('Open word 0'), findsNothing);
+    expect((await service.getDeckProgress(id))!.toJson(), before);
+    expect(await service.getCardStats(id), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('normal resume cannot Retry a stale account or write late approval',
+      (tester) async {
+    bindOpen = true;
+    openReview = 'approved';
+    const id = 'IELTS_OPEN_TEST';
+    final service = FlashcardProgressService();
+    await service.saveDeckCheckpoint(id,
+        wordIds: const [1081683338143, 1081683338144, 1081683338145],
+        index: 1,
+        catalogLessonId: 'ielts_open-0',
+        catalogCollection: 'ieltsOpen');
+    final prefs = await SharedPreferences.getInstance();
+    final ownerKey = UserScopedStorage().namespace!;
+    final before = prefs.getString(ownerKey);
+    final router = await open(tester, '/learning');
+    final gate = Completer<void>();
+    addTearDown(() {
+      if (!gate.isCompleted) gate.complete();
+    });
+    calls.clear();
+    reviewGate = gate;
+    router.push('/flashcard-review', extra: {'level': id});
+    for (var i = 0; i < 120 && !calls.contains('/rest/v1/vocabulary'); i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump(const Duration(milliseconds: 25));
+    }
+    expect(calls, contains('/rest/v1/vocabulary'));
+    await tester.runAsync(() async {
+      await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+      owner = 'navigation-switch-$testCase';
+      final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
+      await Supabase.instance.client.auth.setInitialSession(jsonEncode({
+        'access_token': 'e30.$payload.test',
+        'refresh_token': 'test-refresh',
+        'token_type': 'bearer',
+        'expires_in': 3600,
+        'user': {
+          'id': owner,
+          'aud': 'authenticated',
+          'role': 'authenticated',
+          'email': 'navigation@example.test',
+          'created_at': '2026-01-01T00:00:00Z',
+          'app_metadata': {},
+          'user_metadata': {'full_name': 'Test learner'}
+        },
+      }));
+    });
+    expect(UserScope.instance.owner, owner);
+    gate.complete();
+    reviewGate = null;
+    await settle(tester);
+    expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+    expect(find.text('Thử lại'), findsNothing);
+    expect(find.text('Open word 1'), findsNothing);
+    expect(prefs.getString(ownerKey), before);
+    expect(await FlashcardProgressService().getDeckProgress(id), isNull);
+    expect(tester.takeException(), isNull);
+  });
 
   const openId = 1081683338144;
   Future<FlashcardProgressService> seedDue() async {

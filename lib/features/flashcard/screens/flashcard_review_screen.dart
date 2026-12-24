@@ -183,21 +183,24 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   }
 
   Future<void> _loadWords() async {
-    if (!mounted) return;
+    if (!mounted || !_lease.isCurrent) return;
     setState(() {
       _isLoading = true;
       _loadError = false;
     });
     try {
       final levelKey = widget.level.toUpperCase();
+      final resolvesCurrentCatalog = widget.customWords == null &&
+          CloudLearningCatalog.enabled &&
+          !const {'SM2_REVIEW', 'PERSONAL', 'SAMPLE_LIBRARY'}
+              .contains(levelKey);
       final List<EduWord> list;
       if (levelKey == 'SM2_REVIEW') {
         list = await smartReviewQueue(_progressService, _lease)
             .timeout(const Duration(seconds: 20));
       } else if (widget.customWords case final words?) {
         list = words;
-      } else if (CloudLearningCatalog.enabled &&
-          !const {'PERSONAL', 'SAMPLE_LIBRARY'}.contains(levelKey)) {
+      } else if (resolvesCurrentCatalog) {
         // Home and older direct routes carry only a deck ID/checkpoint.
         // Resolve the current playable topic, never the raw bulk payload.
         list = await resolveCatalogStudyDeck(levelKey, _progressService, _lease)
@@ -243,6 +246,12 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       }
       if (checkpointId case final id?) {
         final found = initialWords.indexWhere((word) => word.id == id);
+        // A reviewed topic can change since the original checkpoint. Do not
+        // overwrite a stable saved card with position zero when it disappeared.
+        // Legacy entries without a stable ID still use their supplied index.
+        if (found < 0 && resolvesCurrentCatalog) {
+          throw const FormatException('Saved vocabulary card unavailable');
+        }
         startIdx = found < 0 ? 0 : found;
       }
       final stats = await _progressService.getCardStats(widget.level);
@@ -569,7 +578,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 title: _loadError
                     ? 'Không thể tải bộ thẻ'
                     : 'Không có thẻ cần học hoặc ôn',
-                onRetry: _loadError
+                onRetry: _loadError && _lease.isCurrent
                     ? () {
                         CloudLearningCatalog.instance.clearCache();
                         _loadWords();
