@@ -4,14 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/features/grammar/models/grammar_lesson_model.dart';
 import 'package:studydeck_ai/services/grammar_score_repository.dart';
 import 'package:studydeck_ai/services/grammar_study_checkpoint_repository.dart';
 
-GrammarPracticeScore score(String id, int correct, {int day = 1}) =>
+GrammarPracticeScore score(String id, int correct,
+        {int day = 1, String? lesson, String? section, String? fingerprint}) =>
     GrammarPracticeScore.fromOutcome(
         attemptId: id,
         expectedTotal: 3,
         receivedAt: DateTime.utc(2026, 12, day),
+        lessonId: lesson,
+        subtopicId: section,
+        contentFingerprint: fingerprint,
         outcome: {
           'result_id': id,
           'score': correct,
@@ -118,5 +123,95 @@ void main() {
     await expectLater(repo.record(score('new', 3)), throwsFormatException);
     expect(await storage.run(() async =>
         (await storage.open()).getString(GrammarScoreRepository.key)), 'broken');
+  });
+
+  test('future exact section identity is validated and snapshot sensitive', () {
+    const first = GrammarSubTopic(
+      id: 'part',
+      title: 'Practice',
+      orderIndex: 0,
+      questions: [
+        GrammarQuestion(
+          id: 'q', questionText: 'Choose a word.', options: ['a', 'b'],
+          correctIndex: -1, explanation: ''),
+      ],
+    );
+    const changed = GrammarSubTopic(
+      id: 'part',
+      title: 'Practice',
+      orderIndex: 0,
+      questions: [
+        GrammarQuestion(
+          id: 'q', questionText: 'Choose a word.', options: ['b', 'a'],
+          correctIndex: -1, explanation: ''),
+      ],
+    );
+    final hash = grammarSectionFingerprint(first);
+    expect(hash, hasLength(64));
+    expect(grammarSectionFingerprint(first), hash);
+    expect(grammarSectionFingerprint(changed), isNot(hash));
+    final receipt = score('new', 2, lesson: 'lesson-a', section: 'part',
+        fingerprint: hash);
+    expect(receipt.hasExactSection, isTrue);
+    final decoded = GrammarPracticeScore.fromJson(receipt.toJson());
+    expect(decoded.lessonId, 'lesson-a');
+    expect(decoded.subtopicId, 'part');
+    expect(decoded.contentFingerprint, hash);
+    expect(score('old', 1).hasExactSection, isFalse);
+    expect(() => score('bad', 1, lesson: 'lesson-a'), throwsFormatException);
+    expect(() => score('bad', 1, lesson: 'lesson-a', section: 'part',
+        fingerprint: 'bad digest'), throwsFormatException);
+    final raw = receipt.toJson();
+    expect(() => GrammarPracticeScore.fromJson({...raw, 'lessonId': ''}),
+        throwsFormatException);
+    final missing = {...raw}..remove('contentFingerprint');
+    expect(() => GrammarPracticeScore.fromJson(missing), throwsFormatException);
+  });
+
+  test('legacy aggregate is never inferred or silently upgraded to section',
+      () async {
+    final repo = GrammarScoreRepository();
+    final hash = List.filled(64, 'a').join();
+    final otherHash = List.filled(64, 'b').join();
+    await repo.record(score('legacy', 3, day: 3));
+    await repo.record(score('bound', 1, day: 1, lesson: 'lesson-a',
+        section: 'part', fingerprint: hash));
+    await repo.record(score('new-bound', 2, day: 2, lesson: 'lesson-a',
+        section: 'part', fingerprint: otherHash));
+    await repo.record(score('other-lesson', 0, day: 2, lesson: 'lesson-b',
+        section: 'part', fingerprint: hash));
+    expect((await repo.readEvidence()).count, 4);
+    expect((await repo.readEvidence()).correct, 3);
+    expect((await repo.readEvidenceForLesson('missing')).correct, isNull);
+    expect((await repo.readEvidenceForLesson('lesson-a')).correct, 2);
+    expect((await repo.readEvidenceForLesson('lesson-a',
+        subtopicId: 'part', contentFingerprint: hash)).correct, 1);
+    expect((await repo.readEvidenceForLesson('lesson-b',
+        subtopicId: 'part', contentFingerprint: hash)).correct, 0);
+    expect((await repo.readEvidenceForLesson('lesson-a',
+        subtopicId: 'different')).correct, isNull);
+    expect(await repo.readRecentScoredSubtopicsByLesson(), {
+      'lesson-a': {'part'}, 'lesson-b': {'part'}
+    });
+    await expectLater(repo.record(score('legacy', 3, day: 3,
+        lesson: 'lesson-a', section: 'part', fingerprint: hash)),
+        throwsFormatException);
+    expect((await repo.readEvidenceForLesson('lesson-a')).count, 2);
+  });
+
+  test('recent section labels only represent the retained history', () async {
+    final repo = GrammarScoreRepository();
+    final hash = List.filled(64, 'a').join();
+    await repo.record(score('first', 3, lesson: 'old-lesson',
+        section: 'part', fingerprint: hash));
+    for (var day = 2; day <= 22; day++) {
+      await repo.record(score('attempt-$day', 1, day: day,
+          lesson: 'new-lesson', section: 'part', fingerprint: hash));
+    }
+    expect(await repo.readRecentScoredSubtopicsByLesson(), {
+      'new-lesson': {'part'}
+    });
+    expect((await repo.readEvidenceForLesson('old-lesson')).correct, isNull);
+    expect((await repo.readEvidence()).count, 20);
   });
 }
