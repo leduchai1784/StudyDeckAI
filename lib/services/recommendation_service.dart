@@ -11,12 +11,17 @@ class RecommendationService {
     EntryCheckRecommender? recommender,
     Future<EntryCheckRecommendation?> Function(Set<VocabularyPracticeKind>)?
         vocabularyReview,
+    Future<EntryCheckRecommendation?> Function(
+            Set<VocabularyPracticeKind>, bool)? practiceReview,
   })  : _recommender = recommender ?? EntryCheckRecommender(),
-        _vocabularyReview = vocabularyReview;
+        _vocabularyReview = vocabularyReview,
+        _practiceReview = practiceReview;
 
   final EntryCheckRecommender _recommender;
   final Future<EntryCheckRecommendation?> Function(Set<VocabularyPracticeKind>)?
       _vocabularyReview;
+  final Future<EntryCheckRecommendation?> Function(
+      Set<VocabularyPracticeKind>, bool)? _practiceReview;
 
   Future<EntryCheckRecommendation?> suggest({
     EntryCheckState? entryCheck,
@@ -45,12 +50,14 @@ class RecommendationService {
               else if (PracticePriority.fromCode(skill) case final parsed?)
                 if (parsed != PracticePriority.noPreference) parsed,
           };
-    // A recent exact vocabulary practice receipt can provide a more direct
-    // review target than a historic onboarding answer. Keep the saved filter,
-    // and do not treat an IELTS topic as evidence for CEFR or vice versa.
+    // A recent exact practice receipt can provide a more direct review target
+    // than a historic onboarding answer. Keep the saved filter and separate
+    // Grammar, CEFR and IELTS results.
     final review = _vocabularyReview;
-    if (review != null) {
+    final practice = _practiceReview;
+    if (review != null || practice != null) {
       final allowed = <VocabularyPracticeKind>{};
+      var allowGrammar = false;
       if (roadmapSkills != null && roadmapSkills.isNotEmpty) {
         if (roadmapSkills.contains('cefr') ||
             roadmapSkills.contains('vocabulary')) {
@@ -59,16 +66,23 @@ class RecommendationService {
         if (roadmapSkills.contains('ielts')) {
           allowed.add(VocabularyPracticeKind.ielts);
         }
+        allowGrammar = roadmapSkills.contains('grammar');
       } else if (roadmapSkills != null ||
           priority == null ||
           priority == PracticePriority.noPreference) {
         allowed.addAll(VocabularyPracticeKind.values);
+        allowGrammar = true;
       } else if (priority == PracticePriority.vocabulary) {
         allowed.add(VocabularyPracticeKind.cefr);
+      } else if (priority == PracticePriority.grammar) {
+        allowGrammar = true;
       }
-      if (allowed.isNotEmpty) {
+      if (allowed.isNotEmpty || (allowGrammar && practice != null)) {
         try {
-          final suggestion = await review(allowed)
+          final optional = practice != null
+              ? practice(allowed, allowGrammar)
+              : review!(allowed);
+          final suggestion = await optional
               .timeout(VocabularyReviewRecommendation.defaultMaxWait);
           if (suggestion != null) return suggestion;
         } catch (_) {
