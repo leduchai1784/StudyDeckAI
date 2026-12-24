@@ -108,6 +108,10 @@ void main() {
     }
     await repo.record(score('attempt-1', 1, day: 1));
     final evidence = await repo.readEvidence();
+    final history = await repo.readHistory();
+    expect(history, hasLength(evidence.count));
+    expect(history.first.attemptId, 'attempt-22');
+    expect(history.last.attemptId, 'attempt-3');
     expect(evidence.count, 20);
     expect(evidence.correct, 2);
   });

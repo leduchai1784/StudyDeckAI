@@ -7,6 +7,8 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/skills/listening/models/ipa_practice_attempt.dart';
 import 'package:studydeck_ai/services/ipa_progress_service.dart';
 
+import '../support/ipa_evidence_fixtures.dart';
+
 class ReadOnlyRemote implements IpaProgressRemote {
   int calls = 0;
   @override
@@ -23,32 +25,6 @@ class ReadOnlyRemote implements IpaProgressRemote {
     throw StateError('Unexpected IPA evidence save');
   }
 }
-
-IpaPracticeAttempt attempt(String id, int day,
-        {bool completed = true, bool zero = false, String? parentId}) =>
-    IpaPracticeAttempt(
-      id: id,
-      categoryId: 'pair',
-      questionIds: const ['q1', 'q2'],
-      answers: completed
-          ? {'q1': zero ? 'bed' : 'bad', 'q2': 'bad'}
-          : const {'q1': 'bad'},
-      targetWords: const {'q1': 'bad', 'q2': 'bed'},
-      cursor: completed ? 1 : 0,
-      startedAt: DateTime.utc(2026, 12, day),
-      completedAt: completed ? DateTime.utc(2026, 12, day, 1) : null,
-      parentId: parentId,
-    );
-
-Map<String, dynamic> entry(IpaPracticeAttempt attempt,
-        {bool conflict = false}) =>
-    {
-      'state': attempt.toJson(),
-      'revision': 0,
-      'operation_id': 'op-${attempt.id}',
-      'pending': true,
-      'conflict': conflict,
-    };
 
 Future<String> seed(UserScope scope, List<Map<String, dynamic>> rows) async {
   final storage = UserScopedStorage(scope: scope);
@@ -87,6 +63,13 @@ void main() {
     expect(evidence.correct, 0);
     expect(evidence.total, 2);
     expect(evidence.count, 2);
+    final rows = service.localPracticeHistory;
+    expect(rows, hasLength(evidence.count));
+    expect(rows.first.correct, evidence.correct);
+    expect(rows.first.total, evidence.total);
+    expect(rows.first.completedAt, DateTime.utc(2026, 12, 2, 1));
+    expect(rows.last.correct, 1);
+    expect(rows.clear, throwsUnsupportedError);
     final storage = UserScopedStorage(scope: scope);
     expect(await storage.run(
         () async => (await storage.open()).getString('ipa_practice_v1')), raw);
@@ -104,6 +87,7 @@ void main() {
     await service.load(synchronize: false);
     expect(service.localPracticeEvidence.correct, 1);
     expect(service.localPracticeEvidence.count, 1);
+    expect(service.localPracticeHistory.single.correct, 1);
     expect(remote.calls, 0);
     service.dispose();
   });
@@ -136,6 +120,7 @@ void main() {
     final service = IpaProgressService(scope: scope, remote: remote);
     await service.load(synchronize: false);
     expect(service.localPracticeEvidence.unavailable, isTrue);
+    expect(() => service.localPracticeHistory, throwsStateError);
     expect(service.localPracticeEvidence.correct, isNull);
     expect(remote.calls, 0);
     expect(await storage.run(
