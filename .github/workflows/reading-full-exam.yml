@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/reading-full-exam.yml'
       - 'tool/prepare_reading_full_exam.py'
+      - 'tool/audit_remaining_reading.mjs'
+      - 'tool/test_audit_remaining_reading.mjs'
+      - 'docs/READING_REMAINING_READINESS.md'
       - 'tool/prepare_reading_import.py'
       - 'tool/test_prepare_reading_full_exam.py'
       - 'tool/test_reading_full_exam.mjs'
@@ -31,6 +34,10 @@ jobs:
         run: |
           python -m unittest discover -s tool -p test_prepare_reading_full_exam.py
           python tool/prepare_reading_full_exam.py
+      - name: Metadata-only remaining exam audit
+        run: |
+          node --test tool/test_audit_remaining_reading.mjs
+          node tool/audit_remaining_reading.mjs
       - name: Exercise the exact SQL with a disposable local PostgreSQL fixture
         run: |
           npm install --prefix scratch/phase3-db --no-save @electric-sql/pglite@0.6.3
