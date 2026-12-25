@@ -75,7 +75,13 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
   }
 
   void _submit(IeltsPracticeQuestion question) {
-    if (!_current || _finished || _checked || _selected == null) return;
+    if (!_current ||
+        _finished ||
+        _checked ||
+        _selected == null ||
+        !identical(_questions[_index], question)) {
+      return;
+    }
     setState(() {
       _checked = true;
       if (_selected != question.correctIndex) _missed.add(question);
@@ -326,7 +332,14 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
             onTap: _checked
                 ? null
                 : () {
-                    if (_current) setState(() => _selected = i);
+                    // The previous frame may still accept a tap immediately
+                    // after submit. Do not let it change the checked answer.
+                    if (_current &&
+                        !_finished &&
+                        !_checked &&
+                        identical(_questions[_index], question)) {
+                      setState(() => _selected = i);
+                    }
                   },
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),

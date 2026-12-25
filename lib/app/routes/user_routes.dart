@@ -396,12 +396,12 @@ List<RouteBase> get userRoutes => [
             RouteArguments(state.extra).text('deckId') == null
                 ? '/learning'
                 : null,
-        pageBuilder: (context, state) {
+        builder: (context, state) {
           final extra = RouteArguments(state.extra);
-          return _studyPage(state, DeckQuizScreen(
+          return DeckQuizScreen(
             deckId: extra.text('deckId')!,
             deckTitle: extra.text('deckTitle') ?? 'Bộ thẻ học tập',
-          ));
+          );
         },
       ),
       GoRoute(

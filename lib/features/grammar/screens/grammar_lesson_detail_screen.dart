@@ -50,6 +50,10 @@ class GrammarLessonDetailScreen extends StatefulWidget {
 
 enum _ExactAvailability { ready, denied, failed }
 
+class _GrammarDraftWriteFailure implements Exception {
+  const _GrammarDraftWriteFailure();
+}
+
 class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
@@ -83,6 +87,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   late final _scoreHistory = GrammarScoreRepository(storage: _draftStorage);
   final _pendingScoreReceipts = <String, GrammarPracticeScore>{};
   bool _recording = false;
+  bool _completionSaveFailed = false;
   bool _submitting = false;
   String? _submissionError;
   AssessmentService? _assessment;
@@ -195,7 +200,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   Future<void> _submitSubtopic() async {
     final sub = _currentSubtopic;
     final lesson = _lesson;
-    if (sub == null || lesson == null || _submitting || _reviewed(sub.id) ||
+    if (!mounted || !_draftStorage.lease.isCurrent ||
+        sub == null || lesson == null || _submitting || _reviewed(sub.id) ||
         _exactUnavailable(sub.id)) {
       return;
     }
@@ -238,11 +244,13 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               AssessmentService.submissionKey,
             )
           : _submissionKeys[sub.id];
-      await _saveDraft();
+      final initialDraftSaved = await _saveDraft();
       if (!mounted || !_draftStorage.lease.isCurrent) return;
       late final String attempt;
       var exactSection = false;
       if (restoredAttempt == null) {
+        // Never create an attempt if its idempotency key could disappear on Back.
+        if (!initialDraftSaved) throw const _GrammarDraftWriteFailure();
         attempt = await begin(key!);
         exactSection = true;
       } else {
@@ -256,6 +264,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         }
         if (!mounted || !_draftStorage.lease.isCurrent) return;
         if (!_submitted.contains(sub.id) && key != null) {
+          if (!initialDraftSaved) throw const _GrammarDraftWriteFailure();
           // Server begin is idempotent for the same owner/key/resource/unit.
           // Confirm a restored opaque attempt before identifying its score.
           final confirmed = await begin(key);
@@ -267,10 +276,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       }
       if (!mounted || !_draftStorage.lease.isCurrent) return;
       _attemptIds[sub.id] = attempt;
-      await _saveDraft();
+      final attemptDraftSaved = await _saveDraft();
       if (!mounted || !_draftStorage.lease.isCurrent) return;
       // A failed review fetch must not submit the same attempt again.
       if (!_submitted.contains(sub.id)) {
+        // The attempt and frozen choices must survive Back before submission.
+        if (!attemptDraftSaved) throw const _GrammarDraftWriteFailure();
         final outcome = useNouns
             ? await _nounsService.submit(lesson.id, sub, attempt, submittedAnswers)
             : useRemaining
@@ -327,6 +338,13 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       _saveDraft();
       _scrollToActiveQuestion(0);
       _checkTotalLessonCompletion();
+    } on _GrammarDraftWriteFailure {
+      if (mounted && _draftStorage.lease.isCurrent) {
+        // A local write failure is not a denied or failed backend release.
+        setState(() => _submissionError = _draftStorage.lease.owner == null
+            ? 'Đăng nhập để lưu và kiểm tra lượt làm.'
+            : 'Chưa lưu được lượt làm. Đáp án đã chọn được giữ lại; vui lòng thử lại.');
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -623,9 +641,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     }
   }
 
-  Future<void> _saveDraft() async {
+  Future<bool> _saveDraft() async {
     if (_draftStorage.namespace == null || !_draftStorage.lease.isCurrent) {
-      return;
+      return false;
     }
     final active = _currentSubtopic?.id;
     if (active != null) _questionPositions[active] = _currentQuestionIndex;
@@ -669,8 +687,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               )
             : null,
       );
+      return _draftStorage.lease.isCurrent;
     } catch (_) {
-      // Keep the current session usable even when local storage fails.
+      // Ordinary browsing remains usable; scoring requires its checkpoint.
+      return false;
     }
   }
 
@@ -838,49 +858,66 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     }
 
     if (totalQuestions > 0 && totalAnswered >= totalQuestions) {
-      _completeLesson();
+      unawaited(_completeLesson());
     }
   }
 
   Future<void> _completeLesson() async {
-    if (_lesson == null || _isLessonCompleted || _recording) return;
-    _recording = true;
+    final lesson = _lesson;
+    final lease = _draftStorage.lease;
+    if (!mounted ||
+        !lease.isCurrent ||
+        lease.owner == null ||
+        lesson == null ||
+        _isLessonCompleted ||
+        _recording) {
+      return;
+    }
+    setState(() => _recording = true);
+    var saved = false;
     try {
       await _roadmapService.recordLessonCompleted(
-        _lesson!.id,
-        durationMinutes: _lesson!.durationMinutes,
-        lessonTitle: _lesson!.title,
-        countForDailyGoal: _lesson!.id != 'sample_a2_comparatives',
+        lesson.id,
+        durationMinutes: lesson.durationMinutes,
+        lessonTitle: lesson.title,
+        countForDailyGoal: lesson.id != 'sample_a2_comparatives',
       );
+      saved = true;
+    } catch (_) {
+      // The grade receipt and reviewed questions were already handled
+      // independently. A rejected completion write never resubmits them.
     } finally {
       _recording = false;
     }
-    if (mounted) {
-      setState(() => _isLessonCompleted = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Icon(
-                Icons.check_circle_rounded,
-                color: AppColors.of(context).surface,
-                size: AppDimensions.iconSmall,
+    if (!mounted || !lease.isCurrent || _lesson != lesson) return;
+    setState(() {
+      _completionSaveFailed = !saved;
+      _isLessonCompleted = saved;
+    });
+    if (!saved) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.of(context).surface,
+              size: AppDimensions.iconSmall,
+            ),
+            const SizedBox(width: AppSpace.s8),
+            Expanded(
+              child: Text(
+                'Đã hoàn thành bài ${lesson.titleEn}. Tiến độ đã được ghi nhận.',
               ),
-              const SizedBox(width: AppSpace.s8),
-              Expanded(
-                child: Text(
-                  '🎉 Hoàn thành xuất sắc: ${_lesson!.titleEn}! Tiến độ đã được ghi nhận.',
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: AppTheme.success,
-          duration: const Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+          ],
         ),
-      );
-    }
+        backgroundColor: AppTheme.success,
+        duration: const Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
   }
 
   @override
@@ -1046,6 +1083,24 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               ),
             if (_remainingSeconds case final int remaining)
               _studySessionBanner(remaining),
+            if (_completionSaveFailed && _draftStorage.lease.isCurrent)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpace.s8,
+                  children: [
+                    const Text('Chưa lưu được tiến độ bài học.'),
+                    TextButton(
+                      onPressed: _recording ? null : _checkTotalLessonCompletion,
+                      child: Text(_recording
+                          ? 'Đang lưu tiến độ…'
+                          : 'Thử lại lưu tiến độ'),
+                    ),
+                  ],
+                ),
+              ),
             // Tab content area
             Expanded(
               child: TabBarView(
