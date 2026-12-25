@@ -147,7 +147,8 @@ void main() {
     UserScope.instance.selectForTesting('navigation-b');
     await tester.pumpAndSettle();
     expect(find.text('7/10 câu đúng'), findsNothing);
-    expect(find.text('Không tìm thấy kết quả'), findsOneWidget);
+    expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+    expect(find.text('Không tìm thấy kết quả'), findsNothing);
   });
   testWidgets(
       'Profile favorite and history rows and settings audio/help have real destinations',
