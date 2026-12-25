@@ -1,0 +1,199 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/features/home/screens/home_screen.dart';
+import 'package:studydeck_ai/services/first_lesson_service.dart';
+import 'package:studydeck_ai/services/roadmap_progress_service.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
+import 'package:studydeck_ai/shared/widgets/entry_check_shortcut.dart';
+import 'package:studydeck_ai/shared/widgets/learn_hub.dart';
+import 'package:studydeck_ai/shared/widgets/learning_ui.dart';
+
+const capture = bool.fromEnvironment('CAPTURE_HOME_UI');
+const captureDir = String.fromEnvironment(
+  'HOME_CAPTURE_DIR',
+  defaultValue: 'build/home-visual-review',
+);
+
+HomeSnapshot snapshot({bool longTitle = false}) => HomeSnapshot(
+      name: longTitle ? 'Người học với tên hiển thị rất dài' : 'Hải',
+      goal: 'Luyện thi IELTS',
+      streak: 3,
+      dueCount: 0,
+      roadmap: const RoadmapDailyGoalSummary(
+        studyTime: DailyStudyTime(milliseconds: 420000, goalMinutes: 30),
+        completedLessons: 2,
+        subtitle: '',
+        nextLessonId: '',
+        nextLessonTitle: '',
+        nextLessonRoute: '/learning',
+      ),
+      firstLesson: longTitle
+          ? const FirstLessonSuggestion(
+              id: 'fixture-lesson',
+              title: 'Bài học luyện tập với tiêu đề rất dài để kiểm tra giao diện',
+              route: '/learning',
+            )
+          : null,
+    );
+
+GoRouter homeRouter(HomeSnapshot data, {Future<void> Function()? onReturn}) =>
+    GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => LearningPage(
+          title: 'Trang chủ',
+          showAppBar: false,
+          children: [
+            HomeFoundation(data: data, onActivityReturned: onReturn),
+          ],
+        ),
+      ),
+      GoRoute(
+        path: '/entry-check',
+        builder: (_, __) => const Scaffold(body: Text('Fixture entry route')),
+      ),
+      GoRoute(
+        path: '/learning',
+        builder: (_, __) => const Scaffold(body: Text('Fixture learning route')),
+      ),
+    ]);
+
+Future<void> pumpHome(
+  WidgetTester tester,
+  GoRouter router,
+  double width, {
+  double scale = 1,
+  GlobalKey? captureKey,
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: captureKey,
+      child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(scale),
+          ),
+          child: child!,
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> saveCapture(
+    WidgetTester tester, GlobalKey key, String name) async {
+  if (!capture) return;
+  await tester.runAsync(() async {
+    final boundary = key.currentContext!.findRenderObject()!
+        as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: 1);
+    try {
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final directory = Directory(captureDir)..createSync(recursive: true);
+      await File('${directory.path}/$name.png')
+          .writeAsBytes(bytes!.buffer.asUint8List());
+    } finally {
+      image.dispose();
+    }
+  });
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUpAll(() async {
+    if (!capture) return;
+    final loader = FontLoader('BeVietnamPro');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      loader.addFont(rootBundle
+          .load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+    }
+    await loader.load();
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await icons.load();
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('capture production Home widget at ${width.toInt()} dp',
+        (tester) async {
+      // This capture-only fixture also runs against the unmodified baseline.
+      // It uses the real HomeFoundation and LearningPage, not a mock image.
+      final key = GlobalKey();
+      await pumpHome(tester, homeRouter(snapshot()), width, captureKey: key);
+      expect(find.text('7/30 phút'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await saveCapture(tester, key, '${width.toInt()}-top');
+      await tester.ensureVisible(find.byType(EntryCheckShortcut));
+      await tester.pumpAndSettle();
+      await saveCapture(tester, key, '${width.toInt()}-shortcuts');
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final scale in [1.0, 1.5]) {
+      testWidgets('Home balanced shortcuts at ${width.toInt()} dp, scale $scale',
+          (tester) async {
+        var returned = 0;
+        final router = homeRouter(snapshot(longTitle: scale > 1),
+            onReturn: () async {
+              returned++;
+            });
+        await pumpHome(tester, router, width, scale: scale);
+        expect(find.text('7/30 phút'), findsOneWidget);
+        expect(find.text('Khám phá học liệu'), findsNothing);
+        expect(find.text('Không gian AI'), findsNothing);
+        expect(find.text('30 phút/ngày'), findsNothing);
+        final due = find.widgetWithText(HubTile, 'Chưa có thẻ đến hạn');
+        final entry = find.widgetWithText(HubTile, 'Kiểm tra đầu vào');
+        for (final tile in [due, entry]) {
+          expect(tile, findsOneWidget);
+        }
+        final d = tester.getRect(due);
+        final e = tester.getRect(entry);
+        expect(d.width, closeTo(e.width, 0.01));
+        if (scale == 1) {
+          expect(d.top, closeTo(e.top, 0.01));
+          expect(d.height, closeTo(e.height, 0.01));
+          expect(e.left - d.right, closeTo(12, 0.01));
+        } else {
+          expect(d.left, closeTo(e.left, 0.01));
+          expect(e.top - d.bottom, closeTo(12, 0.01));
+        }
+        expect(tester.takeException(), isNull);
+        // The existing Home entry and its return callback still work.
+        await tester.ensureVisible(entry);
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
+        expect(find.text('Fixture entry route'), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(returned, 1);
+        // Generic destinations live in the shell; the contextual learning
+        // action on Home still navigates to its existing route.
+        final primary = find.text(scale > 1 ? 'Học bài này' : 'Chọn bài');
+        await tester.ensureVisible(primary);
+        await tester.tap(primary);
+        await tester.pumpAndSettle();
+        expect(find.text('Fixture learning route'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}
