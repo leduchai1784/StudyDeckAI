@@ -56,7 +56,9 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
   }
 
   Future<void> _load() async {
-    if (!_lease.isCurrent || _fetching) return;
+    if (!mounted || !_lease.isCurrent || _fetching || _saving.isNotEmpty) {
+      return;
+    }
     _fetching = true;
     ++_requestVersion;
     setState(() {
@@ -66,10 +68,18 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
     try {
       final ids = await _progress.getFavoriteWordIds();
       final matched = await _resolver.resolve(ids).timeout(_readLimit);
+      if (!mounted || !_lease.isCurrent) return;
+      // Catalog verification can take longer than a star update in another
+      // view. Publish only matches still saved by this owner. A newly
+      // saved ID is unresolved until it is verified on the next load.
+      final currentIds = await _progress.getFavoriteWordIds();
       if (mounted && _lease.isCurrent) {
         setState(() {
-          _ids = ids;
-          _words = matched;
+          _ids = currentIds;
+          _words = matched
+              .where((match) => currentIds.contains(match.word.id))
+              .toList();
+          if (_words.isEmpty) _query = '';
         });
       }
     } catch (_) {
@@ -150,7 +160,13 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
   }
 
   Future<void> _remove(EduWord word) async {
-    if (!_lease.isCurrent || !_saving.add(word.id)) return;
+    if (!mounted ||
+        !_lease.isCurrent ||
+        _fetching ||
+        _opening ||
+        !_saving.add(word.id)) {
+      return;
+    }
     setState(() {});
     try {
       await _progress.removeFavoriteWordId(word.id);
@@ -185,7 +201,9 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
     return LearningPage(
         title: 'Từ vựng yêu thích',
         showBackButton: true,
-        onRefresh: _load,
+        onRefresh: _lease.isCurrent && _saving.isEmpty && !_opening
+            ? _load
+            : null,
         children: [
           const LearningPageHeader(
               title: 'Những từ bạn đã lưu',
@@ -206,7 +224,9 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
               Text(
                   '$unresolved từ đã lưu chưa xác nhận được nguồn hoặc quyền học hiện tại. Mục yêu thích vẫn được giữ lại.'),
             if (unresolved > 0)
-              TextButton(onPressed: _load, child: const Text('Tải lại danh sách')),
+              TextButton(
+                  onPressed: _saving.isEmpty && !_opening ? _load : null,
+                  child: const Text('Tải lại danh sách')),
             if (_opening) const Text('Đang kiểm tra nguồn học…'),
             if (_words.isNotEmpty) ...[
               TextField(
