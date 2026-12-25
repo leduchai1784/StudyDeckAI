@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -18,6 +19,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  var requests = 0;
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await Supabase.initialize(
@@ -27,7 +29,10 @@ void main() {
         autoRefreshToken: false,
         detectSessionInUri: false,
       ),
-      httpClient: MockClient((_) async => http.Response('{}', 503)),
+      httpClient: MockClient((_) async {
+        requests++;
+        return http.Response('{}', 503);
+      }),
     );
     UserScope.instance.attach(Supabase.instance.client);
   });
@@ -189,7 +194,7 @@ void main() {
           theme: AppTheme.lightTheme, routerConfig: router));
       await tester.pumpAndSettle();
 
-      int count() =>
+      int? count() =>
           tester.widget<ProfileFoundation>(find.byType(ProfileFoundation))
               .data.completedDecks;
       Future<void> openDecks() async {
@@ -291,5 +296,271 @@ void main() {
     expect(await FlashcardProgressService().getSavedTargetBand(), isNull);
     await expectLater(service.getSavedTargetBand(),
         throwsA(isA<UserScopeException>()));
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Profile hides stale account data and open sheet at $width',
+        (tester) async {
+      const oldName = 'Riêng tư A';
+      const oldEmail = 'private-a@example.invalid';
+      const oldDate = '2026-11-11';
+      const privateDeck = 'PRIVATE_DECK_A';
+      await tester.runAsync(() async {
+        await signIn('profile-scope-a-$width');
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          final prefs = await storage.open();
+          await prefs.setString('user_name', oldName);
+          await prefs.setString('user_email', oldEmail);
+        });
+        final service = FlashcardProgressService();
+        await service.setTargetBand(7.0);
+        await service.recordQuizResult(QuizSession(
+          id: 'private-attempt',
+          deckId: privateDeck,
+          totalQuestions: 10,
+          correctAnswers: 8,
+          score: 80,
+          completedAt: DateTime.utc(2026, 11, 11),
+        ));
+        await storage.run(() async {
+          await (await storage.open()).setStringList(
+              'studydeck_active_dates_v1', [oldDate]);
+        });
+      });
+
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final router = GoRouter(initialLocation: '/profile', routes: userRoutes);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme, routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(find.text(oldName), findsOneWidget);
+      expect(find.text(oldEmail), findsOneWidget);
+      expect(find.text('Band 7.0'), findsOneWidget);
+      final privateSummary = find.text('Quiz $privateDeck');
+      expect(privateSummary, findsOneWidget);
+
+      // Leave a modal from the previous profile open across an account change.
+      final trigger = width == 320
+          ? find.byTooltip('Chỉnh sửa mục tiêu')
+          : find.text('Xem ngày học đã lưu');
+      await tester.ensureVisible(trigger);
+      await tester.pumpAndSettle();
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      final privateSheetData = find.descendant(
+        of: find.byType(BottomSheet),
+        matching:
+            width == 320 ? find.text('Bỏ mục tiêu IELTS') : find.text(oldDate),
+      );
+      expect(privateSheetData, findsOneWidget);
+
+      await tester.runAsync(() => signIn('profile-scope-b-$width'));
+      await tester.pumpAndSettle();
+      expect(find.text('Phiên đăng nhập đã thay đổi.'), findsOneWidget);
+      expect(privateSheetData, findsNothing);
+      expect(find.byType(ProfileFoundation, skipOffstage: false), findsNothing);
+      expect(find.text(oldEmail, skipOffstage: false), findsNothing);
+      expect(find.text(oldDate, skipOffstage: false), findsNothing);
+      expect(find.text('Quiz $privateDeck', skipOffstage: false), findsNothing);
+
+      await tester.tap(find.text('Đóng'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/profile');
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      expect(find.text('Band 7.0'), findsNothing);
+      expect(find.text(oldName), findsNothing);
+      expect(await FlashcardProgressService().getSavedTargetBand(), isNull);
+      expect(tester.takeException(), isNull);
+
+      // Re-entering the authenticated shell loads the new owner's own profile.
+      await tester.pumpWidget(const SizedBox.shrink());
+      final fresh = GoRouter(initialLocation: '/profile', routes: userRoutes);
+      addTearDown(fresh.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme, routerConfig: fresh));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileFoundation), findsOneWidget);
+      expect(find.text('Chưa đặt mục tiêu'), findsOneWidget);
+      expect(find.text(oldEmail), findsNothing);
+      expect(find.text('Quiz $privateDeck'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Profile verifies deck count and retries only tile at $width',
+        (tester) async {
+      const progressKey = 'studydeck_deck_progress_v1_A1';
+      const scoreDeck = 'IELTS_VOCABULARY_EDUCATION_REVIEW';
+      await tester.runAsync(() async {
+        await signIn('verified-decks-$width');
+        await FlashcardProgressService().setTargetBand(7.0);
+        await FlashcardProgressService().recordQuizResult(QuizSession(
+          id: 'verified-deck-quiz',
+          deckId: scoreDeck,
+          totalQuestions: 10,
+          correctAnswers: 8,
+          score: 80,
+          completedAt: DateTime.utc(2026),
+        ));
+      });
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final router = GoRouter(initialLocation: '/profile', routes: userRoutes);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(width == 320 ? 2 : 1.25)),
+                child: child!,
+              )));
+      await tester.pumpAndSettle();
+
+      Finder tileText(String value) => find.descendant(
+          of: find.ancestor(
+              of: find.text('Bộ thẻ hoàn tất'), matching: find.byType(Card)).first,
+          matching: find.text(value));
+      Future<void> tap(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      void verifyOtherStats() {
+        expect(find.byType(ProfileFoundation), findsOneWidget);
+        expect(find.text('Từ yêu thích'), findsOneWidget);
+        expect(find.text('Chuỗi ngày học'), findsOneWidget);
+        expect(find.text('Band 7.0'), findsOneWidget);
+        expect(find.text('Quiz $scoreDeck'), findsOneWidget);
+      }
+
+      expect(tileText('0'), findsOneWidget);
+      expect(tileText('Thử lại'), findsNothing);
+      verifyOtherStats();
+      final service = FlashcardProgressService();
+      final storage = UserScopedStorage();
+
+      Future<void> openDecks() async {
+        await tap(find.text('Bộ thẻ cá nhân'));
+        expect(router.state.uri.path, '/personal-decks');
+      }
+      Future<void> back() async {
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/profile');
+      }
+
+      await openDecks();
+      await service.recordDeckCompletion('A1', 2);
+      await service.recordDeckCompletion('B1', 3);
+      final raw = await storage.run(() async =>
+          (await storage.open()).getString(progressKey)!);
+      await back();
+      expect(tileText('2'), findsOneWidget);
+
+      Future<void> corrupt() async {
+        await storage.run(() async {
+          final prefs = await storage.open();
+          if (width == 320) {
+            await prefs.setString(progressKey, 'broken');
+          } else {
+            await prefs.remove(progressKey);
+          }
+        });
+      }
+
+      Future<void> repair() => storage.run(() async {
+            await (await storage.open()).setString(progressKey, raw);
+          });
+
+      await openDecks();
+      await corrupt();
+      await back();
+      expect(tileText('Chưa đọc được'), findsOneWidget);
+      expect(tileText('0'), findsNothing);
+      expect(tileText('1'), findsNothing);
+      expect(tileText('2'), findsNothing);
+      verifyOtherStats();
+
+      // Retrying this tile alone re-reads the exact local source. It should not
+      // refresh the profile, history, or issue more account network requests.
+      await repair();
+      final beforeRetry = requests;
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(storage.namespace!);
+      await tap(tileText('Thử lại'));
+      expect(tileText('2'), findsOneWidget);
+      expect(tileText('Chưa đọc được'), findsNothing);
+      expect(requests, beforeRetry);
+      expect(prefs.getString(storage.namespace!), saved);
+      verifyOtherStats();
+
+      await openDecks();
+      await corrupt();
+      await back();
+      expect(tileText('Chưa đọc được'), findsOneWidget);
+      await repair();
+
+      // Block the real scoped read so the retry is still pending when the
+      // owner changes. Keep other verified profile fields visible until then.
+      final entered = Completer<void>();
+      final gate = Completer<void>();
+      final pending = storage.run(() async {
+        entered.complete();
+        await gate.future;
+      });
+      final rejected = expectLater(pending, throwsA(isA<UserScopeException>()));
+      await entered.future;
+      try {
+        await tester.ensureVisible(tileText('Thử lại'));
+        await tester.pumpAndSettle();
+        await tester.tap(tileText('Thử lại'));
+        await tester.pump();
+        expect(tileText('Đang kiểm tra'), findsOneWidget);
+        expect(tileText('Thử lại'), findsNothing);
+        verifyOtherStats();
+        await tester.runAsync(() => signIn('verified-decks-new-$width'));
+      } finally {
+        gate.complete();
+        await rejected;
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileFoundation, skipOffstage: false), findsNothing);
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      expect(find.text('Band 7.0'), findsNothing);
+      expect(find.text('Quiz $scoreDeck'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Guest Profile asks for sign-in, not deck retry', (tester) async {
+    await tester.runAsync(() => signIn('prior-deck-owner'));
+    UserScope.instance.blockForSignOut(Supabase.instance.client);
+    await tester.pump();
+    final router = GoRouter(initialLocation: '/profile', routes: userRoutes);
+    addTearDown(router.dispose);
+    final before = requests;
+    await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme, routerConfig: router));
+    await tester.pumpAndSettle();
+    expect(find.text('Cần đăng nhập'), findsOneWidget);
+    expect(find.text('Đăng nhập lại'), findsOneWidget);
+    expect(find.text('Bộ thẻ hoàn tất'), findsNothing);
+    expect(find.text('Thử lại'), findsNothing);
+    expect(find.byType(ProfileFoundation), findsNothing);
+    expect(requests, before);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -77,8 +77,8 @@ void main() {
           exactGateParams.add(params);
           expect(params['p_external'], sourceLessonId);
           expect(params['p_section'], unit['id']);
-          // Simulate a missing/disabled matching server release. Unlike the
-          // legacy shortened fixture, this exact source may not be answered.
+          // Malformed projection is an unverified release, not an explicit
+          // audience denial. Exact-source questions still cannot be answered.
           return <Object>[];
         }
         if (!const {
@@ -301,7 +301,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'answer feedback');
       });
 
-      testWidgets('Exact Grammar unavailable reference preview $size scale $scale',
+      testWidgets('Exact Grammar unverified reference preview $size scale $scale',
           (tester) async {
         if (!CloudLearningCatalog.enabled) return;
         final originalErrorHandler = FlutterError.onError;
@@ -329,11 +329,13 @@ void main() {
         for (var i = 0; i < 20; i++) {
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
           await tester.pump();
-          if (find.textContaining('Chưa mở chấm điểm phần này').evaluate().isNotEmpty) break;
+          if (find.textContaining('Chưa xác minh được khả năng chấm điểm.').evaluate().isNotEmpty) break;
         }
         await tester.pumpAndSettle();
-        final gate = find.textContaining('Chưa mở chấm điểm phần này');
+        final gate = find.textContaining('Chưa xác minh được khả năng chấm điểm.');
         expect(gate, findsOneWidget);
+        expect(find.textContaining('Chưa mở chấm điểm phần này'), findsNothing);
+        expect(find.text('Thử lại kiểm tra chấm điểm'), findsOneWidget);
         await tester.ensureVisible(gate);
         await tester.pumpAndSettle();
         expect(find.text('CÂU 1 / ${bundledQuestions.length}'), findsOneWidget);
@@ -371,8 +373,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(Tab, 'Bài tập'));
     await tester.pumpAndSettle();
-    final gate = find.textContaining('Chưa mở chấm điểm phần này');
+    final gate = find.textContaining('Chưa xác minh được khả năng chấm điểm.');
     expect(gate, findsOneWidget);
+    expect(find.textContaining('Chưa mở chấm điểm phần này'), findsNothing);
+    expect(find.text('Thử lại kiểm tra chấm điểm'), findsOneWidget);
     await tester.ensureVisible(gate);
     await tester.pumpAndSettle();
     expect(find.text('CÂU 1 / 3'), findsOneWidget);

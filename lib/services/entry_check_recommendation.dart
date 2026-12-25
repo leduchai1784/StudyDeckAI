@@ -2,6 +2,7 @@ import '../features/onboarding/domain/practice_priority.dart';
 import '../features/placement_test/domain/entry_check.dart';
 import 'cloud_learning_catalog.dart';
 import 'first_lesson_service.dart';
+import 'practice_review_deadline.dart';
 
 class EntryCheckRecommendation {
   const EntryCheckRecommendation(this.lesson, this.reason);
@@ -15,12 +16,14 @@ class EntryCheckRecommender {
     Future<List<Map<String, dynamic>>> Function(String)? catalog,
     FirstLessonService? firstLesson,
     CefrStarterResolver? cefrStarter,
+    this.maxWait = const Duration(seconds: 12),
   })  : _catalog = catalog ?? CloudLearningCatalog.instance.load,
         _firstLesson = firstLesson ?? FirstLessonService(),
         _cefrStarter = cefrStarter ?? CefrStarterResolver();
   final Future<List<Map<String, dynamic>>> Function(String) _catalog;
   final FirstLessonService _firstLesson;
   final CefrStarterResolver _cefrStarter;
+  final Duration maxWait;
 
   static const _grammarTopics = {
     'to_be': ['to be', 'động từ be', 'động từ to be'],
@@ -37,6 +40,9 @@ class EntryCheckRecommender {
     bool allowOtherPriorities = false,
     Set<PracticePriority>? restrictedPriorities,
   }) async {
+    // One budget for all missed questions and fallback modules. Home can
+    // still render its normal catalog CTA if these optional reads stall.
+    final deadline = PracticeReviewDeadline(maxWait);
     final form = state?.form;
     final score = state?.score;
     final wrong = form == null || score == null
@@ -60,7 +66,9 @@ class EntryCheckRecommender {
               )
               .toList();
       for (final question in ordered) {
-        final match = await _match(question);
+        if (deadline.expired) return null;
+        final match = await _match(question, deadline);
+        if (deadline.expired) return null;
         if (match != null) return match;
       }
     }
@@ -70,13 +78,16 @@ class EntryCheckRecommender {
       for (final selected in PracticePriority.values.where(
         restrictedPriorities.contains,
       )) {
+        if (deadline.expired) return null;
         final result = await _fallback(
           selected,
           studyMinutes,
           score,
           wrong,
+          deadline,
           allowOtherPriorities: false,
         );
+        if (deadline.expired) return null;
         if (result != null) return result;
       }
       return null;
@@ -95,6 +106,7 @@ class EntryCheckRecommender {
       studyMinutes,
       score,
       wrong,
+      deadline,
       allowOtherPriorities: allowOtherPriorities,
     );
   }
@@ -103,14 +115,16 @@ class EntryCheckRecommender {
     PracticePriority fallbackPriority,
     int? studyMinutes,
     EntryCheckScore? score,
-    List<EntryCheckQuestion> wrong, {
+    List<EntryCheckQuestion> wrong,
+    PracticeReviewDeadline deadline, {
     required bool allowOtherPriorities,
   }) async {
+    if (deadline.expired) return null;
     // Use real catalog metadata to select a manageable grammar topic if possible.
     if (fallbackPriority == PracticePriority.grammar) {
       try {
-        final rows =
-            await _catalog('grammar').timeout(const Duration(seconds: 20));
+        final rows = await deadline.run(() => _catalog('grammar'));
+        if (deadline.expired) return null;
         final eligible = rows.where(_realLesson).toList();
         if (studyMinutes != null) {
           // Unknown duration is not an exact match for the learner's time.
@@ -137,11 +151,13 @@ class EntryCheckRecommender {
         // Try the existing deterministic catalog adapter, then the real hub.
       }
     }
+    if (deadline.expired) return null;
     final lesson = await _firstLesson.suggest(
       fallbackPriority,
       allowOtherPriorities: allowOtherPriorities,
+      deadline: deadline,
     );
-    return lesson == null
+    return deadline.expired || lesson == null
         ? null
         : EntryCheckRecommendation(lesson, _fallbackReason(score, wrong));
   }
@@ -154,12 +170,15 @@ class EntryCheckRecommender {
               ? 'Bạn trả lời đúng toàn bộ bài ngắn. Đây là bài học tiếp theo theo thiết lập của bạn.'
               : 'Thử một bài trong học liệu hiện có; bài ngắn chưa đủ để kết luận trình độ.';
 
-  Future<EntryCheckRecommendation?> _match(EntryCheckQuestion question) async {
+  Future<EntryCheckRecommendation?> _match(
+    EntryCheckQuestion question,
+    PracticeReviewDeadline deadline,
+  ) async {
     try {
       if (question.section == EntryCheckSection.grammar) {
         final aliases = _grammarTopics[question.topic] ?? const <String>[];
-        final rows =
-            await _catalog('grammar').timeout(const Duration(seconds: 20));
+        final rows = await deadline.run(() => _catalog('grammar'));
+        if (deadline.expired) return null;
         for (final row in rows.where(_realLesson)) {
           final subtopics = row['subtopics'];
           if (subtopics is List) {
@@ -184,8 +203,9 @@ class EntryCheckRecommender {
             .firstWhere((choice) => choice.id == question.correctChoiceId)
             .label
             .toLowerCase();
-        final lesson = await _cefrStarter.resolve(matchingWord: answer);
-        if (lesson != null) {
+        final lesson = await deadline.run(
+            () => _cefrStarter.resolve(matchingWord: answer));
+        if (!deadline.expired && lesson != null) {
           return EntryCheckRecommendation(lesson,
               'Câu ${question.id.substring(1)} có từ “$answer”. Bộ từ này có mục tương ứng để bạn ôn lại.');
         }
@@ -193,8 +213,8 @@ class EntryCheckRecommender {
         final priority = question.section == EntryCheckSection.reading
             ? PracticePriority.reading
             : PracticePriority.listening;
-        final lesson = await _firstLesson.suggest(priority);
-        if (lesson != null) {
+        final lesson = await _firstLesson.suggest(priority, deadline: deadline);
+        if (!deadline.expired && lesson != null) {
           return EntryCheckRecommendation(lesson,
               'Từ câu ${question.id.substring(1)} bạn làm sai, thử luyện thêm với bài ${priority == PracticePriority.reading ? 'đọc' : 'nghe'} đang có. Đây là gợi ý, chưa phải kết luận kỹ năng.');
         }

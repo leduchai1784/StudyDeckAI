@@ -15,6 +15,7 @@ class UserService {
     _storage = UserScopedStorage();
   }
   late final UserScopedStorage _storage;
+  static const _presentationRevisionKey = 'profile_presentation_revision_v1';
 
   Future<Map<String, String?>> cachedPresentation() => _storage.run(() async {
         final prefs = await _storage.open();
@@ -22,6 +23,27 @@ class UserService {
           'user_name': prefs.getString('user_name'),
           'user_email': prefs.getString('user_email'),
           'user_avatar': prefs.getString('user_avatar'),
+        };
+      });
+
+  /// Home needs presentation, not a remote profile refresh. Only use the
+  /// current account's local cache and authenticated session metadata.
+  Future<Map<String, String?>> localPresentation() => _storage.run(() async {
+        final user = _client.auth.currentUser;
+        if (user == null || user.id != _storage.lease.owner) return {};
+        final prefs = await _storage.open();
+        final extracted = AuthService.extractUserProfile(user);
+        final name = extracted['full_name'];
+        final localAvatar = prefs.getString('avatar_${user.id}');
+        return {
+          'user_name': name == null || name == 'Thành viên StudyDeck'
+              ? prefs.getString('user_name') ?? name
+              : name,
+          'user_avatar': localAvatar?.isNotEmpty == true
+              ? localAvatar
+              : extracted['avatar_url']?.isNotEmpty == true
+                  ? extracted['avatar_url']
+                  : prefs.getString('user_avatar'),
         };
       });
 
@@ -75,42 +97,67 @@ class UserService {
 
   /// 1. Lấy thông tin người dùng hiện tại từ Supabase Auth metadata + public.users + local media cache.
   Future<Map<String, dynamic>> getUserInfo() async {
-    return _storage.run(() async {
-      _storage.lease.validate(writing: true);
+    _storage.lease.validate(writing: true);
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) {
+        return {'success': false, 'message': 'Chưa đăng nhập tài khoản.'};
+      }
+
+      // Capture a local edit revision before remote reads. Releasing the
+      // owner queue must not allow an older response to overwrite a save.
+      final revision = await _storage.run(() async =>
+          (await _storage.open()).getInt(_presentationRevisionKey) ?? 0);
+
+      // Refresh user metadata from Supabase when online (best-effort)
+      User activeUser = user;
       try {
-        final user = _client.auth.currentUser;
-        if (user == null) {
-          return {'success': false, 'message': 'Chưa đăng nhập tài khoản.'};
+        final refreshed = await _client.auth.getUser().timeout(
+              const Duration(seconds: 3),
+            );
+        if (refreshed.user != null) {
+          activeUser = refreshed.user!;
         }
+      } catch (_) {}
 
-        // Refresh user metadata from Supabase when online (best-effort)
-        User activeUser = user;
-        try {
-          final refreshed = await _client.auth.getUser();
-          if (refreshed.user != null) {
-            activeUser = refreshed.user!;
-          }
-        } catch (_) {}
+      if (activeUser.id != user.id ||
+          !_storage.lease.isCurrent ||
+          _client.auth.currentUser?.id != user.id) {
+        return {'success': false, 'message': 'Phiên đăng nhập đã thay đổi.'};
+      }
 
-        if (activeUser.id != user.id ||
-            !_storage.lease.isCurrent ||
-            _client.auth.currentUser?.id != user.id) {
+      Map<String, dynamic>? dbProfile;
+      try {
+        dbProfile = await _client
+            .from(SupabaseTables.users)
+            .select()
+            .eq('id', activeUser.id)
+            .maybeSingle()
+            // A failed optional profile fetch should fall back immediately,
+            // not keep retrying behind the UI's four-second deadline.
+            .retry(enabled: false, requestTimeout: const Duration(seconds: 4))
+            .timeout(const Duration(seconds: 4));
+      } catch (exception) {
+        return _failure(exception);
+      }
+
+      // Network requests must not hold the account-wide local storage lock.
+      // Recheck ownership and prefer newer same-account auth metadata before
+      // touching the presentation cache (e.g. a concurrent profile edit).
+      return await _storage.run(() async {
+        final current = _client.auth.currentUser;
+        if (!_storage.lease.isCurrent || current?.id != user.id) {
           return {'success': false, 'message': 'Phiên đăng nhập đã thay đổi.'};
         }
-
-        final meta = Map<String, dynamic>.from(activeUser.userMetadata ?? {});
-
-        Map<String, dynamic>? dbProfile;
-        try {
-          dbProfile = await _client
-              .from(SupabaseTables.users)
-              .select()
-              .eq('id', activeUser.id)
-              .maybeSingle();
-        } catch (exception) {
-          return _failure(exception);
+        final local = await _storage.open();
+        if ((local.getInt(_presentationRevisionKey) ?? 0) != revision) {
+          return {
+            'success': false,
+            'message': 'Hồ sơ vừa thay đổi. Vui lòng tải lại.',
+          };
         }
-
+        if (!identical(current, user)) activeUser = current!;
+        final meta = Map<String, dynamic>.from(activeUser.userMetadata ?? {});
         final prefs = await _preferences();
         if (!_storage.lease.isCurrent ||
             _client.auth.currentUser?.id != user.id) {
@@ -171,10 +218,10 @@ class UserService {
           'success': true,
           'data': userData,
         };
-      } catch (exception) {
-        return _failure(exception);
-      }
-    });
+      });
+    } catch (exception) {
+      return _failure(exception);
+    }
   }
 
   /// 2. Cập nhật thông tin hồ sơ người dùng (Supabase Auth user_metadata + public.users).
@@ -234,6 +281,8 @@ class UserService {
         }
         await prefs.setString('profile_cache_user_id', user.id);
         await prefs.setString('user_name', fullName);
+        await prefs.setInt(_presentationRevisionKey,
+            (prefs.getInt(_presentationRevisionKey) ?? 0) + 1);
 
         return {
           'success': true,
@@ -270,6 +319,8 @@ class UserService {
         await prefs.setString('avatar_${user.id}', base64Avatar);
         await prefs.setString('profile_cache_user_id', user.id);
         await prefs.setString('user_avatar', base64Avatar);
+        await prefs.setInt(_presentationRevisionKey,
+            (prefs.getInt(_presentationRevisionKey) ?? 0) + 1);
 
         return {
           'success': true,

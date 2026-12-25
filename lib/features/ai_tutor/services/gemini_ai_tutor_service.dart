@@ -66,7 +66,9 @@ class GeminiAiTutorService {
         ]
       );
     } catch (_) {
-      return (messages: [], storedRows: []);
+      // A malformed row or envelope must never become an empty snapshot.
+      // A new send would otherwise replace every previously saved message.
+      throw const AiHistoryReadException();
     }
   }
 

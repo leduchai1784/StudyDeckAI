@@ -93,6 +93,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       setState(() {
         _historyLoading = true;
         _historyLoadFailed = false;
+        _lastError = null;
       });
     }
     try {
@@ -346,6 +347,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               }
               if (mounted && lease.isCurrent && request == _requestId) {
                 setState(() {
+                  _historyLoadFailed = false;
                   _lastError = _failedPrompt = _failedMode = null;
                 });
               }
@@ -391,13 +393,15 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         actions: [
           IconButton(
               tooltip: 'Lịch sử hội thoại',
-              onPressed: _showHistory,
+              onPressed: _historyLoading || _historyLoadFailed
+                  ? null
+                  : _showHistory,
               icon: const Icon(Icons.history_rounded)),
           IconButton(
               tooltip: 'Hội thoại mới',
-              onPressed: _isLoading
+              onPressed: _isLoading || _historyLoading
                   ? null
-                  : messages.isEmpty
+                  : messages.isEmpty && !_historyLoadFailed
                       ? () => _textController.clear()
                       : _confirmClearHistory,
               icon: Icon(Icons.add_comment_outlined,
@@ -413,10 +417,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               child: _historyLoading
                   ? const Center(child: CustomLoading())
                   : _historyLoadFailed
-                      ? LearningStatePanel(
-                          kind: LearningStateKind.error,
-                          message: _lastError,
-                          onRetry: _initChat)
+                      ? SingleChildScrollView(
+                          child: LearningStatePanel(
+                              kind: LearningStateKind.error,
+                              message: _lastError,
+                              onRetry: _initChat))
                       : messages.isEmpty && !_isLoading
                           ? _buildEmptyState()
                           : ListView.builder(
