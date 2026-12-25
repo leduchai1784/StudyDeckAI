@@ -29,8 +29,10 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
 
   FavoriteWordsResolver get _resolver => FavoriteWordsResolver(_progress, _lease,
       catalogFactory: widget.catalogFactory, loadLocalCatalog: widget.loadCatalog);
-  String _query = '';
+  final _search = TextEditingController();
+  String get _query => _search.text.trim();
   int _limit = 40;
+  bool get _authorized => _lease.owner != null && _lease.isCurrent;
   @override
   void initState() {
     super.initState();
@@ -39,11 +41,13 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
   }
 
   void _scopeChanged() {
-    if (mounted && !_lease.isCurrent) {
+    if (mounted && !_authorized) {
       setState(() {
         ++_requestVersion;
         _words = const [];
         _ids = {};
+        _search.clear();
+        _limit = 40;
       });
     }
   }
@@ -52,11 +56,12 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
   void dispose() {
     ++_requestVersion;
     UserScope.instance.removeListener(_scopeChanged);
+    _search.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
-    if (!mounted || !_lease.isCurrent || _fetching || _saving.isNotEmpty) {
+    if (!mounted || !_authorized || _fetching || _saving.isNotEmpty) {
       return;
     }
     _fetching = true;
@@ -79,7 +84,10 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
           _words = matched
               .where((match) => currentIds.contains(match.word.id))
               .toList();
-          if (_words.isEmpty) _query = '';
+          if (_words.isEmpty) {
+            _search.clear();
+            _limit = 40;
+          }
         });
       }
     } catch (_) {
@@ -119,6 +127,10 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
         setState(() {
           if (!stars.contains(id)) _ids.remove(id);
           _words = _words.where((match) => match.word.id != id).toList();
+          if (_words.isEmpty) {
+            _search.clear();
+            _limit = 40;
+          }
         });
         _showUnavailable();
         return;
@@ -131,6 +143,10 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
         setState(() {
           _ids.remove(id);
           _words = _words.where((match) => match.word.id != id).toList();
+          if (_words.isEmpty) {
+            _search.clear();
+            _limit = 40;
+          }
         });
         _showUnavailable();
         return;
@@ -174,7 +190,10 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
         setState(() {
           _ids.remove(word.id);
           _words = _words.where((match) => match.word.id != word.id).toList();
-          if (_words.isEmpty) _query = '';
+          if (_words.isEmpty) {
+            _search.clear();
+            _limit = 40;
+          }
         });
       }
     } catch (_) {
@@ -190,7 +209,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final words = _lease.isCurrent
+    final words = _authorized
         ? _words
             .where((match) => '${match.word.title} ${match.word.displayMeaning}'
                 .toLowerCase()
@@ -201,16 +220,13 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
     return LearningPage(
         title: 'Từ vựng yêu thích',
         showBackButton: true,
-        onRefresh: _lease.isCurrent && _saving.isEmpty && !_opening
+        onRefresh: _authorized && _saving.isEmpty && !_opening
             ? _load
             : null,
         children: [
-          const LearningPageHeader(
-              title: 'Những từ bạn đã lưu',
-              description:
-                  'Yêu thích của tài khoản này trên thiết bị. Chạm vào một từ để mở thẻ học.'),
+          const Text('Từ đã lưu trên thiết bị này. Chạm một từ để học lại.'),
           const SizedBox(height: AppSpace.s16),
-          if (!_lease.isCurrent)
+          if (!_authorized)
             const LearningStatePanel(kind: LearningStateKind.unauthorized)
           else if (_loading)
             const LearningStatePanel(kind: LearningStateKind.loading)
@@ -220,6 +236,9 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
                 message: 'Chưa xác nhận được nguồn của các từ đã lưu. Yêu thích vẫn được giữ nguyên.',
                 onRetry: _load)
           else ...[
+            Text('${_ids.length} từ đã lưu',
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: AppSpace.s8),
             if (unresolved > 0)
               Text(
                   '$unresolved từ đã lưu chưa xác nhận được nguồn hoặc quyền học hiện tại. Mục yêu thích vẫn được giữ lại.'),
@@ -230,14 +249,25 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
             if (_opening) const Text('Đang kiểm tra nguồn học…'),
             if (_words.isNotEmpty) ...[
               TextField(
-                  decoration: const InputDecoration(
+                  controller: _search,
+                  decoration: InputDecoration(
                       labelText: 'Tìm từ đã lưu',
-                      prefixIcon: Icon(Icons.search_rounded)),
-                  onChanged: (value) => setState(() {
-                        _query = value;
-                        _limit = 40;
-                      })),
-              const SizedBox(height: AppSpace.s16),
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Xóa tìm kiếm',
+                              onPressed: () => setState(() {
+                                _search.clear();
+                                _limit = 40;
+                              }),
+                              icon: const Icon(Icons.close_rounded))),
+                  onChanged: (_) => setState(() => _limit = 40)),
+              if (_query.isNotEmpty) ...[
+                const SizedBox(height: AppSpace.s8),
+                Text('${words.length} kết quả'),
+              ],
+              const SizedBox(height: AppSpace.s12),
             ],
             if (words.isEmpty)
               LearningStatePanel(
@@ -252,7 +282,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
                           ? 'Tải lại để kiểm tra nguồn học hiện tại.'
                           : 'Chạm biểu tượng trái tim trong thư viện từ vựng để lưu từ.'
                       : 'Thử từ khóa khác.'),
-            if (words.isEmpty && _query.isEmpty && _lease.isCurrent)
+            if (words.isEmpty && _query.isEmpty && _authorized)
               OutlinedButton(
                   onPressed: () => context.go('/learning/vocabulary'),
                   child: const Text('Mở thư viện từ vựng')),
