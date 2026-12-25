@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../app/theme.dart';
 import '../models/writing_model.dart';
 import '../../../ai_tutor/services/gemini_ai_tutor_service.dart';
@@ -727,6 +728,19 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final preview = widget.prompt.taskType == WritingTaskType.task1 &&
+        widget.prompt.imageUrl == null;
+    // A missing-chart Task 1 has no editor or submission. The route may also
+    // be occupied by a local review/confirmation or a read-only AI wait.
+    // The exercise's own stopwatch is deliberately independent of this phase.
+    return StudyTimeRoutePhase(
+      active: _lease.isCurrent && !preview && !_isEvaluating &&
+          !_reviewingLocally && !_confirmingRubric,
+      child: _buildPracticePage(context, preview: preview),
+    );
+  }
+
+  Widget _buildPracticePage(BuildContext context, {required bool preview}) {
     if (!_lease.isCurrent) {
       return Scaffold(
         appBar: AppBar(title: const Text('Luyện viết IELTS')),
@@ -738,8 +752,6 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     final minWords = widget.prompt.minWords;
     final isWordCountMet = _wordCount >= minWords;
 
-    final preview = widget.prompt.taskType == WritingTaskType.task1 &&
-        widget.prompt.imageUrl == null;
     return PopScope(
         canPop: _wordCount == 0 && _attachedFile == null,
         onPopInvokedWithResult: (didPop, _) async {

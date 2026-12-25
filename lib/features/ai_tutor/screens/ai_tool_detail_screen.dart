@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/stitch_bento_card.dart';
+import '../widgets/ai_navigation_gate.dart';
 
 enum AiTool {
   agent,
@@ -33,13 +34,20 @@ enum AiTool {
 }
 
 /// Presentation of actual capabilities; does not invoke AI or create a plan.
-class AiToolDetailScreen extends StatelessWidget {
+class AiToolDetailScreen extends StatefulWidget {
   const AiToolDetailScreen({super.key, required this.tool});
   final AiTool? tool;
 
   @override
+  State<AiToolDetailScreen> createState() => _AiToolDetailScreenState();
+}
+
+class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
+  final _navigation = AiNavigationGate();
+
+  @override
   Widget build(BuildContext context) {
-    final selected = tool;
+    final selected = widget.tool;
     if (selected == null) {
       return LearningPage(title: 'Công cụ AI', showBackButton: true, children: [
         LearningStatePanel(
@@ -111,7 +119,7 @@ class AiToolDetailScreen extends StatelessWidget {
       ),
       const SizedBox(height: AppSpace.s16),
       FilledButton.icon(
-        onPressed: () => context.push(switch (selected) {
+        onPressed: () => _navigation.open(context, switch (selected) {
           AiTool.agent => '/profile/roadmap',
           AiTool.writing => '/writing',
           AiTool.speaking => '/speaking',
@@ -137,7 +145,7 @@ class AiToolDetailScreen extends StatelessWidget {
               'Mở hội thoại để hỏi kiến thức tiếng Anh. Tutor không tự tạo hoặc lưu kế hoạch học.',
           iconBackgroundColor: colors.primaryContainer,
           iconColor: colors.primary,
-          onTap: () => context.push('/ai-tutor/chat'),
+          onTap: () => _navigation.open(context, '/ai-tutor/chat'),
           showArrow: true,
         ),
       ],

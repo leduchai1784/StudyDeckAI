@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/ai_tutor/screens/ai_history_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
+import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
+import 'package:studydeck_ai/shared/widgets/stitch_bento_card.dart';
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('ai-navigation-fixture');
+  });
+
+  Future<GoRouter> render(WidgetTester tester, double width) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = GoRouter(initialLocation: '/ai', routes: userRoutes);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.lightTheme,
+      routerConfig: router,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(width == 320 ? 1.5 : 1)),
+        child: child!,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    return router;
+  }
+
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  VoidCallback filled(WidgetTester tester, String label) =>
+      tester.widget<FilledButton>(find.widgetWithText(FilledButton, label))
+          .onPressed!;
+
+  VoidCallback tool(WidgetTester tester) => tester.widget<InkWell>(
+      find.ancestor(
+        of: find.text('AI Learning Agent'),
+        matching: find.byType(InkWell),
+      )).onTap!;
+
+  VoidCallback history(WidgetTester tester) => tester.widget<IconButton>(
+      find.byWidgetPredicate((widget) =>
+          widget is IconButton && widget.tooltip == 'Lịch sử hội thoại'))
+      .onPressed!;
+
+  for (final width in [320.0, 390.0]) {
+    for (final scenario in ['tutor', 'tools', 'history', 'detail']) {
+      testWidgets('AI $scenario accepts one route at ${width.toInt()}dp',
+          (tester) async {
+        final router = await render(tester, width);
+        if (scenario == 'history') {
+          await tap(tester, find.byTooltip('Lịch sử hội thoại'));
+        } else if (scenario == 'detail') {
+          await tap(tester, find.text('AI Learning Agent'));
+        }
+
+        final label = switch (scenario) {
+          'tutor' => 'Mở AI Tutor',
+          'tools' => 'AI Learning Agent',
+          'history' => 'Tiếp tục hội thoại',
+          _ => 'Mở lộ trình gợi ý',
+        };
+        final target = find.text(label);
+        await tester.ensureVisible(target);
+        final open = scenario == 'tools'
+            ? tool(tester)
+            : filled(tester, label);
+        final destination = switch (scenario) {
+          'tools' => find.byType(AiToolDetailScreen),
+          'detail' => find.byType(MaterialRoadmapScreen),
+          _ => find.byType(TextField),
+        };
+        final origin = switch (scenario) {
+          'history' => find.byType(AiHistoryScreen),
+          'detail' => find.byType(AiToolDetailScreen),
+          _ => find.byType(AiCenterOverview),
+        };
+
+        // Flutter can deliver two queued accessibility/pointer callbacks
+        // before the destination has rendered. No provider call is involved.
+        open();
+        open();
+        await tester.pumpAndSettle();
+        expect(destination, findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(destination, findsNothing,
+            reason: 'One Back should return from one accepted route.');
+        expect(origin, findsOneWidget);
+
+        await tap(tester, target);
+        expect(destination, findsOneWidget,
+            reason: 'A later deliberate navigation must still work.');
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(origin, findsOneWidget);
+        expect(destination, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('Overview reserves the first of two different destinations',
+      (tester) async {
+    final router = await render(tester, 390);
+    final openTutor = filled(tester, 'Mở AI Tutor');
+    final openHistory = history(tester);
+    openTutor();
+    openHistory();
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byType(AiHistoryScreen), findsNothing);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(AiCenterOverview), findsOneWidget);
+    await tap(tester, find.byTooltip('Lịch sử hội thoại'));
+    expect(find.byType(AiHistoryScreen), findsOneWidget);
+  });
+
+  testWidgets('Detail reserves route before a competing Tutor action',
+      (tester) async {
+    final router = await render(tester, 390);
+    await tap(tester, find.text('AI Learning Agent'));
+    final openRoadmap = filled(tester, 'Mở lộ trình gợi ý');
+    final openTutor = tester.widget<StitchBentoCard>(
+        find.widgetWithText(StitchBentoCard, 'Hỏi AI Tutor')).onTap!;
+    openRoadmap();
+    openTutor();
+    await tester.pumpAndSettle();
+    expect(find.byType(MaterialRoadmapScreen), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(AiToolDetailScreen), findsOneWidget);
+    await tap(tester, find.text('Hỏi AI Tutor'));
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('Expired history callback cannot open another account chat',
+      (tester) async {
+    final router = await render(tester, 390);
+    await tap(tester, find.byTooltip('Lịch sử hội thoại'));
+    final stale = filled(tester, 'Tiếp tục hội thoại');
+    UserScope.instance.selectForTesting('ai-navigation-new-owner');
+    await tester.pumpAndSettle();
+    stale();
+    await tester.pumpAndSettle();
+    expect(find.byType(AiHistoryScreen), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tap(tester, find.text('Tiếp tục hội thoại'));
+    expect(find.byType(TextField), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(AiHistoryScreen), findsOneWidget);
+  });
+}
