@@ -1,4 +1,5 @@
 import '../../../../app/routes/study_time_tracking.dart';
+import '../../../../core/storage/user_scope.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../shared/responsive/responsive_builder.dart';
@@ -8,7 +9,14 @@ import '../../../../shared/widgets/learn_hub.dart';
 import '../data/reading_original_practice.dart';
 
 class ReadingOriginalPracticeScreen extends StatefulWidget {
-  const ReadingOriginalPracticeScreen({super.key});
+  const ReadingOriginalPracticeScreen({
+    super.key,
+    this.returnLabel = 'Về danh sách Reading',
+    this.ownerLease,
+  });
+
+  final String returnLabel;
+  final UserLease? ownerLease;
 
   @override
   State<ReadingOriginalPracticeScreen> createState() =>
@@ -23,7 +31,7 @@ class _ReadingOriginalPracticeScreenState
   bool _submitting = false;
 
   Future<void> _submit() async {
-    if (_submitting) return;
+    if (_submitting || widget.ownerLease?.isCurrent == false) return;
     _submitting = true;
     var openedSummary = false;
     try {
@@ -48,12 +56,18 @@ class _ReadingOriginalPracticeScreenState
         );
         if (confirmed != true) return;
       }
-      if (!mounted) return;
+      if (!mounted || widget.ownerLease?.isCurrent == false) return;
       final answers = Map<int, int>.unmodifiable(_answers);
+      final returnLabel = widget.returnLabel;
+      final ownerLease = widget.ownerLease;
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
           settings: activeStudyRouteSettings,
-          builder: (_) => _ReadingOriginalSummary(answers: answers),
+          builder: (_) => _ReadingOriginalSummary(
+            answers: answers,
+            returnLabel: returnLabel,
+            ownerLease: ownerLease,
+          ),
         ),
       );
       openedSummary = true;
@@ -63,7 +77,12 @@ class _ReadingOriginalPracticeScreenState
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _PracticeLeaseBoundary(
+        lease: widget.ownerLease,
+        builder: _buildPractice,
+      );
+
+  Widget _buildPractice(BuildContext context) {
     final total = ReadingOriginalPractice.questions.length;
     return Scaffold(
       bottomNavigationBar:
@@ -224,12 +243,23 @@ class _ReadingOriginalPracticeScreenState
 }
 
 class _ReadingOriginalSummary extends StatelessWidget {
-  const _ReadingOriginalSummary({required this.answers});
+  const _ReadingOriginalSummary({
+    required this.answers,
+    required this.returnLabel,
+    this.ownerLease,
+  });
 
   final Map<int, int> answers;
+  final String returnLabel;
+  final UserLease? ownerLease;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _PracticeLeaseBoundary(
+        lease: ownerLease,
+        builder: _buildSummary,
+      );
+
+  Widget _buildSummary(BuildContext context) {
     const questions = ReadingOriginalPractice.questions;
     final correct =
         answers.entries.where((a) => questions[a.key].correct == a.value).length;
@@ -261,16 +291,22 @@ class _ReadingOriginalSummary extends StatelessWidget {
               ),
             PrimaryButton(
               label: 'Luyện lại',
-              onPressed: () => Navigator.of(context).pushReplacement<void, void>(
-                MaterialPageRoute(
-                  settings: activeStudyRouteSettings,
-                  builder: (_) => const ReadingOriginalPracticeScreen(),
-                ),
-              ),
+              onPressed: () {
+                if (ownerLease?.isCurrent == false) return;
+                Navigator.of(context).pushReplacement<void, void>(
+                  MaterialPageRoute(
+                    settings: activeStudyRouteSettings,
+                    builder: (_) => ReadingOriginalPracticeScreen(
+                      returnLabel: returnLabel,
+                      ownerLease: ownerLease,
+                    ),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 8),
             SecondaryButton(
-              label: 'Về danh sách Reading',
+              label: returnLabel,
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],
@@ -306,6 +342,42 @@ class _ReadingOriginalSummary extends StatelessWidget {
         Text('Đáp án: ${question.options[question.correct]}'),
         Text(question.explanation),
       ],
+    );
+  }
+}
+
+/// Direct Home entry is an ephemeral exercise belonging to the lease that
+/// opened it. Keep the guard through route replacement and retries. Existing
+/// standalone catalog entry is unchanged when no lease is supplied.
+class _PracticeLeaseBoundary extends StatelessWidget {
+  const _PracticeLeaseBoundary({required this.lease, required this.builder});
+
+  final UserLease? lease;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final captured = lease;
+    if (captured == null) return builder(context);
+    return ListenableBuilder(
+      listenable: captured.scope,
+      builder: (context, _) => captured.isCurrent
+          ? builder(context)
+          : StudyTimeRoutePhase(
+              active: false,
+              child: Scaffold(
+                appBar: AppBar(
+                  leading: const AppBackButton(),
+                  title: const Text('Thử thách hôm nay'),
+                ),
+                body: const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('Tài khoản đã thay đổi. Hãy mở lại bài.'),
+                  ),
+                ),
+              ),
+            ),
     );
   }
 }
