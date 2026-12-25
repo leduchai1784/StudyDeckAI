@@ -120,6 +120,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
       ),
       const SizedBox(height: AppSpace.s16),
       Card(
+          key: const ValueKey('ai-overview-hero'),
           margin: EdgeInsets.zero,
           color: AppColors.of(context).surface,
           child: Padding(
@@ -168,22 +169,18 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                         child: Text(_connectionMessage!, style: type.bodySmall),
                       ),
                   ],
-                ]),
-          )),
-      const SizedBox(height: AppSpace.s16),
-      Semantics(
+                  const SizedBox(height: AppSpace.s12),
+                  const Divider(),
+                  Semantics(
+        key: const ValueKey('ai-overview-rag'),
         button: true,
         enabled: ragAvailable,
-        child: Card(
-          key: const ValueKey('ai-overview-rag'),
-          margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
+        child: InkWell(
             onTap: ragAvailable
                 ? () => _open('/ai-tutor/chat', ragLease: ragLease)
                 : null,
             child: Padding(
-              padding: const EdgeInsets.all(AppSpace.s12),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
               child: Row(children: [
                 _icon(Icons.menu_book_outlined, LearningArea.ai),
                 const SizedBox(width: AppSpace.s12),
@@ -210,20 +207,29 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
               ]),
             ),
           ),
+      ),
+                ]),
+          )),
+      const LearningSection('Học tập cá nhân hóa'),
+      IntrinsicHeight(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _personalization(
+                  'Lộ trình học', 'AI Learning Agent', 'Theo quy tắc',
+                  Icons.auto_awesome_outlined, LearningArea.ai, AiTool.agent),
+            ),
+            const SizedBox(height: AppSpace.s12),
+            Expanded(
+              child: _personalization(
+                  'Gợi ý bài học', 'AI Recommendation',
+                  'Chưa xếp hạng cá nhân', Icons.track_changes_outlined,
+                  LearningArea.vocabulary, AiTool.recommendation),
+            ),
+          ],
         ),
       ),
-      const LearningSection('Học tập cá nhân hóa'),
-      LearningGrid(compact: true, children: [
-        _personalization('Lộ trình học', 'AI Learning Agent', 'Theo quy tắc',
-            Icons.auto_awesome_outlined, LearningArea.ai, AiTool.agent),
-        _personalization(
-            'Gợi ý bài học',
-            'AI Recommendation',
-            'Chưa xếp hạng cá nhân',
-            Icons.track_changes_outlined,
-            LearningArea.vocabulary,
-            AiTool.recommendation),
-      ]),
     ]);
   }
 
@@ -251,24 +257,26 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                   onTap: () => _open('/ai/tools/${tool.name}'),
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpace.s12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(children: [
-                          _icon(icon, area),
-                          const Spacer(),
-                          const Icon(Icons.chevron_right_rounded),
-                        ]),
-                        const SizedBox(height: AppSpace.s8),
-                        Text(title,
-                            style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: AppSpace.s4),
-                        Text(model,
-                            style: Theme.of(context).textTheme.bodySmall),
-                        const SizedBox(height: AppSpace.s4),
-                        Text(status,
-                            style: Theme.of(context).textTheme.labelSmall),
-                      ],
-                    ),
+                    child: Row(children: [
+                      _icon(icon, area),
+                      const SizedBox(width: AppSpace.s12),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title,
+                                style: Theme.of(context).textTheme.titleMedium),
+                            const SizedBox(height: AppSpace.s4),
+                            Text(model,
+                                style: Theme.of(context).textTheme.bodySmall),
+                            const SizedBox(height: AppSpace.s4),
+                            Text(status,
+                                style: Theme.of(context).textTheme.labelSmall),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded),
+                    ]),
                   ))));
 }
