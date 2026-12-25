@@ -745,6 +745,61 @@ class FlashcardProgressService {
     });
   }
 
+  /// Count unique word IDs with a saved interaction timestamp on the local
+  /// calendar day. Scan the actual scoped stats, not the completion/checkpoint
+  /// index: a review can update an A1 or private-deck stat without a checkpoint.
+  /// SM2_REVIEW is a virtual queue, never a canonical destination of answers.
+  /// A missing or corrupt existing row cannot establish a complete count.
+  Future<int?> getVerifiedDailyInteractionCount() async {
+    _storage.lease.validate();
+    if (_storage.lease.owner == null) return null;
+    try {
+      final count = await _storage.run(() async {
+        final prefs = await _storage.open();
+        final today = _formatDateOnly(_now());
+        final ids = <int>{};
+        for (final key in prefs.getKeys()) {
+          if (!key.startsWith(_cardStatsPrefix)) continue;
+          final deck = key.substring(_cardStatsPrefix.length);
+          if (deck == 'SM2_REVIEW') continue;
+          if (deck.isEmpty || deck != deck.trim().toUpperCase()) {
+            throw const FormatException('Ambiguous card stats namespace');
+          }
+          final raw = prefs.getString(key);
+          if (raw == null) {
+            throw const FormatException('Missing card stats');
+          }
+          final rows = jsonDecode(raw) as Map<String, dynamic>;
+          for (final entry in rows.entries) {
+            final id = int.parse(entry.key);
+            final row = entry.value as Map<String, dynamic>;
+            final stat = CardLearningStat.fromJson(row);
+            if (entry.key != id.toString() ||
+                stat.wordId != id ||
+                stat.deckId.toUpperCase() != deck ||
+                !row.containsKey('last_reviewed_at') ||
+                (row['last_reviewed_at'] != null &&
+                    stat.lastReviewedAt == null)) {
+              throw const FormatException('Invalid interaction evidence');
+            }
+            final stamp = stat.lastReviewedAt;
+            if (stamp != null && _formatDateOnly(stamp) == today) {
+              ids.add(id);
+            }
+          }
+        }
+        return ids.length;
+      });
+      _storage.lease.validate();
+      return count;
+    } on UserScopeException {
+      rethrow;
+    } catch (_) {
+      _storage.lease.validate();
+      return null;
+    }
+  }
+
   Future<void> saveCardStats(
       String deckId, Map<int, CardLearningStat> stats) async {
     return _storage.run(() async {
