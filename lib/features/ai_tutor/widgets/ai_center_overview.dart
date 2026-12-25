@@ -1,12 +1,12 @@
 import '../../../core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../services/gemini_ai_tutor_service.dart';
 import '../services/ai_gateway.dart';
 import '../services/ai_error.dart';
 import '../screens/ai_tool_detail_screen.dart';
+import 'ai_navigation_gate.dart';
 
 class AiCenterOverview extends StatefulWidget {
   const AiCenterOverview({super.key});
@@ -16,6 +16,7 @@ class AiCenterOverview extends StatefulWidget {
 
 class _AiCenterOverviewState extends State<AiCenterOverview> {
   final _ai = GeminiAiTutorService();
+  final _navigation = AiNavigationGate();
   bool _checkingConnection = false;
   String? _connectionMessage;
 
@@ -51,7 +52,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
             : 'Lịch sử hội thoại và công cụ hỗ trợ học.',
         action: IconButton(
             tooltip: 'Lịch sử hội thoại',
-            onPressed: () => context.push('/ai/history'),
+            onPressed: () => _navigation.open(context, '/ai/history'),
             icon: Icon(Icons.history_rounded,
                 color: AppColors.of(context).onSurfaceVariant)),
       ),
@@ -84,7 +85,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                   ],
                   const SizedBox(height: AppSpace.s12),
                   FilledButton.icon(
-                    onPressed: () => context.push('/ai-tutor/chat'),
+                    onPressed: () => _navigation.open(context, '/ai-tutor/chat'),
                     icon: const Icon(Icons.chat_bubble_outline_rounded),
                     label: const Text('Mở AI Tutor'),
                   ),
@@ -155,7 +156,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
               margin: EdgeInsets.zero,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                  onTap: () => context.push('/ai/tools/${tool.name}'),
+                  onTap: () => _navigation.open(context, '/ai/tools/${tool.name}'),
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpace.s12),
                     child: Row(children: [
@@ -187,7 +188,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
           margin: EdgeInsets.zero,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => context.push('/ai/tools/${tool.name}'),
+            onTap: () => _navigation.open(context, '/ai/tools/${tool.name}'),
             child: Padding(
               padding: const EdgeInsets.all(AppSpace.s12),
               child: Column(

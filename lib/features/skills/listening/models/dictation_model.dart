@@ -67,39 +67,93 @@ class DictationSentence {
     return cleanUser == cleanTarget;
   }
 
-  /// Calculates word-by-word accuracy ratio using Longest Common Subsequence (0.0 -> 1.0)
-  double calculateAccuracy(String userInput) {
-    final userWords = _normalize(userInput)
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .toList();
-    final targetWords = _normalize(targetText)
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .toList();
-    if (targetWords.isEmpty) return 1.0;
-    if (userWords.isEmpty) return 0.0;
-
+  /// Aligns the visible reference words with one deterministic longest common
+  /// subsequence of the normalized response. Punctuation-only tokens are
+  /// displayed but not scored, just as in the original coverage formula.
+  List<DictationWordMatch> alignTargetWords(String userInput) {
+    final userWords = _splitWords(_normalize(userInput));
+    final originalWords = _splitWords(targetText);
+    final normalizedWords = originalWords.map(_normalize).toList();
+    final targetIndices = [
+      for (var i = 0; i < normalizedWords.length; i++)
+        if (normalizedWords[i].isNotEmpty) i,
+    ];
+    final targetWords = [
+      for (final index in targetIndices) normalizedWords[index],
+    ];
+    final matchedIndices = <int>{};
     final m = userWords.length;
     final n = targetWords.length;
-    final dp = List.generate(m + 1, (_) => List<int>.filled(n + 1, 0));
 
-    for (int i = 1; i <= m; i++) {
-      for (int j = 1; j <= n; j++) {
-        if (userWords[i - 1] == targetWords[j - 1]) {
-          dp[i][j] = dp[i - 1][j - 1] + 1;
+    if (m > 0 && n > 0) {
+      // Suffix LCS lengths permit a forward walk. With repeated words, prefer
+      // the earliest available target match, and on ties skip an input word
+      // rather than a target word. The chosen alignment is stable and optimal.
+      final dp = List.generate(m + 1, (_) => List<int>.filled(n + 1, 0));
+      for (var i = m - 1; i >= 0; i--) {
+        for (var j = n - 1; j >= 0; j--) {
+          dp[i][j] = userWords[i] == targetWords[j]
+              ? dp[i + 1][j + 1] + 1
+              : dp[i + 1][j] >= dp[i][j + 1]
+                  ? dp[i + 1][j]
+                  : dp[i][j + 1];
+        }
+      }
+
+      var i = 0, j = 0;
+      while (i < m && j < n) {
+        if (userWords[i] == targetWords[j]) {
+          matchedIndices.add(targetIndices[j]);
+          i++;
+          j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          i++;
         } else {
-          dp[i][j] = dp[i - 1][j] > dp[i][j - 1] ? dp[i - 1][j] : dp[i][j - 1];
+          j++;
         }
       }
     }
-    final lcs = dp[m][n];
-    return (lcs / targetWords.length).clamp(0.0, 1.0);
+
+    return [
+      for (var i = 0; i < originalWords.length; i++)
+        DictationWordMatch(
+          originalWords[i],
+          matched: normalizedWords[i].isEmpty
+              ? null
+              : matchedIndices.contains(i),
+        ),
+    ];
   }
+
+  /// Existing LCS word-match ratio; unmatched extras do not increase coverage,
+  /// and exact sentence correctness remains a separate comparison.
+  double calculateAccuracy(String userInput) {
+    var matched = 0;
+    var total = 0;
+    for (final word in alignTargetWords(userInput)) {
+      if (word.matched == null) continue;
+      total++;
+      if (word.matched == true) matched++;
+    }
+    return total == 0 ? 1.0 : matched / total;
+  }
+
+  static List<String> _splitWords(String text) => text
+      .split(RegExp(r'\s+'))
+      .where((word) => word.isNotEmpty)
+      .toList();
 
   static String _normalize(String s) {
     return s.toLowerCase().replaceAll(RegExp(r'[^\w\s]'), '').trim();
   }
+}
+
+/// A displayed target token; null denotes punctuation-only, not a wrong word.
+class DictationWordMatch {
+  const DictationWordMatch(this.text, {required this.matched});
+
+  final String text;
+  final bool? matched;
 }
 
 class DictationExercise {

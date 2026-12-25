@@ -155,6 +155,16 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     }
   }
 
+  Future<void> _retryHistory() async {
+    if (!mounted || !_draftLease.isCurrent || _historyLoading || _isLoading) {
+      return;
+    }
+    // A cached service may already have a successful earlier load. Recovery
+    // must read the current owner-scoped storage, not its old in-memory copy.
+    _aiService = _createService();
+    await _initChat();
+  }
+
   @override
   void dispose() {
     UserScope.instance.removeListener(_onUserChanged);
@@ -223,8 +233,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     });
     _scrollToBottom();
 
+    var readingHistory = true;
     try {
       await service.loadHistory();
+      readingHistory = false;
       if (!ownsRequest()) return;
       await service.sendMessage(userText: messageText, modeTag: resolvedMode);
       if (ownsRequest()) _aiService = service;
@@ -232,7 +244,13 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       if (!ownsRequest()) return;
       if (_textController.text.isEmpty) _textController.text = messageText;
       setState(() {
-        _lastError = AiException.messageFor(error);
+        // A fresh send may discover history corruption after the visible
+        // screen loaded successfully. Fail closed until explicit recovery,
+        // including if the send snapshot (rather than the first read) fails.
+        _historyLoadFailed = readingHistory || error is AiHistoryReadException;
+        _lastError = _historyLoadFailed
+            ? const AiHistoryReadException().message
+            : AiException.messageFor(error);
         _failedPrompt = messageText;
         _failedMode = resolvedMode;
       });
@@ -448,7 +466,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                           child: LearningStatePanel(
                               kind: LearningStateKind.error,
                               message: _lastError,
-                              onRetry: _initChat))
+                              onRetry: _retryHistory))
                       : messages.isEmpty && !_isLoading
                           ? _buildEmptyState()
                           : ListView.builder(

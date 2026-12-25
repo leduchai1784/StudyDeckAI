@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../models/chat_message_model.dart';
 import '../services/gemini_ai_tutor_service.dart';
 import '../widgets/tutor_citation_tile.dart';
+import '../widgets/ai_navigation_gate.dart';
 
 class AiHistoryScreen extends StatefulWidget {
   const AiHistoryScreen({super.key});
@@ -16,6 +16,7 @@ class AiHistoryScreen extends StatefulWidget {
 
 class _AiHistoryScreenState extends State<AiHistoryScreen> {
   var _lease = UserScope.instance.capture();
+  final _navigation = AiNavigationGate();
   List<ChatMessageModel> _messages = const [];
   bool _loading = true;
   bool _error = false;
@@ -95,10 +96,12 @@ class _AiHistoryScreenState extends State<AiHistoryScreen> {
               ),
             if (active)
               FilledButton.icon(
-                onPressed: () async {
-                  await context.push('/ai-tutor/chat');
-                  if (mounted && lease.isCurrent) await _load();
-                },
+                onPressed: () => _navigation.open(
+                  context,
+                  '/ai-tutor/chat',
+                  lease: lease,
+                  onReturn: _load,
+                ),
                 icon: const Icon(Icons.chat_bubble_outline_rounded),
                 label: const Text('Tiếp tục hội thoại'),
               ),
