@@ -71,7 +71,7 @@ void main() {
         }
 
         final label = switch (scenario) {
-          'tutor' => 'Mở AI Tutor',
+          'tutor' => 'Mở hội thoại',
           'tools' => 'AI Learning Agent',
           'history' => 'Tiếp tục hội thoại',
           _ => 'Mở lộ trình gợi ý',
@@ -119,7 +119,7 @@ void main() {
   testWidgets('Overview reserves the first of two different destinations',
       (tester) async {
     final router = await render(tester, 390);
-    final openTutor = filled(tester, 'Mở AI Tutor');
+    final openTutor = filled(tester, 'Mở hội thoại');
     final openHistory = history(tester);
     openTutor();
     openHistory();
