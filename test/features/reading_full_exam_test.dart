@@ -499,7 +499,11 @@ void main() {
             () => Future<void>.delayed(const Duration(milliseconds: 50)));
         await tester.pump();
       }
-      expect(find.text('Làm đề 40 câu'), findsOneWidget);
+      expect(find.byType(CloudReadingScreen), findsOneWidget);
+      // Changing owner invalidates the old scoring CTA independently.
+      if (!switchOwner) {
+        expect(find.text('Làm đề 40 câu'), findsOneWidget);
+      }
       expect(find.text('Đúng 0/40 câu'), findsNothing);
       expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
           hasLength(1));
@@ -520,6 +524,129 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('Retry after a late valid acknowledgement reuses the receipt',
+      (tester) async {
+    final gate = server.submitGate = Completer<void>();
+    addTearDown(() {
+      if (!gate.isCompleted) gate.complete();
+    });
+    await submitBlank(tester, 390);
+    for (var i = 0; i < 100 && server.answers == null; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(server.answers, isEmpty);
+    await tester.pump(const Duration(seconds: 21));
+    expect(find.textContaining('Chưa xác nhận được điểm'), findsOneWidget);
+    gate.complete();
+    // Receipt is retained, but a late response cannot navigate by itself.
+    List<ReadingFullPracticeScore>? rows;
+    for (var i = 0; i < 100; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+      rows = await tester.runAsync(
+          () => ReadingFullScoreRepository().readReceipts());
+      if (rows?.isNotEmpty == true) break;
+    }
+    expect(rows, hasLength(1));
+    final original = rows!.single;
+    expect(original.correct, 0);
+    expect(find.text('Đúng 0/40 câu'), findsNothing);
+    expect(find.text('Thử gửi lại'), findsOneWidget);
+    expect(server.calls, isNot(contains('get_reading_full_exam_review')));
+    await tester.tap(find.text('Thử gửi lại'));
+    await waitFor(tester, find.text('Đúng 0/40 câu'));
+    await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
+    expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+        hasLength(1));
+    final retained = await tester.runAsync(
+        () => ReadingFullScoreRepository().readReceipts());
+    expect(retained, hasLength(1));
+    expect(retained!.single.toJson(), original.toJson());
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Explicit pending retry preserves the same frozen attempt',
+      (tester) async {
+    final gate = server.submitGate = Completer<void>();
+    addTearDown(() {
+      if (!gate.isCompleted) gate.complete();
+    });
+    await submitBlank(tester, 390);
+    for (var i = 0; i < 100 && server.answers == null; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(server.answers, isEmpty);
+    await tester.pump(const Duration(seconds: 21));
+    expect(find.textContaining('Chưa xác nhận được điểm'), findsOneWidget);
+    expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+        hasLength(1));
+    await tester.tap(find.text('Thử gửi lại'));
+    await tester.pump();
+    for (var i = 0; i < 100 &&
+        server.calls.where((name) => name == 'submit_reading_full_exam').length <
+            2; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    // Both mock requests assert the same attempt ID and the frozen blank map.
+    expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+        hasLength(2));
+    expect(server.answers, isEmpty);
+    expect(server.calls.where((name) => name == 'begin_reading_full_exam'),
+        hasLength(1));
+    gate.complete();
+    await waitFor(tester, find.text('Đúng 0/40 câu'));
+    await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
+    final rows = await tester.runAsync(
+        () => ReadingFullScoreRepository().readReceipts());
+    expect(rows, hasLength(1));
+    expect(rows!.single.correct, 0);
+    expect(rows.single.answeredCount, 0);
+    expect(server.calls.where((name) => name == 'get_reading_full_exam_review'),
+        hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Late result with score beyond frozen answers is not retained',
+      (tester) async {
+    final gate = server.submitGate = Completer<void>();
+    addTearDown(() {
+      if (!gate.isCompleted) gate.complete();
+    });
+    await submitBlank(tester, 320);
+    for (var i = 0; i < 100 && server.answers == null; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(server.answers, isEmpty);
+    await tester.pump(const Duration(seconds: 21));
+    expect(find.textContaining('Chưa xác nhận được điểm'), findsOneWidget);
+    // The fixture now returns score 3 for zero frozen answers.
+    server.mode = 'ready';
+    await tester.tap(find.byTooltip('Quay lại').last);
+    await tester.pumpAndSettle();
+    gate.complete();
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+    expect(find.text('Làm đề 40 câu'), findsOneWidget);
+    expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+        hasLength(1));
+    expect(server.calls, isNot(contains('get_reading_full_exam_review')));
+    expect(await tester.runAsync(
+        () => ReadingFullScoreRepository().readReceipts()), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final throwOnFailure in [false, true]) {
     testWidgets('retry local save without resubmit, throw: $throwOnFailure',
