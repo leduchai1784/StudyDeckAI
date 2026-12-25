@@ -157,6 +157,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   Future<void> _sendMessage(String text, {String? mode}) async {
     if (!_aiService.isAvailable ||
         text.trim().isEmpty ||
+        aiTutorPromptTooLong(text) ||
         _isLoading ||
         _historyLoading ||
         _historyLoadFailed) {
@@ -760,7 +761,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     tooltip: _isLoading ? 'Dừng trả lời' : 'Gửi câu hỏi',
                     onPressed: _isLoading
                         ? _stopGeneration
-                        : ready && value.text.trim().isNotEmpty
+                        : ready &&
+                                value.text.trim().isNotEmpty &&
+                                !aiTutorPromptTooLong(value.text)
                             ? () => _sendMessage(value.text)
                             : null,
                     icon: Icon(_isLoading
@@ -769,6 +772,19 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   ),
                 ),
               ),
+            ),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _textController,
+              builder: (context, value, _) =>
+                  aiTutorPromptTooLong(value.text)
+                      ? Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            AiChatPromptTooLongException.limitMessage,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
             ),
             if (!compact && available) ...[
               const SizedBox(height: AppSpace.s8),
