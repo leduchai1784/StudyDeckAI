@@ -85,8 +85,12 @@ class _CefrVocabularyPracticeScreenState
     super.dispose();
   }
 
-  void _reset(List<CefrPracticeQuestion> questions, {required bool retrying}) {
-    if (!_current) return;
+  /// Both missed-only and full restarts are extra practice in this route.
+  /// A new route, not a restart, begins another scored first round.
+  void _startReview(List<CefrPracticeQuestion> questions) {
+    if (!_current || !_finished || _originalTotal == null || questions.isEmpty) {
+      return;
+    }
     setState(() {
       _questions = questions;
       _missed.clear();
@@ -94,7 +98,7 @@ class _CefrVocabularyPracticeScreenState
       _selected = null;
       _checked = false;
       _finished = false;
-      _retrying = retrying;
+      _retrying = true;
     });
   }
 
@@ -305,7 +309,7 @@ class _CefrVocabularyPracticeScreenState
                                 HubAction(
                                   'Luyện lại từ sai',
                                   onPressed: () =>
-                                      _reset(List.of(_missed), retrying: true),
+                                      _startReview(List.of(_missed)),
                                 ),
                               if (_finished && _missed.isNotEmpty)
                                 const SizedBox(height: 10),
@@ -430,7 +434,7 @@ class _CefrVocabularyPracticeScreenState
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              onPressed: () => _reset(_initialQuestions, retrying: false),
+              onPressed: () => _startReview(_initialQuestions),
               child: const Text('Làm lại từ đầu'),
             ),
           ),

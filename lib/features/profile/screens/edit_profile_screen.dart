@@ -30,6 +30,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  String _initialDob = '';
   final _dobController = TextEditingController();
 
   String? _avatarUrl;
@@ -54,6 +55,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _isUpdatingAvatar = false;
       _nameController.clear();
       _emailController.clear();
+      _initialDob = '';
       _dobController.clear();
     });
   }
@@ -118,7 +120,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _emailController.text = profile.email!;
       }
       if (profile.displayDob.isNotEmpty) {
-        _dobController.text = profile.displayDob;
+        _initialDob = _displayDob(profile.dob);
+        _dobController.text = _initialDob;
       }
       if (profile.avatar != null && profile.avatar!.isNotEmpty) {
         _avatarUrl = profile.avatar;
@@ -280,6 +283,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
+  // Reject calendar overflow instead of normalizing it into a different DOB.
+  static String? _calendarDob(String input) {
+    final iso = DateFormatter.toApiDate(input);
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(iso)) return null;
+    final date = DateTime.tryParse('${iso}T00:00:00Z');
+    if (date == null ||
+        date.year == 0 ||
+        !date.toIso8601String().startsWith(iso)) {
+      return null;
+    }
+    return iso;
+  }
+
+  static String _displayDob(String? raw) {
+    final value = raw?.trim() ?? '';
+    // Keep the civil day of recognized timestamps, without timezone conversion.
+    final timestamp = RegExp(
+      r'^(\d{4}-\d{2}-\d{2})[T ](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d'
+      r'(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$',
+    ).firstMatch(value);
+    final iso = _calendarDob(timestamp?.group(1) ?? value);
+    return iso == null ? value : DateFormatter.toDisplayDate(iso);
+  }
+
   Future<void> _handleSave() async {
     if (_isSaving || _isUpdatingAvatar || !_lease.isCurrent) return;
     final fullName = _nameController.text.trim();
@@ -292,6 +319,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
       );
       return;
+    }
+
+    final input = _dobController.text.trim();
+    String? dob;
+    // A null override preserves existing metadata, including absent legacy keys.
+    if (input != _initialDob) {
+      dob = input.isEmpty ? '' : _calendarDob(input);
+      if (dob == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text(
+                  'Ngày sinh không hợp lệ. Vui lòng nhập ngày/tháng/năm (dd/mm/yyyy).')),
+        );
+        return;
+      }
+      // Both civil dates use yyyy-MM-dd, so comparison needs no zone conversion.
+      final today = DateTime.now().toIso8601String().substring(0, 10);
+      if (dob.isNotEmpty && dob.compareTo(today) > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ngày sinh không thể sau hôm nay.')),
+        );
+        return;
+      }
     }
 
     final parts = fullName.split(RegExp(r'\s+'));
@@ -315,7 +365,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       res = await _userService.updateUserInfo(
         firstname: firstname,
         lastname: lastname,
-        dob: DateFormatter.toApiDate(_dobController.text.trim()),
+        dob: dob,
       );
     } catch (_) {
       res = {'success': false};
