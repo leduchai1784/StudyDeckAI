@@ -16,6 +16,8 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/widgets/custom_loading.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/placement_test/domain/entry_check.dart';
+import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
+import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
 import 'package:studydeck_ai/features/placement_test/screens/entry_check_screen.dart';
 import 'package:studydeck_ai/services/entry_check_service.dart';
 import 'package:studydeck_ai/services/learner_setup.dart';
@@ -115,6 +117,8 @@ void main() {
         routes: [
           GoRoute(path: '/', builder: (context, _) => const Scaffold(body: Text('Home'))),
           route,
+          userRoutes.whereType<GoRoute>().singleWhere(
+              (item) => item.path == '/profile/roadmap'),
         ],
       );
       // Auth and SharedPreferences use the real clock. Pump in that same
@@ -140,17 +144,31 @@ void main() {
         await render(() => tester.pumpWidget(MaterialApp.router(
           routerConfig: router,
           theme: AppTheme.lightTheme,
-          builder: (_, child) => StudyTimeTracking(
-            active: observer.active, observer: observer,
-            ledger: ledger, meter: meter, child: child!,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(width == 320 ? 1.5 : 1)),
+            child: StudyTimeTracking(
+              active: observer.active, observer: observer,
+              ledger: ledger, meter: meter, child: child!,
+            ),
           ),
         )), find.text('Home'));
 
-        // No invitation must not be treated as learning.
-        await open(find.textContaining('chưa có lời mời'));
+        // A legacy signed-in account has no invitation. Merely opening the
+        // optional test must not write or count study time, but manual start
+        // through the actual route must work without forcing a survey.
+        await open(find.text('Bắt đầu kiểm tra'));
         expect(observer.active.value, isFalse);
+        expect(await tester.runAsync(() => store.load()), isNull);
         await clock.advance(tester, 10);
+        await render(() => tester.tap(find.text('Bắt đầu kiểm tra')),
+            find.text('Câu 1/10'));
+        expect((await tester.runAsync(() => store.load()))?.status,
+            EntryCheckStatus.inProgress);
+        expect((await tester.runAsync(() => store.load()))?.score, isNull);
         await close();
+        await tester.runAsync(() => storage.run(() async {
+          await (await storage.open()).remove(EntryCheckService.storageKey);
+        }));
 
         // Corrupt state and the retry screen cannot earn study time.
         await tester.runAsync(() => storage.run(() async {
@@ -231,8 +249,17 @@ void main() {
           await store.complete();
         });
         await open(find.text('Bài kiểm tra không ghi hoàn thành bài học.'));
+        expect(find.text('10/10'), findsOneWidget);
+        expect(find.text('Chưa đánh giá'), findsOneWidget);
+        expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).label,
+            anyOf('Chọn bài trong Học tập', 'Mở bài đề xuất'));
         expect(observer.active.value, isFalse);
         await clock.advance(tester, 10);
+        await render(() => tester.tap(find.text('Xem lộ trình')),
+            find.byType(MaterialRoadmapScreen));
+        expect(router.routeInformationProvider.value.uri.path, '/profile/roadmap');
+        await render(() => router.pop(), find.text('10/10'));
+        expect((await tester.runAsync(() => store.load()))?.score?.correct, 10);
         await close();
         final afterSummary = await tester.runAsync(() => ledger.today());
         expect(afterSummary?.milliseconds, 10000);
