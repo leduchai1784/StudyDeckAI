@@ -6,6 +6,11 @@ on:
       - '.github/workflows/listening-full-exam.yml'
       - 'tool/listening_scoring_drafts/**'
       - 'tool/test_listening_full_exam.mjs'
+      - 'tool/audit_listening_reference.dart'
+      - 'test/unit/listening_reference_audit_test.dart'
+      - 'lib/features/skills/listening/data/cambridge_*_mock_data.dart'
+      - 'lib/features/skills/listening/data/listening_mock_data.dart'
+      - 'lib/features/skills/listening/models/listening_test_model.dart'
       - 'lib/features/skills/listening/models/listening_full_exam.dart'
       - 'lib/features/skills/listening/data/listening_full_exam_repository.dart'
       - 'lib/features/skills/listening/screens/listening_full_exam_screen.dart'
@@ -46,6 +51,8 @@ jobs:
           test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
+      - name: Audit repository Listening metadata (offline, no media or keys emitted)
+        run: flutter test --no-pub test/unit/listening_reference_audit_test.dart --reporter expanded
       - name: Exercise actual entry route with synthetic RPC fixture and capture
         run: |
           export LISTENING_FULL_CAPTURE_DIR="$RUNNER_TEMP/listening-full-capture"
