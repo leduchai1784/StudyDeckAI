@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
-import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_error.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';

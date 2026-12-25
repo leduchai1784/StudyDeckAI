@@ -40,10 +40,16 @@ class FirstLessonService {
     }
     final priorities = PracticePriority.values
         .where((p) => p != PracticePriority.noPreference && p != selected);
-    final candidates = await Future.wait(
-        priorities.map((priority) => _tryLoad(priority, deadline)));
-    if (deadline?.expired == true) return null;
-    for (final candidate in candidates) {
+    // Start the same independent catalog reads concurrently, but consume
+    // them in the existing stable priority order. A known first eligible
+    // candidate does not need to wait for a lower-priority catalog to time
+    // out. _tryLoad catches failures for every started future, including
+    // reads that finish after we have selected a candidate.
+    final candidates =
+        priorities.map((priority) => _tryLoad(priority, deadline)).toList();
+    for (final pending in candidates) {
+      final candidate = await pending;
+      if (deadline?.expired == true) return null;
       if (candidate != null) return candidate;
     }
     return null;

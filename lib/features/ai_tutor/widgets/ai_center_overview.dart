@@ -108,7 +108,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                 ]),
           )),
       _heading('Học tập cá nhân hóa'),
-      _personalization('AI Learning Agent', 'Tìm hiểu chức năng lập kế hoạch',
+      _personalization('AI Learning Agent', 'Xem gợi ý học theo quy tắc',
           Icons.auto_awesome_outlined, LearningArea.ai, AiTool.agent),
       const SizedBox(height: AppSpace.s8),
       _personalization(
@@ -118,7 +118,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
           LearningArea.vocabulary,
           AiTool.recommendation),
       const SizedBox(height: AppSpace.s8),
-      Text('Agent và đề xuất cá nhân hóa chưa khả dụng.',
+      Text('AI Agent tự động và đề xuất bằng AI chưa khả dụng.',
           style: type.bodySmall),
       _heading('Không gian luyện tập'),
       LearningGrid(compact: true, children: [
@@ -171,7 +171,10 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                             Text(description,
                                 style: Theme.of(context).textTheme.bodySmall),
                             const SizedBox(height: AppSpace.s4),
-                            Text('Chưa khả dụng',
+                            Text(
+                                tool == AiTool.agent
+                                    ? 'Có gợi ý theo quy tắc'
+                                    : 'Chưa khả dụng',
                                 style: Theme.of(context).textTheme.labelSmall),
                           ])),
                       const Icon(Icons.chevron_right_rounded),

@@ -1186,9 +1186,18 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           _metric('Thẻ đã ôn hôm nay', 'Chưa xác định', Icons.today_outlined),
           _metric(
             'Bộ thẻ đã hoàn tất có đủ dữ liệu',
-            '${data.completedDecks}',
+            data.verifiedCompletedDecks?.toString() ?? 'Chưa xác định',
             Icons.task_alt,
           ),
+          if (data.verifiedCompletedDecks == null && _lease.owner != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _load,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Thử lại số bộ thẻ'),
+              ),
+            ),
           const SizedBox(height: 8),
           _text(
             '${data.reviewedToday} thẻ có tương tác hôm nay; bản ghi hiện tại chưa phân biệt học lần đầu và ôn SRS.',

@@ -225,8 +225,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme, home: const AiCenterOverview()));
     expect(find.text('AI Tutor'), findsOneWidget);
-    expect(find.text('Chưa khả dụng'), findsNWidgets(2));
-    expect(find.text('Agent và đề xuất cá nhân hóa chưa khả dụng.'),
+    expect(find.text('Chưa khả dụng'), findsOneWidget);
+    expect(find.text('Có gợi ý theo quy tắc'), findsOneWidget);
+    expect(find.text('AI Agent tự động và đề xuất bằng AI chưa khả dụng.'),
         findsOneWidget);
     expect(find.textContaining('online'), findsNothing);
     await tester.pumpWidget(MaterialApp(
