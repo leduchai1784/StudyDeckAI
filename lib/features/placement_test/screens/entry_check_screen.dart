@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/routes/study_time_tracking.dart';
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../services/entry_check_recommendation.dart';
@@ -262,14 +263,29 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
   @override
   Widget build(BuildContext context) {
     if (!_lease.isCurrent) {
-      return const Scaffold(
+      return const StudyTimeRoutePhase(
+        active: false,
+        child: Scaffold(
           body: SafeArea(
-              child: Center(
-                  child: Text('Tài khoản đã thay đổi. Hãy mở lại bài.'))));
+            child: Center(
+              child: Text('Tài khoản đã thay đổi. Hãy mở lại bài.'),
+            ),
+          ),
+        ),
+      );
     }
     final question = _data?.status == EntryCheckStatus.inProgress
         ? _data!.form!.questions[_data!.currentIndex]
         : null;
+    // Opening an invitation, waiting for storage, or looking at the final
+    // score is not the same as working on an entry-check question.
+    return StudyTimeRoutePhase(
+      active: !_loading && !_busy && !_failed && question != null,
+      child: _buildQuestionPage(question),
+    );
+  }
+
+  Widget _buildQuestionPage(EntryCheckQuestion? question) {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {

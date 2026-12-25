@@ -79,13 +79,19 @@ class MaterialProgressSnapshot {
       required this.dueCards,
       required this.reviewedToday,
       required this.completedDecks,
-      this.hasCompleteDeckEvidence = true});
+      this.hasCompleteDeckEvidence = true,
+      this.hasCompleteReviewedTodayEvidence = false});
   final List<MaterialModuleProgress> modules;
   final double? targetBand;
   /// Historical local due IDs; null means the schedule could not be read.
   /// Current playable eligibility is checked when opening the SM2 queue.
   final int? dueCards;
+  /// Best-effort historical count for existing callers. Never present this
+  /// as verified when the independent daily scan could not be read.
   final int reviewedToday;
+  final bool hasCompleteReviewedTodayEvidence;
+  int? get verifiedReviewedToday =>
+      hasCompleteReviewedTodayEvidence ? reviewedToday : null;
 
   /// Confirmed completions only. Legacy callers use this lower bound even
   /// when some decks lack evidence. Display only the verified total.
@@ -100,7 +106,8 @@ class MaterialProgressSnapshot {
       dueCards: count,
       reviewedToday: reviewedToday,
       completedDecks: completedDecks,
-      hasCompleteDeckEvidence: hasCompleteDeckEvidence);
+      hasCompleteDeckEvidence: hasCompleteDeckEvidence,
+      hasCompleteReviewedTodayEvidence: hasCompleteReviewedTodayEvidence);
   List<MaterialActivity> get continuing => [
         for (final m in modules)
           ...m.activities.where((a) =>

@@ -32,9 +32,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   GoRouter? _router;
   bool _visitedOtherTab = false;
   ProfileSnapshot? _data;
+  bool _quizRouteOpen = false;
   bool _loading = true, _error = false, _saving = false;
-  int _version = 0, _completedDeckVersion = 0;
-  bool _checkingCompletedDecks = false;
+  int _version = 0, _completedDeckVersion = 0, _quizHistoryVersion = 0;
+  bool _checkingCompletedDecks = false, _quizHistoryRefreshPending = false;
   @override
   void initState() {
     super.initState();
@@ -84,6 +85,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted || _lease.isCurrent) return;
     ++_version;
     ++_completedDeckVersion;
+    ++_quizHistoryVersion;
+    _quizHistoryRefreshPending = false;
     setState(() {
       // The persistent tab may outlive an account switch. Purge the cached
       // presentation and reject every completion from the previous lease.
@@ -110,6 +113,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _router?.routerDelegate.removeListener(_onRouteChanged);
     ++_version;
     ++_completedDeckVersion;
+    ++_quizHistoryVersion;
     _subscription?.cancel();
     super.dispose();
   }
@@ -174,9 +178,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
         setState(() => _loading = false);
         if (!_error && _data != null) {
           unawaited(_loadCompletedDeckCount());
+          _drainQuizHistoryRefresh();
         }
       }
     }
+  }
+
+  Future<bool> _pushQuizHistory(String path) async {
+    if (_quizRouteOpen || !mounted || !_lease.isCurrent || _lease.owner == null) {
+      return false;
+    }
+    // Reserve both entry points before push, even across foundation rebuilds.
+    _quizRouteOpen = true;
+    try {
+      await context.push(path);
+      return mounted && _lease.isCurrent;
+    } finally {
+      _quizRouteOpen = false;
+    }
+  }
+
+  // History is a device-local read. Returning from its child routes must
+  // update both the recent rows and skill evidence without a new profile
+  // network request or a write to the Quiz ledger.
+  Future<void> _refreshQuizHistory() async {
+    if (!mounted || !_lease.isCurrent || _lease.owner == null || _data == null) {
+      return;
+    }
+    if (_loading) {
+      _quizHistoryRefreshPending = true;
+      return;
+    }
+    final profileVersion = _version;
+    final historyVersion = ++_quizHistoryVersion;
+    var history = <QuizSession>[];
+    var unavailable = false;
+    try {
+      history = await _progress.getAllQuizSessions();
+    } catch (_) {
+      unavailable = true;
+    }
+    if (!mounted ||
+        !_lease.isCurrent ||
+        historyVersion != _quizHistoryVersion ||
+        _data == null) {
+      return;
+    }
+    if (profileVersion != _version || _loading) {
+      // An overlapping full refresh may have read an older snapshot.
+      // Re-read after its result, never publish against a replaced profile.
+      _quizHistoryRefreshPending = true;
+      _drainQuizHistoryRefresh();
+      return;
+    }
+    setState(() =>
+        _data = _data!.withQuizHistory(history, unavailable: unavailable));
+  }
+
+  void _drainQuizHistoryRefresh() {
+    if (!_quizHistoryRefreshPending || _loading || _error || _data == null) {
+      return;
+    }
+    _quizHistoryRefreshPending = false;
+    unawaited(_refreshQuizHistory());
   }
 
   // This tile has its own read lifecycle: corrupt or missing deck evidence
@@ -304,6 +368,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 checkingCompletedDecks: _checkingCompletedDecks,
                                 onCompletedDeckRetry: _loadCompletedDeckCount,
                                 onActivityReturned: _load,
+                                pushQuizHistory: _pushQuizHistory,
+                                onQuizHistoryReturned: _refreshQuizHistory,
                                 onTargetChanged: _setBand,
                                 onEdit: () async {
                                   await context.push('/edit-profile');
@@ -345,6 +411,20 @@ class ProfileSnapshot {
       history: history,
       studyDates: studyDates,
       historyUnavailable: historyUnavailable);
+  ProfileSnapshot withQuizHistory(List<QuizSession> value,
+          {required bool unavailable}) =>
+      ProfileSnapshot(
+          user: user,
+          targetBand: targetBand,
+          studyTime: studyTime,
+          streak: streak,
+          favoriteCount: favoriteCount,
+          activityDays: activityDays,
+          completedDecks: completedDecks,
+          history: value,
+          studyDates: studyDates,
+          historyUnavailable: unavailable);
+
   ProfileSnapshot withCompletedDecks(int? value) => ProfileSnapshot(
       user: user,
       targetBand: targetBand,
@@ -366,6 +446,8 @@ class ProfileFoundation extends StatelessWidget {
       this.onTargetChanged,
       this.onEdit,
       this.onActivityReturned,
+      this.pushQuizHistory,
+      this.onQuizHistoryReturned,
       this.onCompletedDeckRetry,
       this.checkingCompletedDecks = false,
       this.saving = false});
@@ -373,7 +455,8 @@ class ProfileFoundation extends StatelessWidget {
   final UserLease? lease;
   final ValueChanged<double?>? onTargetChanged;
   final VoidCallback? onEdit;
-  final Future<void> Function()? onActivityReturned;
+  final Future<bool> Function(String path)? pushQuizHistory;
+  final Future<void> Function()? onActivityReturned, onQuizHistoryReturned;
   final VoidCallback? onCompletedDeckRetry;
   final bool saving, checkingCompletedDecks;
   @override
@@ -529,12 +612,7 @@ class ProfileFoundation extends StatelessWidget {
       Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
-              onPressed: () async {
-                await context.push('/profile/history');
-                if (context.mounted && data.historyUnavailable) {
-                  await onActivityReturned?.call();
-                }
-              },
+              onPressed: () => _openQuizHistory(context, '/profile/history'),
               child: const Text('Xem tất cả kết quả Quiz'))),
       if (data.historyUnavailable)
         Text('Chưa đọc được lịch sử Quiz. Mở lịch sử để thử lại.',
@@ -563,7 +641,7 @@ class ProfileFoundation extends StatelessWidget {
                     size: AppDimensions.iconSmall),
                 title: Text('Quiz ${data.history[i].deckId}',
                     style: type.titleSmall),
-                onTap: () => context.push(
+                onTap: () => _openQuizHistory(context,
                     '/profile/history/${Uri.encodeComponent(data.history[i].deckId)}/${Uri.encodeComponent(data.history[i].id)}'),
                 subtitle: Text(
                     data.history[i].completedAt
@@ -580,6 +658,25 @@ class ProfileFoundation extends StatelessWidget {
           ]),
         ),
     ]);
+  }
+
+  Future<void> _openQuizHistory(BuildContext context, String path) async {
+    if (lease?.isCurrent == false) return;
+    final push = pushQuizHistory;
+    if (push == null) {
+      await context.push(path);
+    } else if (!await push(path)) {
+      return;
+    }
+    if (lease?.isCurrent == false) return;
+    final refresh = onQuizHistoryReturned;
+    if (refresh != null) {
+      // The owner-backed callback checks its State and lease itself; the
+      // original foundation widget may have rebuilt while history was open.
+      await refresh();
+    } else if (context.mounted) {
+      await onActivityReturned?.call();
+    }
   }
 
   Widget _section(BuildContext context, String title) => LearningSection(title);
