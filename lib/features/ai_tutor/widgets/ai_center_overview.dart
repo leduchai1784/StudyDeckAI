@@ -1,6 +1,8 @@
 import '../../../core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
+import '../../../core/storage/user_scope.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../services/gemini_ai_tutor_service.dart';
 import '../services/ai_gateway.dart';
@@ -9,7 +11,10 @@ import '../screens/ai_tool_detail_screen.dart';
 import 'ai_navigation_gate.dart';
 
 class AiCenterOverview extends StatefulWidget {
-  const AiCenterOverview({super.key});
+  const AiCenterOverview({super.key, this.ragAccessCheck});
+
+  final Future<bool> Function()? ragAccessCheck;
+
   @override
   State<AiCenterOverview> createState() => _AiCenterOverviewState();
 }
@@ -17,11 +22,69 @@ class AiCenterOverview extends StatefulWidget {
 class _AiCenterOverviewState extends State<AiCenterOverview> {
   final _ai = GeminiAiTutorService();
   final _navigation = AiNavigationGate();
-  bool _checkingConnection = false;
+  final _scope = UserScope.instance;
+  bool _checkingConnection = false, _checkingRag = false, _opening = false;
   String? _connectionMessage;
+  UserLease? _ragLease;
+
+  @override
+  void initState() {
+    super.initState();
+    _scope.addListener(_refreshRagAccess);
+    _refreshRagAccess();
+  }
+
+  @override
+  void dispose() {
+    _scope.removeListener(_refreshRagAccess);
+    super.dispose();
+  }
+
+  Future<void> _refreshRagAccess() async {
+    if (!mounted) return;
+    final lease = _scope.capture();
+    setState(() {
+      _ragLease = null;
+      _checkingRag = lease.owner != null;
+    });
+    if (lease.owner == null) return;
+    var granted = false;
+    try {
+      granted = await (widget.ragAccessCheck ?? AiGateway.mayUseTutorRag)();
+    } catch (_) {
+      // A failed capability read never grants access or invokes chat.
+    }
+    if (!mounted || !lease.isCurrent) return;
+    setState(() {
+      _checkingRag = false;
+      _ragLease = granted ? lease : null;
+    });
+  }
+
+  Future<void> _open(String path, {UserLease? ragLease}) async {
+    if (!mounted || _opening || ragLease?.isCurrent == false) return;
+    final lease = ragLease ?? _scope.capture();
+    if (!lease.isCurrent) return;
+    _opening = true;
+    try {
+      if (ragLease == null) {
+        await _navigation.open(context, path, lease: lease);
+      } else {
+        // The actual chat route independently rechecks the same capability.
+        await context.push<void>(path,
+            extra: const {'initialMode': 'studydeck_materials'});
+      }
+    } finally {
+      _opening = false;
+      if (ragLease != null && mounted && lease.isCurrent) {
+        await _refreshRagAccess();
+      }
+    }
+  }
 
   Future<void> _checkConnection() async {
     if (_checkingConnection) return;
+    final lease = _scope.capture();
     setState(() {
       _checkingConnection = true;
       _connectionMessage = null;
@@ -36,7 +99,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
     if (!mounted) return;
     setState(() {
       _checkingConnection = false;
-      _connectionMessage = message;
+      _connectionMessage = lease.isCurrent ? message : null;
     });
   }
 
@@ -44,19 +107,18 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final available = _ai.isAvailable;
+    final ragLease = _ragLease;
+    final ragAvailable = ragLease?.isCurrent == true;
     return LearningPage(title: 'StudyDeck AI', showAppBar: false, children: [
       LearningPageHeader(
         title: 'StudyDeck AI',
-        description: available
-            ? 'Hỏi đáp và luyện tập tiếng Anh cùng AI.'
-            : 'Lịch sử hội thoại và công cụ hỗ trợ học.',
         action: IconButton(
             tooltip: 'Lịch sử hội thoại',
-            onPressed: () => _navigation.open(context, '/ai/history'),
+            onPressed: () => _open('/ai/history'),
             icon: Icon(Icons.history_rounded,
                 color: AppColors.of(context).onSurfaceVariant)),
       ),
-      const SizedBox(height: AppSpace.s24),
+      const SizedBox(height: AppSpace.s16),
       Card(
           margin: EdgeInsets.zero,
           color: AppColors.of(context).surface,
@@ -66,32 +128,32 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(children: [
-                    Icon(Icons.auto_awesome_outlined,
-                        size: AppDimensions.iconMedium,
-                        color: AppColors.of(context).primary),
+                    _icon(Icons.auto_awesome_outlined, LearningArea.ai),
                     const SizedBox(width: AppSpace.s12),
-                    Expanded(child: Text('AI Tutor', style: type.titleMedium)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('AI Tutor', style: type.titleLarge),
+                          const SizedBox(height: AppSpace.s4),
+                          Text('Hỏi đáp tiếng Anh', style: type.bodySmall),
+                        ],
+                      ),
+                    ),
                   ]),
-                  const SizedBox(height: AppSpace.s12),
-                  Text('Bạn muốn hỏi gì hôm nay?', style: type.titleLarge),
-                  const SizedBox(height: AppSpace.s4),
-                  Text('Giải đáp kiến thức và hỗ trợ học tiếng Anh.',
-                      style: type.bodySmall),
+                  const SizedBox(height: AppSpace.s16),
                   if (!available) ...[
-                    const SizedBox(height: AppSpace.s8),
-                    Text(
-                        'AI Tutor hiện chưa khả dụng. Bạn vẫn có thể xem lịch sử.',
+                    Text('Chưa khả dụng · Vẫn xem được lịch sử.',
                         style: type.bodySmall),
+                    const SizedBox(height: AppSpace.s8),
                   ],
-                  const SizedBox(height: AppSpace.s12),
                   FilledButton.icon(
-                    onPressed: () => _navigation.open(context, '/ai-tutor/chat'),
+                    onPressed: () => _open('/ai-tutor/chat'),
                     icon: const Icon(Icons.chat_bubble_outline_rounded),
-                    label: const Text('Mở AI Tutor'),
+                    label: const Text('Mở hội thoại'),
                   ),
                   if (!available) ...[
-                    const SizedBox(height: AppSpace.s8),
-                    OutlinedButton.icon(
+                    TextButton.icon(
                       onPressed: _checkingConnection ? null : _checkConnection,
                       icon: _checkingConnection
                           ? const CustomLoading()
@@ -108,33 +170,62 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                   ],
                 ]),
           )),
-      _heading('Học tập cá nhân hóa'),
-      _personalization('AI Learning Agent', 'Xem gợi ý học theo quy tắc',
-          Icons.auto_awesome_outlined, LearningArea.ai, AiTool.agent),
-      const SizedBox(height: AppSpace.s8),
-      _personalization(
-          'AI Recommendation',
-          'Tìm hiểu đề xuất học liệu',
-          Icons.track_changes_outlined,
-          LearningArea.vocabulary,
-          AiTool.recommendation),
-      const SizedBox(height: AppSpace.s8),
-      Text('AI Agent tự động và đề xuất bằng AI chưa khả dụng.',
-          style: type.bodySmall),
-      _heading('Không gian luyện tập'),
+      const SizedBox(height: AppSpace.s16),
+      Semantics(
+        button: true,
+        enabled: ragAvailable,
+        child: Card(
+          key: const ValueKey('ai-overview-rag'),
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: ragAvailable
+                ? () => _open('/ai-tutor/chat', ragLease: ragLease)
+                : null,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s12),
+              child: Row(children: [
+                _icon(Icons.menu_book_outlined, LearningArea.ai),
+                const SizedBox(width: AppSpace.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Hỏi theo học liệu', style: type.titleMedium),
+                      const SizedBox(height: AppSpace.s4),
+                      Text('RAG Tutor', style: type.bodySmall),
+                      const SizedBox(height: AppSpace.s4),
+                      Text(
+                        ragAvailable
+                            ? 'Có quyền truy cập'
+                            : _checkingRag
+                                ? 'Đang kiểm tra…'
+                                : 'Chưa khả dụng',
+                        style: type.labelSmall,
+                      ),
+                    ],
+                  ),
+                ),
+                if (ragAvailable) const Icon(Icons.chevron_right_rounded),
+              ]),
+            ),
+          ),
+        ),
+      ),
+      const LearningSection('Học tập cá nhân hóa'),
       LearningGrid(compact: true, children: [
-        _practice('Luyện viết', 'Bài viết và học liệu',
-            Icons.edit_note_outlined, LearningArea.writing, AiTool.writing),
-        _practice('Luyện nói', 'Chủ đề và câu hỏi', Icons.mic_none_outlined,
-            LearningArea.speaking, AiTool.speaking),
+        _personalization('Lộ trình học', 'AI Learning Agent', 'Theo quy tắc',
+            Icons.auto_awesome_outlined, LearningArea.ai, AiTool.agent),
+        _personalization(
+            'Gợi ý bài học',
+            'AI Recommendation',
+            'Chưa xếp hạng cá nhân',
+            Icons.track_changes_outlined,
+            LearningArea.vocabulary,
+            AiTool.recommendation),
       ]),
-      const SizedBox(height: AppSpace.s8),
-      Text('Đánh giá bài viết và bài nói bằng AI chưa khả dụng.',
-          style: type.bodySmall),
     ]);
   }
-
-  Widget _heading(String title) => LearningSection(title);
 
   Widget _icon(IconData icon, LearningArea area) => Container(
         width: AppDimensions.iconContainerMedium,
@@ -148,59 +239,36 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
             color: area.foregroundFor(context), size: AppDimensions.iconMedium),
       );
 
-  Widget _personalization(String title, String description, IconData icon,
-          LearningArea area, AiTool tool) =>
+  Widget _personalization(String title, String model, String status,
+          IconData icon, LearningArea area, AiTool tool) =>
       Semantics(
           button: true,
           child: Card(
+              key: ValueKey('ai-overview-${tool.name}'),
               margin: EdgeInsets.zero,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                  onTap: () => _navigation.open(context, '/ai/tools/${tool.name}'),
+                  onTap: () => _open('/ai/tools/${tool.name}'),
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpace.s12),
-                    child: Row(children: [
-                      _icon(icon, area),
-                      const SizedBox(width: AppSpace.s12),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(title,
-                                style: Theme.of(context).textTheme.titleSmall),
-                            const SizedBox(height: AppSpace.s4),
-                            Text(description,
-                                style: Theme.of(context).textTheme.bodySmall),
-                            const SizedBox(height: AppSpace.s4),
-                            Text(
-                                tool == AiTool.agent
-                                    ? 'Có gợi ý theo quy tắc'
-                                    : 'Chưa khả dụng',
-                                style: Theme.of(context).textTheme.labelSmall),
-                          ])),
-                      const Icon(Icons.chevron_right_rounded),
-                    ]),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          _icon(icon, area),
+                          const Spacer(),
+                          const Icon(Icons.chevron_right_rounded),
+                        ]),
+                        const SizedBox(height: AppSpace.s8),
+                        Text(title,
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: AppSpace.s4),
+                        Text(model,
+                            style: Theme.of(context).textTheme.bodySmall),
+                        const SizedBox(height: AppSpace.s4),
+                        Text(status,
+                            style: Theme.of(context).textTheme.labelSmall),
+                      ],
+                    ),
                   ))));
-
-  Widget _practice(String title, String description, IconData icon,
-          LearningArea area, AiTool tool) =>
-      Card(
-          margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => _navigation.open(context, '/ai/tools/${tool.name}'),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpace.s12),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _icon(icon, area),
-                    const SizedBox(height: AppSpace.s8),
-                    Text(title, style: Theme.of(context).textTheme.titleSmall),
-                    const SizedBox(height: AppSpace.s4),
-                    Text(description,
-                        style: Theme.of(context).textTheme.bodySmall),
-                  ]),
-            ),
-          ));
 }
