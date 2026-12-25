@@ -82,6 +82,36 @@ class _FailGrammarCompletionOnce extends InMemorySharedPreferencesStore {
   }
 }
 
+class _RejectGrammarSubmissionDraft extends InMemorySharedPreferencesStore {
+  _RejectGrammarSubmissionDraft({
+    required this.lessonId,
+    required this.sectionId,
+    required this.afterBegin,
+  }) : super.empty();
+  final String lessonId, sectionId;
+  final bool afterBegin;
+  bool rejecting = true;
+  final rejectedKeys = <String>[];
+
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (rejecting && key.startsWith('flutter.user:') && value is String) {
+      final values = (jsonDecode(value) as Map)['values'] as Map;
+      final raw = values[GrammarStudyCheckpointRepository.draftKey(lessonId)];
+      if (raw is String) {
+        final section = (jsonDecode(raw) as Map)[sectionId];
+        if (section is Map && section['submissionKey'] is String &&
+            (section['attemptId'] is String) == afterBegin) {
+          rejectedKeys.add(section['submissionKey'] as String);
+          if (afterBegin) throw StateError('Fixture attempt checkpoint rejected');
+          return false;
+        }
+      }
+    }
+    return super.setValue(type, key, value);
+  }
+}
+
 class _TimeboxPlanRepo extends MaterialProgressRepository {
   _TimeboxPlanRepo(this.dueCards) : super(loadIpa: false);
   final int dueCards;
@@ -1457,6 +1487,172 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final (width, height, scale, afterBegin) in const [
+    (320.0, 568.0, 1.5, false),
+    (390.0, 844.0, 1.0, true),
+  ]) {
+    testWidgets('Grammar waits for durable submission identity at $width',
+        (tester) async {
+      if (!CloudLearningCatalog.enabled) return;
+      // The first case uses the exact Nouns transport, the second the
+      // compatible legacy transport and restores the same key after Back.
+      final nouns = !afterBegin;
+      nounsReleased = nouns;
+      final lessonId = nouns ? 'grm_02_nouns' : 'grm_test';
+      final sectionId = nouns ? 'grm-nouns_sub_1' : 'test-sub';
+      final total = nouns ? nounQuestions.length : 3;
+      final beginRpc = nouns ? '/rpc/begin_grammar_nouns_attempt'
+          : '/rpc/begin_assessment_attempt';
+      final submitRpc = nouns ? '/rpc/submit_grammar_nouns_answers'
+          : '/rpc/submit_assessment_answers';
+      final reviewRpc = nouns ? '/rpc/get_grammar_nouns_review'
+          : '/rpc/get_assessment_review';
+      final originalStore = SharedPreferencesStorePlatform.instance;
+      final store = _RejectGrammarSubmissionDraft(
+        lessonId: lessonId, sectionId: sectionId, afterBegin: afterBegin,
+      );
+      SharedPreferencesStorePlatform.instance = store;
+      addTearDown(() => SharedPreferencesStorePlatform.instance = originalStore);
+
+      final router = await open(tester, '/learning', Size(width, height), scale);
+      Future<void> openLesson() async {
+        router.push('/grammar/lesson', extra: {'lessonId': lessonId});
+        await settle(tester);
+        await toPractice(tester);
+      }
+
+      Future<Map> committedSection() async {
+        final storage = UserScopedStorage();
+        final raw = await storage.run(() async => (await storage.open())
+            .getString(GrammarStudyCheckpointRepository.draftKey(lessonId)));
+        return (jsonDecode(raw!) as Map)[sectionId] as Map;
+      }
+
+      await openLesson();
+      final options = find.byType(GrammarAnswerOption);
+      for (var i = 0; i < total; i++) {
+        final choice = nouns ? nounQuestions[i]['correctIndex'] as int : [2, 1, 2][i];
+        await tap(tester, options.at(choice));
+        if (i + 1 < total) await tap(tester, find.text('Câu tiếp theo'));
+      }
+      final releaseChecks = calls.where((p) => p.endsWith('/rpc/get_grammar_nouns_section')).length;
+      await tap(tester, find.text('Nộp bài để kiểm tra'));
+      expect(store.rejectedKeys, isNotEmpty);
+      expect(calls.where((p) => p.endsWith(beginRpc)), hasLength(afterBegin ? 1 : 0),
+          reason: 'Do not begin before the submission key is durable.');
+      expect(calls.where((p) => p.endsWith(submitRpc)), isEmpty,
+          reason: 'Do not submit before the attempt checkpoint is durable.');
+      expect(calls.where((p) => p.endsWith(reviewRpc)), isEmpty);
+      expect((await GrammarScoreRepository().readEvidence()).count, 0);
+      expect(find.textContaining('Chưa lưu được lượt làm'), findsOneWidget);
+      expect(find.text('Đã chọn: $total/$total'), findsOneWidget);
+      final committed = await committedSection();
+      expect((committed['answers'] as Map).length, total);
+      expect(committed['attemptId'], isNull);
+      final originalKey = store.rejectedKeys.first;
+      expect(committed['submissionKey'], afterBegin ? originalKey : isNull);
+
+      if (afterBegin) {
+        // The key was committed before begin; the attempt checkpoint was not.
+        // Back/reopen must use the same key, and another owner sees no draft.
+        final firstOwner = owner;
+        router.pop();
+        await settle(tester);
+        Future<void> selectOwner(String next) async {
+          owner = next;
+          final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
+          await tester.runAsync(() => Supabase.instance.client.auth.setInitialSession(
+            jsonEncode({
+              'access_token': 'e30.$payload.test',
+              'refresh_token': 'test-refresh', 'token_type': 'bearer', 'expires_in': 3600,
+              'user': {
+                'id': owner, 'aud': 'authenticated', 'role': 'authenticated',
+                'email': 'navigation@example.test', 'created_at': '2026-01-01T00:00:00Z',
+                'app_metadata': {}, 'user_metadata': {'full_name': 'Test learner'},
+              },
+            }),
+          ));
+          await settle(tester);
+          expect(UserScope.instance.owner, next);
+        }
+        await selectOwner('$firstOwner-other');
+        await openLesson();
+        expect(find.text('Đã chọn: 0/$total'), findsOneWidget);
+        expect(find.text('Nộp bài để kiểm tra'), findsNothing);
+        expect((await GrammarScoreRepository().readEvidence()).count, 0);
+        router.pop();
+        await settle(tester);
+        await selectOwner(firstOwner);
+        await openLesson();
+        expect(find.text('Đã chọn: $total/$total'), findsOneWidget);
+        expect((await committedSection())['submissionKey'], originalKey);
+      }
+
+      // No network gate change or new key is needed after local repair.
+      store.rejecting = false;
+      await tap(tester, find.text('Nộp bài để kiểm tra'));
+      expect(find.textContaining('Chưa lưu được lượt làm'), findsNothing);
+      expect(tester.widget<GrammarAnswerOption>(options.first).answered, isTrue);
+      expect(calls.where((p) => p.endsWith(beginRpc)), hasLength(afterBegin ? 2 : 1));
+      expect(beginRequests.map((row) => row['p_submission_key']).toSet(), {originalKey});
+      expect(calls.where((p) => p.endsWith(submitRpc)), hasLength(1));
+      expect(calls.where((p) => p.endsWith(reviewRpc)), hasLength(1));
+      if (nouns) {
+        expect(calls.where((p) => p.endsWith('/rpc/get_grammar_nouns_section')),
+            hasLength(releaseChecks));
+      }
+      final receipt = await GrammarScoreRepository().readEvidenceForLesson(
+          lessonId, subtopicId: sectionId);
+      expect((receipt.correct, receipt.total, receipt.count),
+          (nouns ? total : 2, total, 1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Acknowledged Grammar score still opens review while draft writes fail',
+      (tester) async {
+    if (!CloudLearningCatalog.enabled) return;
+    final originalStore = SharedPreferencesStorePlatform.instance;
+    final store = _RejectGrammarSubmissionDraft(
+      lessonId: 'grm_test', sectionId: 'test-sub', afterBegin: true,
+    )..rejecting = false;
+    SharedPreferencesStorePlatform.instance = store;
+    addTearDown(() => SharedPreferencesStorePlatform.instance = originalStore);
+    final router = await open(tester, '/learning', const Size(390, 844), 1);
+    router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+    await settle(tester);
+    await toPractice(tester);
+    final options = find.byType(GrammarAnswerOption);
+    await tap(tester, options.at(2));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, options.at(1));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, options.at(2));
+    failReview = true;
+    await tap(tester, find.text('Nộp bài để kiểm tra'));
+    final original = await GrammarScoreRepository().readEvidenceForLesson(
+        'grm_test', subtopicId: 'test-sub');
+    expect((original.correct, original.total, original.count), (2, 3, 1));
+    // The server has acknowledged the score. Local draft failure must not
+    // block a review-only retry or cause the original attempt to be submitted.
+    store.rejecting = true;
+    failReview = false;
+    await tap(tester, find.text('Thử lại'));
+    expect(store.rejectedKeys, isNotEmpty);
+    expect(tester.widget<GrammarAnswerOption>(options.at(2)).answered, isTrue);
+    expect(calls.where((p) => p.endsWith('/rpc/begin_assessment_attempt')), hasLength(1));
+    expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')), hasLength(1));
+    expect(calls.where((p) => p.endsWith('/rpc/get_assessment_review')), hasLength(2));
+    final receipt = await GrammarScoreRepository().readEvidenceForLesson(
+        'grm_test', subtopicId: 'test-sub');
+    expect((receipt.correct, receipt.total, receipt.count), (2, 3, 1));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.text('Xem kết quả'));
+    expect(find.text('Đúng 2/3 câu'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('restored unsubmitted Grammar attempt rebinds the same key before scoring',
       (tester) async {
