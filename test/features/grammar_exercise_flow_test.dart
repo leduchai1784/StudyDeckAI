@@ -670,8 +670,13 @@ void main() {
         expect(find.textContaining('không phải ước tính hoàn thành bài'),
             findsOneWidget);
         expect(find.text('Ôn thẻ đến hạn'), due == 2 ? findsOneWidget : findsNothing);
-        expect(find.text('$budget/$budget phút đề xuất'), findsNothing);
-        expect(find.text('5/10 phút đề xuất'), due == 2 ? findsOneWidget : findsNothing);
+        // Proposed session time includes optional Grammar practice; it is
+        // not a completion estimate or a claim of already studied minutes.
+        expect(find.text('$budget/$budget phút đề xuất'), findsOneWidget);
+        expect(find.text('5/10 phút đề xuất'), findsNothing);
+        expect(find.textContaining('Bài Ngữ pháp mới ngắn nhất'), findsNothing);
+        expect(find.textContaining('Thời gian học thực được ghi riêng.'),
+            findsOneWidget);
         await tap(tester, find.text('Học trong $remaining phút'));
         final opened = tester.widget<GrammarLessonDetailScreen>(
             find.byType(GrammarLessonDetailScreen));
@@ -697,6 +702,8 @@ void main() {
         expect((await GrammarScoreRepository().readEvidence()).correct, isNull);
         await tap(tester, find.text('Xem gợi ý hôm nay'));
         expect(find.text('Học trong $remaining phút'), findsNothing);
+        expect(find.text('$budget/$budget phút đề xuất'), findsOneWidget);
+        expect(find.text('5/10 phút đề xuất'), findsNothing);
         await tap(tester, find.text('Dành $remaining phút học tiếp'));
         final resumed = tester.widget<GrammarLessonDetailScreen>(
             find.byType(GrammarLessonDetailScreen));
