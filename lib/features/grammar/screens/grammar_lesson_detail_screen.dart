@@ -1738,7 +1738,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               ),
             const SizedBox(height: AppSpace.s12),
           ],
-          _buildQuestionJumper(questions.length, answers),
+          _buildQuestionJumper(subtopic, answers),
           const SizedBox(height: 14),
 
           // Question Card
@@ -1822,80 +1822,108 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   // Mini Question Jumper Bar (Horizontal row of numbers)
-  Widget _buildQuestionJumper(int totalQuestions, Map<int, int> answers) {
+  // Match the answer cards: sky is a choice, green/red are evaluated results.
+  // The current question gets a stronger outline, never a different result.
+  Widget _questionNavigationTile({
+    required BuildContext context,
+    required int index,
+    required GrammarQuestion question,
+    required String sectionId,
+    required Map<int, int> answers,
+    required double radius,
+    required VoidCallback onTap,
+    double? extent,
+  }) {
+    final colors = AppColors.of(context);
+    final isCurrent = index == _currentQuestionIndex;
+    final choice = answers[index];
+    final reviewedQuestion = _reviewQuestion(question);
+    final isReviewed = choice != null &&
+        _reviewed(sectionId) &&
+        reviewedQuestion.hasAnswerKey;
+    Color fill;
+    Color ink;
+    Color border;
+    String status;
+    if (isReviewed) {
+      final correct = choice == reviewedQuestion.correctIndex;
+      fill = correct ? AppTheme.successContainer : const Color(0xFFFDE7E5);
+      ink = correct ? AppTheme.success : const Color(0xFFAB2929);
+      border = fill;
+      status = correct ? 'Đúng' : 'Sai';
+    } else if (choice != null) {
+      fill = AppColors.sky;
+      ink = AppColors.ink;
+      border = fill;
+      status = 'Đã chọn';
+    } else {
+      fill = isCurrent ? colors.primary : AppColors.backgroundOf(context);
+      ink = isCurrent ? colors.onPrimary : colors.onSurfaceVariant;
+      border = isCurrent ? colors.primary : colors.outlineVariant;
+      status = 'Chưa làm';
+    }
+    if (isCurrent && choice != null) border = AppColors.ink;
+
+    return Semantics(
+      button: true,
+      selected: isCurrent,
+      label: 'Câu ${index + 1}: $status${isCurrent ? ', đang xem' : ''}',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(radius),
+        child: Container(
+          width: extent,
+          height: extent,
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: border,
+              width: isCurrent ? 2.5 : 1,
+            ),
+          ),
+          child: Center(
+            child: Text(
+              '${index + 1}',
+              style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                fontWeight: isCurrent ? FontWeight.bold : FontWeight.w600,
+                color: ink,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuestionJumper(
+    GrammarSubTopic subtopic,
+    Map<int, int> answers,
+  ) {
+    final extent = 48 * MediaQuery.textScalerOf(context).scale(12) / 12;
     return SizedBox(
-      height: 48 * MediaQuery.textScalerOf(context).scale(12) / 12,
+      height: extent,
       child: ListView.separated(
         controller: _jumperScrollController,
         scrollDirection: Axis.horizontal,
-        itemCount: totalQuestions,
+        itemCount: subtopic.questions.length,
         separatorBuilder: (context, index) => const SizedBox(width: 6),
-        itemBuilder: (context, index) {
-          final bool isCurrent = index == _currentQuestionIndex;
-          final bool isAnswered =
-              answers.containsKey(index) &&
-              _reviewed(_currentSubtopic?.id ?? '');
-          final questions = _currentSubtopic?.questions;
-          final bool isCorrect =
-              isAnswered &&
-              questions != null &&
-              index < questions.length &&
-              answers[index] == _reviewQuestion(questions[index]).correctIndex;
-
-          Color bgColor;
-          Color borderColor;
-          Color textColor;
-
-          if (isCurrent) {
-            bgColor = AppColors.of(context).primary;
-            borderColor = AppColors.of(context).primary;
-            textColor = AppColors.of(context).surface;
-          } else if (isAnswered) {
-            if (isCorrect) {
-              bgColor = AppTheme.successContainer;
-              borderColor = AppTheme.successContainer;
-              textColor = AppTheme.success;
-            } else {
-              bgColor = AppTheme.tintAmberBg;
-              borderColor = AppTheme.tintAmberBg;
-              textColor = AppTheme.tintAmberText;
-            }
-          } else {
-            bgColor = AppColors.backgroundOf(context);
-            borderColor = AppColors.of(context).outlineVariant;
-            textColor = AppColors.of(context).onSurfaceVariant;
-          }
-
-          return InkWell(
-            onTap: () {
-              setState(() => _currentQuestionIndex = index);
-              _saveDraft();
-              _scrollToActiveQuestion(index);
-            },
-            borderRadius: BorderRadius.circular(4),
-            child: Container(
-              width: 48 * MediaQuery.textScalerOf(context).scale(12) / 12,
-              height: 48 * MediaQuery.textScalerOf(context).scale(12) / 12,
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(
-                  color: borderColor,
-                  width: isCurrent ? 1.5 : 1,
-                ),
-              ),
-              child: Center(
-                child: Text(
-                  '${index + 1}',
-                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                    fontWeight: isCurrent ? FontWeight.bold : FontWeight.w600,
-                    color: textColor,
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
+        itemBuilder: (context, index) => _questionNavigationTile(
+          context: context,
+          index: index,
+          question: subtopic.questions[index],
+          sectionId: subtopic.id,
+          answers: answers,
+          extent: extent,
+          radius: 4,
+          onTap: () {
+            setState(() => _currentQuestionIndex = index);
+            _saveDraft();
+            _scrollToActiveQuestion(index);
+          },
+        ),
       ),
     );
   }
@@ -1905,6 +1933,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     List<GrammarQuestion> questions,
     Map<int, int> answers,
   ) {
+    final sectionId = _currentSubtopic?.id;
+    if (sectionId == null) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1972,24 +2002,27 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 spacing: 12,
                 runSpacing: 6,
                 children: [
-                  _buildLegendItem(
-                    AppTheme.successContainer,
-                    AppTheme.success,
-                    'Đúng',
-                  ),
-                  _buildLegendItem(
-                    AppTheme.tintAmberBg,
-                    AppTheme.tintAmberText,
-                    'Sai',
-                  ),
+                  if (_reviewed(sectionId)) ...[
+                    _buildLegendItem(
+                      AppTheme.successContainer,
+                      'Đúng',
+                    ),
+                    _buildLegendItem(
+                      const Color(0xFFFDE7E5),
+                      'Sai',
+                    ),
+                  ] else
+                    _buildLegendItem(
+                      AppColors.sky,
+                      'Đã chọn',
+                    ),
                   _buildLegendItem(
                     AppColors.of(context).primary,
-                    AppColors.of(context).surface,
-                    'Đang làm',
+                    'Đang xem',
+                    current: true,
                   ),
                   _buildLegendItem(
                     AppColors.backgroundOf(context),
-                    AppColors.of(context).onSurfaceVariant,
                     'Chưa làm',
                   ),
                 ],
@@ -2009,72 +2042,21 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                     mainAxisSpacing: 8,
                     crossAxisSpacing: 8,
                   ),
-                  itemBuilder: (context, idx) {
-                    final bool isCurrent = idx == _currentQuestionIndex;
-                    final bool isAnswered =
-                        answers.containsKey(idx) &&
-                        _reviewed(_currentSubtopic?.id ?? '');
-                    final bool isCorrect =
-                        isAnswered &&
-                        answers[idx] ==
-                            _reviewQuestion(questions[idx]).correctIndex;
-
-                    Color bg;
-                    Color border;
-                    Color text;
-
-                    if (isCurrent) {
-                      bg = AppColors.of(context).primary;
-                      border = AppColors.of(context).primary;
-                      text = AppColors.of(context).surface;
-                    } else if (isAnswered) {
-                      if (isCorrect) {
-                        bg = AppTheme.successContainer;
-                        border = AppTheme.successContainer;
-                        text = AppTheme.success;
-                      } else {
-                        bg = AppTheme.tintAmberBg;
-                        border = AppTheme.tintAmberBg;
-                        text = AppTheme.tintAmberText;
-                      }
-                    } else {
-                      bg = AppColors.backgroundOf(context);
-                      border = AppColors.of(context).outlineVariant;
-                      text = AppColors.of(context).onSurfaceVariant;
-                    }
-
-                    return InkWell(
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        setState(() => _currentQuestionIndex = idx);
-                        _saveDraft();
-                        _scrollToActiveQuestion(idx);
-                      },
-                      borderRadius: BorderRadius.circular(6),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: border,
-                            width: isCurrent ? 1.5 : 1,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            '${idx + 1}',
-                            style: Theme.of(context).textTheme.bodySmall!
-                                .copyWith(
-                                  fontWeight: isCurrent
-                                      ? FontWeight.bold
-                                      : FontWeight.w600,
-                                  color: text,
-                                ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+                  itemBuilder: (context, idx) => _questionNavigationTile(
+                    context: context,
+                    index: idx,
+                    question: questions[idx],
+                    sectionId: sectionId,
+                    answers: answers,
+                    radius: 6,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      if (!mounted || _currentSubtopic?.id != sectionId) return;
+                      setState(() => _currentQuestionIndex = idx);
+                      _saveDraft();
+                      _scrollToActiveQuestion(idx);
+                    },
+                  ),
                 ),
               ),
             ],
@@ -2084,7 +2066,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     );
   }
 
-  Widget _buildLegendItem(Color bg, Color textColor, String label) {
+  Widget _buildLegendItem(Color bg, String label, {bool current = false}) {
     return Wrap(
       runSpacing: AppSpace.s8,
       children: [
@@ -2095,8 +2077,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             color: bg,
             borderRadius: BorderRadius.circular(3),
             border: Border.all(
-              color: AppColors.of(context).outlineVariant,
-              width: 0.5,
+              color: current
+                  ? AppColors.of(context).onSurface
+                  : AppColors.of(context).outlineVariant,
+              width: current ? 2.5 : 0.5,
             ),
           ),
         ),
@@ -2104,7 +2088,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         Text(
           label,
           style: Theme.of(context).textTheme.labelMedium!
-              .copyWith(color: textColor, fontWeight: FontWeight.w600),
+              .copyWith(
+                color: AppColors.of(context).onSurface,
+                fontWeight: FontWeight.w600,
+              ),
         ),
       ],
     );
