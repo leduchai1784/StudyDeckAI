@@ -159,7 +159,7 @@ void main() {
         expect(find.text('7/30 phút'), findsOneWidget);
         expect(find.text('Khám phá học liệu'), findsNothing);
         expect(find.text('Không gian AI'), findsNothing);
-        expect(find.text('30 phút/ngày'), findsNothing);
+        expect(find.textContaining('30 phút/ngày'), findsOneWidget);
         final due = find.widgetWithText(HubTile, 'Chưa có thẻ đến hạn');
         final entry = find.widgetWithText(HubTile, 'Kiểm tra đầu vào');
         for (final tile in [due, entry]) {

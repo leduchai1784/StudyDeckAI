@@ -384,15 +384,6 @@ class _HomeFoundationState extends State<HomeFoundation> {
                         ? 'Học bài này'
                         : 'Chọn bài';
     final showReviewShortcut = hasContinuing || !hasReview;
-    final heroDetail = hasContinuing
-        ? '${data.personalResume?.title ?? 'Bộ ${data.continuingDeck}'} · Tiếp nối từ vị trí đã lưu.'
-        : hasReview
-            ? '$savedDue thẻ đến hạn đã lưu. Mở để kiểm tra thẻ nào có thể ôn.'
-            : personalChoice
-                ? 'Chọn đúng bộ thẻ để tiếp tục.'
-                : data.suggestionLoading
-                    ? 'Đang tìm bài phù hợp. Bạn vẫn có thể tự chọn bài.'
-                    : data.entryCheckReason;
 
     Future<void> openPersonal() async {
       if (_openingPersonal) return;
@@ -549,11 +540,11 @@ class _HomeFoundationState extends State<HomeFoundation> {
           ),
         ),
         const ReleasePilotShortcut(),
-        const SizedBox(height: AppSpace.s16),
+        const SizedBox(height: AppSpace.s20),
         DecoratedBox(
-          decoration: LearnHub.surface(context),
+          decoration: LearnHub.surface(context, depth: 5, radius: 20),
           child: Padding(
-            padding: const EdgeInsets.all(AppSpace.s16),
+            padding: const EdgeInsets.all(AppSpace.s20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -582,7 +573,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpace.s12),
+                const SizedBox(height: AppSpace.s16),
                 Text(
                   hasContinuing
                       ? 'Tiếp tục bộ thẻ đang học'
@@ -595,28 +586,47 @@ class _HomeFoundationState extends State<HomeFoundation> {
                                   ? 'Thử một bài khởi động'
                                   : firstLesson?.title ??
                                       'Tự chọn bài trong Học tập',
-                  style: type.titleLarge!.copyWith(color: colors.onSurface),
+                  style: type.headlineSmall!.copyWith(color: colors.onSurface),
                 ),
-                if (heroDetail != null) ...[
-                  const SizedBox(height: AppSpace.s8),
-                  Text(
-                    heroDetail,
-                    style: type.bodyMedium!.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                const SizedBox(height: AppSpace.s8),
+                Text(
+                  hasContinuing
+                      ? '${data.personalResume?.title ?? 'Bộ ${data.continuingDeck}'} · Tiếp nối từ vị trí đã lưu.'
+                      : hasReview
+                          ? '$savedDue thẻ đến hạn đã lưu. Ứng dụng kiểm tra thẻ nào có thể ôn khi bạn mở.'
+                          : personalChoice
+                              ? 'Chọn đúng bộ thẻ để tiếp tục.'
+                              : data.suggestionLoading
+                                  ? 'Đang tìm bài phù hợp. Bạn vẫn có thể tự chọn bài.'
+                                  : data.entryCheckReason ??
+                                  (firstLesson != null
+                                      ? 'Bắt đầu với một bài học trong thư viện.'
+                                      : 'Khám phá học liệu và chọn nội dung bạn muốn học.'),
+                  style: type.bodyMedium!.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                if (data.goal?.trim().isNotEmpty == true ||
+                    r.studyTime.goalMinutes != null) ...[
+                  const SizedBox(height: AppSpace.s16),
+                  Wrap(
+                    spacing: AppSpace.s8,
+                    runSpacing: AppSpace.s8,
+                    children: [
+                      if (data.goal?.trim().isNotEmpty == true)
+                        _HomeLabel(
+                          icon: Icons.track_changes_outlined,
+                          text: data.goal!,
+                        ),
+                      if (r.studyTime.goalMinutes != null)
+                        _HomeLabel(
+                          icon: Icons.schedule_outlined,
+                          text: '${r.timeGoalLabel}/ngày',
+                        ),
+                    ],
                   ),
                 ],
-                if (data.goal?.trim().isNotEmpty == true) ...[
-                  const SizedBox(height: AppSpace.s12),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: _HomeLabel(
-                      icon: Icons.track_changes_outlined,
-                      text: data.goal!,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpace.s16),
+                const SizedBox(height: AppSpace.s20),
                 HubAction(primaryAction,
                     onPressed: () => _runActivity(startLearning)),
                 if (!hasContinuing && !hasReview && firstLesson != null) ...[

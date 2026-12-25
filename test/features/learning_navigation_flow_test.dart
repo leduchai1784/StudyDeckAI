@@ -492,7 +492,7 @@ void main() {
     expect(find.text('Kiểm tra thẻ đến hạn'), findsOneWidget);
     expect(
         find.text(
-            '1 thẻ đến hạn đã lưu. Mở để kiểm tra thẻ nào có thể ôn.'),
+            '1 thẻ đến hạn đã lưu. Ứng dụng kiểm tra thẻ nào có thể ôn khi bạn mở.'),
         findsOneWidget);
     final start = find.text('Ôn ngay');
     await tester.ensureVisible(start);
