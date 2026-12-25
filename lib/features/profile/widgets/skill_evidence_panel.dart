@@ -47,10 +47,11 @@ class SkillEvidencePanel extends StatefulWidget {
 
 class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
   final _lease = UserScope.instance.capture();
-  PracticeEvidence? _reading, _listening, _grammar, _ipa;
-  PracticeEvidence? _readingFull, _candidate, _dictation;
-  final _vocabulary = <VocabularyPracticeKind, PracticeEvidence>{};
-  bool _loading = false;
+  PracticeEvidence? _reading, _listening;
+  final _retained = <RetainedSource, PracticeEvidence>{};
+  final _retainedVersions = <RetainedSource, int>{};
+  final _retainedLoading = <RetainedSource>{};
+  bool _loading = false, _historyOpening = false;
   int _version = 0;
 
   @override
@@ -66,11 +67,11 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
       setState(() {
         _reading = null;
         _listening = null;
-        _grammar = null;
-        _ipa = null;
-        _readingFull = _candidate = _dictation = null;
-        _vocabulary.clear();
+        _retained.clear();
+        _retainedVersions.clear();
+        _retainedLoading.clear();
         _loading = false;
+        _historyOpening = false;
       });
     }
   }
@@ -80,9 +81,9 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
     final version = ++_version;
     setState(() {
       _loading = true;
-      _readingFull = _candidate = _dictation = null;
-      _reading = _listening = _grammar = _ipa = null;
-      _vocabulary.clear();
+      _reading = _listening = null;
+      _retained.clear();
+      _retainedLoading.clear();
     });
 
     bool current() => mounted && _lease.isCurrent && version == _version;
@@ -103,32 +104,71 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
     await Future.wait([
       loadRow(() => service().reading(), (value) => _reading = value),
       loadRow(() => service().listening(), (value) => _listening = value),
-      loadRow(() => GrammarScoreRepository().readEvidence(),
-          (value) => _grammar = value),
-      for (final kind in VocabularyPracticeKind.values)
-        loadRow(() => VocabularyPracticeScoreRepository().readEvidence(kind),
-            (value) => _vocabulary[kind] = value),
-      loadRow(() async {
+      for (final source in RetainedSource.values)
+        _refreshRetainedEvidence(source),
+    ]);
+    if (current()) setState(() => _loading = false);
+  }
+
+  // Refresh only the local source just viewed. Per-source generations
+  // prevent an older full-panel read from overriding this newer snapshot.
+  Future<void> _refreshRetainedEvidence(RetainedSource source) async {
+    if (!mounted || !_lease.isCurrent || _lease.owner == null) return;
+    final panelVersion = _version;
+    final sourceVersion = (_retainedVersions[source] ?? 0) + 1;
+    _retainedVersions[source] = sourceVersion;
+    setState(() {
+      _retained.remove(source);
+      _retainedLoading.add(source);
+    });
+
+    PracticeEvidence result;
+    try {
+      result = await _readRetainedEvidence(source);
+    } catch (_) {
+      result = const PracticeEvidence(unavailable: true);
+    }
+    if (!mounted ||
+        !_lease.isCurrent ||
+        panelVersion != _version ||
+        sourceVersion != _retainedVersions[source]) {
+      return;
+    }
+    setState(() {
+      _retained[source] = result;
+      _retainedLoading.remove(source);
+    });
+  }
+
+  Future<PracticeEvidence> _readRetainedEvidence(RetainedSource source) async {
+    switch (source) {
+      case RetainedSource.cefr:
+      case RetainedSource.ielts:
+        final kind = source == RetainedSource.cefr
+            ? VocabularyPracticeKind.cefr
+            : VocabularyPracticeKind.ielts;
+        return VocabularyPracticeScoreRepository().readEvidence(kind);
+      case RetainedSource.grammar:
+        return GrammarScoreRepository().readEvidence();
+      case RetainedSource.ipa:
+        return _readIpaEvidence();
+      case RetainedSource.cam15Three:
         final rows = await Cam15ThreeReceipts().read();
         return rows.isEmpty
             ? const PracticeEvidence()
-            : PracticeEvidence(correct: rows.first.correct, total: 40, count: rows.length);
-      }, (value) => _candidate = value),
-      loadRow(() async {
+            : PracticeEvidence(
+                correct: rows.first.correct, total: 40, count: rows.length);
+      case RetainedSource.reading:
         final rows = await ReadingFullScoreRepository().readReceipts();
         return rows.isEmpty
             ? const PracticeEvidence()
             : _ReadingFullEvidence(rows.first, rows.length);
-      }, (value) => _readingFull = value),
-      loadRow(() async {
+      case RetainedSource.dictation:
         final rows = await DictationScoreRepository().readHistory();
         return rows.isEmpty
             ? const PracticeEvidence()
             : _DictationEvidence(rows.first, rows.length);
-      }, (value) => _dictation = value),
-      loadRow(_readIpaEvidence, (value) => _ipa = value),
-    ]);
-    if (current()) setState(() => _loading = false);
+    }
   }
 
   Future<PracticeEvidence> _readIpaEvidence() async {
@@ -172,31 +212,31 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             ],
             _row(context, 'Quiz bộ thẻ', deckQuiz, 'Quiz đã lưu trên máy'),
             const Divider(),
-            _row(context, 'Từ vựng CEFR', _vocabulary[VocabularyPracticeKind.cefr],
+            _row(context, 'Từ vựng CEFR', _retained[RetainedSource.cefr],
                 'Lượt chọn nghĩa đầu tiên đã lưu trên máy',
                 history: RetainedSource.cefr),
             const Divider(),
-            _row(context, 'Từ vựng IELTS', _vocabulary[VocabularyPracticeKind.ielts],
+            _row(context, 'Từ vựng IELTS', _retained[RetainedSource.ielts],
                 'Lượt chọn nghĩa đầu tiên đã lưu trên máy',
                 history: RetainedSource.ielts),
             const Divider(),
             _row(context, 'Đọc', _reading, 'Bài chấm bởi máy chủ', cloud: true),
             const Divider(),
-            _row(context, 'Đọc 40 câu', _readingFull,
+            _row(context, 'Đọc 40 câu', _retained[RetainedSource.reading],
                 'Cambridge 15 Test 4 · Chỉ tính kết quả máy chủ đã chấm và lưu trên máy này',
                 history: RetainedSource.reading),
             const Divider(),
-            _row(context, 'Đọc · Cambridge 15 Test 3', _candidate,
+            _row(context, 'Đọc · Cambridge 15 Test 3', _retained[RetainedSource.cam15Three],
                 'Điểm máy chủ lưu trên thiết bị này theo ngày nhận kết quả.',
                 history: RetainedSource.cam15Three),
             const Divider(),
             _row(context, 'Nghe', _listening, 'Bài chấm bởi máy chủ', cloud: true),
             const Divider(),
-            _row(context, 'Nghe chép chính tả', _dictation,
+            _row(context, 'Nghe chép chính tả', _retained[RetainedSource.dictation],
                 'Lần kiểm tra đầu tiên của mỗi câu, lưu trên máy. Không tính vào điểm Nghe.',
                 history: RetainedSource.dictation),
             const Divider(),
-            _row(context, 'Phân biệt âm IPA', _ipa,
+            _row(context, 'Phân biệt âm IPA', _retained[RetainedSource.ipa],
                 'Chỉ tính lượt gốc đã hoàn thành trong các lượt đang lưu trên máy này, không phải điểm Nói.',
                 history: RetainedSource.ipa),
             const Divider(),
@@ -204,7 +244,7 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             const Divider(),
             _row(context, 'Viết', const PracticeEvidence(), 'Chưa có nguồn điểm kỹ năng này'),
             const Divider(),
-            _row(context, 'Ngữ pháp', _grammar,
+            _row(context, 'Ngữ pháp', _retained[RetainedSource.grammar],
                 'Lượt chấm máy chủ đã lưu trên máy',
                 history: RetainedSource.grammar),
             if (_lease.owner != null)
@@ -232,7 +272,8 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
       summary = '${evidence.correct}/${evidence.total} câu khớp hoàn toàn';
     } else if (evidence?.correct != null && evidence?.total != null) {
       summary = '${evidence!.correct}/${evidence.total} câu đúng';
-    } else if (evidence == null && _loading) {
+    } else if (evidence == null &&
+        (_loading || _retainedLoading.contains(history))) {
       summary = 'Đang tải kết quả';
     } else {
       summary = 'Chưa có điểm';
@@ -262,37 +303,59 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             Text(source, style: text.bodySmall),
           if (history != null && _lease.owner != null)
             TextButton.icon(
-              onPressed: () {
-                if (!_lease.isCurrent) return;
-                showModalBottomSheet<void>(
-                  context: context,
-                  useRootNavigator: true,
-                  useSafeArea: true,
-                  isScrollControlled: true,
-                  // The tab shell handles system Back by switching to Home.
-                  // Give the visible sheet priority until it closes.
-                  builder: (sheetContext) => BackButtonListener(
-                    onBackButtonPressed: () async {
-                      if (ModalRoute.of(sheetContext)?.isCurrent != true) {
-                        return false;
-                      }
-                      Navigator.of(sheetContext).pop();
-                      return true;
-                    },
-                    child: RetainedHistorySheet(
-                      lease: _lease,
-                      source: history,
-                      title: label,
-                      description: source,
-                    ),
-                  ),
-                );
-              },
+              onPressed: _historyOpening
+                  ? null
+                  : () => _openHistory(context, label, source, history),
               icon: const Icon(Icons.history),
               label: const Text('Xem lịch sử'),
             ),
         ],
       ),
     );
+  }
+
+  Future<void> _openHistory(BuildContext context, String label,
+      String description, RetainedSource source) async {
+    if (!mounted ||
+        !_lease.isCurrent ||
+        _lease.owner == null ||
+        _historyOpening) {
+      return;
+    }
+    // Reserve synchronously before pushing: an already captured second
+    // callback must not stack another modal before the next frame.
+    setState(() => _historyOpening = true);
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        useSafeArea: true,
+        isScrollControlled: true,
+        // The tab shell handles system Back by switching to Home.
+        // Give the visible sheet priority until it closes.
+        builder: (sheetContext) => BackButtonListener(
+          onBackButtonPressed: () async {
+            if (ModalRoute.of(sheetContext)?.isCurrent != true) {
+              return false;
+            }
+            Navigator.of(sheetContext).pop();
+            return true;
+          },
+          child: RetainedHistorySheet(
+            lease: _lease,
+            source: source,
+            title: label,
+            description: description,
+          ),
+        ),
+      );
+    } finally {
+      if (mounted && _lease.isCurrent) {
+        setState(() => _historyOpening = false);
+        // Retry/repair or new results may have changed this source while
+        // the sheet was visible. Re-read only its local ledger, not cloud.
+        await _refreshRetainedEvidence(source);
+      }
+    }
   }
 }
