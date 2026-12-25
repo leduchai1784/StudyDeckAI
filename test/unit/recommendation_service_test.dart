@@ -120,6 +120,113 @@ void main() {
     expect(picked, [PracticePriority.vocabulary]);
   });
 
+  test('known first fallback does not wait for a lower-ranked catalog', () async {
+    const first = FirstLessonSuggestion(
+      id: 'grammar-first',
+      title: 'Grammar fixture',
+      route: '/grammar/lesson',
+    );
+    final lower = Completer<FirstLessonSuggestion?>();
+    final picked = <PracticePriority>[];
+    final service = RecommendationService(
+      recommender: EntryCheckRecommender(
+        maxWait: const Duration(seconds: 3),
+        firstLesson: FirstLessonService(load: (priority) {
+          picked.add(priority);
+          return switch (priority) {
+            PracticePriority.grammar => Future.value(first),
+            PracticePriority.writing => lower.future,
+            _ => Future<FirstLessonSuggestion?>.value(null),
+          };
+        }),
+      ),
+    );
+    final pending = service.suggest(priority: PracticePriority.vocabulary);
+    try {
+      final result = await pending.timeout(const Duration(seconds: 1));
+      expect(result?.lesson, same(first));
+      expect(lower.isCompleted, isFalse);
+      expect(picked, [
+        PracticePriority.vocabulary,
+        PracticePriority.grammar,
+        PracticePriority.listening,
+        PracticePriority.speaking,
+        PracticePriority.reading,
+        PracticePriority.writing,
+      ]);
+    } finally {
+      // The unused, already-started lower catalog can fail after return.
+      // Its future must still be handled by the service.
+      lower.completeError(StateError('late catalog unavailable'));
+      await pending;
+      await Future<void>.delayed(Duration.zero);
+    }
+  });
+
+  test('fast later fallback cannot overtake an earlier ranked catalog', () async {
+    const first = FirstLessonSuggestion(
+      id: 'grammar-first',
+      title: 'Grammar fixture',
+      route: '/grammar/lesson',
+    );
+    final earlier = Completer<FirstLessonSuggestion?>();
+    final service = RecommendationService(
+      recommender: EntryCheckRecommender(
+        firstLesson: FirstLessonService(load: (priority) {
+          return switch (priority) {
+            PracticePriority.grammar => earlier.future,
+            PracticePriority.reading => Future.value(reading),
+            _ => Future<FirstLessonSuggestion?>.value(null),
+          };
+        }),
+      ),
+    );
+    var returned = false;
+    final pending = service
+        .suggest(priority: PracticePriority.vocabulary)
+        .whenComplete(() {
+          returned = true;
+        });
+    try {
+      await Future<void>.delayed(Duration.zero);
+      expect(returned, isFalse);
+      earlier.complete(first);
+      expect((await pending)?.lesson, same(first));
+    } finally {
+      if (!earlier.isCompleted) earlier.complete(null);
+      await pending;
+    }
+  });
+
+  test('shared deadline still abstains if earlier fallback never resolves',
+      () async {
+    final earlier = Completer<FirstLessonSuggestion?>();
+    final picked = <PracticePriority>[];
+    final service = RecommendationService(
+      recommender: EntryCheckRecommender(
+        maxWait: const Duration(milliseconds: 100),
+        firstLesson: FirstLessonService(load: (priority) {
+          picked.add(priority);
+          return switch (priority) {
+            PracticePriority.grammar => earlier.future,
+            PracticePriority.reading => Future.value(reading),
+            _ => Future<FirstLessonSuggestion?>.value(null),
+          };
+        }),
+      ),
+    );
+    try {
+      expect(await service.suggest(priority: PracticePriority.vocabulary),
+          isNull);
+      expect(picked.length, 6);
+      expect(picked.toSet().length, 6);
+    } finally {
+      if (!earlier.isCompleted) earlier.complete(null);
+      await Future<void>.delayed(Duration.zero);
+      expect(picked.length, 6);
+    }
+  });
+
   test('fast catalog error leaves time for a valid selected-module fallback',
       () async {
     final picked = <PracticePriority>[];
