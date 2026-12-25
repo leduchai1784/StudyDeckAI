@@ -22,12 +22,15 @@ void main() {
   Future<void> render(WidgetTester tester,
       {bool dark = false, double scale = 1, double keyboard = 0,
         Future<bool> Function()? ragAccessCheck,
-        AiGateway? testGateway}) async {
+        AiGateway? testGateway,
+        String? initialPrompt}) async {
     final router = GoRouter(routes: [
       GoRoute(
           path: '/',
           builder: (_, __) => AiTutorChatScreen(
-              ragAccessCheck: ragAccessCheck, testGateway: testGateway))
+              ragAccessCheck: ragAccessCheck,
+              testGateway: testGateway,
+              initialPrompt: initialPrompt))
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(
@@ -149,6 +152,80 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  }
+
+
+  test('Both Tutor modes reject oversized prompts before storage or transport',
+      () async {
+    final calls = <(String, String)>[];
+    final gateway = AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (operation, input) async {
+        calls.add((operation, input['text'] as String));
+        return const AiGatewayReply(200, {'output': {'text': 'Reply'}});
+      },
+    );
+    final tutor = GeminiAiTutorService.forTesting(gateway);
+    // Emoji occupy two UTF-16 code units; the exact boundary is the gateway
+    // limit, not the number of displayed graphemes.
+    final exact = List.filled(1000, '🙂').join();
+    final tooLong = '${exact}x';
+    final preferences = await SharedPreferences.getInstance();
+    final keys = preferences.getKeys().toSet();
+    for (final mode in ['general', 'studydeck_materials']) {
+      await expectLater(
+          tutor.sendMessage(userText: tooLong, modeTag: mode),
+          throwsA(isA<AiChatPromptTooLongException>()));
+      expect(calls, isEmpty);
+      expect(tutor.messages, isEmpty);
+      expect(preferences.getKeys(), unorderedEquals(keys));
+    }
+    await tutor.sendMessage(userText: '  $exact\n');
+    await tutor.sendMessage(
+        userText: exact, modeTag: 'studydeck_materials');
+    expect(calls, [('chat', exact), ('rag_chat', exact)]);
+    expect(tutor.messages, hasLength(4));
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Long Tutor draft is preserved and can be shortened at $width dp',
+        (tester) async {
+      await tester.binding.setSurfaceSize(Size(width, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final exact = List.filled(2000, 'x').join();
+      final tooLong = '${exact}x';
+      var calls = 0;
+      final gateway = AiGateway.forTesting(
+        userId: () => UserScope.instance.owner,
+        transport: (operation, input) async {
+          calls++;
+          expect(operation, 'chat');
+          expect(input['text'], exact);
+          return const AiGatewayReply(200, {'output': {'text': 'Reply'}});
+        },
+      );
+      await render(tester,
+          scale: width == 320 ? 1.5 : 1,
+          ragAccessCheck: () async => false,
+          testGateway: gateway,
+          initialPrompt: tooLong);
+      final field = find.byType(TextField);
+      final submit = find.byKey(const ValueKey('ai-chat-submit'));
+      final warning = find.text(AiChatPromptTooLongException.limitMessage);
+      expect(warning, findsOneWidget);
+      expect(calls, 0);
+      expect(tester.widget<TextField>(field).controller!.text, tooLong);
+      expect(tester.widget<IconButton>(submit).onPressed, isNull);
+      await tester.enterText(field, '  $exact\n');
+      await tester.pumpAndSettle();
+      expect(warning, findsNothing);
+      expect(tester.widget<IconButton>(submit).onPressed, isNotNull);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+      expect(find.text('Reply'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('Prompt cards prefill editable text and mode without sending',

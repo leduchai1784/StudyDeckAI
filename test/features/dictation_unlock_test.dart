@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/features/learning/widgets/learning_overview.dart';
@@ -15,6 +16,7 @@ import 'package:studydeck_ai/services/dictation_score_repository.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/listening/models/dictation_model.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/dictation_library_screen.dart';
+import 'package:studydeck_ai/features/skills/listening/screens/listening_dictation_screen.dart';
 
 void main() {
   late SupabaseClient client;
@@ -135,6 +137,103 @@ void main() {
       }
     }
   });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Dictation ignores a late playback request at ${width}dp',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting('dictation-playback-owner');
+      addTearDown(() => UserScope.instance.selectForTesting(null));
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final oldStop = Completer<int>();
+      var firstStop = true;
+      final spoken = <String>[];
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('flutter_tts'),
+        (call) async {
+          if (call.method == 'stop' && firstStop) {
+            firstStop = false;
+            return oldStop.future;
+          }
+          if (call.method == 'speak') {
+            final args = call.arguments;
+            spoken.add((args is Map ? args['text'] : args) as String);
+          }
+          return 1;
+        },
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('xyz.luan/audioplayers.global'),
+        (_) async => null,
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('xyz.luan/audioplayers.global/events'),
+        (_) async => null,
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('xyz.luan/audioplayers'),
+        (call) async {
+          if (call.method == 'create') {
+            final id = (call.arguments as Map)['playerId'];
+            messenger.setMockMethodCallHandler(
+              MethodChannel('xyz.luan/audioplayers/events/$id'),
+              (_) async => null,
+            );
+          }
+          return null;
+        },
+      );
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      const exercise = DictationExercise(
+        id: 'playback-race',
+        title: 'Practice',
+        bandLevel: '',
+        sourceTopic: '',
+        durationMinutes: 1,
+        sentences: [
+          DictationSentence(sentenceNumber: 1, targetText: 'First sentence.'),
+          DictationSentence(sentenceNumber: 2, targetText: 'Second sentence.'),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: ListeningDictationScreen(
+          exercise: exercise,
+          // Native audio platform initialization is process-global in tests;
+          // these synthetic sentences use TTS only. Control the independent
+          // recorded-audio stop so each viewport can reach the real TTS gate.
+          stopRecordedAudio: () async {},
+        ),
+      ));
+      // Native player creation/stop may finish without requesting another
+      // frame; pump bounded time until the TTS gate is actually reached.
+      for (var tick = 0; tick < 20 && firstStop; tick++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+      expect(firstStop, isFalse);
+      expect(spoken, isEmpty);
+      final next = find.text('Sau');
+      await tester.ensureVisible(next);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Câu 2/2'), findsOneWidget);
+      expect(spoken, ['Second sentence.']);
+
+      // Release the older sentence's pending TTS stop after the new
+      // sentence is already active. It must not start speech for sentence 1.
+      oldStop.complete(1);
+      await tester.pumpAndSettle();
+      expect(spoken, ['Second sentence.']);
+      expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
+  }
 
   for (final width in [320.0, 390.0]) {
     testWidgets('Dictation answer states at ${width}dp', (tester) async {
