@@ -384,6 +384,15 @@ class _HomeFoundationState extends State<HomeFoundation> {
                         ? 'Học bài này'
                         : 'Chọn bài';
     final showReviewShortcut = hasContinuing || !hasReview;
+    final heroDetail = hasContinuing
+        ? '${data.personalResume?.title ?? 'Bộ ${data.continuingDeck}'} · Tiếp nối từ vị trí đã lưu.'
+        : hasReview
+            ? '$savedDue thẻ đến hạn đã lưu. Mở để kiểm tra thẻ nào có thể ôn.'
+            : personalChoice
+                ? 'Chọn đúng bộ thẻ để tiếp tục.'
+                : data.suggestionLoading
+                    ? 'Đang tìm bài phù hợp. Bạn vẫn có thể tự chọn bài.'
+                    : data.entryCheckReason;
 
     Future<void> openPersonal() async {
       if (_openingPersonal) return;
@@ -540,11 +549,11 @@ class _HomeFoundationState extends State<HomeFoundation> {
           ),
         ),
         const ReleasePilotShortcut(),
-        const SizedBox(height: AppSpace.s20),
+        const SizedBox(height: AppSpace.s16),
         DecoratedBox(
-          decoration: LearnHub.surface(context, depth: 5, radius: 20),
+          decoration: LearnHub.surface(context),
           child: Padding(
-            padding: const EdgeInsets.all(AppSpace.s20),
+            padding: const EdgeInsets.all(AppSpace.s16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -573,7 +582,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpace.s16),
+                const SizedBox(height: AppSpace.s12),
                 Text(
                   hasContinuing
                       ? 'Tiếp tục bộ thẻ đang học'
@@ -586,47 +595,28 @@ class _HomeFoundationState extends State<HomeFoundation> {
                                   ? 'Thử một bài khởi động'
                                   : firstLesson?.title ??
                                       'Tự chọn bài trong Học tập',
-                  style: type.headlineSmall!.copyWith(color: colors.onSurface),
+                  style: type.titleLarge!.copyWith(color: colors.onSurface),
                 ),
-                const SizedBox(height: AppSpace.s8),
-                Text(
-                  hasContinuing
-                      ? '${data.personalResume?.title ?? 'Bộ ${data.continuingDeck}'} · Tiếp nối từ vị trí đã lưu.'
-                      : hasReview
-                          ? '$savedDue thẻ đến hạn đã lưu. Ứng dụng kiểm tra thẻ nào có thể ôn khi bạn mở.'
-                          : personalChoice
-                              ? 'Chọn đúng bộ thẻ để tiếp tục.'
-                              : data.suggestionLoading
-                                  ? 'Đang tìm bài phù hợp. Bạn vẫn có thể tự chọn bài.'
-                                  : data.entryCheckReason ??
-                                  (firstLesson != null
-                                      ? 'Bắt đầu với một bài học trong thư viện.'
-                                      : 'Khám phá học liệu và chọn nội dung bạn muốn học.'),
-                  style: type.bodyMedium!.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                if (data.goal?.trim().isNotEmpty == true ||
-                    r.studyTime.goalMinutes != null) ...[
-                  const SizedBox(height: AppSpace.s16),
-                  Wrap(
-                    spacing: AppSpace.s8,
-                    runSpacing: AppSpace.s8,
-                    children: [
-                      if (data.goal?.trim().isNotEmpty == true)
-                        _HomeLabel(
-                          icon: Icons.track_changes_outlined,
-                          text: data.goal!,
-                        ),
-                      if (r.studyTime.goalMinutes != null)
-                        _HomeLabel(
-                          icon: Icons.schedule_outlined,
-                          text: '${r.timeGoalLabel}/ngày',
-                        ),
-                    ],
+                if (heroDetail != null) ...[
+                  const SizedBox(height: AppSpace.s8),
+                  Text(
+                    heroDetail,
+                    style: type.bodyMedium!.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ],
-                const SizedBox(height: AppSpace.s20),
+                if (data.goal?.trim().isNotEmpty == true) ...[
+                  const SizedBox(height: AppSpace.s12),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: _HomeLabel(
+                      icon: Icons.track_changes_outlined,
+                      text: data.goal!,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpace.s16),
                 HubAction(primaryAction,
                     onPressed: () => _runActivity(startLearning)),
                 if (!hasContinuing && !hasReview && firstLesson != null) ...[
@@ -649,8 +639,9 @@ class _HomeFoundationState extends State<HomeFoundation> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                LearningGrid(
-                  compact: true,
+                StudyTimeGoalProgress(time: r.studyTime),
+                const SizedBox(height: AppSpace.s12),
+                _HomeMetrics(
                   children: [
                     _HomeMetric(
                       icon: Icons.task_alt_rounded,
@@ -668,59 +659,132 @@ class _HomeFoundationState extends State<HomeFoundation> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpace.s16),
-                StudyTimeGoalProgress(time: r.studyTime),
               ],
             ),
           ),
         ),
         const LearningSection('Tiếp nối việc học'),
-        LearningGrid(
-          children: [
-            if (showReviewShortcut)
-              HubTile(
-                icon: Icons.style_outlined,
-                title: hasReview
-                    ? '$savedDue thẻ đến hạn đã lưu'
-                    : dueUnknown
-                        ? 'Chưa đọc được lịch ôn'
-                        : 'Chưa có thẻ đến hạn',
-                description: hasReview
-                    ? 'Kiểm tra thẻ có thể ôn khi mở.'
-                    : dueUnknown
-                        ? 'Chạm để thử lại.'
-                        : 'Không có thẻ đến hạn đã lưu trên thiết bị này.',
-                tint: LearnHub.mint,
-                onTap: hasReview
-                    ? () => _runActivity(() => openCards(due: true))
-                    : dueUnknown && !_retryingDue && onActivityReturned != null
-                        ? retryDue
-                        : null,
-              ),
-            HubTile(
-              icon: Icons.auto_stories_outlined,
-              title: 'Khám phá học liệu',
-              description: 'Tìm bài học theo kỹ năng và mục tiêu của bạn.',
-              tint: LearnHub.sky,
-              onTap: () => context.go('/learning'),
-            ),
-          ],
-        ),
-        ...[
-          const SizedBox(height: AppSpace.s16),
-          EntryCheckShortcut(onReturned: onActivityReturned),
-        ],
-        const SizedBox(height: AppSpace.s24),
-        HubTile(
-          icon: Icons.auto_awesome_outlined,
-          title: 'Không gian AI',
-          description: 'Đề xuất cá nhân hóa chưa khả dụng.',
-          tint: LearnHub.peach,
-          onTap: () => context.go('/ai'),
+        _HomeShortcutGroup(
+          showReviewShortcut: showReviewShortcut,
+          review: (stacked) => HubTile(
+            icon: Icons.style_outlined,
+            title: hasReview
+                ? '$savedDue thẻ đến hạn đã lưu'
+                : dueUnknown
+                    ? 'Chưa đọc được lịch ôn'
+                    : 'Chưa có thẻ đến hạn',
+            description: hasReview
+                ? 'Kiểm tra thẻ có thể ôn khi mở.'
+                : dueUnknown
+                    ? 'Chạm để thử lại.'
+                    : 'Trên thiết bị này',
+            tint: LearnHub.mint,
+            stacked: stacked,
+            onTap: hasReview
+                ? () => _runActivity(() => openCards(due: true))
+                : dueUnknown && !_retryingDue && onActivityReturned != null
+                    ? retryDue
+                    : null,
+          ),
+          entryCheck: (stacked) => EntryCheckShortcut(
+            homeStyle: true,
+            stacked: stacked,
+            onReturned: onActivityReturned,
+          ),
         ),
       ],
     );
   }
+}
+
+/// Equal-width, equal-height pairs. Long labels stay content-sized; switch to
+/// a single column instead of squeezing accessibility-scaled text.
+class _HomeShortcutGroup extends StatelessWidget {
+  const _HomeShortcutGroup({
+    required this.showReviewShortcut,
+    required this.review,
+    required this.entryCheck,
+  });
+
+  final bool showReviewShortcut;
+  final Widget Function(bool stacked) review, entryCheck;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+          final paired = showReviewShortcut &&
+              constraints.maxWidth >= 272 &&
+              constraints.maxWidth / scale >= 272 &&
+              scale <= 1.15;
+          final children = [
+            if (showReviewShortcut) review(paired),
+            entryCheck(paired),
+          ];
+          if (!paired) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0) const SizedBox(height: AppSpace.s12),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 84),
+                    child: children[i],
+                  ),
+                ],
+              ],
+            );
+          }
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0) const SizedBox(width: AppSpace.s12),
+                  Expanded(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 144),
+                      child: children[i],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
+      );
+}
+
+/// Keep the two metrics in a balanced row at regular text size. Let content
+/// expand vertically at higher accessibility scaling.
+class _HomeMetrics extends StatelessWidget {
+  const _HomeMetrics({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+          if (constraints.maxWidth / scale < 232) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                children.first,
+                const SizedBox(height: AppSpace.s12),
+                children.last,
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: children.first),
+              const SizedBox(width: AppSpace.s12),
+              Expanded(child: children.last),
+            ],
+          );
+        },
+      );
 }
 
 class _HomeLabel extends StatelessWidget {
@@ -779,16 +843,20 @@ class _HomeMetric extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.all(AppSpace.s8),
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: BorderRadius.circular(AppRadius.small),
-          ),
-          child: Icon(icon, color: color, size: 20),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(AppSpace.s4),
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                borderRadius: BorderRadius.circular(AppRadius.small),
+              ),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(width: AppSpace.s8),
+            Expanded(child: Text(value, style: type.titleMedium)),
+          ],
         ),
-        const SizedBox(height: AppSpace.s8),
-        Text(value, style: type.titleLarge),
         const SizedBox(height: AppSpace.s4),
         Text(label, style: type.bodySmall),
       ],

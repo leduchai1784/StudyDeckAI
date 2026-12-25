@@ -89,7 +89,8 @@ void main() {
         if (scenario == 'warmup') {
           expect(find.text('Thử một bài khởi động'), findsOneWidget);
           expect(find.text('Tự chọn bài'), findsOneWidget);
-          expect(find.text('15 phút/ngày'), findsNothing);
+          expect(find.text('Chưa đặt mục tiêu phút học.'), findsOneWidget);
+          expect(find.text('0 phút'), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
         final action = switch (scenario) {
@@ -118,7 +119,7 @@ void main() {
           expect(router.canPop(), isFalse);
         } else if (scenario != 'due' && scenario != 'continuing') {
           expect(find.text('Chưa có thẻ đến hạn'), findsOneWidget);
-          expect(find.textContaining('Không có thẻ đến hạn đã lưu'), findsOneWidget);
+          expect(find.text('Trên thiết bị này'), findsOneWidget);
         }
         await tester.ensureVisible(find.text(action));
         await tester.tap(find.text(action));

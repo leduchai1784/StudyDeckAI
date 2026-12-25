@@ -284,6 +284,10 @@ void main() {
       expect(home.data.roadmap.studyTime.goalMinutes, 10);
       expect(find.textContaining('Đang tìm bài phù hợp'), findsOneWidget);
       expect(find.text('Xin chào, Fixture Learner!'), findsOneWidget);
+      expect(find.text('Kiểm tra đầu vào'), findsOneWidget);
+      expect(find.text('Khám phá học liệu'), findsNothing);
+      expect(find.text('Không gian AI'), findsNothing);
+      expect(find.text('0/10 phút'), findsOneWidget);
       expect(requests, isNot(contains('/auth/v1/user')));
       expect(requests, isNot(contains('/rest/v1/users')));
       final choose = find.text('Chọn bài');
