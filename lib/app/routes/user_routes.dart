@@ -17,6 +17,7 @@ import '../../features/placement_test/screens/survey_starting_point_screen.dart'
 import '../../features/placement_test/screens/entry_check_screen.dart';
 import '../../features/learning/screens/learning_roadmap_screen.dart';
 import '../../features/profile/screens/material_roadmap_screen.dart';
+import '../../features/profile/screens/learning_progress_screen.dart';
 import '../../models/material_progress.dart';
 import '../../features/learning/screens/ielts_topic_screen.dart';
 import '../../features/learning/screens/course_list_screen.dart';
@@ -293,6 +294,9 @@ List<RouteBase> get userRoutes => [
           }),
 
       // Profile extensions
+      GoRoute(
+          path: '/profile/progress',
+          builder: (_, __) => const LearningProgressScreen()),
       GoRoute(
           path: '/profile/roadmap',
           builder: (_, __) => const MaterialRoadmapScreen()),
