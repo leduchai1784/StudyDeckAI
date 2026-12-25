@@ -216,6 +216,16 @@ void main() {
           deckId: 'A1',
           lastReviewedAt: DateTime(2026, 12, 26)),
     });
+    final offsetStamp = now
+        .toUtc()
+        .add(const Duration(hours: 7))
+        .toIso8601String()
+        .replaceFirst('Z', '+07:00');
+    await storage.run(() async {
+      final values = await storage.open();
+      await values.setString('studydeck_card_stats_v1_B1',
+          '{"5":{"word_id":5,"deck_id":"B1","last_reviewed_at":"$offsetStamp"}}');
+    });
     // A broken completion checkpoint does not prove missing timestamps.
     await storage.run(() async {
       final values = await storage.open();
@@ -223,7 +233,7 @@ void main() {
       await values.setString('studydeck_deck_progress_v1_A1', 'bad');
     });
     final before = prefs.getString(storage.namespace!);
-    expect(await reader.getVerifiedDailyInteractionCount(), 1);
+    expect(await reader.getVerifiedDailyInteractionCount(), 2);
     expect(prefs.getString(storage.namespace!), before);
     UserScope.instance.selectForTesting('progress-owner-b');
     await expectLater(reader.getVerifiedDailyInteractionCount(),
@@ -236,7 +246,7 @@ void main() {
     expect(
         await FlashcardProgressService(now: () => now)
             .getVerifiedDailyInteractionCount(),
-        1);
+        2);
     UserScope.instance.selectForTesting(null);
     expect(await FlashcardProgressService().getVerifiedDailyInteractionCount(),
         isNull);
@@ -257,6 +267,8 @@ void main() {
       'bad',
       '[]',
       '{"2":{"word_id":2,"deck_id":"B1","last_reviewed_at":"broken"}}',
+      '{"2":{"word_id":2,"deck_id":"B1","last_reviewed_at":"2026-02-30T12:00:00"}}',
+      '{"2":{"word_id":2,"deck_id":"B1","last_reviewed_at":"2026-12-25T24:00:00"}}',
       '{"2":{"word_id":2,"deck_id":"B1"}}',
       '{"2":{"word_id":3,"deck_id":"B1","last_reviewed_at":"$stamp"}}',
       '{"2":{"word_id":2,"deck_id":"A2","last_reviewed_at":"$stamp"}}',

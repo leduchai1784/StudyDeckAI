@@ -745,6 +745,33 @@ class FlashcardProgressService {
     });
   }
 
+  // Dart's ISO parser accepts overflowing dates and times (e.g. February
+  // 30). Keep the valid formats it accepts, but reject normalized components
+  // rather than presenting a corrupt legacy record as a verified day.
+  static final _interactionTimestamp = RegExp(
+    r'^([+-]?\d{4,6})-?(\d{2})-?(\d{2})(?:[ T](\d{2})(?::?(\d{2})(?::?(\d{2})(?:[.,]\d+)?)?)?(?: ?[zZ]| ?[+-](\d{2})(?::?(\d{2}))?)?)?$',
+  );
+
+  static bool _validInteractionTimestamp(Object? raw, DateTime? parsed) {
+    if (raw == null) return parsed == null;
+    if (raw is! String || parsed == null) return false;
+    final parts = _interactionTimestamp.firstMatch(raw);
+    if (parts == null) return false;
+    int component(int index) => int.parse(parts.group(index) ?? '0');
+    final year = component(1);
+    final month = component(2);
+    final day = component(3);
+    final date = DateTime.utc(year, month, day);
+    return date.year == year &&
+        date.month == month &&
+        date.day == day &&
+        component(4) <= 23 &&
+        component(5) <= 59 &&
+        component(6) <= 59 &&
+        component(7) <= 23 &&
+        component(8) <= 59;
+  }
+
   /// Count unique word IDs with a saved interaction timestamp on the local
   /// calendar day. Scan the actual scoped stats, not the completion/checkpoint
   /// index: a review can update an A1 or private-deck stat without a checkpoint.
@@ -778,8 +805,8 @@ class FlashcardProgressService {
                 stat.wordId != id ||
                 stat.deckId.toUpperCase() != deck ||
                 !row.containsKey('last_reviewed_at') ||
-                (row['last_reviewed_at'] != null &&
-                    stat.lastReviewedAt == null)) {
+                !_validInteractionTimestamp(
+                    row['last_reviewed_at'], stat.lastReviewedAt)) {
               throw const FormatException('Invalid interaction evidence');
             }
             final stamp = stat.lastReviewedAt;
