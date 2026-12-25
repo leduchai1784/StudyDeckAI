@@ -1347,7 +1347,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                       ),
                       const SizedBox(height: 6),
                       _buildWordDiffComparison(
-                          _inputController.text, currentSentence.targetText),
+                          _inputController.text, currentSentence),
                       const SizedBox(height: AppSpace.s8),
                       Text(
                         currentSentence.translationVi,
@@ -1396,63 +1396,47 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     );
   }
 
-  // Visual Word-by-Word Diff Comparison with LCS
-  Widget _buildWordDiffComparison(String userText, String targetText) {
-    final cleanUser =
-        userText.toLowerCase().replaceAll(RegExp(r'[^\w\s]'), '').trim();
-    final userWords =
-        cleanUser.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    final targetOriginalWords =
-        targetText.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-
-    // Map matched target indices using LCS
-    final Set<int> matchedTargetIndices = {};
-    int uIdx = 0;
-    for (int tIdx = 0; tIdx < targetOriginalWords.length; tIdx++) {
-      final cleanTargetWord = targetOriginalWords[tIdx]
-          .toLowerCase()
-          .replaceAll(RegExp(r'[^\w\s]'), '');
-      if (uIdx < userWords.length && userWords[uIdx] == cleanTargetWord) {
-        matchedTargetIndices.add(tIdx);
-        uIdx++;
-      } else {
-        // Look ahead 1 word in user input to handle single word insertion/deletion
-        if (uIdx + 1 < userWords.length &&
-            userWords[uIdx + 1] == cleanTargetWord) {
-          matchedTargetIndices.add(tIdx);
-          uIdx += 2;
-        }
-      }
-    }
+  // The reference word chips use the same LCS as the displayed coverage.
+  Widget _buildWordDiffComparison(String userText, DictationSentence sentence) {
+    final colors = AppColors.of(context);
+    final words = sentence.alignTargetWords(userText);
 
     return Wrap(
       spacing: 5,
       runSpacing: 5,
-      children: List.generate(targetOriginalWords.length, (idx) {
-        final targetOriginal = targetOriginalWords[idx];
-        final isMatch = matchedTargetIndices.contains(idx);
-
+      children: words.map((word) {
+        final matched = word.matched;
+        final fill = matched == null
+            ? colors.surfaceContainerHigh
+            : matched
+                ? const Color(0xFFDCFCE7)
+                : const Color(0xFFFEE2E2);
+        final border = matched == null
+            ? colors.outlineVariant
+            : matched
+                ? const Color(0xFF86EFAC)
+                : const Color(0xFFFCA5A5);
+        final ink = matched == null
+            ? colors.onSurfaceVariant
+            : matched
+                ? const Color(0xFF15803D)
+                : const Color(0xFFB91C1C);
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
           decoration: BoxDecoration(
-            color: isMatch ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+            color: fill,
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(
-              color:
-                  isMatch ? const Color(0xFF86EFAC) : const Color(0xFFFCA5A5),
-            ),
+            border: Border.all(color: border),
           ),
           child: Text(
-            targetOriginal,
+            word.text,
             style: Theme.of(context).textTheme.labelMedium!.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: isMatch
-                      ? const Color(0xFF15803D)
-                      : const Color(0xFFB91C1C),
+                  color: ink,
                 ),
           ),
         );
-      }),
+      }).toList(),
     );
   }
 
