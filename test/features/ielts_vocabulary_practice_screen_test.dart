@@ -52,6 +52,60 @@ void main() {
   );
 
   for (final width in [320.0, 390.0]) {
+    for (final firstCorrect in [true, false]) {
+      testWidgets('IELTS locks submitted choice before rebuild at $width '
+          '(correct=$firstCorrect)', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        final questions = buildIeltsPracticeQuestions(words, random: Random(17));
+        final first = questions.first;
+        final second = questions.last;
+        await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: IeltsVocabularyPracticeScreen(
+            deckTitle: 'Môi trường',
+            deckId: 'environment-topic',
+            words: words,
+            random: Random(17),
+          ),
+        ));
+        await tester.pumpAndSettle();
+        final selectedIndex =
+            firstCorrect ? first.correctIndex : 1 - first.correctIndex;
+        final selected = find.text(first.options[selectedIndex]);
+        final late = find.text(first.options[1 - selectedIndex]);
+        final submit = find.text('Nộp đáp án');
+        await tester.tap(selected);
+        await tester.pumpAndSettle();
+        expect(submit.hitTestable(), findsOneWidget);
+        expect(late.hitTestable(), findsOneWidget);
+        // Two real pointer taps before the next frame: the old option
+        // callback must not change the already-checked answer.
+        await tester.tap(submit);
+        await tester.tap(late);
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.cancel_outlined),
+            firstCorrect ? findsNothing : findsOneWidget);
+        expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+        await tester.tap(find.text('Tiếp tục'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(second.options[second.correctIndex]));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Nộp đáp án'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tổng kết'));
+        await tester.pumpAndSettle();
+        expect(find.text('Đúng ${firstCorrect ? 2 : 1} / 2'), findsOneWidget);
+        final saved = await tester.runAsync(() =>
+            VocabularyPracticeScoreRepository().readHistory(
+                VocabularyPracticeKind.ielts));
+        expect(saved!.single.correct, firstCorrect ? 2 : 1);
+        expect(saved.single.total, 2);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets(
       'no feedback before submit, locked review and wrong-only retry $width',
       (tester) async {

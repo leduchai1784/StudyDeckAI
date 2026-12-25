@@ -18,7 +18,7 @@ import 'package:studydeck_ai/features/profile/screens/edit_profile_screen.dart';
 import 'package:studydeck_ai/features/profile/widgets/avatar_editor_dialog.dart';
 
 void main() {
-  const owner = '11111111-1111-4111-8111-111111111111';
+  late String owner;
   const hidden = {
     'phone': '  test-phone  ',
     'gender': null,
@@ -83,19 +83,7 @@ void main() {
       }),
     );
   });
-  setUp(() async {
-    metadata = {
-      ...hidden,
-      'firstname': 'Original',
-      'lastname': 'Learner',
-      'full_name': 'Original Learner',
-      'dob': '2004-08-17'
-    };
-    pending = null;
-    failRead = false;
-    writes = 0;
-    update = null;
-    syncs = 0;
+  Future<void> seedSession() async {
     final expiry =
         DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/
             1000;
@@ -110,6 +98,23 @@ void main() {
       'user': user(),
     }));
     UserScope.instance.attach(supabase.client);
+  }
+
+  setUp(() async {
+    owner = '11111111-1111-4111-8111-111111111111';
+    metadata = {
+      ...hidden,
+      'firstname': 'Original',
+      'lastname': 'Learner',
+      'full_name': 'Original Learner',
+      'dob': '2004-08-17'
+    };
+    pending = null;
+    failRead = false;
+    writes = 0;
+    update = null;
+    syncs = 0;
+    await seedSession();
   });
   tearDownAll(() async {
     UserScope.instance.dispose();
@@ -190,6 +195,121 @@ void main() {
       });
     }
   }
+  for (final width in [320.0, 390.0]) {
+    for (final scenario in [
+      'invalid',
+      'tomorrow',
+      'today',
+      'unchanged future',
+      'leap',
+      'legacy',
+      'offset',
+      'missing',
+      'clear',
+      'unknown',
+      'iso'
+    ]) {
+      testWidgets('DOB $scenario at $width', (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final now = DateTime.now();
+        final today = now.toIso8601String().substring(0, 10);
+        final tomorrow = DateTime(now.year, now.month, now.day + 1)
+            .toIso8601String()
+            .substring(0, 10);
+        final tomorrowDisplay = tomorrow.split('-').reversed.join('/');
+        final original = switch (scenario) {
+          'unchanged future' => '${tomorrow}T00:01:00+07:00',
+          'legacy' => '2004-08-17 00:00:00',
+          'offset' => '2004-08-17T00:01:00+07:00',
+          'missing' => null,
+          'unknown' => '2004-02-31Tbad',
+          _ => '2004-08-17',
+        };
+        if (original == null) {
+          metadata.remove('dob');
+        } else {
+          metadata['dob'] = original;
+        }
+        await seedSession();
+        await showEditor(tester, fromProfile: true, scale: 1.3);
+        await tester.enterText(find.byType(TextField).first, 'Test Learner');
+        final dob = find.byType(TextField).at(2);
+        final display = tester.widget<TextField>(dob).controller!.text;
+        final input = switch (scenario) {
+          'tomorrow' => tomorrowDisplay,
+          'today' => today,
+          'invalid' => '31/02/2024',
+          'leap' => '29/02/2024',
+          'iso' => '2024-02-29',
+          'clear' => '',
+          _ => null,
+        };
+        if (input != null) await tester.enterText(dob, input);
+        final save = find.text('Lưu thay đổi');
+        await tester.ensureVisible(save);
+        await tester.pumpAndSettle();
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+
+        if (scenario == 'invalid' || scenario == 'tomorrow') {
+          expect(find.byType(EditProfileScreen), findsOneWidget);
+          expect(writes, 0);
+          expect(syncs, 0);
+          expect(find.text('Test Learner'), findsOneWidget);
+          expect(find.text(input!), findsOneWidget);
+          expect(
+              find.textContaining(scenario == 'tomorrow'
+                  ? 'sau hôm nay'
+                  : 'Ngày sinh không hợp lệ'),
+              findsOneWidget);
+        } else {
+          expect(writes, 1);
+          expect(syncs, 1);
+          expect(
+              metadata['dob'],
+              switch (scenario) {
+                'clear' => '',
+                'today' => today,
+                'leap' || 'iso' => '2024-02-29',
+                _ => original,
+              });
+          expect(metadata.containsKey('dob'), original != null);
+          expect(
+              display,
+              switch (scenario) {
+                'unknown' => original,
+                'missing' => '',
+                'unchanged future' => tomorrowDisplay,
+                _ => '17/08/2004',
+              });
+        }
+        await closeEditor(tester);
+      });
+    }
+  }
+
+  testWidgets('DOB draft is hidden after account switch', (tester) async {
+    await showEditor(tester, fromProfile: true);
+    await tester.enterText(find.byType(TextField).at(2), '29/02/2024');
+    owner = '22222222-2222-4222-8222-222222222222';
+    metadata = {'full_name': 'Second Learner'};
+    await tester.runAsync(() async {
+      await seedSession();
+      await Future<void>.delayed(Duration.zero);
+    });
+    expect(UserScope.instance.owner, owner);
+    await tester.pumpAndSettle();
+    expect(supabase.client.auth.currentUser?.id, owner);
+    expect(find.text('29/02/2024'), findsNothing);
+    expect(find.text('Lưu thay đổi'), findsNothing);
+    expect(writes, 0);
+    expect(syncs, 0);
+    await closeEditor(tester);
+  });
+
   testWidgets('name remains required and validation sends no update',
       (tester) async {
     await showEditor(tester);
@@ -235,6 +355,7 @@ void main() {
     addTearDown(tester.view.resetViewInsets);
     await showEditor(tester, fromProfile: true, scale: 2);
     final name = find.byType(TextField).first;
+    await tester.enterText(find.byType(TextField).at(2), '29/02/2024');
     await tester.enterText(name, 'New Learner');
     tester.view.viewInsets = const FakeViewPadding(bottom: 280);
     await tester.pumpAndSettle();
@@ -260,6 +381,7 @@ void main() {
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(writes, 2);
+    expect(metadata['dob'], '2024-02-29');
     expect(syncs, 1);
     expect(find.byTooltip('Sửa hồ sơ'), findsOneWidget);
     await closeEditor(tester);
@@ -293,6 +415,7 @@ void main() {
       (tester) async {
     await showEditor(tester);
     await tester.enterText(find.byType(TextField).first, 'Private Draft');
+    await tester.enterText(find.byType(TextField).at(2), '29/02/2024');
     final save = find.text('Lưu thay đổi');
     await tester.ensureVisible(save);
     pending = Completer<void>();
@@ -303,6 +426,7 @@ void main() {
     pending!.complete();
     await tester.pumpAndSettle();
     expect(find.text('Private Draft'), findsNothing);
+    expect(find.text('29/02/2024'), findsNothing);
     expect(find.textContaining('Phiên đăng nhập'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
     expect(syncs, 0);
@@ -317,7 +441,8 @@ void main() {
     final image = await picture.toImage(4, 4);
     try {
       return (await image.toByteData(format: ui.ImageByteFormat.png))!
-          .buffer.asUint8List();
+          .buffer
+          .asUint8List();
     } finally {
       image.dispose();
       picture.dispose();
@@ -366,8 +491,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final original = prefs.getString(storage.namespace!);
       await pickGallery(tester);
-      final confirm =
-          find.widgetWithText(ElevatedButton, 'Xác Nhận & Đổi');
+      final confirm = find.widgetWithText(ElevatedButton, 'Xác Nhận & Đổi');
       // The image codec performs asynchronous work outside the fake clock.
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 30));
@@ -388,7 +512,8 @@ void main() {
 
       UserScope.instance.blockForSignOut(supabase.client);
       await tester.pumpAndSettle();
-      expect(find.byType(AvatarEditorDialog, skipOffstage: false), findsNothing);
+      expect(
+          find.byType(AvatarEditorDialog, skipOffstage: false), findsNothing);
       expect(find.text('Ảnh chưa lưu đã được đóng.'), findsOneWidget);
       expect(confirm, findsNothing);
       // A queued old confirmation cannot export or persist the image.
