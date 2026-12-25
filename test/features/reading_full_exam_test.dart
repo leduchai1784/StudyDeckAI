@@ -158,7 +158,11 @@ class _Server {
         await submitGate?.future;
         return _reply(request, {
           'result_id': _attempt,
-          'score': mode == 'blank' ? 0 : 3,
+          'score': mode == 'blank'
+              ? 0
+              : mode == 'multi'
+                  ? (answers![_id(27)] == _expected(27) ? 1 : 0)
+                  : 3,
           'total_questions': 40,
           'band_score': null,
           'score_origin': 'server_exact_v1',
@@ -406,6 +410,76 @@ void main() {
     expect(find.textContaining('Đáp án:'), findsNothing);
     expect(find.text('Phiên học đã thay đổi. Hãy quay lại.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Reading rapid two-choice selection retains both at $width',
+        (tester) async {
+      server.mode = 'multi';
+      server.failReviewOnce = false;
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 740);
+      addTearDown(tester.view.reset);
+      await open(tester);
+      await waitFor(tester, find.text('Làm đề 40 câu'));
+
+      Future<void> tap(Finder target) async {
+        await tester.tap(target.hitTestable());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+      }
+
+      Finder option(String value) =>
+          find.byKey(ValueKey('reading-full-answer-27-$value'));
+      await tap(find.text('Làm đề 40 câu'));
+      await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+      await tap(find.text('Câu hỏi'));
+      await tap(find.text('Phần 3'));
+      for (final value in ['D', 'A', 'B']) {
+        expect(option(value).hitTestable(), findsOneWidget);
+      }
+      // Tap two distinct options, then a third, before Flutter rebuilds.
+      await tester.tap(option('D'));
+      await tester.tap(option('A'));
+      await tester.tap(option('B'));
+      await tester.pump();
+      expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+      expect(tester.widget<FilterChip>(option('D')).selected, isTrue);
+      expect(tester.widget<FilterChip>(option('A')).selected, isTrue);
+      expect(tester.widget<FilterChip>(option('B')).selected, isFalse);
+      // Replacing a selection within the same frame also keeps the other chip.
+      await tester.tap(option('A'));
+      await tester.tap(option('B'));
+      await tester.pump();
+      expect(tester.widget<FilterChip>(option('D')).selected, isTrue);
+      expect(tester.widget<FilterChip>(option('B')).selected, isTrue);
+      expect(tester.widget<FilterChip>(option('A')).selected, isFalse);
+      await tester.tap(option('B'));
+      await tester.tap(option('A'));
+      await tester.pump();
+      expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+      await tap(find.text('Bài đọc'));
+      await tap(find.text('Câu hỏi'));
+      expect(tester.widget<FilterChip>(option('D')).selected, isTrue);
+      expect(tester.widget<FilterChip>(option('A')).selected, isTrue);
+      await tap(find.text('Nộp đề'));
+      expect(find.text('Còn 39 câu bỏ trống hoặc chưa chọn đủ.'), findsOneWidget);
+      await tap(find.descendant(
+          of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
+      await waitFor(tester, find.text('Tổng kết Reading'));
+      expect(server.answers, {_id(27): 'A, D'});
+      expect(find.text('Đúng 1/40 câu'), findsOneWidget);
+      expect(find.text('Sai 0 • Bỏ trống 39'), findsOneWidget);
+      await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
+      await waitFor(tester, find.text('Ôn đáp án'));
+      expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+          hasLength(1));
+      final receipt = await tester.runAsync(
+          () => ReadingFullScoreRepository().readReceipts());
+      expect(receipt?.single.answeredCount, 1);
+      expect(receipt?.single.correct, 1);
+      expect(tester.takeException(), isNull);
     });
   }
 
