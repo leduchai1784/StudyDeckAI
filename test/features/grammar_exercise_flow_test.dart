@@ -1120,6 +1120,85 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  for (final (width, height, scale) in const [
+    (320.0, 568.0, 1.5),
+    (390.0, 844.0, 1.0),
+  ]) {
+    testWidgets('Rapid Grammar grid launch leaves one sheet at $width',
+        (tester) async {
+      if (!CloudLearningCatalog.enabled) return;
+      final router = await open(tester, '/learning', Size(width, height), scale);
+      router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+      await settle(tester);
+      await toPractice(tester);
+      final options = find.byType(GrammarAnswerOption);
+      await tap(tester, options.at(1));
+      final openGrid = find.text('Xem tất cả');
+      final sheet = find.byType(BottomSheet);
+      Finder closeGrid() =>
+          find.descendant(of: sheet, matching: find.byIcon(Icons.close_rounded));
+
+      await rapidTaps(tester, openGrid);
+      expect(sheet, findsOneWidget);
+      await tap(tester, closeGrid());
+      expect(sheet, findsNothing,
+          reason: 'One close must return directly to the exercise.');
+      expect(find.text('CÂU 1 / 3'), findsOneWidget);
+      expect(tester.widget<GrammarAnswerOption>(options.at(1)).selected, isTrue);
+
+      // Closing the previous sheet must allow a deliberate new open.
+      await tap(tester, openGrid);
+      expect(sheet, findsOneWidget);
+      await tap(tester, closeGrid());
+      expect(sheet, findsNothing);
+      expect(calls.where((p) => p.contains('assessment')), isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Rapid Grammar result launch leaves one page at $width',
+        (tester) async {
+      if (!CloudLearningCatalog.enabled) return;
+      final router = await open(tester, '/learning', Size(width, height), scale);
+      router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+      await settle(tester);
+      await toPractice(tester);
+      final options = find.byType(GrammarAnswerOption);
+      await tap(tester, options.at(2));
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, options.at(1));
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, options.at(2));
+      await tap(tester, find.text('Nộp bài để kiểm tra'));
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, find.text('Câu tiếp theo'));
+      final beforeOpen = List.of(calls);
+
+      final result = find.byKey(const ValueKey('grammar-summary-screen'));
+      final openResult = find.text('Xem kết quả');
+      await rapidTaps(tester, openResult);
+      expect(result, findsOneWidget);
+      expect(find.text('Đúng 2/3 câu'), findsOneWidget);
+      await tap(tester, find.text('Về tab Bài tập'));
+      expect(result, findsNothing,
+          reason: 'One return must close the only result page.');
+      expect(find.text('CÂU 3 / 3'), findsOneWidget);
+
+      await tap(tester, openResult);
+      expect(result, findsOneWidget);
+      expect(find.text('Đúng 2/3 câu'), findsOneWidget);
+      await tap(tester, find.text('Về tab Bài tập'));
+      expect(result, findsNothing);
+      expect(find.text('CÂU 3 / 3'), findsOneWidget);
+      expect(calls, beforeOpen);
+      final receipt = await GrammarScoreRepository().readEvidenceForLesson(
+          'grm_test', subtopicId: 'test-sub');
+      expect((receipt.correct, receipt.total, receipt.count), (2, 3, 1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('All-correct summary returns to the lesson with no retry', (
     tester,
   ) async {
