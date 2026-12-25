@@ -32,6 +32,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   GoRouter? _router;
   bool _visitedOtherTab = false;
   ProfileSnapshot? _data;
+  bool _quizRouteOpen = false;
   bool _loading = true, _error = false, _saving = false;
   int _version = 0, _completedDeckVersion = 0, _quizHistoryVersion = 0;
   bool _checkingCompletedDecks = false, _quizHistoryRefreshPending = false;
@@ -180,6 +181,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _drainQuizHistoryRefresh();
         }
       }
+    }
+  }
+
+  Future<bool> _pushQuizHistory(String path) async {
+    if (_quizRouteOpen || !mounted || !_lease.isCurrent || _lease.owner == null) {
+      return false;
+    }
+    // Reserve both entry points before push, even across foundation rebuilds.
+    _quizRouteOpen = true;
+    try {
+      await context.push(path);
+      return mounted && _lease.isCurrent;
+    } finally {
+      _quizRouteOpen = false;
     }
   }
 
@@ -353,6 +368,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 checkingCompletedDecks: _checkingCompletedDecks,
                                 onCompletedDeckRetry: _loadCompletedDeckCount,
                                 onActivityReturned: _load,
+                                pushQuizHistory: _pushQuizHistory,
                                 onQuizHistoryReturned: _refreshQuizHistory,
                                 onTargetChanged: _setBand,
                                 onEdit: () async {
@@ -430,6 +446,7 @@ class ProfileFoundation extends StatelessWidget {
       this.onTargetChanged,
       this.onEdit,
       this.onActivityReturned,
+      this.pushQuizHistory,
       this.onQuizHistoryReturned,
       this.onCompletedDeckRetry,
       this.checkingCompletedDecks = false,
@@ -438,6 +455,7 @@ class ProfileFoundation extends StatelessWidget {
   final UserLease? lease;
   final ValueChanged<double?>? onTargetChanged;
   final VoidCallback? onEdit;
+  final Future<bool> Function(String path)? pushQuizHistory;
   final Future<void> Function()? onActivityReturned, onQuizHistoryReturned;
   final VoidCallback? onCompletedDeckRetry;
   final bool saving, checkingCompletedDecks;
@@ -644,7 +662,12 @@ class ProfileFoundation extends StatelessWidget {
 
   Future<void> _openQuizHistory(BuildContext context, String path) async {
     if (lease?.isCurrent == false) return;
-    await context.push(path);
+    final push = pushQuizHistory;
+    if (push == null) {
+      await context.push(path);
+    } else if (!await push(path)) {
+      return;
+    }
     if (lease?.isCurrent == false) return;
     final refresh = onQuizHistoryReturned;
     if (refresh != null) {
