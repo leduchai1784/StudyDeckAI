@@ -1185,6 +1185,20 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           _text('Lịch đã lưu trên thiết bị này; kiểm tra thẻ có thể ôn khi mở.'),
           _metric('Thẻ đã ôn hôm nay', 'Chưa xác định', Icons.today_outlined),
           _metric(
+            'Thẻ có tương tác hôm nay',
+            data.verifiedReviewedToday?.toString() ?? 'Chưa xác định',
+            Icons.touch_app_outlined,
+          ),
+          if (data.verifiedReviewedToday == null && _lease.owner != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _load,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Thử lại số thẻ tương tác'),
+              ),
+            ),
+          _metric(
             'Bộ thẻ đã hoàn tất có đủ dữ liệu',
             data.verifiedCompletedDecks?.toString() ?? 'Chưa xác định',
             Icons.task_alt,
@@ -1200,11 +1214,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             ),
           const SizedBox(height: 8),
           _text(
-            '${data.reviewedToday} thẻ có tương tác hôm nay; bản ghi hiện tại chưa phân biệt học lần đầu và ôn SRS.',
+            'Bản ghi trên thiết bị này chưa phân biệt học lần đầu và ôn SRS.',
           ),
           const SizedBox(height: 8),
           _text(
-            'Mỗi thẻ chỉ được tính một lần trong các bộ đã theo dõi. Lượt ôn không làm tăng số bài học hoàn thành.',
+            'Mỗi ID thẻ đã lưu chỉ được tính một lần. Lượt ôn không làm tăng số bài học hoàn thành.',
           ),
           const SizedBox(height: 12),
           if ((data.dueCards ?? 0) > 0)
