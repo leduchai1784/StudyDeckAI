@@ -25,6 +25,9 @@ import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/entry_check_shortcut.dart';
+import '../widgets/home_situation_card.dart';
+import '../widgets/home_needs_review_card.dart';
+import '../widgets/home_daily_challenge_card.dart';
 import '../../release_pilot/screens/release_pilot_hub.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -180,6 +183,8 @@ class _HomeScreenState extends State<HomeScreen> {
       HomeSnapshot snapshot(
         EntryCheckRecommendation? suggestion, {
         bool findingSuggestion = false,
+        EntryCheckRecommendation? reviewRecommendation,
+        HomeReviewState reviewState = HomeReviewState.unavailable,
       }) =>
           HomeSnapshot(
             name: name,
@@ -192,6 +197,8 @@ class _HomeScreenState extends State<HomeScreen> {
             streak: streak,
             roadmap: roadmap,
             suggestionLoading: findingSuggestion,
+            reviewRecommendation: reviewRecommendation,
+            reviewState: reviewState,
             firstLesson: suggestion?.lesson,
             entryCheckReason: suggestion?.reason,
             entryCheckAvailable: entryCheck != null && !entryCheck.isComplete,
@@ -209,20 +216,33 @@ class _HomeScreenState extends State<HomeScreen> {
       // Render the learner's real local state immediately. Recommendation is
       // optional: the catalog remains usable while a remote read is pending.
       setState(() {
-        _data = snapshot(null, findingSuggestion: !hasImmediateAction);
+        _data = snapshot(
+          null,
+          findingSuggestion: !hasImmediateAction,
+          reviewState: hasImmediateAction
+              ? HomeReviewState.unavailable
+              : HomeReviewState.loading,
+        );
         _loading = false;
       });
       if (hasImmediateAction) return;
 
       EntryCheckRecommendation? suggestion;
+      EntryCheckRecommendation? practiceCandidate;
       try {
         suggestion = await RecommendationService(
-          practiceReview: (allowed, allowGrammar, allowReading) =>
-              VocabularyReviewRecommendation(decks: decks).suggest(
-            allowed,
-            grammar: allowGrammar ? GrammarReviewRecommendation() : null,
-            reading: allowReading ? ReadingReviewRecommendation() : null,
-          ),
+          practiceReview: (allowed, allowGrammar, allowReading) async {
+            final candidate = await VocabularyReviewRecommendation(decks: decks)
+                .suggest(
+              allowed,
+              grammar: allowGrammar ? GrammarReviewRecommendation() : null,
+              reading: allowReading ? ReadingReviewRecommendation() : null,
+            );
+            if (mounted && _lease.isCurrent && version == _version) {
+              practiceCandidate = candidate;
+            }
+            return candidate;
+          },
         ).suggest(
           entryCheck: entryCheck,
           priority: priority,
@@ -238,7 +258,20 @@ class _HomeScreenState extends State<HomeScreen> {
         // Missing optional evidence does not hide Home or its catalog CTA.
       }
       if (!mounted || !_lease.isCurrent || version != _version) return;
-      setState(() => _data = snapshot(suggestion));
+      // A practice lookup can complete after RecommendationService's total
+      // deadline. Only publish the exact candidate the resolver accepted.
+      // A null result can also mean timeout, drift or an unreadable history;
+      // never turn it into a verified empty history.
+      final review = identical(suggestion, practiceCandidate)
+          ? practiceCandidate
+          : null;
+      setState(() => _data = snapshot(
+            suggestion,
+            reviewRecommendation: review,
+            reviewState: review == null
+                ? HomeReviewState.unavailable
+                : HomeReviewState.available,
+          ));
     } catch (_) {
       if (mounted && _lease.isCurrent && version == _version) {
         setState(() => _error = true);
@@ -289,6 +322,8 @@ class HomeSnapshot {
     this.personalChoiceRequired = false,
     this.firstLesson,
     this.suggestionLoading = false,
+    this.reviewRecommendation,
+    this.reviewState = HomeReviewState.unavailable,
     this.entryCheckReason,
     this.entryCheckAvailable = false,
     this.continuingIndex = 0,
@@ -308,6 +343,8 @@ class HomeSnapshot {
   final int continuingIndex;
   final FirstLessonSuggestion? firstLesson;
   final bool suggestionLoading;
+  final EntryCheckRecommendation? reviewRecommendation;
+  final HomeReviewState reviewState;
   final String? entryCheckReason;
   final bool entryCheckAvailable;
 }
@@ -702,6 +739,19 @@ class _HomeFoundationState extends State<HomeFoundation> {
             onReturned: onActivityReturned,
           ),
         ),
+        const SizedBox(height: AppSpace.s16),
+        HomeSituationCard(onOpen: _runActivity),
+        const SizedBox(height: AppSpace.s16),
+        HomeNeedsReviewCard(
+          state: data.reviewState,
+          ownerLease: data.ownerLease,
+          recommendation: data.reviewRecommendation,
+          primaryLesson: firstLesson,
+          onOpen: _runActivity,
+          onReturned: onActivityReturned,
+        ),
+        const SizedBox(height: AppSpace.s16),
+        const HomeDailyChallengeCard(),
       ],
     );
   }
