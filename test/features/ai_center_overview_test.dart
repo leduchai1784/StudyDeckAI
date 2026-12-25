@@ -56,6 +56,9 @@ void main() {
       expect(find.byTooltip('Lịch sử hội thoại'), findsOneWidget);
       expect(find.text('Hỏi đáp tiếng Anh'), findsOneWidget);
       expect(find.text('Mở hội thoại'), findsOneWidget);
+      expect(find.descendant(
+          of: find.byKey(const ValueKey('ai-overview-hero')),
+          matching: find.byKey(const ValueKey('ai-overview-rag'))), findsOneWidget);
       expect(find.text('Hỏi theo học liệu'), findsOneWidget);
       expect(find.text('Chưa khả dụng'), findsOneWidget);
       expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
@@ -70,10 +73,12 @@ void main() {
           find.byKey(const ValueKey('ai-overview-recommendation'));
       expect(tester.getSize(agent).width,
           closeTo(tester.getSize(recommendation).width, 0.1));
-      if (width == 390) {
-        expect(tester.getSize(agent).height,
-            closeTo(tester.getSize(recommendation).height, 0.1));
-      }
+      expect(tester.getSize(agent).height,
+          closeTo(tester.getSize(recommendation).height, 0.1));
+      expect(tester.getBottomLeft(agent).dy,
+          lessThan(tester.getTopLeft(recommendation).dy));
+      expect(tester.getTopLeft(agent).dx,
+          closeTo(tester.getTopLeft(recommendation).dx, 0.1));
       await tester.ensureVisible(find.text('Gợi ý bài học'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Gợi ý bài học'));
