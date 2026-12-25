@@ -411,6 +411,105 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
+  for (final inFlight in [false, true]) {
+    testWidgets(
+        'same-attempt remote cursor advance requires its own listen (inFlight=$inFlight)',
+        (tester) async {
+      final saved = IpaPracticeAttempt.start(pair);
+      remote.rows[saved.id] = IpaRemoteRecord(saved, 1, newIpaPracticeId());
+      await pump(tester, width: inFlight ? 390 : 320);
+      final history = Completer<void>();
+      addTearDown(() {
+        if (!history.isCompleted) history.complete();
+      });
+      remote.holdNext[(pair.id, 0)] = history;
+      await tapPending(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+      expect(remote.requested, [(pair.id, 0)]);
+      await tapPending(tester, find.text('Tiếp tục bài dở'));
+      await tester.pumpAndSettle();
+      expect(progress.attempt(saved.id)!.currentId, 'q1');
+
+      if (inFlight) {
+        final speech = Completer<void>();
+        speechGate = speech;
+        addTearDown(() {
+          if (!speech.isCompleted) speech.complete();
+        });
+        await tapPending(tester, find.byTooltip('Nghe từ cần chọn'));
+        expect(find.byIcon(Icons.graphic_eq), findsOneWidget);
+      } else {
+        await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+        expect(find.byTooltip('Nghe lại đề'), findsOneWidget);
+      }
+      expect(spoken, ['bad']);
+
+      // A detail-history response can merge a higher revision into the
+      // current attempt even after the detail view's generation is stale.
+      final advanced = saved.answer(pair.questions.first, 'bad').next();
+      remote.rows[saved.id] =
+          IpaRemoteRecord(advanced, 2, newIpaPracticeId());
+      history.complete();
+      await tester.pumpAndSettle();
+      expect(progress.attempt(saved.id)!.currentId, 'q2');
+      if (inFlight) {
+        speechGate!.complete();
+        await tester.pumpAndSettle();
+        speechGate = null;
+      }
+      expect(find.text('Đang xem 2/2'), findsOneWidget);
+      expect(spoken, ['bad']);
+
+      await tap(tester, choice('bed'));
+      expect(progress.attempt(saved.id)!.answers, {'q1': 'bad'},
+          reason: 'A completed or late q1 playback must never unlock q2.');
+      expect(remote.rows[saved.id]!.revision, 2);
+      expect(find.byTooltip('Nghe từ cần chọn'), findsOneWidget);
+      await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+      expect(spoken, ['bad', 'bed']);
+      await tap(tester, choice('bed'));
+      expect(progress.attempt(saved.id)!.answers, {'q1': 'bad', 'q2': 'bed'});
+      await tap(tester, find.text('Xem kết quả'));
+      expect(progress.attempt(saved.id)!.completed, isTrue);
+      expect(progress.localPracticeEvidence.correct, 2);
+      expect(progress.localExactPracticeHistory, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('remote completion of active IPA attempt opens existing result',
+      (tester) async {
+    final saved = IpaPracticeAttempt.start(pair);
+    remote.rows[saved.id] = IpaRemoteRecord(saved, 1, newIpaPracticeId());
+    await pump(tester, width: 320);
+    final history = Completer<void>();
+    addTearDown(() {
+      if (!history.isCompleted) history.complete();
+    });
+    remote.holdNext[(pair.id, 0)] = history;
+    await tapPending(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+    await tapPending(tester, find.text('Tiếp tục bài dở'));
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+    final finished = saved
+        .answer(pair.questions.first, 'bad')
+        .next()
+        .answer(pair.questions.last, 'bad')
+        .next();
+    remote.rows[saved.id] =
+        IpaRemoteRecord(finished, 2, newIpaPracticeId());
+    history.complete();
+    await tester.pumpAndSettle();
+    expect(progress.attempt(saved.id)!.completed, isTrue);
+    expect(find.text('Bạn đã hoàn thành!'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('Bạn nghe được từ nào?'), findsNothing);
+    expect(find.text('Xem kết quả'), findsNothing);
+    expect(progress.attempts, hasLength(1));
+    expect(progress.localPracticeEvidence.correct, 1);
+    expect(remote.rows[saved.id]!.revision, 2);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('IPA second-pair history loads while previous pair page is held',
       (tester) async {
     includeSecondPair = true;
