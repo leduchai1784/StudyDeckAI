@@ -83,6 +83,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   late final _scoreHistory = GrammarScoreRepository(storage: _draftStorage);
   final _pendingScoreReceipts = <String, GrammarPracticeScore>{};
   bool _recording = false;
+  bool _completionSaveFailed = false;
   bool _submitting = false;
   String? _submissionError;
   AssessmentService? _assessment;
@@ -838,49 +839,66 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     }
 
     if (totalQuestions > 0 && totalAnswered >= totalQuestions) {
-      _completeLesson();
+      unawaited(_completeLesson());
     }
   }
 
   Future<void> _completeLesson() async {
-    if (_lesson == null || _isLessonCompleted || _recording) return;
-    _recording = true;
+    final lesson = _lesson;
+    final lease = _draftStorage.lease;
+    if (!mounted ||
+        !lease.isCurrent ||
+        lease.owner == null ||
+        lesson == null ||
+        _isLessonCompleted ||
+        _recording) {
+      return;
+    }
+    setState(() => _recording = true);
+    var saved = false;
     try {
       await _roadmapService.recordLessonCompleted(
-        _lesson!.id,
-        durationMinutes: _lesson!.durationMinutes,
-        lessonTitle: _lesson!.title,
-        countForDailyGoal: _lesson!.id != 'sample_a2_comparatives',
+        lesson.id,
+        durationMinutes: lesson.durationMinutes,
+        lessonTitle: lesson.title,
+        countForDailyGoal: lesson.id != 'sample_a2_comparatives',
       );
+      saved = true;
+    } catch (_) {
+      // The grade receipt and reviewed questions were already handled
+      // independently. A rejected completion write never resubmits them.
     } finally {
       _recording = false;
     }
-    if (mounted) {
-      setState(() => _isLessonCompleted = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Icon(
-                Icons.check_circle_rounded,
-                color: AppColors.of(context).surface,
-                size: AppDimensions.iconSmall,
+    if (!mounted || !lease.isCurrent || _lesson != lesson) return;
+    setState(() {
+      _completionSaveFailed = !saved;
+      _isLessonCompleted = saved;
+    });
+    if (!saved) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.of(context).surface,
+              size: AppDimensions.iconSmall,
+            ),
+            const SizedBox(width: AppSpace.s8),
+            Expanded(
+              child: Text(
+                'Đã hoàn thành bài ${lesson.titleEn}. Tiến độ đã được ghi nhận.',
               ),
-              const SizedBox(width: AppSpace.s8),
-              Expanded(
-                child: Text(
-                  '🎉 Hoàn thành xuất sắc: ${_lesson!.titleEn}! Tiến độ đã được ghi nhận.',
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: AppTheme.success,
-          duration: const Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+          ],
         ),
-      );
-    }
+        backgroundColor: AppTheme.success,
+        duration: const Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
   }
 
   @override
@@ -1046,6 +1064,24 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               ),
             if (_remainingSeconds case final int remaining)
               _studySessionBanner(remaining),
+            if (_completionSaveFailed && _draftStorage.lease.isCurrent)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpace.s8,
+                  children: [
+                    const Text('Chưa lưu được tiến độ bài học.'),
+                    TextButton(
+                      onPressed: _recording ? null : _checkTotalLessonCompletion,
+                      child: Text(_recording
+                          ? 'Đang lưu tiến độ…'
+                          : 'Thử lại lưu tiến độ'),
+                    ),
+                  ],
+                ),
+              ),
             // Tab content area
             Expanded(
               child: TabBarView(
