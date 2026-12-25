@@ -157,6 +157,8 @@ void main() {
         // optional test must not write or count study time, but manual start
         // through the actual route must work without forcing a survey.
         await open(find.text('Bắt đầu kiểm tra'));
+        expect(tester.getSize(find.byType(PrimaryButton)).width,
+            greaterThan(width * 0.85));
         expect(observer.active.value, isFalse);
         expect(await tester.runAsync(() => store.load()), isNull);
         await clock.advance(tester, 10);
@@ -167,7 +169,9 @@ void main() {
         expect((await tester.runAsync(() => store.load()))?.score, isNull);
         await close();
         await tester.runAsync(() => storage.run(() async {
-          await (await storage.open()).remove(EntryCheckService.storageKey);
+          final prefs = await storage.open();
+          await prefs.remove(EntryCheckService.storageKey);
+          await prefs.remove(EntryCheckService.syncKey);
         }));
 
         // Corrupt state and the retry screen cannot earn study time.
@@ -241,15 +245,32 @@ void main() {
         final original = await tester.runAsync(() => ledger.today());
         expect(original?.milliseconds, 10000);
 
-        // Score-only summary is not a lesson. It retains the original result.
-        await tester.runAsync(() async {
-          for (final q in EntryCheckForms.ten.questions) {
-            await store.answer(q.id, q.correctChoiceId);
-          }
-          await store.complete();
-        });
-        await open(find.text('Bài kiểm tra không ghi hoàn thành bài học.'));
-        expect(find.text('10/10'), findsOneWidget);
+        // Finish the same pinned form through the actual question widgets, not
+        // by seeding an already completed attempt. Keep one deliberate mistake.
+        await open(find.text('Câu 1/10'));
+        final questions = EntryCheckForms.ten.questions;
+        for (var i = 0; i < questions.length; i++) {
+          final q = questions[i];
+          final choiceId = i == 5
+              ? q.choices.firstWhere((c) => c.id != q.correctChoiceId).id
+              : q.correctChoiceId;
+          final choice = find.byKey(ValueKey('entry-choice-${q.id}-$choiceId'));
+          await render(() async {
+            await tester.ensureVisible(choice);
+            await tester.tap(choice);
+          }, choice);
+          expect((await tester.runAsync(() => store.load()))?.answers[q.id],
+              choiceId);
+          final action = i == questions.length - 1 ? 'Xem kết quả' : 'Tiếp tục';
+          await render(() => tester.tap(find.text(action)),
+              i == questions.length - 1
+                  ? find.text('Bài kiểm tra không ghi hoàn thành bài học.')
+                  : find.text('Câu ${i + 2}/10'));
+        }
+        // Score-only summary does not add study minutes or completion.
+        expect(find.text('9/10'), findsOneWidget);
+        expect(tester.getSize(find.byType(PrimaryButton)).width,
+            greaterThan(width * 0.85));
         expect(find.text('Chưa đánh giá'), findsOneWidget);
         expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).label,
             anyOf('Chọn bài trong Học tập', 'Mở bài đề xuất'));
@@ -257,9 +278,9 @@ void main() {
         await clock.advance(tester, 10);
         await render(() => tester.tap(find.text('Xem lộ trình')),
             find.byType(MaterialRoadmapScreen));
-        expect(router.routeInformationProvider.value.uri.path, '/profile/roadmap');
-        await render(() => router.pop(), find.text('10/10'));
-        expect((await tester.runAsync(() => store.load()))?.score?.correct, 10);
+        expect(router.canPop(), isTrue);
+        await render(() => router.pop(), find.text('9/10'));
+        expect((await tester.runAsync(() => store.load()))?.score?.correct, 9);
         await close();
         final afterSummary = await tester.runAsync(() => ledger.today());
         expect(afterSummary?.milliseconds, 10000);
