@@ -325,6 +325,210 @@ void main() {
     });
   }
 
+
+  for (final granted in [true, false]) {
+    testWidgets('Initial materials draft never downgrades, granted=$granted',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting('direct-materials-$granted');
+      await tester.binding.setSurfaceSize(
+          Size(granted ? 320.0 : 390.0, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final access = Completer<bool>();
+      final calls = <(String, String)>[];
+      final gateway = AiGateway.forTesting(
+        userId: () => UserScope.instance.owner,
+        transport: (operation, input) async {
+          calls.add((operation, input['text'] as String));
+          return const AiGatewayReply(200, {
+            'output': {'text': 'Ordinary reply'}
+          });
+        },
+      );
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => AiTutorChatScreen(
+            initialMode: 'studydeck_materials',
+            initialPrompt: 'Private materials question',
+            ragAccessCheck: () => access.future,
+            testGateway: gateway,
+          ),
+        ),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        routerConfig: router,
+      ));
+      await tester.pumpAndSettle();
+      final input = find.byType(TextField);
+      final submit = find.byKey(const ValueKey('ai-chat-submit'));
+      String draft() => tester.widget<TextField>(input).controller!.text;
+      bool sendEnabled() =>
+          tester.widget<IconButton>(submit).onPressed != null;
+
+      expect(find.text('Đang kiểm tra quyền học liệu…'), findsOneWidget);
+      expect(draft(), 'Private materials question');
+      expect(sendEnabled(), isFalse);
+      expect(calls, isEmpty);
+      access.complete(granted);
+      await tester.pumpAndSettle();
+      expect(draft(), 'Private materials question');
+      expect(calls, isEmpty, reason: 'Grant must not auto-send a deep link.');
+
+      if (granted) {
+        expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsOneWidget);
+        expect(sendEnabled(), isTrue);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(calls, [('rag_chat', 'Private materials question')]);
+      } else {
+        expect(
+            find.text('Học liệu chưa khả dụng. Bản nháp vẫn được giữ.'),
+            findsOneWidget);
+        expect(sendEnabled(), isFalse);
+        await tester.tap(find.text('Tắt'));
+        await tester.pumpAndSettle();
+        expect(draft(), isEmpty,
+            reason: 'An ordinary draft must not inherit the materials text.');
+        expect(calls, isEmpty);
+        await tester.enterText(input, 'Ordinary question');
+        await tester.pump();
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(calls, [('chat', 'Ordinary question')]);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final scenario in ['guest', 'probe failure', 'account switch']) {
+    testWidgets('Materials access fails closed for $scenario', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting(
+          scenario == 'guest' ? null : 'materials-original');
+      final access = Completer<bool>();
+      var probes = 0;
+      var calls = 0;
+      final gateway = AiGateway.forTesting(
+        userId: () => UserScope.instance.owner,
+        transport: (_, __) async {
+          calls++;
+          return const AiGatewayReply(200, {'output': {'text': 'Wrong'}});
+        },
+      );
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => AiTutorChatScreen(
+            initialMode: 'studydeck_materials',
+            initialPrompt: 'Original materials question',
+            ragAccessCheck: () {
+              probes++;
+              return UserScope.instance.owner == 'materials-original'
+                  ? access.future
+                  : Future.value(false);
+            },
+            testGateway: gateway,
+          ),
+        ),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        routerConfig: router,
+      ));
+      await tester.pumpAndSettle();
+      if (scenario == 'guest') {
+        expect(probes, 0);
+      } else if (scenario == 'probe failure') {
+        access.completeError(StateError('Mock access probe unavailable'));
+      } else {
+        UserScope.instance.selectForTesting('materials-new-account');
+        await tester.pumpAndSettle();
+        access.complete(true);
+      }
+      await tester.pumpAndSettle();
+      final input = find.byType(TextField);
+      final submit = find.byKey(const ValueKey('ai-chat-submit'));
+      expect(tester.widget<IconButton>(submit).onPressed, isNull);
+      expect(calls, 0);
+      if (scenario == 'account switch') {
+        expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+        expect(find.text('Hỏi theo học liệu StudyDeck'), findsNothing);
+        expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsNothing);
+      } else {
+        expect(tester.widget<TextField>(input).controller!.text,
+            'Original materials question');
+        expect(
+            find.text('Học liệu chưa khả dụng. Bản nháp vẫn được giữ.'),
+            findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+
+  testWidgets('Turning materials off during history load keeps its draft apart',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('direct-loading-account');
+    final entered = Completer<void>();
+    final release = Completer<void>();
+    final holding = UserScopedStorage().run(() async {
+      entered.complete();
+      await release.future;
+    });
+    addTearDown(() {
+      if (!release.isCompleted) release.complete();
+    });
+    await tester.pump();
+    await entered.future;
+    var calls = 0;
+    final gateway = AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (_, __) async {
+        calls++;
+        return const AiGatewayReply(200, {'output': {'text': 'Wrong'}});
+      },
+    );
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => AiTutorChatScreen(
+          initialMode: 'studydeck_materials',
+          initialPrompt: 'Keep this materials draft',
+          ragAccessCheck: () async => true,
+          testGateway: gateway,
+        ),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.lightTheme,
+      routerConfig: router,
+    ));
+    await tester.pump();
+    final input = find.byType(TextField);
+    expect(tester.widget<TextField>(input).controller!.text,
+        'Keep this materials draft');
+    await tester.tap(find.text('Tắt'));
+    await tester.pump();
+    release.complete();
+    await holding;
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+    expect(calls, 0);
+    await tester.ensureVisible(find.text('Hỏi theo học liệu StudyDeck'));
+    await tester.tap(find.text('Hỏi theo học liệu StudyDeck'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text,
+        'Keep this materials draft');
+    expect(calls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Old suggestion sheet cannot select revoked materials mode',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
