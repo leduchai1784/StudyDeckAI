@@ -169,3 +169,51 @@ Deno.test('paired identity covers the complete detached local corpus, not only f
   assert(reread.corpusNoteCount===identity.corpusNoteCount&&
     reread.corpusSha256===identity.corpusSha256);
 });
+
+Deno.test('Gemini wire bridge rejects malformed ignored parts instead of inflating exact coverage',async()=>{
+  const m=mocks();
+  let index=0;
+  const gemini:EvaluationTransport=async req=>{
+    const user=(req.body as any).contents[0].parts[0].text;
+    const q=JSON.parse(user);
+    const text=JSON.stringify({source_id:q.source_id,sections:canonical[q.question]});
+    const cases=[
+      [null,{text}],
+      [42,{text}],
+      [{thought:true,functionCall:{name:'unexpected-tool'}},{text}],
+      [{thought:true,text:42},{text}],
+      [{thought:true},{text}],
+      [{thought:true,text:'synthetic-thought-marker',thoughtSignature:42},{text}],
+      [{thought:'true',text:'synthetic-thought-marker'},{text}],
+      [{text},{text:'synthetic-extra-marker'}],
+      [{text,thoughtSignature:42}],
+    ];
+    return Response.json({candidates:[{finishReason:'STOP',content:{parts:cases[index++]}}]});
+  };
+  const r=await evaluatePairedRag({transports:{deepseek:m.transports.deepseek,gemini}});
+  const g=r.metrics.gemini;
+  assert(index===9&&g.providerCalls===9);
+  assert(g.invalidProviderResponses===9,'Malformed part must mark whole response invalid');
+  assert(g.rawExactSelections===0&&g.exactSourceQuotes===0&&g.selectedSections===0&&g.supportedSections===0);
+  assert(g.answerableFallback===9&&g.correctAbstentions===4&&g.negativeProviderCalls===0&&g.unexpectedOutput===0);
+  assert(r.metrics.deepseek.exactSourceQuotes===9);
+  assert(!JSON.stringify(r).includes('synthetic-thought-marker')&&!JSON.stringify(r).includes('synthetic-extra-marker'));
+});
+
+Deno.test('Gemini valid textual thoughts and optional signatures do not change selection metrics',async()=>{
+  const m=mocks();
+  const gemini:EvaluationTransport=async req=>{
+    const q=JSON.parse((req.body as any).contents[0].parts[0].text);
+    const text=JSON.stringify({source_id:q.source_id,sections:canonical[q.question]});
+    return Response.json({candidates:[{finishReason:'STOP',content:{parts:[
+      {thought:true,text:'synthetic-thought-marker'},
+      {thought:true,thoughtSignature:'opaque-test-signature'},
+      {text,thought:false,thoughtSignature:'opaque-final-signature',partMetadata:{label:'synthetic-metadata-marker'}},
+    ]}}]});
+  };
+  const r=await evaluatePairedRag({transports:{deepseek:m.transports.deepseek,gemini}});
+  const g=r.metrics.gemini;
+  assert(g.invalidProviderResponses===0&&g.rawExactSelections===9&&g.exactSourceQuotes===9);
+  assert(g.selectedSections===12&&g.supportedSections===12&&g.correctAbstentions===4);
+  assert(!JSON.stringify(r).includes('opaque-test-signature')&&!JSON.stringify(r).includes('synthetic-thought-marker')&&!JSON.stringify(r).includes('synthetic-metadata-marker'));
+});
