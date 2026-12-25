@@ -132,14 +132,26 @@ class VocabularyPracticeTimeboxService {
     }
     final index = currentIds.indexOf(stable);
     if (index < 0) return null;
-    final stats = await progress.getCardStats(id, strict: true);
+    final Map<int, CardLearningStat> stats;
+    try {
+      // A tolerant timestamp/key parse can turn corrupt evidence into an
+      // apparent unanswered card after the initial progress snapshot.
+      stats = await progress.getCardStats(id, verifyAnswers: true);
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+    lease.validate(writing: true);
     if (stats.values.any((stat) => ids.contains(stat.wordId) &&
         stat.deckId.toUpperCase() != id)) {
       return null;
     }
     final reviewed = stats.values.where((stat) =>
         ids.contains(stat.wordId) && stat.lastReviewedAt != null).length;
-    if (reviewed >= ids.length ||
+    // A saved completed counter cannot stand in for missing answer evidence.
+    if (reviewed < checkpoint.completedCards ||
+        reviewed >= ids.length ||
         !_sameCheckpoint(await progress.getDeckProgress(id), checkpoint)) {
       return null;
     }
