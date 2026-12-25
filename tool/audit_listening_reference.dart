@@ -1,7 +1,7 @@
-/// Offline metadata audit of the existing repository Listening source only.
-///
-/// No network, Supabase access, answer text, source transcript, or media URL
-/// is emitted. A structural candidate is not a reviewed or playable release.
+// Offline metadata audit of the existing repository Listening source only.
+//
+// No network, Supabase access, answer text, source transcript, or media URL
+// is emitted. A structural candidate is not a reviewed or playable release.
 import 'dart:convert';
 import 'dart:io';
 
