@@ -23,6 +23,7 @@ import 'package:studydeck_ai/services/ipa_progress_service.dart';
 import 'package:studydeck_ai/services/listening_service.dart';
 import 'package:studydeck_ai/services/tts_service.dart';
 import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
+import 'package:studydeck_ai/shared/widgets/app_states.dart';
 
 import '../support/ipa_practice_fixtures.dart';
 
@@ -435,14 +436,19 @@ void main() {
       final before = prefs.getString(oldKey);
       scope.selectForTesting('other-fixture-owner');
       await tester.pump(const Duration(milliseconds: 100));
-      gate.complete();
-      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(LoadingState), findsNothing);
       expect(find.text('Phiên học đã thay đổi'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(LoadingState), findsNothing);
+      expect(find.text('Phiên học đã thay đổi'), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
       expect(find.text(pair.wordPairLabel), findsNothing);
       expect(progress.attempts, isEmpty);
       expect(prefs.getString(oldKey), before);
       expect(prefs.getString('user:other-fixture-owner:private:v1'), isNull);
       expect(remote.rows, hasLength(1));
+      await capture(tester, '${width.toInt()}-session-changed');
       await tap(tester, find.byTooltip('Quay lại'));
       expect(find.text('Phân biệt âm IPA'), findsOneWidget);
       expect(find.text('Phiên học đã thay đổi'), findsNothing);
