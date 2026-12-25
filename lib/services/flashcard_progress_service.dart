@@ -1041,6 +1041,7 @@ class FlashcardProgressService {
   Future<List<QuizSession>> getAllQuizSessions() => _storage.run(() async {
         final prefs = await _storage.open();
         final sessions = <QuizSession>[];
+        final identities = <(String, String), QuizSession>{};
         for (final key in prefs
             .getKeys()
             .where((key) => key.startsWith(_quizResultsPrefix))) {
@@ -1053,8 +1054,9 @@ class FlashcardProgressService {
           for (final item in decoded) {
             if (item is! Map<String, dynamic> ||
                 item['id'] is! String ||
-                (item['id'] as String).isEmpty ||
+                (item['id'] as String).trim().isEmpty ||
                 item['deck_id'] is! String ||
+                (item['deck_id'] as String).trim().isEmpty ||
                 key !=
                     '$_quizResultsPrefix${(item['deck_id'] as String).toUpperCase()}' ||
                 DateTime.tryParse(item['completed_at'] as String? ?? '') ==
@@ -1071,7 +1073,31 @@ class FlashcardProgressService {
                 (item['score'] as num) > 100) {
               throw const FormatException('Invalid quiz history');
             }
-            sessions.add(QuizSession.fromJson(item));
+            final session = QuizSession.fromJson(item);
+            final expected =
+                session.correctAnswers / session.totalQuestions * 100;
+            // The current writer saves the exact ratio. Retain compatible
+            // historical scores rounded to a whole point (or finer), but
+            // never present a contradictory result or silently recalculate it.
+            if ((session.score - expected).abs() > 0.500000001) {
+              throw const FormatException('Inconsistent quiz score');
+            }
+            final identity = (session.deckId.toUpperCase(), session.id);
+            final previous = identities[identity];
+            if (previous != null) {
+              if (previous.deckId != session.deckId ||
+                  previous.totalQuestions != session.totalQuestions ||
+                  previous.correctAnswers != session.correctAnswers ||
+                  previous.score != session.score ||
+                  !previous.completedAt.isAtSameMomentAs(session.completedAt)) {
+                throw const FormatException('Conflicting quiz history identity');
+              }
+              // An identical logical attempt should not appear twice.
+              // This only deduplicates the returned list, not saved records.
+              continue;
+            }
+            identities[identity] = session;
+            sessions.add(session);
           }
         }
         sessions.sort((a, b) => b.completedAt.compareTo(a.completedAt));
