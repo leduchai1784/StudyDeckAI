@@ -50,6 +50,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   String? _currentPart;
   int _readinessRevision = 0;
   bool _checkingScoring = false;
+  bool _openingScoredExam = false;
   ({ReadingFullExam exam, AssessmentService? service,
     ReadingCam15ThreeService? cam15ThreeService, UserLease lease})? _ready;
 
@@ -200,20 +201,27 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
     }
   }
 
-  void _openScoredExam() {
+  Future<void> _openScoredExam() async {
     final ready = _ready;
-    if (ready == null || !ready.lease.isCurrent) return;
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        settings: activeStudyRouteSettings,
-        builder: (_) => ReadingFullExamScreen(
-          exam: ready.exam,
-          service: ready.service,
-          cam15ThreeService: ready.cam15ThreeService,
-          lease: ready.lease,
+    if (_openingScoredExam || ready == null || !ready.lease.isCurrent) return;
+    // A stale CTA callback can be delivered twice before the pushed route
+    // paints. Each new route would otherwise begin a distinct attempt.
+    setState(() => _openingScoredExam = true);
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          settings: activeStudyRouteSettings,
+          builder: (_) => ReadingFullExamScreen(
+            exam: ready.exam,
+            service: ready.service,
+            cam15ThreeService: ready.cam15ThreeService,
+            lease: ready.lease,
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      if (mounted) setState(() => _openingScoredExam = false);
+    }
   }
 
   // Treat stored HTML as untrusted text, never executable HTML/web content.
@@ -623,7 +631,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                   ? _footer([
                       PrimaryButton(
                         label: 'Làm đề 40 câu',
-                        onPressed: _openScoredExam,
+                        onPressed: _openingScoredExam ? null : _openScoredExam,
                       ),
                     ])
                   : !_loading && _error == null && _questionsTab &&
