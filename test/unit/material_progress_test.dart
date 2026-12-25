@@ -165,6 +165,34 @@ void main() {
         0);
   });
 
+  test('Daily interaction identities survive absent checkpoints and deduplicate',
+      () async {
+    final today = DateTime.now();
+    final yesterday = today.subtract(const Duration(days: 1));
+    await service.saveCardStats('A1', {
+      1: CardLearningStat(wordId: 1, deckId: 'A1', lastReviewedAt: today),
+      3: CardLearningStat(wordId: 3, deckId: 'A1', lastReviewedAt: yesterday),
+    });
+    await service.saveCardStats('deck_fixture', {
+      1: CardLearningStat(
+          wordId: 1, deckId: 'deck_fixture', lastReviewedAt: today),
+      2: CardLearningStat(
+          wordId: 2, deckId: 'deck_fixture', lastReviewedAt: today),
+    });
+    await service.saveCardStats('PERSONAL', {
+      2: CardLearningStat(
+          wordId: 2, deckId: 'PERSONAL', lastReviewedAt: today),
+    });
+    await service.saveCardStats('SM2_REVIEW', {
+      4: CardLearningStat(
+          wordId: 4, deckId: 'SM2_REVIEW', lastReviewedAt: today),
+    });
+    expect(await service.getAllDeckProgress(), isEmpty);
+
+    final data = await MaterialProgressRepository(loadIpa: false).load();
+    expect(data.reviewedToday, 2);
+  });
+
   test('Legacy max-index counter stays unknown until content IDs are linked',
       () async {
     await service.saveDeckProgress(UserDeckProgress(
