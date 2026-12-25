@@ -433,8 +433,20 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
                     : null,
                 onSelected: !editable
                     ? null
-                    : (on) => setState(() {
-                          final updated = {...selected};
+                    : (on) {
+                        if (_busy ||
+                            _frozen != null ||
+                            !widget.lease.isCurrent ||
+                            widget.lease.owner == null) {
+                          return;
+                        }
+                        setState(() {
+                          // Two different chips can be tapped before the
+                          // next frame. Read the latest selection, not the
+                          // snapshot captured by this widget's build.
+                          final updated = {
+                            ...(_choices[question.id] ?? const <String>{}),
+                          };
                           if (!on) {
                             updated.remove(option.value);
                           } else if (question.choose == 1) {
@@ -445,7 +457,8 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
                             updated.add(option.value);
                           }
                           _choices[question.id] = updated;
-                        }),
+                        });
+                      },
               ),
           ],
         ),
