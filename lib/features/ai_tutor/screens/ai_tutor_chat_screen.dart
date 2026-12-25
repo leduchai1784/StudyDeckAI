@@ -55,6 +55,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   String? _lastError, _failedPrompt, _failedMode;
   String _selectedMode = 'all';
   UserLease? _ragLease;
+  bool _ragChecking = false;
   late UserLease _draftLease;
   String _inactiveDraft = '';
   bool get _ragAvailable => _ragLease?.isCurrent ?? false;
@@ -66,6 +67,15 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     if (widget.centerOverview) return;
     _selectedMode = widget.initialMode ?? 'all';
     _draftLease = UserScope.instance.capture();
+    final initialPrompt = widget.initialPrompt?.trim();
+    if (_selectedMode == 'studydeck_materials' &&
+        initialPrompt != null &&
+        initialPrompt.isNotEmpty) {
+      // Retain the requested draft before any async history/capability work.
+      // Turning materials off while loading must not expose it to chat.
+      _initialPromptApplied = true;
+      _textController.text = initialPrompt;
+    }
     _initChat();
     UserScope.instance.addListener(_onUserChanged);
     _refreshRagAccess();
@@ -76,12 +86,20 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     final lease = UserScope.instance.capture();
     setState(() {
       _ragLease = null;
-      if (_selectedMode == 'studydeck_materials') _selectedMode = 'all';
+      _ragChecking = lease.owner != null;
     });
     if (lease.owner == null) return;
-    final granted = await (widget.ragAccessCheck ?? AiGateway.mayUseTutorRag)();
-    if (mounted && granted && lease.isCurrent) {
-      setState(() => _ragLease = lease);
+    var granted = false;
+    try {
+      granted = await (widget.ragAccessCheck ?? AiGateway.mayUseTutorRag)();
+    } catch (_) {
+      // A failed access probe is not permission to use the ordinary provider.
+    }
+    if (mounted && lease.isCurrent) {
+      setState(() {
+        _ragChecking = false;
+        _ragLease = granted ? lease : null;
+      });
     }
   }
 
@@ -122,7 +140,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         _initialPromptApplied = true;
         final prompt = widget.initialPrompt!.trim();
         _textController.text = prompt;
-        if (_aiService.isAvailable) {
+        // Materials deep links are prefilled in initState, never auto-sent.
+        if (_aiService.isAvailable &&
+            widget.initialMode != 'studydeck_materials' &&
+            _selectedMode != 'studydeck_materials') {
           _sendMessage(prompt, mode: widget.initialMode ?? _selectedMode);
         }
       }
@@ -447,8 +468,15 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
                   child: Row(
                     children: [
-                      const Expanded(
-                        child: Text('Đang hỏi theo học liệu StudyDeck'),
+                      Expanded(
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(_ragAvailable
+                              ? 'Đang hỏi theo học liệu StudyDeck'
+                              : _ragChecking
+                                  ? 'Đang kiểm tra quyền học liệu…'
+                                  : 'Học liệu chưa khả dụng. Bản nháp vẫn được giữ.'),
+                        ),
                       ),
                       TextButton(
                         onPressed: _isLoading
@@ -700,6 +728,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   Widget _buildInputBar() {
     final available = _aiService.isAvailable;
     final ready = available && !_historyLoading && !_historyLoadFailed;
+    final canSend =
+        ready && (_selectedMode != 'studydeck_materials' || _ragAvailable);
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final compact = keyboardOpen ||
         MediaQuery.sizeOf(context).height < 640 ||
@@ -729,7 +759,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                         child: Text(_lastError!,
                             style: Theme.of(context).textTheme.bodySmall))),
                 TextButton(
-                    onPressed: ready && !_isLoading && _failedPrompt != null
+                    onPressed: canSend && !_isLoading && _failedPrompt != null
                         ? () => _sendMessage(_failedPrompt!, mode: _failedMode)
                         : null,
                     child: const Text('Thử lại')),
@@ -761,7 +791,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     tooltip: _isLoading ? 'Dừng trả lời' : 'Gửi câu hỏi',
                     onPressed: _isLoading
                         ? _stopGeneration
-                        : ready &&
+                        : canSend &&
                                 value.text.trim().isNotEmpty &&
                                 !aiTutorPromptTooLong(value.text)
                             ? () => _sendMessage(value.text)
