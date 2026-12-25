@@ -295,6 +295,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     const materials = 'studydeck_materials';
     // Suggestions already open before an account switch may outlive access.
     if (mode == materials && !_ragAvailable) return;
+    _initialPromptApplied = true;
     if (mode != _selectedMode) _invalidateRequest();
     final switching = (_selectedMode == materials) != (mode == materials);
     var text = suggestion;
@@ -457,6 +458,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           child: SafeArea(
         child: Column(
           children: [
+            _buildModeSwitch(),
             // Chat Messages Area
             Expanded(
               child: _historyLoading
@@ -486,31 +488,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                             ),
             ),
 
-            if (_selectedMode == 'studydeck_materials')
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(_ragAvailable
-                              ? 'Đang hỏi theo học liệu StudyDeck'
-                              : _ragChecking
-                                  ? 'Đang kiểm tra quyền học liệu…'
-                                  : 'Học liệu chưa khả dụng. Bản nháp vẫn được giữ.'),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () => _selectMode('all'),
-                        child: const Text('Tắt'),
-                      ),
-                    ],
-                  ),
-                ),
-              // Bottom Input Bar
+            // Bottom Input Bar
             _buildInputBar(),
           ],
         ),
@@ -564,8 +542,111 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             ));
   }
 
+  Widget _buildModeSwitch() {
+    final materials = _selectedMode == 'studydeck_materials';
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    final ordinaryStatus = _ragChecking
+        ? 'Đang kiểm tra quyền học liệu…'
+        : 'Theo học liệu chưa khả dụng.';
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    Widget modeButton({
+      required String label,
+      required Key key,
+      required bool selected,
+      required VoidCallback? onPressed,
+      bool locked = false,
+    }) =>
+        Semantics(
+          selected: selected,
+          child: Tooltip(
+            message: locked ? ordinaryStatus : label,
+            child: OutlinedButton(
+              key: key,
+              onPressed: onPressed,
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.s8, vertical: AppSpace.s8),
+                backgroundColor:
+                    selected ? colors.primaryContainer : colors.surface,
+                disabledBackgroundColor:
+                    selected ? colors.primaryContainer : colors.surface,
+                foregroundColor: selected
+                    ? colors.onPrimaryContainer
+                    : colors.onSurface,
+                side: BorderSide(
+                    color: selected ? colors.primary : colors.outlineVariant),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (locked) ...[
+                    const Icon(Icons.lock_outline_rounded, size: 14),
+                    const SizedBox(width: AppSpace.s4),
+                  ],
+                  Flexible(child: Text(label, textAlign: TextAlign.center)),
+                ],
+              ),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(
+              child: modeButton(
+                label: 'Hỏi đáp',
+                key: const ValueKey('ai-tutor-mode-chat'),
+                selected: !materials,
+                onPressed: !_isLoading
+                    ? () {
+                        if (materials) _selectMode('all');
+                      }
+                    : null,
+              ),
+            ),
+            const SizedBox(width: AppSpace.s8),
+            Expanded(
+              child: modeButton(
+                label: 'Theo học liệu',
+                key: const ValueKey('ai-tutor-mode-materials'),
+                selected: materials,
+                locked: !_ragAvailable,
+                onPressed: !_isLoading && _ragAvailable
+                    ? () {
+                        if (!materials) _selectMode('studydeck_materials');
+                      }
+                    : null,
+              ),
+            ),
+          ]),
+          if (!keyboardOpen && (materials || !_ragAvailable))
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                materials
+                    ? _ragAvailable
+                        ? 'Đang hỏi theo học liệu StudyDeck'
+                        : _ragChecking
+                            ? 'Đang kiểm tra quyền học liệu…'
+                            : 'Học liệu chưa khả dụng. Bản nháp vẫn được giữ.'
+                    : ordinaryStatus,
+                style: type.labelSmall,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   void _showSuggestions() {
     _focusNode.unfocus();
+    final lease = _draftLease;
+    final materials = _selectedMode == 'studydeck_materials';
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -573,97 +654,106 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       showDragHandle: true,
       builder: (_) => FractionallySizedBox(
         heightFactor: .8,
-        child: _buildEmptyState(fromSheet: true),
+        child: _buildEmptyState(
+            fromSheet: true, sheetLease: lease, sheetMaterials: materials),
       ),
     );
   }
 
-  Widget _buildEmptyState({bool fromSheet = false}) => SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpace.s20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _buildEmptyState({
+    bool fromSheet = false,
+    UserLease? sheetLease,
+    bool? sheetMaterials,
+  }) {
+    final lease = sheetLease ?? _draftLease;
+    final materials =
+        sheetMaterials ?? (_selectedMode == 'studydeck_materials');
+    bool canPick() =>
+        lease.isCurrent &&
+        _aiService.isAvailable &&
+        !_historyLoading &&
+        !_historyLoadFailed &&
+        !_isLoading &&
+        materials == (_selectedMode == 'studydeck_materials') &&
+        (!materials || _ragAvailable);
+    final type = Theme.of(context).textTheme;
+    final colors = AppColors.of(context);
+    final prompts = [
+      (
+        'Giải thích ngữ pháp',
+        materials
+            ? 'Phân biệt Present Perfect và Past Simple.'
+            : 'Phân biệt Present Perfect và Past Simple giúp tôi.',
+        'grammar',
+        Icons.menu_book_outlined,
+      ),
+      if (!materials)
+        (
+          'Sửa câu tiếng Anh',
+          'Giúp tôi sửa câu này và giải thích lỗi: ',
+          'writing',
+          Icons.edit_note_outlined,
+        ),
+      (
+        'Từ vựng theo chủ đề',
+        materials
+            ? 'Học liệu có gợi ý từ vựng theo chủ đề nào?'
+            : 'Hướng dẫn tôi học từ vựng IELTS theo chủ đề.',
+        'general',
+        Icons.style_outlined,
+      ),
+    ];
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpace.s20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Container(
-            padding: const EdgeInsets.all(AppSpace.s16),
+            padding: const EdgeInsets.all(AppSpace.s12),
             decoration: BoxDecoration(
-              color: AppColors.of(context).primaryContainer,
+              color: colors.primaryContainer,
               borderRadius: BorderRadius.circular(AppRadius.card),
             ),
             child: Icon(Icons.auto_awesome_outlined,
-                color: AppColors.of(context).primary, size: 32),
+                color: colors.primary, size: 24),
           ),
-          const SizedBox(height: AppSpace.s16),
-          Text('Bạn muốn luyện gì hôm nay?',
-              style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: AppSpace.s12),
+          Text('Bạn muốn hỏi gì?', style: type.headlineSmall),
           const SizedBox(height: AppSpace.s8),
-          Text(
-              'Chọn một gợi ý hoặc viết câu hỏi của bạn. Bạn có thể sửa nội dung trước khi gửi.',
-              style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: AppSpace.s24),
-          for (final item in [
-            if (_ragAvailable)
-              (
-                'Hỏi theo học liệu StudyDeck',
-                'Phân biệt Present Perfect và Past Simple.',
-                'studydeck_materials',
-                Icons.library_books_outlined,
-              ),
-            (
-              'Giải thích ngữ pháp',
-              'Phân biệt Present Perfect và Past Simple giúp tôi.',
-              'grammar',
-              Icons.menu_book_outlined
-            ),
-            (
-              'Sửa câu tiếng Anh',
-              'Giúp tôi sửa câu này và giải thích lỗi: ',
-              'writing',
-              Icons.edit_note_outlined
-            ),
-            (
-              'Luyện hội thoại',
-              'Hãy cùng tôi luyện hội thoại về một ngày đi học.',
-              'speaking',
-              Icons.forum_outlined
-            ),
-            (
-              'Học từ vựng IELTS',
-              'Hướng dẫn tôi học từ vựng IELTS theo chủ đề.',
-              'general',
-              Icons.style_outlined
-            ),
-          ]) ...[
-            Card(
-              margin: const EdgeInsets.only(bottom: AppSpace.s12),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: _aiService.isAvailable
-                    ? () {
-                        if (fromSheet) Navigator.of(context).pop();
-                        _selectMode(item.$3, suggestion: item.$2);
-                        _focusNode.requestFocus();
-                      }
-                    : null,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpace.s16),
-                  child: Row(children: [
-                    Icon(item.$4, color: AppColors.of(context).primary),
-                    const SizedBox(width: AppSpace.s12),
-                    Expanded(
-                        child: Text(item.$1,
-                            style: Theme.of(context).textTheme.titleSmall)),
-                    const SizedBox(width: AppSpace.s8),
-                    Icon(Icons.north_west_rounded,
-                        size: 18,
-                        color: AppColors.of(context).onSurfaceVariant),
-                  ]),
+          Text('Chọn gợi ý hoặc viết câu hỏi của bạn.',
+              style: type.bodyMedium),
+          const SizedBox(height: AppSpace.s16),
+          Wrap(
+            spacing: AppSpace.s8,
+            runSpacing: AppSpace.s8,
+            children: [
+              for (final prompt in prompts)
+                ActionChip(
+                  avatar: Icon(prompt.$4, size: 16),
+                  label: Text(prompt.$1),
+                  onPressed: canPick()
+                      ? () {
+                          // A sheet opened for another account/provider may
+                          // still have a live tap callback; never apply it.
+                          final allowed = canPick();
+                          if (fromSheet) Navigator.of(context).pop();
+                          if (!allowed) return;
+                          _selectMode(
+                              materials ? 'studydeck_materials' : prompt.$3,
+                              suggestion: prompt.$2);
+                          _focusNode.requestFocus();
+                        }
+                      : null,
                 ),
-              ),
-            ),
-          ],
-          Text(
-              'Câu trả lời AI có thể có sai sót. Hãy kiểm tra thông tin quan trọng.',
-              style: Theme.of(context).textTheme.bodySmall),
-        ]),
-      );
+            ],
+          ),
+          const SizedBox(height: AppSpace.s12),
+          Text('Câu trả lời AI có thể có sai sót.',
+              style: type.bodySmall),
+        ],
+      ),
+    );
+  }
 
   Widget _buildMessageBubble(ChatMessageModel message) {
     if (message.isUser) {

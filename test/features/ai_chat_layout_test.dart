@@ -141,7 +141,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(await read(), isNull);
         expect(error, findsNothing);
-        expect(find.text('Bạn muốn luyện gì hôm nay?'), findsOneWidget);
+        expect(find.text('Bạn muốn hỏi gì?'), findsOneWidget);
         // The learner's unsent draft is not silently deleted by the clear.
         expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
             'A new question');
@@ -228,16 +228,28 @@ void main() {
     });
   }
 
-  testWidgets('Prompt cards prefill editable text and mode without sending',
+  testWidgets('Three prompt chips prefill editable text without sending',
       (tester) async {
-    await render(tester);
-    expect(find.text('Học từ vựng IELTS'), findsOneWidget);
+    var calls = 0;
+    final gateway = AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (_, __) async {
+        calls++;
+        return const AiGatewayReply(200, {'output': {'text': 'Wrong'}});
+      },
+    );
+    await render(tester, ragAccessCheck: () async => false, testGateway: gateway);
+    expect(find.text('Bạn muốn hỏi gì?'), findsOneWidget);
+    expect(find.byType(ActionChip), findsNWidgets(3));
+    expect(find.byKey(const ValueKey('ai-tutor-mode-chat')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ai-tutor-mode-materials')), findsOneWidget);
+    expect(find.text('Từ vựng theo chủ đề'), findsOneWidget);
     await tester.ensureVisible(find.text('Giải thích ngữ pháp'));
     await tester.tap(find.text('Giải thích ngữ pháp'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
         'Phân biệt Present Perfect và Past Simple giúp tôi.');
-    expect(find.byType(ChoiceChip), findsNothing);
+    expect(calls, 0);
     expect(find.text('StudyDeck AI'), findsNothing);
   });
 
@@ -259,6 +271,24 @@ void main() {
       });
     }
   }
+
+
+  testWidgets('Materials composer fits 320dp 2x with keyboard open',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await render(tester,
+        scale: 2, keyboard: 260, ragAccessCheck: () async => true);
+    await tester.tap(find.byKey(const ValueKey('ai-tutor-mode-materials')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Một câu hỏi về học liệu');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ai-chat-submit')).hitTestable(),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
       'Stored chat renders themed answer without copy or pronunciation actions',
@@ -311,8 +341,8 @@ void main() {
         code.style!.color, AppTheme.darkTheme.colorScheme.onPrimaryContainer);
     await tester.tap(find.byTooltip('Gợi ý câu hỏi'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Học từ vựng IELTS'));
-    await tester.tap(find.text('Học từ vựng IELTS'));
+    await tester.ensureVisible(find.text('Từ vựng theo chủ đề'));
+    await tester.tap(find.text('Từ vựng theo chủ đề'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
         'Hướng dẫn tôi học từ vựng IELTS theo chủ đề.');
@@ -448,9 +478,11 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
         const excerpt = 'I visited my aunt yesterday.';
         const unrelated = 'Do not use Present Perfect with yesterday.';
+        var calls = 0;
         final gateway = AiGateway.forTesting(
           userId: () => UserScope.instance.owner,
           transport: (operation, input) async {
+            calls++;
             expect(operation, 'rag_chat');
             expect(input['history'], isEmpty);
             return AiGatewayReply(200, {
@@ -474,14 +506,23 @@ void main() {
         );
         await render(tester,
             ragAccessCheck: () async => true, testGateway: gateway);
-        await tester.ensureVisible(find.text('Hỏi theo học liệu StudyDeck'));
-        await tester.tap(find.text('Hỏi theo học liệu StudyDeck'));
+        await tester.ensureVisible(find.byKey(const ValueKey('ai-tutor-mode-materials')));
+        await tester.tap(find.byKey(const ValueKey('ai-tutor-mode-materials')));
         await tester.pumpAndSettle();
+        expect(find.byType(ActionChip), findsNWidgets(2));
+        await tester.ensureVisible(find.text('Giải thích ngữ pháp'));
+        await tester.tap(find.text('Giải thích ngữ pháp'));
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+            'Phân biệt Present Perfect và Past Simple.');
+        expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsOneWidget);
+        expect(calls, 0);
         await tester.enterText(find.byType(TextField),
             supported ? 'Khi nào dùng Past Simple?' : 'Ngoài học liệu?');
         await tester.pump();
         await tester.tap(find.byKey(const ValueKey('ai-chat-submit')));
         await tester.pumpAndSettle();
+        expect(calls, 1);
         final source = find.text('Present Perfect và Past Simple');
         Finder expandedSource(String value) => find.byWidgetPredicate(
             (widget) => widget is SelectableText && widget.data == value);
@@ -509,22 +550,27 @@ void main() {
     tester,
   ) async {
     await render(tester, ragAccessCheck: () async => true);
-    final suggestion = find.text('Hỏi theo học liệu StudyDeck');
+    final suggestion = find.byKey(const ValueKey('ai-tutor-mode-materials'));
     final preferences = await SharedPreferences.getInstance();
     final keysBefore = preferences.getKeys().toSet();
     await tester.ensureVisible(suggestion);
     await tester.tap(suggestion);
     await tester.pumpAndSettle();
     expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsOneWidget);
-    await tester.tap(find.text('Tắt'));
+    await tester.tap(find.byKey(const ValueKey('ai-tutor-mode-chat')));
     await tester.pumpAndSettle();
     expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsNothing);
     expect(preferences.getKeys(), unorderedEquals(keysBefore));
   });
 
-  testWidgets('Pilot entry is hidden when the server denies access', (tester) async {
+  testWidgets('Materials mode is visibly locked when access is denied',
+      (tester) async {
     await render(tester, ragAccessCheck: () async => false);
-    expect(find.text('Hỏi theo học liệu StudyDeck'), findsNothing);
+    final mode = find.byKey(const ValueKey('ai-tutor-mode-materials'));
+    expect(mode, findsOneWidget);
+    expect(tester.widget<OutlinedButton>(mode).onPressed, isNull);
+    expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+    expect(find.text('Theo học liệu chưa khả dụng.'), findsOneWidget);
     expect(find.text('Giải thích ngữ pháp'), findsOneWidget);
   });
 
