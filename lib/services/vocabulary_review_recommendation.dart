@@ -110,7 +110,7 @@ class VocabularyReviewRecommendation {
           candidates.add((
             timestamp: candidate.receivedAt,
             priority: VocabularyPracticeKind.values.length,
-            resolve: () => grammarReview.resolve(candidate, deadline),
+            resolve: () => grammarReview.resolve(candidate, deadline, now: _now),
           ));
         }
       } catch (_) {

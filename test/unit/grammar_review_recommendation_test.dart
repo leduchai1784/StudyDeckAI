@@ -301,6 +301,116 @@ void main() {
     expect(await combined().suggest({}, grammar: grammar(rows: [row])), isNull);
   });
 
+
+  test('new acknowledged score during release check suppresses stale Grammar review',
+      () async {
+    final row = nouns();
+    final repo = GrammarScoreRepository(storage: UserScopedStorage(scope: scope));
+    final missed = receipt(row, 0, 1, day: 23);
+    final good = receipt(row, 0, 49, day: 24, id: 2);
+    await repo.record(missed);
+    final checking = Completer<void>();
+    final allow = Completer<void>();
+    final pending = combined().suggest({}, grammar: grammar(
+      rows: [row],
+      checkSection: (_, __) {
+        checking.complete();
+        return allow.future;
+      },
+    ));
+    await checking.future;
+    await repo.record(good);
+    allow.complete();
+    expect(await pending, isNull,
+        reason: 'Do not recommend the older missed result after the newer good receipt.');
+    expect((await repo.readHistory()).map((r) => r.attemptId).toSet(),
+        {missed.attemptId, good.attemptId});
+
+    // A different, unchanged recent missed section remains a valid review.
+    final stillMissed = receipt(row, 1, 50, day: 24, id: 3);
+    await repo.record(stillMissed);
+    var checks = 0;
+    final stable = await combined().suggest({}, grammar: grammar(
+      rows: [row],
+      checkSection: (_, __) async { checks++; },
+    ));
+    expect(stable?.lesson.extra,
+        {'lessonId': _nouns, 'initialSubtopicIndex': 1});
+    expect(stable?.reason, contains('50/54'));
+    expect(checks, 1);
+    expect((await repo.readHistory()).map((r) => r.attemptId).toSet(),
+        {missed.attemptId, good.attemptId, stillMissed.attemptId});
+
+    // Even identical score/count on a different retained attempt is a
+    // changed candidate; do not accept only because its percentage matches.
+    final sameScore = receipt(row, 1, 50, day: 24, id: 4);
+    final changedCheck = Completer<void>();
+    final changedAllow = Completer<void>();
+    final changed = combined().suggest({}, grammar: grammar(
+      rows: [row],
+      checkSection: (_, __) {
+        changedCheck.complete();
+        return changedAllow.future;
+      },
+    ));
+    await changedCheck.future;
+    await repo.record(sameScore);
+    changedAllow.complete();
+    expect(await changed, isNull);
+    expect((await repo.readHistory()).map((r) => r.attemptId).toSet(),
+        {missed.attemptId, good.attemptId, stillMissed.attemptId, sameScore.attemptId});
+  });
+
+  testWidgets('fresh Grammar receipt recheck shares the original optional deadline',
+      (tester) async {
+    var elapsed = Duration.zero;
+    var reads = 0;
+    var catalogReads = 0;
+    var exactChecks = 0;
+    final row = nouns();
+    final original = receipt(row, 0, 1);
+    final lateHistory = Completer<List<GrammarPracticeScore>>();
+    EntryCheckRecommendation? result;
+    var finished = false;
+    unawaited(combined(
+      maxWait: const Duration(milliseconds: 100),
+      monotonicNow: () => elapsed,
+    ).suggest({}, grammar: grammar(
+      readHistory: () {
+        reads++;
+        if (reads == 1) return Future.value([original]);
+        return lateHistory.future;
+      },
+      readCatalog: () async {
+        catalogReads++;
+        return [row];
+      },
+      checkSection: (_, __) async {
+        exactChecks++;
+        elapsed = const Duration(milliseconds: 70);
+      },
+    )).then((value) {
+      result = value;
+      finished = true;
+    }));
+    await tester.pump();
+    expect(reads, 2);
+    expect(finished, isFalse);
+    await tester.pump(const Duration(milliseconds: 29));
+    expect(finished, isFalse);
+    elapsed = const Duration(milliseconds: 100);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(finished, isTrue);
+    expect(result, isNull);
+    lateHistory.complete([original]);
+    await tester.pump();
+    expect(result, isNull);
+    expect(catalogReads, 1);
+    expect(exactChecks, 1);
+    expect(reads, 2);
+  });
+
   test('grammar and vocabulary choose most recent, not smaller percentage',
       () async {
     final row = nouns();
