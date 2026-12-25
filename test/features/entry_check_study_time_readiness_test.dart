@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/widgets/custom_loading.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/placement_test/domain/entry_check.dart';
 import 'package:studydeck_ai/features/placement_test/screens/entry_check_screen.dart';
@@ -26,8 +28,11 @@ class _Clock {
   Future<void> advance(WidgetTester tester, int seconds) async {
     elapsed += seconds * 1000;
     now = now.add(Duration(seconds: seconds));
-    await tester.pump(Duration(seconds: seconds));
-    await tester.pump();
+    await tester.runAsync(() async {
+      await tester.pump(Duration(seconds: seconds));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await tester.pump();
+    });
   }
 }
 
@@ -46,9 +51,13 @@ void main() {
       authOptions: const FlutterAuthClientOptions(
           autoRefreshToken: false, detectSessionInUri: false),
       // All requests are isolated. No actual login, API, or learner records.
-      httpClient: MockClient((request) async => http.Response(
-          '{"message":"Fixture unavailable"}', 400,
-          request: request, headers: {'content-type': 'application/json'})),
+      httpClient: MockClient((request) async {
+        if (request.url.path.endsWith('/logout')) {
+          return http.Response('', 204, request: request);
+        }
+        return http.Response('{"message":"Fixture unavailable"}', 400,
+            request: request, headers: {'content-type': 'application/json'});
+      }),
     );
     await LearnerSetup.instance.refresh();
   });
@@ -81,11 +90,16 @@ void main() {
   for (final width in [320.0, 390.0]) {
     testWidgets('entry check counts only actual questions at $width', (tester) async {
       SharedPreferences.setMockInitialValues({});
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await session(owner);
+      await tester.runAsync(() async {
+        await session(owner);
+        await LearnerSetup.instance.refresh();
+      });
       final store = EntryCheckService();
       final storage = UserScopedStorage();
       final clock = _Clock();
@@ -103,132 +117,151 @@ void main() {
           route,
         ],
       );
-      await tester.pumpWidget(MaterialApp.router(
-        routerConfig: router,
-        theme: AppTheme.lightTheme,
-        builder: (_, child) => StudyTimeTracking(
-          active: observer.active, observer: observer,
-          ledger: ledger, meter: meter, child: child!,
-        ),
-      ));
-      await tester.pumpAndSettle();
-
-      Future<void> open() async {
-        router.go('/entry-check');
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-      }
-      Future<void> close() async {
-        router.go('/');
-        await tester.pumpAndSettle();
+      // Auth and SharedPreferences use the real clock. Pump in that same
+      // zone and bound every wait; a perpetually animated loader must never
+      // hang the test or be mistaken for a behavioral red.
+      Future<void> render(FutureOr<void> Function() action, Finder ready) async {
+        await tester.runAsync(() async {
+          await action();
+          for (var i = 0; i < 100; i++) {
+            await tester.pump(const Duration(milliseconds: 20));
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+            if (i >= 20 && ready.evaluate().isNotEmpty) break;
+          }
+        });
+        expect(ready, findsOneWidget);
       }
 
-      // No invitation must not be treated as learning.
-      await open();
-      await tester.pumpAndSettle();
-      expect(find.textContaining('chưa có lời mời'), findsOneWidget);
-      expect(observer.active.value, isFalse);
-      await clock.advance(tester, 10);
-      await close();
+      Future<void> open(Finder ready) =>
+          render(() => router.go('/entry-check'), ready);
+      Future<void> close() => render(() => router.go('/'), find.text('Home'));
 
-      // Corrupt state and the retry screen cannot earn study time.
-      await storage.run(() async {
-        await (await storage.open()).setString(EntryCheckService.storageKey, 'invalid');
-      });
-      await open();
-      await tester.pumpAndSettle();
-      expect(find.text('Thử lại'), findsOneWidget);
-      expect(observer.active.value, isFalse);
-      await clock.advance(tester, 10);
-      await close();
-      await storage.run(() async {
-        await (await storage.open()).remove(EntryCheckService.storageKey);
-      });
-      await store.inviteIfAbsent(synchronize: false);
-      // The real store's serialized transaction blocks the actual route load.
-      final entered = Completer<void>();
-      final release = Completer<void>();
-      final blocked = storage.run(() async {
-        entered.complete();
-        await release.future;
-      });
-      await entered.future;
       try {
-        await open();
+        await render(() => tester.pumpWidget(MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.lightTheme,
+          builder: (_, child) => StudyTimeTracking(
+            active: observer.active, observer: observer,
+            ledger: ledger, meter: meter, child: child!,
+          ),
+        )), find.text('Home'));
+
+        // No invitation must not be treated as learning.
+        await open(find.textContaining('chưa có lời mời'));
         expect(observer.active.value, isFalse);
-        expect(find.text('Bắt đầu kiểm tra'), findsNothing);
+        await clock.advance(tester, 10);
+        await close();
+
+        // Corrupt state and the retry screen cannot earn study time.
+        await tester.runAsync(() => storage.run(() async {
+          await (await storage.open()).setString(EntryCheckService.storageKey, 'invalid');
+        }));
+        await open(find.text('Thử lại'));
+        expect(observer.active.value, isFalse);
+        await clock.advance(tester, 10);
+        await close();
+        await tester.runAsync(() async {
+          await storage.run(() async {
+            await (await storage.open()).remove(EntryCheckService.storageKey);
+          });
+          await store.inviteIfAbsent(synchronize: false);
+        });
+
+        // The real store's serialized transaction blocks the actual route load.
+        final entered = Completer<void>();
+        final release = Completer<void>();
+        late Future<void> blocked;
+        await tester.runAsync(() async {
+          blocked = storage.run(() async {
+            entered.complete();
+            await release.future;
+          });
+          await entered.future.timeout(const Duration(seconds: 2));
+        });
+        try {
+          await open(find.byType(CustomLoading));
+          expect(observer.active.value, isFalse);
+          expect(find.text('Bắt đầu kiểm tra'), findsNothing);
+          await clock.advance(tester, 5);
+        } finally {
+          release.complete();
+          await tester.runAsync(() => blocked);
+        }
+        await render(() {}, find.text('Bắt đầu kiểm tra'));
+        expect(observer.active.value, isFalse);
+        await clock.advance(tester, 20);
+
+        await render(() => tester.tap(find.text('Bắt đầu kiểm tra')),
+            find.text('Câu 1/10'));
+        expect(observer.active.value, isTrue);
         await clock.advance(tester, 5);
+
+        late Future<void?> modal;
+        await render(() {
+          modal = showDialog<void>(
+            context: tester.element(find.byType(EntryCheckScreen)),
+            builder: (_) => const AlertDialog(content: Text('Covered')),
+          );
+        }, find.text('Covered'));
+        expect(observer.active.value, isFalse);
+        await clock.advance(tester, 10);
+        await render(() {
+          Navigator.of(tester.element(find.text('Covered'))).pop();
+        }, find.text('Câu 1/10'));
+        await tester.runAsync(() => modal);
+        expect(observer.active.value, isTrue);
+        await clock.advance(tester, 5);
+        await close();
+        final original = await tester.runAsync(() => ledger.today());
+        expect(original?.milliseconds, 10000);
+
+        // Score-only summary is not a lesson. It retains the original result.
+        await tester.runAsync(() async {
+          for (final q in EntryCheckForms.ten.questions) {
+            await store.answer(q.id, q.correctChoiceId);
+          }
+          await store.complete();
+        });
+        await open(find.text('Bài kiểm tra không ghi hoàn thành bài học.'));
+        expect(observer.active.value, isFalse);
+        await clock.advance(tester, 10);
+        await close();
+        final afterSummary = await tester.runAsync(() => ledger.today());
+        expect(afterSummary?.milliseconds, 10000);
+
+        // A route retained across the SDK account switch cannot keep studying.
+        await tester.runAsync(() async {
+          await storage.run(() async {
+            await (await storage.open()).remove(EntryCheckService.storageKey);
+          });
+          await store.start(EntryCheckForms.ten.id);
+        });
+        await open(find.text('Câu 1/10'));
+        expect(observer.active.value, isTrue);
+        await render(() => session(other),
+            find.textContaining('Tài khoản đã thay đổi'));
+        expect(observer.active.value, isFalse);
+        await clock.advance(tester, 15);
+        final otherTime = await tester.runAsync(
+            () => StudyTimeLedger(now: () => clock.now).today());
+        expect(otherTime?.milliseconds, 0);
+        await render(() => session(owner),
+            find.textContaining('Tài khoản đã thay đổi'));
+        expect(observer.active.value, isFalse);
+        final restored = await tester.runAsync(
+            () => StudyTimeLedger(now: () => clock.now).today());
+        expect(restored?.milliseconds, 10000);
       } finally {
-        release.complete();
-        await blocked;
+        await tester.runAsync(() async {
+          await tester.pumpWidget(const SizedBox());
+          router.dispose();
+          observer.active.dispose();
+          observer.revision.dispose();
+          await db.client.auth.signOut(scope: SignOutScope.local);
+          await LearnerSetup.instance.refresh();
+          await tester.pump();
+        });
       }
-      await tester.pumpAndSettle();
-      expect(find.text('Bắt đầu kiểm tra'), findsOneWidget);
-      expect(observer.active.value, isFalse);
-      await clock.advance(tester, 20);
-
-      await tester.tap(find.text('Bắt đầu kiểm tra'));
-      await tester.pumpAndSettle();
-      expect(find.text('Câu 1/10'), findsOneWidget);
-      expect(observer.active.value, isTrue);
-      await clock.advance(tester, 5);
-
-      final modal = showDialog<void>(
-        context: tester.element(find.byType(EntryCheckScreen)),
-        builder: (_) => const AlertDialog(content: Text('Covered')),
-      );
-      await tester.pumpAndSettle();
-      expect(observer.active.value, isFalse);
-      await clock.advance(tester, 10);
-      Navigator.of(tester.element(find.text('Covered'))).pop();
-      await tester.pumpAndSettle();
-      await modal;
-      expect(observer.active.value, isTrue);
-      await clock.advance(tester, 5);
-      await close();
-      await tester.runAsync(() async {
-        expect((await ledger.today()).milliseconds, 10000);
-      });
-      await tester.pump();
-
-      // Score-only summary is not a lesson. It retains the original result.
-      for (final q in EntryCheckForms.ten.questions) {
-        await store.answer(q.id, q.correctChoiceId);
-      }
-      await store.complete();
-      await open();
-      await tester.pumpAndSettle();
-      expect(find.text('Bài kiểm tra không ghi hoàn thành bài học.'), findsOneWidget);
-      expect(observer.active.value, isFalse);
-      await clock.advance(tester, 10);
-      await close();
-      expect((await ledger.today()).milliseconds, 10000);
-
-      // A route retained across the SDK account switch cannot keep studying.
-      await storage.run(() async {
-        await (await storage.open()).remove(EntryCheckService.storageKey);
-      });
-      await store.start(EntryCheckForms.ten.id);
-      await open();
-      await tester.pumpAndSettle();
-      expect(observer.active.value, isTrue);
-      await session(other);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Tài khoản đã thay đổi'), findsOneWidget);
-      expect(observer.active.value, isFalse);
-      await clock.advance(tester, 15);
-      expect((await StudyTimeLedger(now: () => clock.now).today()).milliseconds, 0);
-      await session(owner);
-      await tester.pumpAndSettle();
-      expect(observer.active.value, isFalse);
-      expect((await StudyTimeLedger(now: () => clock.now).today()).milliseconds, 10000);
-
-      await tester.pumpWidget(const SizedBox());
-      router.dispose();
-      observer.active.dispose();
-      observer.revision.dispose();
-      await tester.runAsync(() => db.client.auth.signOut(scope: SignOutScope.local));
-      await tester.pump();
     });
   }
 }
