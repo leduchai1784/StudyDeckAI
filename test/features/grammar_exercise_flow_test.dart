@@ -1610,6 +1610,50 @@ void main() {
     });
   }
 
+  testWidgets('Acknowledged Grammar score still opens review while draft writes fail',
+      (tester) async {
+    if (!CloudLearningCatalog.enabled) return;
+    final originalStore = SharedPreferencesStorePlatform.instance;
+    final store = _RejectGrammarSubmissionDraft(
+      lessonId: 'grm_test', sectionId: 'test-sub', afterBegin: true,
+    )..rejecting = false;
+    SharedPreferencesStorePlatform.instance = store;
+    addTearDown(() => SharedPreferencesStorePlatform.instance = originalStore);
+    final router = await open(tester, '/learning', const Size(390, 844), 1);
+    router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+    await settle(tester);
+    await toPractice(tester);
+    final options = find.byType(GrammarAnswerOption);
+    await tap(tester, options.at(2));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, options.at(1));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, options.at(2));
+    failReview = true;
+    await tap(tester, find.text('Nộp bài để kiểm tra'));
+    final original = await GrammarScoreRepository().readEvidenceForLesson(
+        'grm_test', subtopicId: 'test-sub');
+    expect((original.correct, original.total, original.count), (2, 3, 1));
+    // The server has acknowledged the score. Local draft failure must not
+    // block a review-only retry or cause the original attempt to be submitted.
+    store.rejecting = true;
+    failReview = false;
+    await tap(tester, find.text('Thử lại'));
+    expect(store.rejectedKeys, isNotEmpty);
+    expect(tester.widget<GrammarAnswerOption>(options.at(2)).answered, isTrue);
+    expect(calls.where((p) => p.endsWith('/rpc/begin_assessment_attempt')), hasLength(1));
+    expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')), hasLength(1));
+    expect(calls.where((p) => p.endsWith('/rpc/get_assessment_review')), hasLength(2));
+    final receipt = await GrammarScoreRepository().readEvidenceForLesson(
+        'grm_test', subtopicId: 'test-sub');
+    expect((receipt.correct, receipt.total, receipt.count), (2, 3, 1));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.text('Xem kết quả'));
+    expect(find.text('Đúng 2/3 câu'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('restored unsubmitted Grammar attempt rebinds the same key before scoring',
       (tester) async {
     if (!CloudLearningCatalog.enabled) return;

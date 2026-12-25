@@ -50,6 +50,10 @@ class GrammarLessonDetailScreen extends StatefulWidget {
 
 enum _ExactAvailability { ready, denied, failed }
 
+class _GrammarDraftWriteFailure implements Exception {
+  const _GrammarDraftWriteFailure();
+}
+
 class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
@@ -196,7 +200,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   Future<void> _submitSubtopic() async {
     final sub = _currentSubtopic;
     final lesson = _lesson;
-    if (sub == null || lesson == null || _submitting || _reviewed(sub.id) ||
+    if (!mounted || !_draftStorage.lease.isCurrent ||
+        sub == null || lesson == null || _submitting || _reviewed(sub.id) ||
         _exactUnavailable(sub.id)) {
       return;
     }
@@ -239,11 +244,13 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               AssessmentService.submissionKey,
             )
           : _submissionKeys[sub.id];
-      await _saveDraft();
+      final initialDraftSaved = await _saveDraft();
       if (!mounted || !_draftStorage.lease.isCurrent) return;
       late final String attempt;
       var exactSection = false;
       if (restoredAttempt == null) {
+        // Never create an attempt if its idempotency key could disappear on Back.
+        if (!initialDraftSaved) throw const _GrammarDraftWriteFailure();
         attempt = await begin(key!);
         exactSection = true;
       } else {
@@ -257,6 +264,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         }
         if (!mounted || !_draftStorage.lease.isCurrent) return;
         if (!_submitted.contains(sub.id) && key != null) {
+          if (!initialDraftSaved) throw const _GrammarDraftWriteFailure();
           // Server begin is idempotent for the same owner/key/resource/unit.
           // Confirm a restored opaque attempt before identifying its score.
           final confirmed = await begin(key);
@@ -268,10 +276,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       }
       if (!mounted || !_draftStorage.lease.isCurrent) return;
       _attemptIds[sub.id] = attempt;
-      await _saveDraft();
+      final attemptDraftSaved = await _saveDraft();
       if (!mounted || !_draftStorage.lease.isCurrent) return;
       // A failed review fetch must not submit the same attempt again.
       if (!_submitted.contains(sub.id)) {
+        // The attempt and frozen choices must survive Back before submission.
+        if (!attemptDraftSaved) throw const _GrammarDraftWriteFailure();
         final outcome = useNouns
             ? await _nounsService.submit(lesson.id, sub, attempt, submittedAnswers)
             : useRemaining
@@ -328,6 +338,13 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       _saveDraft();
       _scrollToActiveQuestion(0);
       _checkTotalLessonCompletion();
+    } on _GrammarDraftWriteFailure {
+      if (mounted && _draftStorage.lease.isCurrent) {
+        // A local write failure is not a denied or failed backend release.
+        setState(() => _submissionError = _draftStorage.lease.owner == null
+            ? 'Đăng nhập để lưu và kiểm tra lượt làm.'
+            : 'Chưa lưu được lượt làm. Đáp án đã chọn được giữ lại; vui lòng thử lại.');
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -624,9 +641,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     }
   }
 
-  Future<void> _saveDraft() async {
+  Future<bool> _saveDraft() async {
     if (_draftStorage.namespace == null || !_draftStorage.lease.isCurrent) {
-      return;
+      return false;
     }
     final active = _currentSubtopic?.id;
     if (active != null) _questionPositions[active] = _currentQuestionIndex;
@@ -670,8 +687,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               )
             : null,
       );
+      return _draftStorage.lease.isCurrent;
     } catch (_) {
-      // Keep the current session usable even when local storage fails.
+      // Ordinary browsing remains usable; scoring requires its checkpoint.
+      return false;
     }
   }
 
