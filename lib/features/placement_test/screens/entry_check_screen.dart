@@ -229,7 +229,10 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
 
   Future<void> _findLesson() async {
     final revision = ++_revision;
-    setState(() => _finding = true);
+    setState(() {
+      _finding = true;
+      _recommendation = null;
+    });
     final survey = _setup?.survey;
     final result = await (widget.recommender ?? EntryCheckRecommender())
         .suggest(_data,
@@ -320,16 +323,20 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                if (_data == null)
+                                if (_lease.owner == null && _data == null)
                                   const Text(
-                                      'Tài khoản này chưa có lời mời bài đầu vào. Bạn có thể tiếp tục học từ Trang chủ.')
+                                      'Đăng nhập để lưu bài kiểm tra. Bạn vẫn có thể học bình thường.')
                                 else if (question != null)
                                   ..._question(question)
-                                else if (_data!.isComplete)
+                                else if (_data?.isComplete == true)
                                   ..._result()
                                 else
                                   ..._invitation(),
-                                if (_data != null) ..._syncPanel(),
+                                if (_data != null &&
+                                    (question == null ||
+                                        _syncInfo.status !=
+                                            EntryCheckSyncStatus.localOnly))
+                                  ..._syncPanel(),
                                 if (_failed) ...[
                                   const SizedBox(height: 12),
                                   const Text(
@@ -346,7 +353,10 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
             child: ConstrainedBox(
               constraints:
                   const BoxConstraints(maxWidth: AppSpace.readingWidth),
-              child: _actions(question),
+              child: SizedBox(
+                width: double.infinity,
+                child: _actions(question),
+              ),
             ),
           ),
         ),
@@ -364,8 +374,7 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
       const SizedBox(height: 12),
       Text('${form.questions.length} câu · Không giới hạn thời gian'),
       const SizedBox(height: 12),
-      const Text(
-          'Một bài ngắn để chọn bài học đầu tiên từ học liệu đang có. Bạn có thể để sau.'),
+      const Text('Không bắt buộc. Kết quả giúp gợi ý bài học đầu tiên.'),
       const SizedBox(height: 12),
       for (final section in EntryCheckSection.values)
         Padding(
@@ -447,9 +456,23 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
   List<Widget> _result() {
     final score = _data!.score!;
     return [
-      Text('Nên bắt đầu từ đâu?',
+      Text('Kết quả đầu vào',
           style: Theme.of(context).textTheme.headlineMedium),
       const SizedBox(height: 16),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s20),
+          child: Column(
+            children: [
+              Text('${score.correct}/${score.total}',
+                  style: Theme.of(context).textTheme.headlineMedium),
+              const SizedBox(height: 4),
+              const Text('Câu đúng'),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
       for (final section in EntryCheckSection.values)
         ListTile(
             contentPadding: EdgeInsets.zero,
@@ -458,10 +481,10 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
                 ? 'Chưa đánh giá'
                 : '${score.sections[section]!.correct}/${score.sections[section]!.total}')),
       const Text(
-          'Kết quả chỉ phản ánh các câu vừa làm, chưa đánh giá đầy đủ kỹ năng hoặc trình độ.'),
+          'Chỉ phản ánh bài vừa làm, không phải trình độ CEFR hay IELTS. Nói và Viết chưa được đánh giá.'),
       const SizedBox(height: 16),
       if (_finding)
-        const LearningStatePanel(kind: LearningStateKind.loading)
+        const Text('Đang tìm bài phù hợp…')
       else if (_recommendation case final recommendation?)
         Card(
             child: Padding(
@@ -475,8 +498,7 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
                       Text(recommendation.reason),
                     ])))
       else
-        const Text(
-            'Chưa tìm được bài khớp đang mở được. Bạn có thể chọn học liệu thật trong Học tập.'),
+        const Text('Chưa tìm được bài phù hợp. Bạn có thể tự chọn.'),
       const SizedBox(height: 12),
       const Text('Bài kiểm tra không ghi hoàn thành bài học.'),
     ];
@@ -498,33 +520,37 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
                       : _store.moveTo(value.currentIndex + 1)));
     }
     if (_data?.isComplete == true) {
-      return Column(mainAxisSize: MainAxisSize.min, children: [
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
         PrimaryButton(
             label: _recommendation == null
                 ? 'Chọn bài trong Học tập'
-                : 'Mở bài ${_recommendation!.lesson.title}',
-            onPressed: _finding
-                ? null
-                : () {
-                    final lesson = _recommendation?.lesson;
-                    if (lesson == null) {
-                      context.go('/learning');
-                    } else {
-                      context.push(lesson.route, extra: lesson.extra);
-                    }
-                  }),
+                : 'Mở bài đề xuất',
+            onPressed: () {
+              final lesson = _recommendation?.lesson;
+              if (lesson == null) {
+                context.go('/learning');
+              } else {
+                context.push(lesson.route, extra: lesson.extra);
+              }
+            }),
         TextButton(
-            onPressed: () => context.go('/learning/vocabulary'),
+            onPressed: () => context.push('/profile/roadmap'),
             child: const Text('Xem lộ trình')),
         TextButton(onPressed: _exit, child: const Text('Về Trang chủ')),
       ]);
     }
-    if (_data == null || _loading || _failed) {
+    if (_lease.owner == null || _loading || _failed) {
       return TextButton(onPressed: _exit, child: const Text('Về Trang chủ'));
     }
-    return Column(mainAxisSize: MainAxisSize.min, children: [
+    return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
       PrimaryButton(
-          label: _data!.formId == null
+          label: _data?.formId == null
               ? 'Bắt đầu kiểm tra'
               : 'Tiếp tục bài đang dở',
           loading: _busy,
@@ -533,7 +559,11 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
               : () => _change(() => _store.start(
                   widget.formId ?? EntryCheckConfiguration.activeFormId))),
       TextButton(
-          onPressed: _busy ? null : () => _change(_store.defer),
+          onPressed: _busy
+              ? null
+              : _data == null
+                  ? _exit
+                  : () => _change(_store.defer),
           child: const Text('Để sau')),
     ]);
   }
