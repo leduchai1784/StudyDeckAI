@@ -20,7 +20,7 @@ void main() {
   });
 
   Future<void> render(WidgetTester tester,
-      {bool dark = false, double scale = 1, double keyboard = 0,
+      {bool dark = false, double scale = 1, double? keyboard,
         Future<bool> Function()? ragAccessCheck,
         AiGateway? testGateway,
         String? initialPrompt}) async {
@@ -39,7 +39,8 @@ void main() {
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(scale),
-            viewInsets: EdgeInsets.only(bottom: keyboard)),
+            viewInsets:
+                keyboard == null ? null : EdgeInsets.only(bottom: keyboard)),
         child: child!,
       ),
     ));
@@ -279,14 +280,29 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await render(tester,
-        scale: 2, keyboard: 260, ragAccessCheck: () async => true);
-    await tester.tap(find.byKey(const ValueKey('ai-tutor-mode-materials')));
+    await render(tester, scale: 2, ragAccessCheck: () async => true);
+    final mode = find.byKey(const ValueKey('ai-tutor-mode-materials'));
+    await tester.tap(mode);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Một câu hỏi về học liệu');
+    final input = find.byType(TextField);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(mode, findsNothing);
+    expect(tester.widget<TextField>(input).decoration!.hintText,
+        'Viết câu hỏi theo học liệu…');
+    await tester.enterText(input, 'Một câu hỏi về học liệu');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ai-chat-submit')).hitTestable(),
         findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(mode, findsOneWidget);
+    expect(tester.widget<TextField>(input).controller!.text,
+        'Một câu hỏi về học liệu');
+    expect(tester.widget<TextField>(input).decoration!.hintText,
+        'Viết câu hỏi theo học liệu…');
     expect(tester.takeException(), isNull);
   });
 

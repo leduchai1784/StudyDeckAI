@@ -422,6 +422,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       ..._aiService.messages,
       if (_draftLease.isCurrent && _pendingMessage != null) _pendingMessage!,
     ];
+    // The composer must remain reachable when the keyboard consumes almost
+    // all of a small/large-text viewport. Restore mode controls on dismissal.
+    final compactKeyboard = MediaQuery.viewInsetsOf(context).bottom > 0 &&
+        (MediaQuery.sizeOf(context).height < 640 ||
+            MediaQuery.textScalerOf(context).scale(16) > 24);
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
@@ -458,7 +463,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           child: SafeArea(
         child: Column(
           children: [
-            _buildModeSwitch(),
+            if (!compactKeyboard) _buildModeSwitch(),
             // Chat Messages Area
             Expanded(
               child: _historyLoading
@@ -891,7 +896,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               textCapitalization: TextCapitalization.sentences,
               style: Theme.of(context).textTheme.bodyLarge,
               decoration: InputDecoration(
-                hintText: 'Viết câu hỏi của bạn…',
+                hintText: _selectedMode == 'studydeck_materials'
+                    ? 'Viết câu hỏi theo học liệu…'
+                    : 'Viết câu hỏi của bạn…',
                 prefixIcon: IconButton(
                   tooltip: 'Gợi ý câu hỏi',
                   onPressed: ready && !_isLoading ? _showSuggestions : null,
