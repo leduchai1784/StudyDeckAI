@@ -198,6 +198,9 @@ void main() {
   for (final width in [320.0, 390.0]) {
     for (final scenario in [
       'invalid',
+      'tomorrow',
+      'today',
+      'unchanged future',
       'leap',
       'legacy',
       'offset',
@@ -211,7 +214,14 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
+        final now = DateTime.now();
+        final today = now.toIso8601String().substring(0, 10);
+        final tomorrow = DateTime(now.year, now.month, now.day + 1)
+            .toIso8601String()
+            .substring(0, 10);
+        final tomorrowDisplay = tomorrow.split('-').reversed.join('/');
         final original = switch (scenario) {
+          'unchanged future' => '${tomorrow}T00:01:00+07:00',
           'legacy' => '2004-08-17 00:00:00',
           'offset' => '2004-08-17T00:01:00+07:00',
           'missing' => null,
@@ -229,6 +239,8 @@ void main() {
         final dob = find.byType(TextField).at(2);
         final display = tester.widget<TextField>(dob).controller!.text;
         final input = switch (scenario) {
+          'tomorrow' => tomorrowDisplay,
+          'today' => today,
           'invalid' => '31/02/2024',
           'leap' => '29/02/2024',
           'iso' => '2024-02-29',
@@ -242,30 +254,37 @@ void main() {
         await tester.tap(save);
         await tester.pumpAndSettle();
 
-        if (scenario == 'invalid') {
+        if (scenario == 'invalid' || scenario == 'tomorrow') {
+          expect(find.byType(EditProfileScreen), findsOneWidget);
           expect(writes, 0);
           expect(syncs, 0);
           expect(find.text('Test Learner'), findsOneWidget);
           expect(find.text(input!), findsOneWidget);
-          expect(find.textContaining('Ngày sinh không hợp lệ'), findsOneWidget);
+          expect(
+              find.textContaining(scenario == 'tomorrow'
+                  ? 'sau hôm nay'
+                  : 'Ngày sinh không hợp lệ'),
+              findsOneWidget);
         } else {
           expect(writes, 1);
           expect(syncs, 1);
           expect(
               metadata['dob'],
-              input == null
-                  ? original
-                  : input.isEmpty
-                      ? ''
-                      : '2024-02-29');
+              switch (scenario) {
+                'clear' => '',
+                'today' => today,
+                'leap' || 'iso' => '2024-02-29',
+                _ => original,
+              });
           expect(metadata.containsKey('dob'), original != null);
           expect(
               display,
-              scenario == 'unknown'
-                  ? original
-                  : original == null
-                      ? ''
-                      : '17/08/2004');
+              switch (scenario) {
+                'unknown' => original,
+                'missing' => '',
+                'unchanged future' => tomorrowDisplay,
+                _ => '17/08/2004',
+              });
         }
         await closeEditor(tester);
       });

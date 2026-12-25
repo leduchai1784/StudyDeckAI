@@ -334,6 +334,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         );
         return;
       }
+      // Both civil dates use yyyy-MM-dd, so comparison needs no zone conversion.
+      final today = DateTime.now().toIso8601String().substring(0, 10);
+      if (dob.isNotEmpty && dob.compareTo(today) > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ngày sinh không thể sau hôm nay.')),
+        );
+        return;
+      }
     }
 
     final parts = fullName.split(RegExp(r'\s+'));
