@@ -7,6 +7,7 @@ import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
+import 'package:studydeck_ai/shared/widgets/learn_hub.dart';
 
 void main() {
   for (final width in [320.0, 390.0]) {
@@ -138,6 +139,120 @@ void main() {
           expect(find.text(action), findsOneWidget);
           expect(tester.takeException(), isNull);
         }
+      });
+    }
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final competingReview in [false, true]) {
+      testWidgets(
+          'Home ${competingReview ? 'resume and due shortcut' : 'lesson CTA'} '
+          'launches once at ${width.toInt()} dp', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        var returns = 0;
+        final router = GoRouter(routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, __) => Scaffold(
+              body: SingleChildScrollView(
+                child: HomeFoundation(
+                  onActivityReturned: () async {
+                    returns++;
+                  },
+                  data: HomeSnapshot(
+                    streak: 0,
+                    continuingDeck: competingReview ? 'A1' : null,
+                    continuingIndex: 7,
+                    dueCount: competingReview ? 2 : 0,
+                    firstLesson: const FirstLessonSuggestion(
+                      id: 'fixture-grammar',
+                      title: 'Existing grammar fixture',
+                      route: '/grammar/lesson',
+                      extra: {'lessonId': 'fixture-grammar'},
+                    ),
+                    roadmap: const RoadmapDailyGoalSummary(
+                      studyTime: DailyStudyTime(goalMinutes: 15),
+                      completedLessons: 0,
+                      subtitle: '',
+                      nextLessonId: '',
+                      nextLessonTitle: '',
+                      nextLessonRoute: '/learning',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/grammar/lesson',
+            builder: (_, state) => const Scaffold(body: Text('Lesson opened')),
+          ),
+          GoRoute(
+            path: '/flashcard-review',
+            builder: (_, state) => Scaffold(
+              body: Text('Cards ${(state.extra as Map)['mode']} at '
+                  '${(state.extra as Map)['startIndex']}'),
+            ),
+          ),
+        ]);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(width == 320 ? 1.4 : 1),
+            ),
+            child: child!,
+          ),
+        ));
+        await tester.pumpAndSettle();
+
+        final label = competingReview ? 'Học tiếp' : 'Học bài này';
+        final action = find.text(label);
+        await tester.ensureVisible(action);
+        final primary = tester.widget<HubAction>(
+          find.byWidgetPredicate((w) => w is HubAction && w.label == label),
+        );
+        final second = competingReview
+            ? tester
+                .widget<HubTile>(
+                  find.byWidgetPredicate(
+                    (w) => w is HubTile && w.title == '2 thẻ đến hạn đã lưu',
+                  ),
+                )
+                .onTap!
+            : primary.onPressed;
+
+        // The next pointer/action can already be queued before the route
+        // transition paints. Deliver both callbacks with no intervening frame.
+        primary.onPressed();
+        second();
+        await tester.pumpAndSettle();
+        final destination =
+            competingReview ? 'Cards study at 7' : 'Lesson opened';
+        expect(find.text(destination), findsOneWidget);
+        expect(find.text('Cards smart_review at 0'), findsNothing);
+        expect(router.canPop(), isTrue);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.canPop(), isFalse);
+        expect(find.text(label), findsOneWidget);
+        expect(returns, 1);
+
+        // A later deliberate launch remains possible after the first returns.
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(find.text(destination), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.canPop(), isFalse);
+        expect(returns, 2);
+        expect(tester.takeException(), isNull);
       });
     }
   }

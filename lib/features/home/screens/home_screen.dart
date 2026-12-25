@@ -328,9 +328,24 @@ class HomeFoundation extends StatefulWidget {
 class _HomeFoundationState extends State<HomeFoundation> {
   HomeSnapshot get data => widget.data;
   Future<void> Function()? get onActivityReturned => widget.onActivityReturned;
+  // One learner activity per Home instance, including competing shortcuts.
+  // A second tap can arrive before the pushed route has painted.
+  bool _openingActivity = false;
   bool _openingPersonal = false;
   bool _openingReadingReview = false;
   bool _retryingDue = false;
+
+  Future<void> _runActivity(Future<void> Function() open) async {
+    if (!mounted || _openingActivity || data.ownerLease?.isCurrent == false) {
+      return;
+    }
+    _openingActivity = true;
+    try {
+      await open();
+    } finally {
+      _openingActivity = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -479,20 +494,19 @@ class _HomeFoundationState extends State<HomeFoundation> {
       }
     }
 
-    void startLearning() {
+    Future<void> startLearning() async {
       if (data.ownerLease?.isCurrent == false) return;
       if (hasContinuing) {
-        openCards(due: false);
+        await openCards(due: false);
       } else if (hasReview) {
-        openCards(due: true);
+        await openCards(due: true);
       } else if (personalChoice) {
-        openPersonal();
+        await openPersonal();
       } else if (firstLesson != null && readingReview != null) {
-        openReadingReview(readingReview, firstLesson);
+        await openReadingReview(readingReview, firstLesson);
       } else if (firstLesson != null) {
-        context.push(firstLesson.route, extra: firstLesson.extra).then((_) {
-          if (context.mounted) onActivityReturned?.call();
-        });
+        await context.push(firstLesson.route, extra: firstLesson.extra);
+        if (context.mounted) await onActivityReturned?.call();
       } else {
         context.go('/learning');
       }
@@ -613,7 +627,8 @@ class _HomeFoundationState extends State<HomeFoundation> {
                   ),
                 ],
                 const SizedBox(height: AppSpace.s20),
-                HubAction(primaryAction, onPressed: startLearning),
+                HubAction(primaryAction,
+                    onPressed: () => _runActivity(startLearning)),
                 if (!hasContinuing && !hasReview && firstLesson != null) ...[
                   const SizedBox(height: 12),
                   HubAction(
@@ -677,7 +692,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                         : 'Không có thẻ đến hạn đã lưu trên thiết bị này.',
                 tint: LearnHub.mint,
                 onTap: hasReview
-                    ? () => openCards(due: true)
+                    ? () => _runActivity(() => openCards(due: true))
                     : dueUnknown && !_retryingDue && onActivityReturned != null
                         ? retryDue
                         : null,
