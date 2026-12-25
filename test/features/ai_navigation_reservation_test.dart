@@ -9,6 +9,7 @@ import 'package:studydeck_ai/features/ai_tutor/screens/ai_history_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
+import 'package:studydeck_ai/features/learning/screens/learning_roadmap_screen.dart';
 import 'package:studydeck_ai/shared/widgets/stitch_bento_card.dart';
 
 void main() {
@@ -67,14 +68,14 @@ void main() {
         if (scenario == 'history') {
           await tap(tester, find.byTooltip('Lịch sử hội thoại'));
         } else if (scenario == 'detail') {
-          await tap(tester, find.text('AI Learning Agent'));
+          await tap(tester, find.text('AI Recommendation'));
         }
 
         final label = switch (scenario) {
           'tutor' => 'Mở AI Tutor',
           'tools' => 'AI Learning Agent',
           'history' => 'Tiếp tục hội thoại',
-          _ => 'Mở lộ trình gợi ý',
+          _ => 'Tự chọn học liệu',
         };
         final target = find.text(label);
         await tester.ensureVisible(target);
@@ -83,7 +84,7 @@ void main() {
             : filled(tester, label);
         final destination = switch (scenario) {
           'tools' => find.byType(AiToolDetailScreen),
-          'detail' => find.byType(MaterialRoadmapScreen),
+          'detail' => find.byType(LearningRoadmapScreen),
           _ => find.byType(TextField),
         };
         final origin = switch (scenario) {
@@ -133,26 +134,28 @@ void main() {
     expect(find.byType(AiHistoryScreen), findsOneWidget);
   });
 
-  testWidgets('Agent detail keeps a single reserved roadmap action',
+  testWidgets('Agent entry reserves the actual focused roadmap',
       (tester) async {
     final router = await render(tester, 390);
-    await tap(tester, find.text('AI Learning Agent'));
-    expect(find.byType(FilledButton), findsOneWidget);
+    final openAgent = tool(tester);
+    openAgent();
+    openAgent();
+    await tester.pumpAndSettle();
+    final focused = find.byType(MaterialRoadmapScreen);
+    expect(focused, findsOneWidget);
+    expect(tester.widget<MaterialRoadmapScreen>(focused).agentFocused, isTrue);
     expect(find.widgetWithText(StitchBentoCard, 'Hỏi AI Tutor'), findsNothing);
-    final openRoadmap = filled(tester, 'Mở lộ trình gợi ý');
-    openRoadmap();
-    openRoadmap();
-    await tester.pumpAndSettle();
-    expect(find.byType(MaterialRoadmapScreen), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Xem gợi ý hôm nay'), findsOneWidget);
+    expect(find.text('Xem tính năng lộ trình AI'), findsNothing);
     router.pop();
     await tester.pumpAndSettle();
-    expect(find.byType(AiToolDetailScreen), findsOneWidget);
-    await tap(tester, find.text('Mở lộ trình gợi ý'));
-    expect(find.byType(MaterialRoadmapScreen), findsOneWidget);
+    expect(focused, findsNothing);
+    expect(find.byType(AiCenterOverview), findsOneWidget);
+    await tap(tester, find.text('AI Learning Agent'));
+    expect(focused, findsOneWidget);
     router.pop();
     await tester.pumpAndSettle();
-    expect(find.byType(AiToolDetailScreen), findsOneWidget);
+    expect(find.byType(AiCenterOverview), findsOneWidget);
   });
 
   testWidgets('Expired history callback cannot open another account chat',
