@@ -200,7 +200,13 @@ void main() {
       );
       await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme,
-        home: const ListeningDictationScreen(exercise: exercise),
+        home: ListeningDictationScreen(
+          exercise: exercise,
+          // Native audio platform initialization is process-global in tests;
+          // these synthetic sentences use TTS only. Control the independent
+          // recorded-audio stop so each viewport can reach the real TTS gate.
+          stopRecordedAudio: () async {},
+        ),
       ));
       // Native player creation/stop may finish without requesting another
       // frame; pump bounded time until the TTS gate is actually reached.

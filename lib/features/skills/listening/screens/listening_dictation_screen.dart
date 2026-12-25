@@ -20,10 +20,14 @@ class ListeningDictationScreen extends StatefulWidget {
   /// A wrong-only child is for review, not a new original score.
   final bool isWrongReview;
 
+  /// Low-level stop dependency for a deterministic media-race widget test.
+  final Future<void> Function()? stopRecordedAudio;
+
   const ListeningDictationScreen({
     super.key,
     this.exercise,
     this.isWrongReview = false,
+    this.stopRecordedAudio,
   });
 
   @override
@@ -208,7 +212,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   Future<void> _stopAllAudio({int? generation}) async {
     final request = generation ?? ++_playbackGeneration;
     try {
-      await _audioPlayer.stop();
+      await (widget.stopRecordedAudio ?? _audioPlayer.stop)();
     } catch (_) {}
     // A delayed stop belonging to a previous sentence must not launch any
     // additional TTS commands after a newer request has taken ownership.
