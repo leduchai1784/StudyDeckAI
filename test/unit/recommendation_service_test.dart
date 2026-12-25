@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/listening/models/dictation_model.dart';
@@ -49,6 +51,92 @@ void main() {
     expect(await service.suggest(hasContinuing: true), isNull);
     expect(await service.suggest(dueCount: 3), isNull);
     expect(calls, 0);
+  });
+
+  test('stalled entry-check grammar stops all later matching and fallback',
+      () async {
+    final pending = Completer<List<Map<String, dynamic>>>();
+    var catalogCalls = 0;
+    var fallbackCalls = 0;
+    final form = EntryCheckForms.ten;
+    final check = EntryCheckState(
+      formId: form.id,
+      status: EntryCheckStatus.completed,
+      currentIndex: form.questions.length - 1,
+      answers: {
+        for (final question in form.questions)
+          question.id: const {'q5', 'q6'}.contains(question.id)
+              ? question.choices
+                  .firstWhere((choice) => choice.id != question.correctChoiceId)
+                  .id
+              : question.correctChoiceId,
+      },
+    );
+    final service = RecommendationService(
+      recommender: EntryCheckRecommender(
+        maxWait: const Duration(milliseconds: 100),
+        catalog: (_) {
+          catalogCalls++;
+          return pending.future;
+        },
+        firstLesson: FirstLessonService(load: (_) async {
+          fallbackCalls++;
+          return reading;
+        }),
+      ),
+    );
+
+    expect(await service.suggest(entryCheck: check), isNull);
+    expect(catalogCalls, 1);
+    expect(fallbackCalls, 0);
+    // In-flight reads may finish, but their result must not start another
+    // request or turn into a late recommendation.
+    pending.complete([grammar('late', 10)]);
+    await Future<void>.delayed(Duration.zero);
+    expect(catalogCalls, 1);
+    expect(fallbackCalls, 0);
+  });
+
+  test('stalled first lesson stops cross-skill fallback after shared budget',
+      () async {
+    final pending = Completer<FirstLessonSuggestion?>();
+    final picked = <PracticePriority>[];
+    final service = RecommendationService(
+      recommender: EntryCheckRecommender(
+        maxWait: const Duration(milliseconds: 100),
+        firstLesson: FirstLessonService(load: (priority) {
+          picked.add(priority);
+          return priority == PracticePriority.vocabulary
+              ? pending.future
+              : Future.value(reading);
+        }),
+      ),
+    );
+
+    expect(await service.suggest(priority: PracticePriority.vocabulary), isNull);
+    expect(picked, [PracticePriority.vocabulary]);
+    pending.complete(null);
+    await Future<void>.delayed(Duration.zero);
+    expect(picked, [PracticePriority.vocabulary]);
+  });
+
+  test('fast catalog error leaves time for a valid selected-module fallback',
+      () async {
+    final picked = <PracticePriority>[];
+    final service = RecommendationService(
+      recommender: EntryCheckRecommender(
+        catalog: (_) async => throw StateError('catalog unavailable'),
+        firstLesson: FirstLessonService(load: (priority) async {
+          picked.add(priority);
+          return priority == PracticePriority.reading ? reading : null;
+        }),
+      ),
+    );
+
+    final result =
+        await service.suggest(roadmapSkills: {'grammar', 'reading'});
+    expect(result?.lesson, same(reading));
+    expect(picked, [PracticePriority.grammar, PracticePriority.reading]);
   });
 
   test('selected skill beats an exam-goal default', () async {
