@@ -22,6 +22,10 @@ import '../models/ipa_practice_attempt.dart';
 
 enum _IpaPage { catalog, detail, practice, result }
 
+// A remote history merge may advance the same active attempt without opening
+// another attempt. Successful playback belongs to this exact question only.
+typedef _IpaListenKey = ({String attemptId, String questionId, String targetWord});
+
 class ListeningIpaScreen extends StatefulWidget {
   const ListeningIpaScreen(
       {super.key,
@@ -58,7 +62,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   IpaMinimalPairCategory? _pair;
   String? _attemptId, _loadError, _actionError, _audioError;
   bool _fromDetail = false;
-  bool _loading = true, _saving = false, _playing = false, _heard = false;
+  bool _loading = true, _saving = false, _playing = false;
+  _IpaListenKey? _heardFor, _playingFor, _audioErrorFor;
   int _filter = 0, _audioGeneration = 0;
   int _navigationGeneration = 0;
   int _historyOffset = 0, _historyVisible = 20, _historyGeneration = 0;
@@ -70,6 +75,31 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   IpaPracticeAttempt? get _attempt =>
       _attemptId == null ? null : _progress.attempt(_attemptId!);
   bool get _approvedReview => widget._reviewLease != null;
+
+  _IpaListenKey? get _listenKey {
+    final a = _attempt;
+    final pair = _pair;
+    if (_page != _IpaPage.practice ||
+        a == null ||
+        a.completed ||
+        pair == null ||
+        !a.matches(pair)) {
+      return null;
+    }
+    final targetWord = a.targetWords[a.currentId];
+    if (targetWord == null || targetWord.isEmpty) return null;
+    return (
+      attemptId: a.id,
+      questionId: a.currentId,
+      targetWord: targetWord,
+    );
+  }
+
+  bool get _heard {
+    final key = _listenKey;
+    return key != null &&
+        (_attempt?.selectedWord != null || _heardFor == key);
+  }
 
   bool get _reviewLeaseIsCurrent {
     final review = widget._reviewLease;
@@ -96,7 +126,30 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   }
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final key = _listenKey;
+    final completed =
+        _page == _IpaPage.practice && _attempt?.completed == true;
+    // A history read/sync can replace our active cursor with a newer revision.
+    // Stop obsolete playback; never transfer its successful listen.
+    if (completed || (_playingFor != null && _playingFor != key)) {
+      unawaited(_stopAudio());
+    }
+    setState(() {
+      if (_heardFor != key) {
+        _heardFor = null;
+        _heardFingerprint = null;
+      }
+      if (completed || (_audioErrorFor != null && _audioErrorFor != key)) {
+        _audioError = null;
+        _audioErrorFor = null;
+      }
+      if (completed) {
+        // Show the already persisted result without a new local submission.
+        _page = _IpaPage.result;
+        _actionError = null;
+      }
+    });
   }
 
   void _accountChanged() {
@@ -241,6 +294,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     final generation = ++_audioGeneration;
     _fallbackLocale = null;
     _heardFingerprint = null;
+    _heardFor = null;
+    _playingFor = null;
     _browserPlayback.stop();
     await _tts.stop();
     if (mounted && generation == _audioGeneration) {
@@ -250,15 +305,27 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   Future<void> _play(String word,
       {bool target = false, String? questionId}) async {
+    if (!mounted || _playing) return;
+    final key = target ? _listenKey : null;
+    if (target &&
+        (key == null || key.questionId != questionId || key.targetWord != word)) {
+      return;
+    }
     final generation = ++_audioGeneration;
     final playedAttempt = target ? _attempt : null;
     final playedPair = target ? _pair : null;
+    bool currentPlayback() =>
+        mounted &&
+        generation == _audioGeneration &&
+        (!target || key == _listenKey);
     if (target) _heardFingerprint = null;
     setState(() {
       _fallbackLocale = null;
       _playing = true;
-      if (target) _heard = _attempt?.selectedWord != null;
+      _playingFor = key;
+      if (target) _heardFor = null;
       _audioError = null;
+      _audioErrorFor = null;
     });
     try {
       _voice = _tts.voice;
@@ -269,15 +336,14 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       if (kIsWeb) {
         returnedLocale = await _browserPlayback.play(word,
             locale: requestedLocale, rate: rate);
-        if (mounted &&
-            generation == _audioGeneration &&
+        if (currentPlayback() &&
             returnedLocale.toLowerCase() != requestedLocale.toLowerCase()) {
           _fallbackLocale = returnedLocale;
         }
       } else {
         await _tts.speakAndWait(word);
       }
-      if (mounted && generation == _audioGeneration && target) {
+      if (currentPlayback() && target) {
         // Optional local identity is stricter than ordinary practice.
         // Successful fallback or changed TTS configuration still permits
         // the learner to answer, but cannot certify a uniform snapshot.
@@ -298,11 +364,12 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             locale: requestedLocale, rate: rate, browserTts: kIsWeb,
           );
         }
-        setState(() => _heard = true);
+        setState(() => _heardFor = key);
       }
     } catch (error) {
-      if (mounted && generation == _audioGeneration) {
+      if (currentPlayback()) {
         setState(() {
+          _audioErrorFor = key;
           _failedQuestionId = questionId;
           _failedWord = word;
           _audioError = error is TtsPlaybackException
@@ -312,7 +379,10 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       }
     } finally {
       if (mounted && generation == _audioGeneration) {
-        setState(() => _playing = false);
+        setState(() {
+          _playing = false;
+          _playingFor = null;
+        });
       }
     }
   }
@@ -441,20 +511,31 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         navigation != _navigationGeneration) {
       return;
     }
+    // Progress may also have advanced while the native stop was pending.
+    final latest = _progress.attempt(attempt.id);
+    if (latest == null ||
+        latest.categoryId != pair.id ||
+        (!latest.completed && !_canResume(latest, pair))) {
+      return;
+    }
     setState(() {
-      if (_page != _IpaPage.practice) {
+      // _changed may already have shown the result for this same attempt.
+      // Only a newly opened attempt changes its original route provenance.
+      if (_page != _IpaPage.practice && _attemptId != latest.id) {
         _fromDetail = _page == _IpaPage.detail || _page == _IpaPage.result;
       }
-      _attemptId = attempt.id;
-      _heard = attempt.selectedWord != null;
-      _page = attempt.completed ? _IpaPage.result : _IpaPage.practice;
+      _attemptId = latest.id;
+      _heardFor = null;
+      _page = latest.completed ? _IpaPage.result : _IpaPage.practice;
       _actionError = null;
       _audioError = null;
+      _audioErrorFor = null;
     });
-    if (!attempt.completed && TtsService().autoPlay) {
+    if (!latest.completed && TtsService().autoPlay) {
       final question =
-          pair.questions.firstWhere((q) => q.id == attempt.currentId);
-      unawaited(_play(question.targetWord, target: true));
+          pair.questions.firstWhere((q) => q.id == latest.currentId);
+      unawaited(_play(question.targetWord,
+          target: true, questionId: question.id));
     }
   }
 
@@ -480,8 +561,15 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       });
 
   Future<void> _answer(IpaQuestion q, String word) => _act(() async {
-        if (!_heard || _attempt == null) return;
-        final attempt = _attempt!;
+        final attempt = _attempt;
+        if (!_heard ||
+            _playing ||
+            attempt == null ||
+            attempt.completed ||
+            attempt.selectedWord != null ||
+            attempt.currentId != q.id) {
+          return;
+        }
         final fingerprint = _currentFingerprint(attempt);
         final next = attempt.answer(q, word);
         await _progress.save(next,
@@ -492,7 +580,17 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       });
 
   Future<void> _next() => _act(() async {
-        final next = _attempt!.next();
+        final attempt = _attempt;
+        final pair = _pair;
+        if (_page != _IpaPage.practice ||
+            attempt == null ||
+            pair == null ||
+            attempt.completed ||
+            attempt.selectedWord == null ||
+            !attempt.matches(pair)) {
+          return;
+        }
+        final next = attempt.next();
         await _progress.save(next,
             contentFingerprint: _currentFingerprint(next));
         await _openAttempt(next);
@@ -547,8 +645,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                 onSelected: (voice) async {
                   setState(() {
                     _playing = true;
-                    _heard = _attempt?.selectedWord != null;
+                    _heardFor = null;
                     _audioError = null;
+                    _audioErrorFor = null;
                   });
                   final generation = ++_audioGeneration;
                   _browserPlayback.stop();
@@ -588,7 +687,11 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                             message: _loadError,
                             onRetry: () => _load(refresh: true))
                         : _body()),
-        bottomNavigationBar: _page == _IpaPage.practice && _attempt != null
+        bottomNavigationBar: _page == _IpaPage.practice &&
+                _attempt != null &&
+                !_attempt!.completed &&
+                _pair != null &&
+                _attempt!.matches(_pair!)
             ? _practiceFooter()
             : null,
       ),
@@ -969,7 +1072,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             child: FilledButton(
               style: FilledButton.styleFrom(padding: EdgeInsets.zero),
               onPressed:
-                  _playing ? null : () => _play(q.targetWord, target: true),
+                  _playing ? null : () => _play(q.targetWord,
+                      target: true, questionId: q.id),
               child: Icon(_playing ? Icons.graphic_eq : Icons.volume_up_rounded,
                   size: 26),
             ),
