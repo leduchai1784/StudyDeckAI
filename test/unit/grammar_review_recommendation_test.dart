@@ -340,6 +340,25 @@ void main() {
     expect(checks, 1);
     expect((await repo.readHistory()).map((r) => r.attemptId).toSet(),
         {missed.attemptId, good.attemptId, stillMissed.attemptId});
+
+    // Even identical score/count on a different retained attempt is a
+    // changed candidate; do not accept only because its percentage matches.
+    final sameScore = receipt(row, 1, 50, day: 24, id: 4);
+    final changedCheck = Completer<void>();
+    final changedAllow = Completer<void>();
+    final changed = combined().suggest({}, grammar: grammar(
+      rows: [row],
+      checkSection: (_, __) {
+        changedCheck.complete();
+        return changedAllow.future;
+      },
+    ));
+    await changedCheck.future;
+    await repo.record(sameScore);
+    changedAllow.complete();
+    expect(await changed, isNull);
+    expect((await repo.readHistory()).map((r) => r.attemptId).toSet(),
+        {missed.attemptId, good.attemptId, stillMissed.attemptId, sameScore.attemptId});
   });
 
   testWidgets('fresh Grammar receipt recheck shares the original optional deadline',

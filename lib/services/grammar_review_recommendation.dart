@@ -167,7 +167,9 @@ class GrammarReviewRecommendation {
       grammarSectionFingerprint(section) == score.contentFingerprint;
 
   Future<EntryCheckRecommendation?> resolve(
-      GrammarPracticeScore score, PracticeReviewDeadline deadline) async {
+      GrammarPracticeScore score, PracticeReviewDeadline deadline, {
+      DateTime Function()? now,
+  }) async {
     if (!_cloudEnabled || !_lease.isCurrent || _lease.owner == null ||
         !score.hasExactSection) {
       return null;
@@ -226,6 +228,24 @@ class GrammarReviewRecommendation {
     await deadline.run(() => _checkSection(lessonId, section));
     _lease.validate(writing: true);
     if (deadline.expired) return null;
+
+    // A same-owner acknowledged result can arrive while the public/release
+    // check is in flight. Reuse the local candidate policy and original shared
+    // deadline; no new catalog read, provider call or score write.
+    final latest = await readCandidate(
+        deadline, (now ?? DateTime.now)().toUtc());
+    _lease.validate(writing: true);
+    if (deadline.expired ||
+        latest == null ||
+        latest.attemptId != score.attemptId ||
+        latest.lessonId != score.lessonId ||
+        latest.subtopicId != score.subtopicId ||
+        latest.contentFingerprint != score.contentFingerprint ||
+        latest.correct != score.correct ||
+        latest.total != score.total ||
+        latest.receivedAt != score.receivedAt) {
+      return null;
+    }
     return EntryCheckRecommendation(
       FirstLessonSuggestion(
         id: lessonId,
