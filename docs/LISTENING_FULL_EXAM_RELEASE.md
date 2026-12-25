@@ -37,6 +37,44 @@ No external material was fetched or copied for this change. No actual questions,
 keys, URLs or transcripts from the candidate are included in the new tests.
 They use synthetic fixture content only.
 
+## Reproducible offline repository metadata audit (25 December 2026)
+
+Run `dart run tool/audit_listening_reference.dart` after resolving the
+repository dependencies, or the regression via
+`flutter test --no-pub test/unit/listening_reference_audit_test.dart`.
+The audit reads `ListeningMockData.allTests` only, emits aggregate metadata
+(and source candidate identity/counts), and never prints answers, question
+text, transcripts, or URLs. It performs no network or Supabase requests.
+
+| Repository source metadata | Count |
+|---|---:|
+| Exams / sections / questions | 41 / 164 / 1,636 |
+| Exact numbered 4 × 10-question exams | 40 |
+| Four HTTPS-formatted reference URLs | 31 |
+| Complete numbered exams with four HTTPS references | 30 |
+| Four substantial transcript fields without known placeholder markers | 10 |
+| Four HTTPS references **and** four substantial transcript fields | **0** |
+| 40-question structural response-shape candidates | 1 |
+| Complete structural + media-metadata candidates | **0** |
+
+The only source structural candidate is `cam17_test3` (40/40 response
+shapes satisfy the pending SQL's letter/label, option identity and variant
+checks; 11 matching-format items still need human semantic review). It has 4
+HTTPS-formatted references but 0 qualifying transcript fields: all four are
+placeholders. The reference URL check is syntax only, not proof of a
+recording's availability, authenticity, license, or actual playback. The
+transcript-length/placeholder-marker check is likewise not proof of a complete,
+accurate transcript. No source material was reconstructed or fetched.
+
+This is a **repository-only** finding. The separate 24 December operator audit
+above was of 42 published database exams (41 imported source exams plus the
+pre-existing demo). Its 0 approved / 0 of 30 safe-candidate result and effective
+legacy-column ACL are not re-tested here. The shape-only repository candidate
+is not a correction of those live results, nor an approval to change the
+isolated `cam17_test1` release. No exact release can be cleared until source
+mapping, transcript/audio review, permissions and authenticated acceptance are
+independently confirmed.
+
 ## Pending operator sequence (requires separate owner approval)
 
 `tool/listening_scoring_drafts/listening_full_exam_v1.sql.pending` is an isolated
