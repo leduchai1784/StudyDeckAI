@@ -1,4 +1,3 @@
-import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/storage/user_scope.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
@@ -531,7 +530,6 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        settings: activeStudyRouteSettings,
                         builder: (context) => WritingPracticeScreen(
                           prompt: prompt,
                           initialDraft: keepDraft && lease.isCurrent

@@ -561,6 +561,74 @@ void main() {
     expect(await planner.revalidate(target!), isNull);
   }, skip: !CloudLearningCatalog.enabled);
 
+
+  test('timebox rechecks verified answer evidence after a saved snapshot', () async {
+    const id = 'IELTS_OPEN_TEST';
+    const key = 'studydeck_card_stats_v1_$id';
+    final progress = FlashcardProgressService();
+    final repo = _PlanRepo();
+    final planner = VocabularyPracticeTimeboxService(
+        progress, UserScope.instance.capture());
+    bindOpen = true;
+    openReview = 'approved';
+    final deck = await seed(progress, id);
+    final snapshot = await repo.load();
+    final target = await planner.choose(snapshot, {'ielts'});
+    expect(target?.deckId, id);
+    final storage = UserScopedStorage();
+    final raw = await storage.run(
+        () async => (await storage.open()).getString(key));
+    final answers = jsonDecode(raw!) as Map<String, dynamic>;
+    final answer = answers.entries.single;
+    final original = answer.value as Map<String, dynamic>;
+
+    final invalid = <String?>[
+      jsonEncode({answer.key: {...original, 'last_reviewed_at': 'bad date'}}),
+      jsonEncode({'0${answer.key}': original}), // Same int, noncanonical identity.
+      '{}', // Saved one completed, but no matching reviewed evidence.
+      '', // Present but malformed ledger.
+      null, // Removed ledger is not a truthful zero for this checkpoint.
+    ];
+    final rejected = <bool>[];
+    for (final value in invalid) {
+      await storage.run(() async {
+        final prefs = await storage.open();
+        if (value == null) {
+          await prefs.remove(key);
+        } else {
+          await prefs.setString(key, value);
+        }
+      });
+      final fromSnapshot = await planner.choose(snapshot, {'ielts'});
+      final fromTarget = await planner.revalidate(target!);
+      rejected.add(fromSnapshot == null && fromTarget == null);
+      expect(await storage.run(
+          () async => (await storage.open()).getString(key)), value);
+      expect((await progress.getDeckProgress(id))!.toJson(), deck.toJson());
+    }
+    expect(rejected, everyElement(isTrue),
+        reason: 'Unknown or contradictory answer evidence must not reopen a deck.');
+
+    // A real unanswered row is valid, unlike a malformed review timestamp.
+    final unansweredId = deck.contentWordIds![1];
+    await storage.run(() async {
+      await (await storage.open()).setString(key, jsonEncode({
+        ...answers,
+        '$unansweredId': CardLearningStat(deckId: id, wordId: unansweredId).toJson(),
+      }));
+    });
+    expect((await planner.choose(snapshot, {'ielts'}))?.deckId, id);
+    expect((await planner.revalidate(target!))?.deckId, id);
+
+    // A checkpoint with a genuine zero can have no answer ledger yet.
+    await progress.saveDeckProgress(deck.copyWith(completedCards: 0));
+    await storage.run(() async { await (await storage.open()).remove(key); });
+    final zeroSnapshot = await repo.load();
+    final zero = await planner.choose(zeroSnapshot, {'ielts'});
+    expect(zero?.deckId, id);
+    expect((await planner.revalidate(zero!))?.deckId, id);
+  }, skip: !CloudLearningCatalog.enabled);
+
   test('timebox proposal loses lease during current approval lookup', () async {
     final progress = FlashcardProgressService();
     await seed(progress, 'IELTS_OPEN_TEST');

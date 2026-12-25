@@ -23,6 +23,7 @@ import 'package:studydeck_ai/services/ipa_progress_service.dart';
 import 'package:studydeck_ai/services/listening_service.dart';
 import 'package:studydeck_ai/services/tts_service.dart';
 import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
+import 'package:studydeck_ai/shared/widgets/app_states.dart';
 
 import '../support/ipa_practice_fixtures.dart';
 
@@ -44,6 +45,8 @@ const _secondPair = IpaMinimalPairCategory(
 
 class _HistoryFixtureRemote extends FakeIpaRemote {
   bool categoryOnly = false;
+  Completer<void>? initialLoadGate;
+  bool initialLoadRequested = false;
   final requested = <(String, int)>[];
   final holdNext = <(String, int), Completer<void>>{};
   final failNext = <(String, int)>{};
@@ -51,6 +54,10 @@ class _HistoryFixtureRemote extends FakeIpaRemote {
   @override
   Future<List<IpaRemoteRecord>> fetch(
       {String? attemptId, String? categoryId, int offset = 0}) async {
+    if (categoryId == null && attemptId == null && initialLoadGate != null) {
+      initialLoadRequested = true;
+      await initialLoadGate!.future;
+    }
     if (categoryOnly && categoryId == null && attemptId == null) return [];
     if (categoryId != null) {
       final key = (categoryId, offset);
@@ -410,6 +417,187 @@ void main() {
     await tester.tap(target.hitTestable());
     await tester.pump(const Duration(milliseconds: 100));
   }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('IPA initial load exits on account switch at $width',
+        (tester) async {
+      seedPairHistory(pair, 1);
+      final gate = Completer<void>();
+      remote.initialLoadGate = gate;
+      addTearDown(() {
+        if (!gate.isCompleted) gate.complete();
+      });
+      await pump(tester, fromHub: true, width: width, scale: 1.3);
+      await tapPending(tester, find.text('Phân biệt âm IPA'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(remote.initialLoadRequested, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      const oldKey = 'user:ipa-fixture-owner:private:v1';
+      final before = prefs.getString(oldKey);
+      scope.selectForTesting('other-fixture-owner');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(LoadingState), findsNothing);
+      expect(find.text('Phiên học đã thay đổi'), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(LoadingState), findsNothing);
+      expect(find.text('Phiên học đã thay đổi'), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
+      expect(find.text(pair.wordPairLabel), findsNothing);
+      expect(progress.attempts, isEmpty);
+      expect(prefs.getString(oldKey), before);
+      expect(prefs.getString('user:other-fixture-owner:private:v1'), isNull);
+      expect(remote.rows, hasLength(1));
+      await capture(tester, '${width.toInt()}-session-changed');
+      await tap(tester, find.byTooltip('Quay lại'));
+      expect(find.text('Phân biệt âm IPA'), findsOneWidget);
+      expect(find.text('Phiên học đã thay đổi'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final inFlight in [false, true]) {
+    testWidgets(
+        'same-attempt remote cursor advance requires its own listen (inFlight=$inFlight)',
+        (tester) async {
+      final saved = IpaPracticeAttempt.start(pair);
+      remote.rows[saved.id] = IpaRemoteRecord(saved, 1, newIpaPracticeId());
+      await pump(tester, width: inFlight ? 390 : 320);
+      final history = Completer<void>();
+      addTearDown(() {
+        if (!history.isCompleted) history.complete();
+      });
+      remote.holdNext[(pair.id, 0)] = history;
+      await tapPending(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+      expect(remote.requested, [(pair.id, 0)]);
+      await tapPending(tester, find.text('Tiếp tục bài dở'));
+      await tester.pumpAndSettle();
+      expect(progress.attempt(saved.id)!.currentId, 'q1');
+
+      if (inFlight) {
+        final speech = Completer<void>();
+        speechGate = speech;
+        addTearDown(() {
+          if (!speech.isCompleted) speech.complete();
+        });
+        await tapPending(tester, find.byTooltip('Nghe từ cần chọn'));
+        expect(find.byIcon(Icons.graphic_eq), findsOneWidget);
+      } else {
+        await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+        expect(find.byTooltip('Nghe lại đề'), findsOneWidget);
+      }
+      expect(spoken, ['bad']);
+
+      // A detail-history response can merge a higher revision into the
+      // current attempt even after the detail view's generation is stale.
+      final advanced = saved.answer(pair.questions.first, 'bad').next();
+      remote.rows[saved.id] =
+          IpaRemoteRecord(advanced, 2, newIpaPracticeId());
+      history.complete();
+      await tester.pumpAndSettle();
+      expect(progress.attempt(saved.id)!.currentId, 'q2');
+      if (inFlight) {
+        speechGate!.complete();
+        await tester.pumpAndSettle();
+        speechGate = null;
+      }
+      expect(find.text('Đang xem 2/2'), findsOneWidget);
+      expect(spoken, ['bad']);
+
+      await tap(tester, choice('bed'));
+      expect(progress.attempt(saved.id)!.answers, {'q1': 'bad'},
+          reason: 'A completed or late q1 playback must never unlock q2.');
+      expect(remote.rows[saved.id]!.revision, 2);
+      expect(find.byTooltip('Nghe từ cần chọn'), findsOneWidget);
+      await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+      expect(spoken, ['bad', 'bed']);
+      await tap(tester, choice('bed'));
+      expect(progress.attempt(saved.id)!.answers, {'q1': 'bad', 'q2': 'bed'});
+      await tap(tester, find.text('Xem kết quả'));
+      expect(progress.attempt(saved.id)!.completed, isTrue);
+      expect(progress.localPracticeEvidence.correct, 2);
+      expect(progress.localExactPracticeHistory, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('remote completion of active IPA attempt opens existing result',
+      (tester) async {
+    final saved = IpaPracticeAttempt.start(pair);
+    remote.rows[saved.id] = IpaRemoteRecord(saved, 1, newIpaPracticeId());
+    await pump(tester, width: 320);
+    final history = Completer<void>();
+    addTearDown(() {
+      if (!history.isCompleted) history.complete();
+    });
+    remote.holdNext[(pair.id, 0)] = history;
+    await tapPending(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+    await tapPending(tester, find.text('Tiếp tục bài dở'));
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+    final finished = saved
+        .answer(pair.questions.first, 'bad')
+        .next()
+        .answer(pair.questions.last, 'bad')
+        .next();
+    remote.rows[saved.id] =
+        IpaRemoteRecord(finished, 2, newIpaPracticeId());
+    history.complete();
+    await tester.pumpAndSettle();
+    expect(progress.attempt(saved.id)!.completed, isTrue);
+    expect(find.text('Bạn đã hoàn thành!'), findsOneWidget);
+    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('Bạn nghe được từ nào?'), findsNothing);
+    expect(find.text('Xem kết quả'), findsNothing);
+    expect(progress.attempts, hasLength(1));
+    expect(progress.localPracticeEvidence.correct, 1);
+    expect(remote.rows[saved.id]!.revision, 2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mismatched remote target cannot reuse listen or submit result',
+      (tester) async {
+    final saved = IpaPracticeAttempt.start(pair);
+    remote.rows[saved.id] = IpaRemoteRecord(saved, 1, newIpaPracticeId());
+    await pump(tester, width: 320);
+    final history = Completer<void>();
+    addTearDown(() {
+      if (!history.isCompleted) history.complete();
+    });
+    remote.holdNext[(pair.id, 0)] = history;
+    await tapPending(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+    await tapPending(tester, find.text('Tiếp tục bài dở'));
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+    expect(spoken, ['bad']);
+
+    // Structurally legal history, but its target snapshot no longer matches
+    // the visible pair. Never expose a Next/finish action for this state.
+    final drifted = IpaPracticeAttempt(
+      id: saved.id,
+      categoryId: saved.categoryId,
+      questionIds: saved.questionIds,
+      answers: {'q1': 'bad', 'q2': 'bed'},
+      targetWords: {...saved.targetWords, 'q2': 'bad'},
+      cursor: 1,
+      startedAt: saved.startedAt,
+    );
+    remote.rows[saved.id] = IpaRemoteRecord(drifted, 2, newIpaPracticeId());
+    history.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Nội dung đã thay đổi. Hãy mở lại cặp âm.'), findsOneWidget);
+    expect(find.text('Bạn nghe được từ nào?'), findsNothing);
+    expect(find.text('Xem kết quả'), findsNothing);
+    expect(progress.attempt(saved.id)!.completed, isFalse);
+    expect(progress.localPracticeEvidence.correct, isNull);
+    expect(remote.rows[saved.id]!.revision, 2);
+    expect(progress.attempts, hasLength(1));
+    await tap(tester, find.byTooltip('Quay lại'));
+    expect(find.text('Bắt đầu luyện'), findsOneWidget);
+    expect(find.text('Tiếp tục bài dở'), findsNothing);
+    expect(remote.rows[saved.id]!.revision, 2);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('IPA second-pair history loads while previous pair page is held',
       (tester) async {
