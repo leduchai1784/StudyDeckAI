@@ -102,6 +102,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('legacy account can leave optional invitation untouched',
+      (tester) async {
+    expect(await store.load(), isNull);
+    await open(tester, scopeOnly: true);
+    expect(find.text('Bắt đầu kiểm tra'), findsOneWidget);
+    expect(find.text('Để sau'), findsOneWidget);
+    expect(await store.load(), isNull);
+    await tester.tap(find.text('Để sau'));
+    await tester.pumpAndSettle();
+    expect(find.text('Entry test Home'), findsOneWidget);
+    expect(await store.load(), isNull);
+  });
+
+  testWidgets('guest cannot accidentally write account-scoped entry state',
+      (tester) async {
+    scope.selectForTesting(null);
+    store = EntryCheckService(scope: scope);
+    await open(tester, scopeOnly: true);
+    expect(find.textContaining('Đăng nhập để lưu bài kiểm tra'), findsOneWidget);
+    expect(find.text('Bắt đầu kiểm tra'), findsNothing);
+    expect(await store.load(), isNull);
+    await tester.tap(find.text('Về Trang chủ'));
+    await tester.pumpAndSettle();
+    expect(find.text('Entry test Home'), findsOneWidget);
+  });
+
   testWidgets('defer opens Home and never creates zero scores', (tester) async {
     await store.inviteIfAbsent();
     await open(tester, scopeOnly: true);
@@ -163,11 +189,11 @@ void main() {
         operationId: '33333333-3333-4333-8333-333333333333',
         updatedAt: DateTime.utc(2026, 12, 16)));
     for (var attempt = 0;
-        attempt < 20 && find.text('Mở bài Bài ôn đang có').evaluate().isEmpty;
+        attempt < 20 && find.text('Mở bài đề xuất').evaluate().isEmpty;
         attempt++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('Mở bài Bài ôn đang có'), findsOneWidget);
+    expect(find.text('Mở bài đề xuất'), findsOneWidget);
     expect(catalogRequests, ['grammar']);
     expect(setup.gate.isCompleted, isFalse);
     setup.gate.complete();
@@ -264,7 +290,9 @@ void main() {
                     ]
                   }
                 ]));
+    expect(find.text('9/10'), findsOneWidget);
     expect(find.text('3/4'), findsOneWidget);
+    expect(find.text('Quá khứ đơn'), findsOneWidget);
     expect(find.text('Chưa đánh giá'), findsOneWidget);
     expect(find.textContaining('Bạn trả lời sai câu 6'), findsOneWidget);
     final storage = UserScopedStorage(scope: scope);
@@ -272,7 +300,7 @@ void main() {
       expect((await storage.open()).getKeys(),
           {EntryCheckService.storageKey, EntryCheckService.syncKey});
     });
-    await tester.tap(find.text('Mở bài Quá khứ đơn'));
+    await tester.tap(find.text('Mở bài đề xuất'));
     await tester.pumpAndSettle();
     expect(
         find.text('Actual existing-tense-lesson subtopic 1'), findsOneWidget);
