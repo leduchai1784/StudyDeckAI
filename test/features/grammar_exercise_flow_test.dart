@@ -833,6 +833,79 @@ void main() {
     }
   }
 
+  if (CloudLearningCatalog.enabled) {
+    for (final (width, height, scale) in const [
+      (320.0, 568.0, 1.5),
+      (390.0, 844.0, 1.0),
+    ]) {
+      testWidgets('Question navigator distinguishes selected and reviewed answers at $width',
+          (tester) async {
+        final router = await open(
+          tester, '/learning', Size(width, height), scale,
+        );
+        router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+        await settle(tester);
+        await toPractice(tester);
+        final option = find.byType(GrammarAnswerOption);
+        Finder tile(int number, {bool grid = false}) {
+          final finder = find.byWidgetPredicate((widget) {
+            if (widget is! InkWell) return false;
+            final child = widget.child;
+            if (child is! Container || child.child is! Center) return false;
+            final text = (child.child as Center).child;
+            return text is Text && text.data == '$number';
+          });
+          return grid
+              ? find.descendant(of: find.byType(GridView), matching: finder)
+              : finder;
+        }
+
+        Color? fill(Finder finder) {
+          final cell = tester.widget<InkWell>(finder).child! as Container;
+          return (cell.decoration! as BoxDecoration).color;
+        }
+
+        await tap(tester, option.at(2)); // Wrong, but still ungraded.
+        await tap(tester, find.text('Câu tiếp theo'));
+        expect(find.text('CÂU 2 / 3'), findsOneWidget);
+        expect(fill(tile(1)), AppColors.sky,
+            reason: 'A previous selected answer is not an unanswered question.');
+        expect(fill(tile(3)), isNot(AppColors.sky));
+        await tap(tester, find.text('Xem tất cả'));
+        expect(fill(tile(1, grid: true)), AppColors.sky);
+        expect(fill(tile(3, grid: true)), isNot(AppColors.sky));
+        expect(find.text('Đã chọn'), findsOneWidget);
+        expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Sai')),
+            findsNothing);
+        expect(calls.where((p) => p.contains('submit_assessment_answers')), isEmpty);
+        await tap(tester, tile(2, grid: true));
+
+        await tap(tester, option.at(1));
+        await tap(tester, find.text('Câu tiếp theo'));
+        await tap(tester, option.at(2));
+        await tap(tester, find.text('Nộp bài để kiểm tra'));
+        const wrongFill = Color(0xFFFDE7E5);
+        // The current question is still wrong: focus must not hide the result.
+        expect(find.text('CÂU 1 / 3'), findsOneWidget);
+        expect(fill(tile(1)), wrongFill);
+        expect(fill(tile(2)), AppTheme.successContainer);
+        await tap(tester, find.text('Xem tất cả'));
+        expect(fill(tile(1, grid: true)), wrongFill);
+        expect(fill(tile(2, grid: true)), AppTheme.successContainer);
+        expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Sai')),
+            findsOneWidget);
+        await tap(tester, tile(2, grid: true));
+        expect(find.text('CÂU 2 / 3'), findsOneWidget);
+        expect(fill(tile(1)), wrongFill);
+        expect(fill(tile(2)), AppTheme.successContainer);
+        expect(calls.where((p) => p.contains('submit_assessment_answers')), hasLength(1));
+        final receipt = await GrammarScoreRepository().readEvidence();
+        expect((receipt.correct, receipt.total, receipt.count), (2, 3, 1));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   for (final (width, height, scale) in const [
     (390.0, 844.0, 1.0),
     (320.0, 568.0, 1.5),
