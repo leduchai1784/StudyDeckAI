@@ -186,5 +186,91 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'full restart and missed review retain the same first-round score at ${width.toInt()}',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 700));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final subset = words.take(3).toList();
+        final questions =
+            buildCefrPracticeQuestions(subset, random: Random(3));
+        expect(questions, hasLength(3));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: CefrVocabularyPracticeScreen(
+              deckTitle: 'CEFR A1',
+              deckId: 'A1',
+              words: subset,
+              random: Random(3),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        Future<void> answerRound(
+          List<CefrPracticeQuestion> round, {
+          Set<int> wrong = const {},
+        }) async {
+          for (var i = 0; i < round.length; i++) {
+            final question = round[i];
+            final index = wrong.contains(i)
+                ? (question.correctIndex + 1) % question.options.length
+                : question.correctIndex;
+            final choice = find.byKey(ValueKey('cefr-option-$index'));
+            await tester.ensureVisible(choice);
+            await tester.tap(choice);
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Kiểm tra'));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(
+              i + 1 == round.length ? 'Xem kết quả' : 'Tiếp tục',
+            ));
+            await tester.pumpAndSettle();
+          }
+        }
+
+        Future<List<VocabularyPracticeScore>> readHistory() async =>
+            (await tester.runAsync(() => VocabularyPracticeScoreRepository()
+                .readHistory(VocabularyPracticeKind.cefr)))!;
+
+        await answerRound(questions);
+        expect(find.text('3/3 câu đúng'), findsOneWidget);
+        expect(find.text('Đã lưu điểm lượt đầu trên thiết bị.'), findsOneWidget);
+        final original = (await readHistory()).single;
+        expect((original.correct, original.total), (3, 3));
+
+        // A restart on the same route is extra practice, not a new first round.
+        final restart = find.text('Làm lại từ đầu');
+        await tester.ensureVisible(restart);
+        await tester.tap(restart);
+        await tester.pumpAndSettle();
+        await answerRound(questions, wrong: {0});
+        expect(find.text('2/3 câu đúng'), findsOneWidget);
+        final restartFirstRoundLabel =
+            find.text('Lượt đầu: 3 / 3').evaluate().isNotEmpty;
+
+        // Reviewing that missed word must still describe the very first round,
+        // not the full restart's score or the later one-question result.
+        await tester.tap(find.text('Luyện lại từ sai'));
+        await tester.pumpAndSettle();
+        await answerRound([questions.first]);
+        expect(find.text('1/1 câu đúng'), findsOneWidget);
+        expect(find.text('Lượt đầu: 3 / 3'), findsOneWidget);
+        expect(find.text('Lượt đầu: 2 / 3'), findsNothing);
+        expect(restartFirstRoundLabel, isTrue);
+        final stored = (await readHistory()).single;
+        expect(stored.toJson(), original.toJson());
+
+        await tester.ensureVisible(restart);
+        await tester.tap(restart);
+        await tester.pumpAndSettle();
+        await answerRound(questions);
+        expect(find.text('3/3 câu đúng'), findsOneWidget);
+        expect(find.text('Lượt đầu: 3 / 3'), findsOneWidget);
+        expect((await readHistory()).single.toJson(), original.toJson());
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 }
