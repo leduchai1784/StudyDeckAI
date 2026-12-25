@@ -18,7 +18,10 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
   final _service = FlashcardProgressService();
   List<QuizSession> _sessions = const [];
   bool _loading = true, _error = false;
+  bool _fetching = false, _opening = false;
   int _limit = 30;
+
+  bool get _canRead => _lease.isCurrent && _lease.owner != null;
   @override
   void initState() {
     super.initState();
@@ -37,7 +40,8 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
   }
 
   Future<void> _load() async {
-    if (!_lease.isCurrent) return;
+    if (!mounted || !_canRead || _fetching) return;
+    _fetching = true;
     setState(() {
       _loading = true;
       _error = false;
@@ -48,7 +52,20 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
     } catch (_) {
       if (mounted && _lease.isCurrent) setState(() => _error = true);
     } finally {
-      if (mounted && _lease.isCurrent) setState(() => _loading = false);
+      _fetching = false;
+      if (mounted && _canRead) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _openSession(QuizSession session) async {
+    if (!_canRead || _opening || _fetching) return;
+    setState(() => _opening = true);
+    try {
+      await context.push(
+          '/profile/history/${Uri.encodeComponent(session.deckId)}/${Uri.encodeComponent(session.id)}');
+      if (mounted && _canRead) await _load();
+    } finally {
+      if (mounted && _canRead) setState(() => _opening = false);
     }
   }
 
@@ -57,7 +74,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final detail = widget.sessionId != null;
-    final sessions = _lease.isCurrent ? _sessions : <QuizSession>[];
+    final sessions = _canRead ? _sessions : <QuizSession>[];
     final selected = sessions
         .where((s) => s.id == widget.sessionId && s.deckId == widget.deckId)
         .firstOrNull;
@@ -65,10 +82,30 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
     return LearningPage(
         title: detail ? 'Chi tiết Quiz' : 'Lịch sử Quiz',
         showBackButton: true,
+        onRefresh: _canRead && !_opening ? _load : null,
+        actions: [
+          if (_canRead)
+            IconButton(
+              tooltip: 'Tải lại lịch sử Quiz',
+              onPressed: _loading || _opening ? null : _load,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+        ],
         children: [
-          if (_lease.isCurrent && _loading)
+          if (!_lease.isCurrent)
+            const LearningStatePanel(
+                kind: LearningStateKind.sessionExpired,
+                title: 'Phiên đăng nhập đã thay đổi',
+                message:
+                    'Mở lại lịch sử Quiz từ Cá nhân để xem dữ liệu của tài khoản hiện tại.')
+          else if (_lease.owner == null)
+            const LearningStatePanel(
+                kind: LearningStateKind.unauthorized,
+                message:
+                    'Đăng nhập để xem kết quả Quiz đã lưu của tài khoản trên thiết bị.')
+          else if (_loading)
             const LearningStatePanel(kind: LearningStateKind.loading)
-          else if (_lease.isCurrent && _error)
+          else if (_error)
             LearningStatePanel(
                 kind: LearningStateKind.error,
                 message:
@@ -81,7 +118,9 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
                 message:
                     'Kết quả không còn trong lịch sử của tài khoản này trên thiết bị.'),
             OutlinedButton(
-                onPressed: () => context.go('/profile/history'),
+                onPressed: () {
+                  if (_canRead) context.go('/profile/history');
+                },
                 child: const Text('Xem lịch sử Quiz')),
           ] else if (detail) ...[
             LearningPageHeader(
@@ -120,9 +159,11 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
                   title: 'Chưa có kết quả Quiz',
                   message:
                       'Hoàn thành một lượt Quiz trong bộ thẻ để lưu kết quả.'),
-            if (sessions.isEmpty && _lease.isCurrent)
+            if (sessions.isEmpty)
               OutlinedButton(
-                  onPressed: () => context.go('/learning/vocabulary'),
+                  onPressed: () {
+                    if (_canRead) context.go('/learning/vocabulary');
+                  },
                   child: const Text('Mở thư viện từ vựng')),
             for (final session in sessions.take(_limit))
               Card(
@@ -131,11 +172,12 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
                       subtitle: Text(
                           '${_date(session.completedAt)} · ${session.correctAnswers}/${session.totalQuestions} câu đúng'),
                       trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.push(
-                          '/profile/history/${Uri.encodeComponent(session.deckId)}/${Uri.encodeComponent(session.id)}'))),
+                      onTap: _opening ? null : () => _openSession(session))),
             if (sessions.length > _limit)
               OutlinedButton(
-                  onPressed: () => setState(() => _limit += 30),
+                  onPressed: () {
+                    if (_canRead) setState(() => _limit += 30);
+                  },
                   child: const Text('Xem thêm kết quả')),
           ],
         ]);
