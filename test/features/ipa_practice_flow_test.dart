@@ -555,6 +555,50 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('mismatched remote target cannot reuse listen or submit result',
+      (tester) async {
+    final saved = IpaPracticeAttempt.start(pair);
+    remote.rows[saved.id] = IpaRemoteRecord(saved, 1, newIpaPracticeId());
+    await pump(tester, width: 320);
+    final history = Completer<void>();
+    addTearDown(() {
+      if (!history.isCompleted) history.complete();
+    });
+    remote.holdNext[(pair.id, 0)] = history;
+    await tapPending(tester, find.byTooltip('Nghe mẫu và xem lịch sử'));
+    await tapPending(tester, find.text('Tiếp tục bài dở'));
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+    expect(spoken, ['bad']);
+
+    // Structurally legal history, but its target snapshot no longer matches
+    // the visible pair. Never expose a Next/finish action for this state.
+    final drifted = IpaPracticeAttempt(
+      id: saved.id,
+      categoryId: saved.categoryId,
+      questionIds: saved.questionIds,
+      answers: {'q1': 'bad', 'q2': 'bed'},
+      targetWords: {...saved.targetWords, 'q2': 'bad'},
+      cursor: 1,
+      startedAt: saved.startedAt,
+    );
+    remote.rows[saved.id] = IpaRemoteRecord(drifted, 2, newIpaPracticeId());
+    history.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Nội dung đã thay đổi. Hãy mở lại cặp âm.'), findsOneWidget);
+    expect(find.text('Bạn nghe được từ nào?'), findsNothing);
+    expect(find.text('Xem kết quả'), findsNothing);
+    expect(progress.attempt(saved.id)!.completed, isFalse);
+    expect(progress.localPracticeEvidence.correct, isNull);
+    expect(remote.rows[saved.id]!.revision, 2);
+    expect(progress.attempts, hasLength(1));
+    await tap(tester, find.byTooltip('Quay lại'));
+    expect(find.text('Bắt đầu luyện'), findsOneWidget);
+    expect(find.text('Tiếp tục bài dở'), findsNothing);
+    expect(remote.rows[saved.id]!.revision, 2);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('IPA second-pair history loads while previous pair page is held',
       (tester) async {
     includeSecondPair = true;

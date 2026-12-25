@@ -78,16 +78,20 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   _IpaListenKey? get _listenKey {
     final a = _attempt;
+    final pair = _pair;
     if (_page != _IpaPage.practice ||
         a == null ||
         a.completed ||
-        a.categoryId != _pair?.id) {
+        pair == null ||
+        !a.matches(pair)) {
       return null;
     }
+    final targetWord = a.targetWords[a.currentId];
+    if (targetWord == null || targetWord.isEmpty) return null;
     return (
       attemptId: a.id,
       questionId: a.currentId,
-      targetWord: a.targetWords[a.currentId]!,
+      targetWord: targetWord,
     );
   }
 
@@ -515,7 +519,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       return;
     }
     setState(() {
-      if (_page != _IpaPage.practice) {
+      // _changed may already have shown the result for this same attempt.
+      // Only a newly opened attempt changes its original route provenance.
+      if (_page != _IpaPage.practice && _attemptId != latest.id) {
         _fromDetail = _page == _IpaPage.detail || _page == _IpaPage.result;
       }
       _attemptId = latest.id;
