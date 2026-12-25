@@ -23,6 +23,7 @@ import 'package:studydeck_ai/services/survey_service.dart';
 import 'package:studydeck_ai/features/onboarding/application/onboarding_controller.dart';
 
 void main() {
+  const reviewWidth = int.fromEnvironment('REVIEW_WIDTH', defaultValue: 390);
   final theme = const bool.fromEnvironment('DARK_REVIEW')
       ? AppTheme.darkTheme
       : AppTheme.lightTheme;
@@ -65,7 +66,7 @@ void main() {
     'summary': () => const SurveySummaryScreen(),
   }.entries) {
     testWidgets('capture ${entry.key}', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = Size(reviewWidth.toDouble(), 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -87,8 +88,14 @@ void main() {
                     theme: theme,
                     routerConfig: router))));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Đăng nhập'));
-        await tester.tap(find.text('Đăng nhập'));
+        final start = find.text('Bắt đầu ngay');
+        expect(start, findsOneWidget);
+        await tester.ensureVisible(start);
+        await tester.tap(start);
+        await tester.pumpAndSettle();
+        final sheet = tester.widget<LoginScreen>(find.byType(LoginScreen));
+        expect(sheet.asSheet, isTrue);
+        expect(sheet.entry, AuthEntryPoint.welcomeLogin);
       } else {
         await tester.pumpWidget(RepaintBoundary(
             key: key,
@@ -113,16 +120,29 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      final boundary =
-          key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-      await tester.runAsync(() async {
-        final image = await boundary.toImage(pixelRatio: 1);
-        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-        await File(
-                'scratch/entry-${const String.fromEnvironment('REVIEW', defaultValue: 'before')}-${entry.key}.png')
-            .writeAsBytes(bytes!.buffer.asUint8List());
-        image.dispose();
-      });
+      Future<void> capture(String name) async {
+        final boundary =
+            key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 1);
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          await Directory('scratch').create(recursive: true);
+          await File(
+                  'scratch/entry-${const String.fromEnvironment('REVIEW', defaultValue: 'before')}-$name.png')
+              .writeAsBytes(bytes!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+
+      await capture(entry.key);
+      if (reviewWidth == 320 && entry.key == 'level') {
+        final lastChoice = find.text('Tự tin nói nhiều chủ đề');
+        await tester.ensureVisible(lastChoice);
+        await tester.pumpAndSettle();
+        expect(lastChoice.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await capture('level-bottom');
+      }
     }, skip: !const bool.fromEnvironment('CAPTURE_ENTRY_UI'));
   }
 }
