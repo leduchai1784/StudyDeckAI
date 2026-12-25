@@ -620,10 +620,10 @@ List<RouteBase> get userRoutes => [
         path: '/writing/practice',
         redirect: (_, state) =>
             _hasPayload<WritingPrompt>(state, 'prompt') ? null : '/writing',
-        pageBuilder: (context, state) {
+        builder: (context, state) {
           final extra = RouteArguments(state.extra);
           final prompt = extra.value<WritingPrompt>('prompt')!;
-          return _studyPage(state, WritingPracticeScreen(prompt: prompt));
+          return WritingPracticeScreen(prompt: prompt);
         },
       ),
       GoRoute(
