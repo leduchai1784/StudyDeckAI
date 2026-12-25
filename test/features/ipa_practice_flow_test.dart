@@ -44,6 +44,8 @@ const _secondPair = IpaMinimalPairCategory(
 
 class _HistoryFixtureRemote extends FakeIpaRemote {
   bool categoryOnly = false;
+  Completer<void>? initialLoadGate;
+  bool initialLoadRequested = false;
   final requested = <(String, int)>[];
   final holdNext = <(String, int), Completer<void>>{};
   final failNext = <(String, int)>{};
@@ -51,6 +53,10 @@ class _HistoryFixtureRemote extends FakeIpaRemote {
   @override
   Future<List<IpaRemoteRecord>> fetch(
       {String? attemptId, String? categoryId, int offset = 0}) async {
+    if (categoryId == null && attemptId == null && initialLoadGate != null) {
+      initialLoadRequested = true;
+      await initialLoadGate!.future;
+    }
     if (categoryOnly && categoryId == null && attemptId == null) return [];
     if (categoryId != null) {
       final key = (categoryId, offset);
@@ -409,6 +415,39 @@ void main() {
     expect(target.hitTestable(), findsOneWidget);
     await tester.tap(target.hitTestable());
     await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('IPA initial load exits on account switch at $width',
+        (tester) async {
+      seedPairHistory(pair, 1);
+      final gate = Completer<void>();
+      remote.initialLoadGate = gate;
+      addTearDown(() {
+        if (!gate.isCompleted) gate.complete();
+      });
+      await pump(tester, fromHub: true, width: width, scale: 1.3);
+      await tapPending(tester, find.text('Phân biệt âm IPA'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(remote.initialLoadRequested, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      const oldKey = 'user:ipa-fixture-owner:private:v1';
+      final before = prefs.getString(oldKey);
+      scope.selectForTesting('other-fixture-owner');
+      await tester.pump(const Duration(milliseconds: 100));
+      gate.complete();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Phiên học đã thay đổi'), findsOneWidget);
+      expect(find.text(pair.wordPairLabel), findsNothing);
+      expect(progress.attempts, isEmpty);
+      expect(prefs.getString(oldKey), before);
+      expect(prefs.getString('user:other-fixture-owner:private:v1'), isNull);
+      expect(remote.rows, hasLength(1));
+      await tap(tester, find.byTooltip('Quay lại'));
+      expect(find.text('Phân biệt âm IPA'), findsOneWidget);
+      expect(find.text('Phiên học đã thay đổi'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('IPA second-pair history loads while previous pair page is held',
