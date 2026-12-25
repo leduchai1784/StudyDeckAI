@@ -865,15 +865,28 @@ void main() {
           return (cell.decoration! as BoxDecoration).color;
         }
 
+        void expectStatus(Finder finder, String label) {
+          final status = find.ancestor(
+            of: finder,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Semantics && widget.properties.label == label,
+            ),
+          );
+          expect(status, findsOneWidget);
+        }
+
         await tap(tester, option.at(2)); // Wrong, but still ungraded.
         await tap(tester, find.text('Câu tiếp theo'));
         expect(find.text('CÂU 2 / 3'), findsOneWidget);
         expect(fill(tile(1)), AppColors.sky,
             reason: 'A previous selected answer is not an unanswered question.');
         expect(fill(tile(3)), isNot(AppColors.sky));
+        expectStatus(tile(1), 'Câu 1: Đã chọn');
+        expectStatus(tile(3), 'Câu 3: Chưa làm');
         await tap(tester, find.text('Xem tất cả'));
         expect(fill(tile(1, grid: true)), AppColors.sky);
         expect(fill(tile(3, grid: true)), isNot(AppColors.sky));
+        expectStatus(tile(1, grid: true), 'Câu 1: Đã chọn');
         expect(find.text('Đã chọn'), findsOneWidget);
         expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Sai')),
             findsNothing);
@@ -889,15 +902,19 @@ void main() {
         expect(find.text('CÂU 1 / 3'), findsOneWidget);
         expect(fill(tile(1)), wrongFill);
         expect(fill(tile(2)), AppTheme.successContainer);
+        expectStatus(tile(1), 'Câu 1: Sai, đang xem');
+        expectStatus(tile(2), 'Câu 2: Đúng');
         await tap(tester, find.text('Xem tất cả'));
         expect(fill(tile(1, grid: true)), wrongFill);
         expect(fill(tile(2, grid: true)), AppTheme.successContainer);
+        expectStatus(tile(1, grid: true), 'Câu 1: Sai, đang xem');
         expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Sai')),
             findsOneWidget);
         await tap(tester, tile(2, grid: true));
         expect(find.text('CÂU 2 / 3'), findsOneWidget);
         expect(fill(tile(1)), wrongFill);
         expect(fill(tile(2)), AppTheme.successContainer);
+        expectStatus(tile(2), 'Câu 2: Đúng, đang xem');
         expect(calls.where((p) => p.contains('submit_assessment_answers')), hasLength(1));
         final receipt = await GrammarScoreRepository().readEvidence();
         expect((receipt.correct, receipt.total, receipt.count), (2, 3, 1));
