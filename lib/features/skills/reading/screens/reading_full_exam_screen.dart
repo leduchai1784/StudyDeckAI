@@ -32,12 +32,19 @@ class ReadingFullExamScreen extends StatefulWidget {
   State<ReadingFullExamScreen> createState() => _ReadingFullExamScreenState();
 }
 
+typedef _ReadingAcknowledgement = ({
+  int score,
+  Future<void> Function()? save,
+  Future<bool>? initialSave,
+});
+
 class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
   late final _submissionKey = AssessmentService.submissionKey();
   late final ReadingFullScoreRepository _scores;
   final _choices = <String, Set<String>>{};
   final _text = <String, String>{};
   Map<String, String>? _frozen;
+  _ReadingAcknowledgement? _acknowledged;
   String? _attempt, _error;
   var _part = 0;
   var _questionsOpen = false;
@@ -101,6 +108,61 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
     return answers;
   }
 
+  Future<_ReadingAcknowledgement> _submitAndRetain(
+      String attempt, Map<String, String> answers) async {
+    // This continuation belongs to the original submission, not the screen's
+    // bounded UI wait. A valid server acknowledgement may arrive after
+    // timeout or Back, and still be retained for the original owner.
+    final exam = widget.exam;
+    final lease = widget.lease;
+    final isCandidate = exam.id == ReadingCam15ThreePin.testId;
+    final candidateStore = isCandidate ? Cam15ThreeReceipts(scope: lease.scope) : null;
+    final service = widget.service;
+    final exact = widget.cam15ThreeService;
+    final outcome = await (isCandidate
+        ? exact!.submit(attempt, answers)
+        : service!.submitFullReading(attempt, answers));
+    lease.validate(writing: true);
+    if (outcome['result_id'] != attempt ||
+        outcome['total_questions'] != ReadingFullExam.length ||
+        (outcome['score'] as int) > answers.length) {
+      throw const FormatException('Reading total changed');
+    }
+    final receipt = exam.id == ReadingFullPracticeScore.testId
+        ? ReadingFullPracticeScore.fromOutcome(
+            examId: exam.id,
+            attemptId: attempt,
+            answeredCount: answers.length,
+            outcome: outcome,
+            receivedAt: DateTime.now())
+        : null;
+    // Validate the exact candidate result before reusing any acknowledgement.
+    final candidate = isCandidate
+        ? Cam15ThreeReceipt.fromSubmit(attempt, answers.length, outcome, DateTime.now())
+        : null;
+    // An explicit same-attempt retry can overlap the initial RPC. The
+    // server contract is idempotent; retain only the first valid receipt.
+    final prior = _acknowledged;
+    if (prior != null) {
+      if (prior.score != outcome['score']) {
+        throw const FormatException('Conflicting Reading acknowledgement');
+      }
+      return prior;
+    }
+    final scores = _scores;
+    final Future<void> Function()? save = candidate != null
+        ? () => candidateStore!.record(candidate)
+        : receipt != null ? () => scores.record(receipt) : null;
+    final initialSave = save == null ? null : _recordReceipt(save);
+    final acknowledgement = (
+      score: outcome['score'] as int,
+      save: save,
+      initialSave: initialSave,
+    );
+    _acknowledged = acknowledgement;
+    return acknowledgement;
+  }
+
   Future<void> _submit() async {
     final attempt = _attempt;
     if (attempt == null || _busy) return;
@@ -135,40 +197,17 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
         _frozen = answers;
         _error = null;
       });
-      // Back may dispose this State while the server is grading.
       final exam = widget.exam;
       final lease = widget.lease;
       final isCandidate = exam.id == ReadingCam15ThreePin.testId;
-      final candidateStore = isCandidate ? Cam15ThreeReceipts(scope: lease.scope) : null;
       final service = widget.service;
       final exact = widget.cam15ThreeService;
-      final outcome = await (isCandidate
-              ? exact!.submit(attempt, answers)
-              : service!.submitFullReading(attempt, answers))
-          .timeout(const Duration(seconds: 20));
+      // Only the UI wait times out; the original validated receipt
+      // continuation remains alive. Retry reuses an already acknowledged result.
+      final acknowledgement = _acknowledged ??
+          await _submitAndRetain(attempt, answers)
+              .timeout(const Duration(seconds: 20));
       lease.validate(writing: true);
-      if (outcome['result_id'] != attempt ||
-          outcome['total_questions'] != ReadingFullExam.length ||
-          (outcome['score'] as int) > answers.length) {
-        throw const FormatException('Reading total changed');
-      }
-      final receipt = exam.id == ReadingFullPracticeScore.testId
-          ? ReadingFullPracticeScore.fromOutcome(
-              examId: exam.id,
-              attemptId: attempt,
-              answeredCount: answers.length,
-              outcome: outcome,
-              receivedAt: DateTime.now())
-          : null;
-      // Start once even if the result route will never be built.
-      final candidate = isCandidate
-          ? Cam15ThreeReceipt.fromSubmit(attempt, answers.length, outcome, DateTime.now())
-          : null;
-      final scores = _scores;
-      final Future<void> Function()? save = candidate != null
-          ? () => candidateStore!.record(candidate)
-          : receipt != null ? () => scores.record(receipt) : null;
-      final initialSave = save == null ? null : _recordReceipt(save);
       if (!mounted) return;
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
@@ -179,9 +218,9 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
             loadReview: isCandidate ? exact!.review : service!.getFullReadingReview,
             attempt: attempt,
             answers: answers,
-            score: outcome['score'] as int,
-            save: save,
-            initialSave: initialSave,
+            score: acknowledgement.score,
+            save: acknowledgement.save,
+            initialSave: acknowledgement.initialSave,
           ),
         ),
       );
