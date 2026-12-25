@@ -9,6 +9,9 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
+import 'package:studydeck_ai/features/home/widgets/home_situation_card.dart';
+import 'package:studydeck_ai/features/home/widgets/home_needs_review_card.dart';
+import 'package:studydeck_ai/features/home/widgets/home_daily_challenge_card.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
@@ -144,6 +147,15 @@ void main() {
       await tester.ensureVisible(find.byType(EntryCheckShortcut));
       await tester.pumpAndSettle();
       await saveCapture(tester, key, '${width.toInt()}-shortcuts');
+      await tester.ensureVisible(find.byType(HomeSituationCard));
+      await tester.pumpAndSettle();
+      await saveCapture(tester, key, '${width.toInt()}-situation');
+      await tester.ensureVisible(find.byType(HomeNeedsReviewCard));
+      await tester.pumpAndSettle();
+      await saveCapture(tester, key, '${width.toInt()}-review');
+      await tester.ensureVisible(find.byType(HomeDailyChallengeCard));
+      await tester.pumpAndSettle();
+      await saveCapture(tester, key, '${width.toInt()}-challenge');
       expect(tester.takeException(), isNull);
     });
 

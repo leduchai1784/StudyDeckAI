@@ -542,6 +542,15 @@ class ProfileFoundation extends StatelessWidget {
       const SizedBox(height: AppSpace.s8),
       Text('Trình độ thực tế: chưa có đánh giá được xác minh.',
           style: type.bodySmall),
+      const SizedBox(height: AppSpace.s12),
+      Card(
+        margin: EdgeInsets.zero,
+        child: _libraryItem(context, Icons.insights_outlined, 'Tiến độ học tập',
+            onTap: () async {
+          if (lease?.isCurrent != true || lease?.owner == null) return;
+          await context.push('/profile/progress');
+        }),
+      ),
       _section(context, 'Điểm luyện tập theo kỹ năng'),
       SkillEvidencePanel(
           history: data.history, historyUnavailable: data.historyUnavailable),
