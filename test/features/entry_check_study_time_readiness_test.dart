@@ -168,15 +168,21 @@ void main() {
         });
 
         // The real store's serialized transaction blocks the actual route load.
-        final entered = Completer<void>();
-        final release = Completer<void>();
+        late Completer<void> release;
         late Future<void> blocked;
         await tester.runAsync(() async {
+          final entered = Completer<void>();
+          release = Completer<void>();
           blocked = storage.run(() async {
             entered.complete();
             await release.future;
           });
-          await entered.future.timeout(const Duration(seconds: 2));
+          // Pump any earlier screen's queued storage notification, too.
+          for (var i = 0; i < 100 && !entered.isCompleted; i++) {
+            await tester.pump(const Duration(milliseconds: 10));
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+          expect(entered.isCompleted, isTrue);
         });
         try {
           await open(find.byType(CustomLoading));
@@ -184,8 +190,10 @@ void main() {
           expect(find.text('Bắt đầu kiểm tra'), findsNothing);
           await clock.advance(tester, 5);
         } finally {
-          release.complete();
-          await tester.runAsync(() => blocked);
+          await tester.runAsync(() async {
+            release.complete();
+            await blocked;
+          });
         }
         await render(() {}, find.text('Bắt đầu kiểm tra'));
         expect(observer.active.value, isFalse);
