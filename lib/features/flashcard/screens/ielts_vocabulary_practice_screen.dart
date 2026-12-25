@@ -45,6 +45,19 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
   final _scores = VocabularyPracticeScoreRepository();
   VocabularyPracticeScore? _originalScore;
   bool _savingScore = false, _scoreSaved = false, _saveFailed = false;
+  bool _leaving = false;
+  bool get _receiptPending =>
+      _current && _originalScore != null && !_scoreSaved;
+  // Install the Back guard while the final advance button is rendered, not
+  // one frame later when a first-round receipt is already being written.
+  bool get _finishingReceipt =>
+      _current &&
+      !_retrying &&
+      !_finished &&
+      _checked &&
+      _index + 1 == _questions.length &&
+      _lease.owner != null &&
+      widget.deckId?.trim().isNotEmpty == true;
   bool get _current =>
       !_expired && _lease.isCurrent && (widget.isCurrent?.call() ?? true);
 
@@ -104,7 +117,9 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
       }
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
-    if (_finished && !_retrying && _lease.owner != null &&
+    if (_finished &&
+        !_retrying &&
+        _lease.owner != null &&
         widget.deckId?.trim().isNotEmpty == true) {
       _originalScore ??= VocabularyPracticeScore.firstRound(
         deckId: widget.deckId!,
@@ -167,8 +182,67 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
 
   void _backToDeck() => Navigator.of(context).maybePop();
 
+  Future<void> _leaveWithPendingReceipt() async {
+    if (!_receiptPending || _savingScore || _leaving) return;
+    _leaving = true;
+    try {
+      // Retry the same immutable first-round receipt, never grade again.
+      await _saveOriginalScore();
+      if (!mounted || !_current || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      if (_scoreSaved) {
+        Navigator.of(context).pop();
+        return;
+      }
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Chưa lưu được điểm lượt đầu'),
+          content: const Text(
+            'Nếu rời bài lúc này, điểm lượt đầu chưa lưu sẽ bị mất. '
+            'Bạn có thể ở lại để thử lưu lại.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Ở lại'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Rời bài'),
+            ),
+          ],
+        ),
+      );
+      if (discard == true &&
+          mounted &&
+          _current &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _leaving = false;
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope<void>(
+        canPop: !_receiptPending && !_finishingReceipt,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          if (_receiptPending) {
+            unawaited(_leaveWithPendingReceipt());
+          } else if (_finishingReceipt &&
+              ModalRoute.of(context)?.isCurrent == true) {
+            // The learner chose to leave before explicitly finishing.
+            Navigator.of(context).pop();
+          }
+        },
+        child: _buildPage(context),
+      );
+
+  Widget _buildPage(BuildContext context) {
     final question = _current && !_finished && _questions.isNotEmpty
         ? _questions[_index]
         : null;
@@ -320,7 +394,11 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
         selected: selected,
         button: true,
         enabled: !_checked,
-        value: correct ? 'Đáp án đúng' : wrong ? 'Bạn đã chọn sai' : null,
+        value: correct
+            ? 'Đáp án đúng'
+            : wrong
+                ? 'Bạn đã chọn sai'
+                : null,
         child: Material(
           color: tint ?? colors.surface,
           clipBehavior: Clip.antiAlias,
