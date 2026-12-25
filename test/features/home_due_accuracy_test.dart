@@ -11,6 +11,7 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
+import 'package:studydeck_ai/features/home/widgets/home_needs_review_card.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/learner_setup.dart';
@@ -281,6 +282,8 @@ void main() {
       expect(find.byType(HomeFoundation), findsOneWidget);
       final home = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
       expect(home.data.suggestionLoading, isTrue);
+      expect(home.data.reviewState, HomeReviewState.loading);
+      expect(home.data.reviewRecommendation, isNull);
       expect(home.data.roadmap.studyTime.goalMinutes, 10);
       expect(find.textContaining('Đang tìm bài phù hợp'), findsOneWidget);
       expect(find.text('Xin chào, Fixture Learner!'), findsOneWidget);
@@ -391,6 +394,9 @@ void main() {
       });
       await tap(find.text('Chưa đọc được lịch ôn'));
       expect(due(), expected);
+      final reviewedHome = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
+      expect(reviewedHome.data.reviewState, HomeReviewState.unavailable);
+      expect(reviewedHome.data.reviewRecommendation, isNull);
       expect(find.text('Chưa đọc được lịch ôn'), findsNothing);
       if (expected == 0) {
         expect(find.text('Chưa có thẻ đến hạn'), findsOneWidget);
