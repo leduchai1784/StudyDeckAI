@@ -260,15 +260,20 @@ void main() {
             () => StudyTimeLedger(now: () => clock.now).today());
         expect(restored?.milliseconds, 10000);
       } finally {
-        await tester.runAsync(() async {
-          await tester.pumpWidget(const SizedBox());
-          router.dispose();
-          observer.active.dispose();
-          observer.revision.dispose();
-          await db.client.auth.signOut(scope: SignOutScope.local);
-          await LearnerSetup.instance.refresh();
-          await tester.pump();
-        });
+        try {
+          await tester.runAsync(() async {
+            await tester.pumpWidget(const SizedBox());
+            router.dispose();
+            observer.active.dispose();
+            observer.revision.dispose();
+            await db.client.auth.signOut(scope: SignOutScope.local);
+            await LearnerSetup.instance.refresh();
+            await tester.pump();
+          });
+        } finally {
+          // Widget-test invariants run before addTearDown callbacks.
+          debugDefaultTargetPlatformOverride = null;
+        }
       }
     });
   }
