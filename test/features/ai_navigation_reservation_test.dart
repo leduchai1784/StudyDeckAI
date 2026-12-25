@@ -55,7 +55,9 @@ void main() {
       )).onTap!;
 
   VoidCallback history(WidgetTester tester) => tester.widget<IconButton>(
-      find.byTooltip('Lịch sử hội thoại')).onPressed!;
+      find.byWidgetPredicate((widget) =>
+          widget is IconButton && widget.tooltip == 'Lịch sử hội thoại'))
+      .onPressed!;
 
   for (final width in [320.0, 390.0]) {
     for (final scenario in ['tutor', 'tools', 'history', 'detail']) {
