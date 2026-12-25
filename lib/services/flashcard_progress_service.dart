@@ -705,12 +705,14 @@ class FlashcardProgressService {
   Future<Map<int, CardLearningStat>> getCardStats(
     String deckId, {
     bool strict = false,
+    bool verifyAnswers = false,
   }) async {
     return _storage.run(() async {
       final prefs = await _storage.open();
       final key = '$_cardStatsPrefix${deckId.toUpperCase()}';
       final jsonStr = prefs.getString(key);
-      if (jsonStr == null || jsonStr.isEmpty) return {};
+      if (jsonStr == null || (!verifyAnswers && jsonStr.isEmpty)) return {};
+      final failOnError = strict || verifyAnswers;
 
       try {
         final Map<String, dynamic> rawMap = jsonDecode(jsonStr);
@@ -719,17 +721,25 @@ class FlashcardProgressService {
           final intId = int.tryParse(k);
           if (intId != null && v is Map<String, dynamic>) {
             final stat = CardLearningStat.fromJson(v);
-            if (strict && stat.wordId != intId) {
+            if (failOnError && stat.wordId != intId) {
               throw const FormatException('Mismatched card ID');
             }
+            // Material completion needs to distinguish an unanswered card
+            // from a timestamp discarded by the tolerant model parser.
+            if (verifyAnswers &&
+                (k != intId.toString() ||
+                    (v['last_reviewed_at'] != null &&
+                        stat.lastReviewedAt == null))) {
+              throw const FormatException('Invalid card answer evidence');
+            }
             result[intId] = stat;
-          } else if (strict) {
+          } else if (failOnError) {
             throw const FormatException('Invalid card progress entry');
           }
         });
         return result;
       } catch (_) {
-        if (strict) rethrow;
+        if (failOnError) rethrow;
         return {};
       }
     });
