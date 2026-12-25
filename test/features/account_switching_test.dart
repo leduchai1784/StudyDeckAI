@@ -135,7 +135,8 @@ void main() {
     await tab('AI');
 
     expect(find.text('AI Tutor'), findsOneWidget);
-    expect(find.text('Agent và đề xuất cá nhân hóa chưa khả dụng.'),
+    expect(find.text('Có gợi ý theo quy tắc'), findsOneWidget);
+    expect(find.text('AI Agent tự động và đề xuất bằng AI chưa khả dụng.'),
         findsOneWidget);
     await tab('Trang chủ');
     // Push/pop keeps the authenticated shell mounted during this test.
