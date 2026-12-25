@@ -1,0 +1,101 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/profile/screens/favorite_words_screen.dart';
+import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+
+Map<String, dynamic> _word(int id, String title) => {
+      'id': id,
+      'title': title,
+      'viword': 'Fixture meaning $id',
+      'description': 'Fixture definition $id',
+      'part_of_speech': 'noun',
+      'transcription': '/wɜːd/',
+      'example': 'A fixture example.',
+      'review_status': 'approved',
+    };
+
+List<Map<String, dynamic>> _catalog() => [
+      {
+        'id': 'base',
+        'words': [
+          _word(101, 'Old favorite'),
+          _word(102, 'Kept favorite'),
+          _word(103, 'New favorite'),
+        ],
+      },
+    ];
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('favorites-snapshot-owner');
+  });
+  tearDown(() => UserScope.instance.selectForTesting(null));
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Favorites intersects completed read with current IDs at $width',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final progress = FlashcardProgressService();
+      await progress.toggleFavoriteWordId(101);
+      await progress.toggleFavoriteWordId(102);
+
+      final started = Completer<void>();
+      final pending = Completer<List<Map<String, dynamic>>>();
+      addTearDown(() {
+        if (!pending.isCompleted) pending.complete(_catalog());
+      });
+      var reads = 0;
+      await tester.pumpWidget(MaterialApp(
+        home: FavoriteWordsScreen(loadCatalog: () {
+          reads++;
+          if (reads == 1) {
+            started.complete();
+            return pending.future;
+          }
+          return Future.value(_catalog());
+        }),
+      ));
+      for (var i = 0; i < 20 && !started.isCompleted; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(started.isCompleted, isTrue);
+
+      // An action in another view updates this device's same-account ledger
+      // while source verification is still in flight.
+      await progress.removeFavoriteWordId(101);
+      await progress.toggleFavoriteWordId(103);
+      expect(await progress.getFavoriteWordIds(), {102, 103});
+      pending.complete(_catalog());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Old favorite'), findsNothing);
+      expect(find.text('Kept favorite'), findsOneWidget);
+      expect(find.text('New favorite'), findsNothing);
+      expect(find.textContaining('1 từ đã lưu chưa xác nhận'), findsOneWidget);
+      expect(await progress.getFavoriteWordIds(), {102, 103});
+
+      final retry = find.text('Tải lại danh sách');
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(reads, 2);
+      expect(find.text('Old favorite'), findsNothing);
+      expect(find.text('Kept favorite'), findsOneWidget);
+      expect(find.text('New favorite'), findsOneWidget);
+      expect(find.textContaining('từ đã lưu chưa xác nhận'), findsNothing);
+      expect(await progress.getFavoriteWordIds(), {102, 103});
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

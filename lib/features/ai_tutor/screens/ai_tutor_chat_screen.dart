@@ -68,13 +68,14 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     _selectedMode = widget.initialMode ?? 'all';
     _draftLease = UserScope.instance.capture();
     final initialPrompt = widget.initialPrompt?.trim();
-    if (_selectedMode == 'studydeck_materials' &&
-        initialPrompt != null &&
-        initialPrompt.isNotEmpty) {
-      // Retain the requested draft before any async history/capability work.
-      // Turning materials off while loading must not expose it to chat.
-      _initialPromptApplied = true;
-      _textController.text = initialPrompt;
+    if (initialPrompt != null && initialPrompt.isNotEmpty) {
+      // Present the entry draft before async history/capability work, so
+      // history completion never replaces an edit made while loading.
+      _initialPromptApplied = _selectedMode == 'studydeck_materials';
+      _textController.value = TextEditingValue(
+        text: initialPrompt,
+        selection: TextSelection.collapsed(offset: initialPrompt.length),
+      );
     }
     _initChat();
     UserScope.instance.addListener(_onUserChanged);
@@ -119,6 +120,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     } catch (error) {
       if (mounted && lease.isCurrent) {
         setState(() {
+          // After a failed history load, a retry is a recovery action, not
+          // consent to automatically submit the entry prompt.
+          _initialPromptApplied = true;
           _historyLoading = false;
           _historyLoadFailed = true;
           _lastError = AiException.messageFor(error);
@@ -139,9 +143,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           widget.initialPrompt!.trim().isNotEmpty) {
         _initialPromptApplied = true;
         final prompt = widget.initialPrompt!.trim();
-        _textController.text = prompt;
-        // Materials deep links are prefilled in initState, never auto-sent.
-        if (_aiService.isAvailable &&
+        // Preserve ordinary entry's existing one-time auto-send only when
+        // its draft was neither edited nor cleared. Materials never auto-send.
+        if (_textController.text == prompt &&
+            _aiService.isAvailable &&
             widget.initialMode != 'studydeck_materials' &&
             _selectedMode != 'studydeck_materials') {
           _sendMessage(prompt, mode: widget.initialMode ?? _selectedMode);
@@ -768,6 +773,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               controller: _textController,
               focusNode: _focusNode,
               enabled: available,
+              onChanged: (_) => _initialPromptApplied = true,
               minLines: 1,
               maxLines: compact ? 2 : 4,
               keyboardType: TextInputType.multiline,

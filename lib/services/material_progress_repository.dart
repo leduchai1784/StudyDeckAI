@@ -230,6 +230,7 @@ class MaterialProgressRepository {
         ipa?.dispose();
       }
     }
+    final verifiedToday = await flashcards.getVerifiedDailyInteractionCount();
     final dueCards = await readSavedDueCount();
     final target = await flashcards.getSavedTargetBand();
     lease.validate();
@@ -241,7 +242,8 @@ class MaterialProgressRepository {
         ],
         targetBand: target,
         dueCards: dueCards,
-        reviewedToday: todayIds.length,
+        reviewedToday: verifiedToday ?? todayIds.length,
+        hasCompleteReviewedTodayEvidence: verifiedToday != null,
         completedDecks: completedDecks,
         hasCompleteDeckEvidence: verified);
   }
