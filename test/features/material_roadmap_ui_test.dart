@@ -12,6 +12,7 @@ import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
 import 'package:studydeck_ai/shared/widgets/material_progress_widgets.dart';
@@ -235,6 +236,44 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  for (final width in [320, 390]) {
+    testWidgets('Interaction count does not report zero for corrupt evidence at $width dp',
+        (tester) async {
+      tester.view.physicalSize = Size(width.toDouble(), 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repo = FixtureRepository();
+      await repo.flashcards.saveDeckCheckpoint('A1', wordIds: [1], index: 0);
+      final storage = UserScopedStorage();
+      const key = 'studydeck_card_stats_v1_A1';
+      const broken = '{"1":{"word_id":1,"deck_id":"A1","last_reviewed_at":"invalid"}}';
+      await storage.run(() async => (await storage.open()).setString(key, broken));
+      await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: MaterialRoadmapScreen(repository: repo)));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('0 thẻ có tương tác hôm nay'), findsNothing);
+      final metric = find.ancestor(
+          of: find.text('Thẻ có tương tác hôm nay'), matching: find.byType(Row));
+      expect(find.descendant(of: metric, matching: find.text('Chưa xác định')),
+          findsOneWidget);
+      expect(await storage.run(() async => (await storage.open()).getString(key)),
+          broken);
+
+      await storage.run(() async => (await storage.open()).remove(key));
+      final retry = find.text('Thử lại số thẻ tương tác');
+      await tester.ensureVisible(retry);
+      await tester.pumpAndSettle();
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: metric, matching: find.text('0')), findsOneWidget);
+      expect(retry, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('Default repository reads real scoped progress after a response',
       (tester) async {
     final cards = MaterialProgressRepository().flashcards;
