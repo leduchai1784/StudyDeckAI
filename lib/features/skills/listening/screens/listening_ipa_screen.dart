@@ -111,11 +111,17 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           if (_approvedReview) {
             _loading = false;
             _loadError = _reviewUnavailable;
+          } else if (_loading) {
+            _loading = false;
+            _loadError = _sessionChanged;
           }
         });
       }
     }
   }
+
+  static const _sessionChanged =
+      'Quay lại và mở lại IPA để tiếp tục bằng tài khoản hiện tại.';
 
   static const _reviewUnavailable =
       'Cặp âm được gợi ý hiện không khả dụng. Hãy kiểm tra kết nối hoặc đăng nhập lại.';
@@ -143,6 +149,13 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   }
 
   Future<void> _load({bool refresh = false}) async {
+    if (!_approvedReview && !_progress.lease.isCurrent) {
+      setState(() {
+        _loading = false;
+        _loadError = _sessionChanged;
+      });
+      return;
+    }
     setState(() {
       _loading = true;
       _loadError = null;
@@ -165,7 +178,14 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             synchronize: (id == null && widget.initialAttemptId == null) ||
                 (selected != null && _canPractice(selected)));
       }
-      if (!mounted || !_progress.lease.isCurrent) return;
+      if (!mounted) return;
+      if (!_progress.lease.isCurrent) {
+        setState(() {
+          _loading = false;
+          _loadError = _sessionChanged;
+        });
+        return;
+      }
       setState(() {
         _categories = categories;
         _loading = false;
@@ -194,7 +214,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           _loading = false;
           _loadError = _approvedReview
               ? _reviewUnavailable
-              : 'Không thể tải cặp âm. Kiểm tra kết nối và thử lại.';
+              : !_progress.lease.isCurrent
+                  ? _sessionChanged
+                  : 'Không thể tải cặp âm. Kiểm tra kết nối và thử lại.';
         });
       }
     }
@@ -555,12 +577,17 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             top: false,
             child: _loading
                 ? const LoadingState(title: 'Đang tải cặp âm IPA…')
-                : _loadError != null
-                    ? ErrorState(
-                        title: 'Chưa tải được bài luyện',
-                        message: _loadError,
-                        onRetry: () => _load(refresh: true))
-                    : _body()),
+                : _loadError == _sessionChanged
+                    ? const AppStatePanel(
+                        kind: LearningStateKind.sessionExpired,
+                        title: 'Phiên học đã thay đổi',
+                        message: _sessionChanged)
+                    : _loadError != null
+                        ? ErrorState(
+                            title: 'Chưa tải được bài luyện',
+                            message: _loadError,
+                            onRetry: () => _load(refresh: true))
+                        : _body()),
         bottomNavigationBar: _page == _IpaPage.practice && _attempt != null
             ? _practiceFooter()
             : null,
