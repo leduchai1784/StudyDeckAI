@@ -90,6 +90,9 @@ class GeminiAiTutorService {
     if (userText.trim().isEmpty) {
       throw const AiException(AiErrorCode.insufficientContext);
     }
+    if (aiTutorPromptTooLong(userText)) {
+      throw const AiChatPromptTooLongException();
+    }
     _sending = true;
     final version = ++_requestVersion;
     try {
