@@ -208,12 +208,12 @@ Deno.test('Gemini valid textual thoughts and optional signatures do not change s
     return Response.json({candidates:[{finishReason:'STOP',content:{parts:[
       {thought:true,text:'synthetic-thought-marker'},
       {thought:true,thoughtSignature:'opaque-test-signature'},
-      {text,thought:false,thoughtSignature:'opaque-final-signature'},
+      {text,thought:false,thoughtSignature:'opaque-final-signature',partMetadata:{label:'synthetic-metadata-marker'}},
     ]}}]});
   };
   const r=await evaluatePairedRag({transports:{deepseek:m.transports.deepseek,gemini}});
   const g=r.metrics.gemini;
   assert(g.invalidProviderResponses===0&&g.rawExactSelections===9&&g.exactSourceQuotes===9);
   assert(g.selectedSections===12&&g.supportedSections===12&&g.correctAbstentions===4);
-  assert(!JSON.stringify(r).includes('opaque-test-signature')&&!JSON.stringify(r).includes('synthetic-thought-marker'));
+  assert(!JSON.stringify(r).includes('opaque-test-signature')&&!JSON.stringify(r).includes('synthetic-thought-marker')&&!JSON.stringify(r).includes('synthetic-metadata-marker'));
 });
