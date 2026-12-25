@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../profile/screens/material_roadmap_screen.dart';
 import '../widgets/ai_navigation_gate.dart';
 
 enum AiTool {
@@ -57,8 +58,11 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
         ),
       ]);
     }
-    if (selected == AiTool.agent || selected == AiTool.recommendation) {
-      return _planningDetail(context, selected);
+    if (selected == AiTool.agent) {
+      return const MaterialRoadmapScreen(agentFocused: true);
+    }
+    if (selected == AiTool.recommendation) {
+      return _recommendationDetail(context);
     }
     final colors = AppColors.of(context);
     final type = Theme.of(context).textTheme;
@@ -111,12 +115,11 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
     ]);
   }
 
-  Widget _planningDetail(BuildContext context, AiTool selected) {
-    final agent = selected == AiTool.agent;
+  Widget _recommendationDetail(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final colors = AppColors.of(context);
     return LearningPage(
-      title: agent ? 'Lộ trình học' : 'Gợi ý bài học',
+      title: 'Gợi ý bài học',
       showBackButton: true,
       children: [
         Card(
@@ -126,22 +129,16 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(selected.icon, size: 28, color: colors.primary),
+                Icon(AiTool.recommendation.icon, size: 28, color: colors.primary),
                 const SizedBox(height: AppSpace.s12),
-                Text(
-                    agent ? 'Gợi ý theo quy tắc' : 'Gợi ý theo tiến độ',
-                    style: type.titleLarge),
+                Text('Gợi ý theo tiến độ', style: type.titleLarge),
                 const SizedBox(height: AppSpace.s8),
                 Text(
-                    agent
-                        ? 'Mở lộ trình để xem mục tiêu đã lưu và chọn “Xem gợi ý hôm nay” theo quỹ thời gian của bạn.'
-                        : 'Trang chủ ưu tiên việc đang học, lượt ôn và gợi ý bài phù hợp theo quy tắc khi có đủ dữ liệu.',
+                    'Trang chủ ưu tiên việc đang học, lượt ôn và gợi ý bài phù hợp theo quy tắc khi có đủ dữ liệu.',
                     style: type.bodyMedium),
                 const SizedBox(height: AppSpace.s8),
                 Text(
-                    agent
-                        ? 'AI Agent tự động chưa khả dụng. Đây không phải kế hoạch do AI sinh hoặc tự lưu.'
-                        : 'Danh sách học liệu do AI xếp hạng chưa khả dụng tại đây. Bạn vẫn có thể tự chọn bài trong học liệu.',
+                    'Danh sách học liệu do AI xếp hạng chưa khả dụng tại đây. Bạn vẫn có thể tự chọn bài trong học liệu.',
                     style: type.bodySmall),
               ],
             ),
@@ -149,12 +146,9 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
         ),
         const SizedBox(height: AppSpace.s16),
         FilledButton.icon(
-          onPressed: () =>
-              _navigation.open(context, agent ? '/profile/roadmap' : '/learning'),
+          onPressed: () => _navigation.open(context, '/learning'),
           icon: const Icon(Icons.arrow_forward_rounded),
-          label: Text(
-              agent ? 'Mở lộ trình gợi ý' : 'Tự chọn học liệu',
-              textAlign: TextAlign.center),
+          label: const Text('Tự chọn học liệu', textAlign: TextAlign.center),
         ),
       ],
     );
