@@ -6,6 +6,7 @@ import '../../../shared/responsive/responsive_builder.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/theme.dart';
 import '../../../app/routes/study_time_tracking.dart';
@@ -47,6 +48,8 @@ class GrammarLessonDetailScreen extends StatefulWidget {
       _GrammarLessonDetailScreenState();
 }
 
+enum _ExactAvailability { ready, denied, failed }
+
 class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
@@ -87,7 +90,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   GrammarRemainingAssessmentService? _remainingAssessment;
   final _exactBackendSections = <String, String>{};
   final _exactChecking = <String>{};
-  final _exactReady = <String, bool>{};
+  final _exactState = <String, _ExactAvailability>{};
   int _exactGeneration = 0;
 
   // Legacy opaque attempts keep their original transport. New exact lessons
@@ -110,7 +113,11 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   bool _exactUnavailable(String sectionId) =>
-      _exactBackendFor(sectionId) != null && _exactReady[sectionId] != true;
+      _exactBackendFor(sectionId) != null &&
+      _exactState[sectionId] != _ExactAvailability.ready;
+
+  bool _exactPending(String sectionId) =>
+      _exactChecking.contains(sectionId) || !_exactState.containsKey(sectionId);
 
   GrammarNounsAssessmentService get _nounsService =>
       _nounsAssessment ??= GrammarNounsAssessmentService(
@@ -128,29 +135,38 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     if (!mounted || lesson == null || sub == null ||
         !_draftStorage.lease.isCurrent ||
         _exactChecking.contains(sub.id) ||
-        (!retry && _exactReady.containsKey(sub.id))) {
+        (!retry && _exactState.containsKey(sub.id))) {
       return;
     }
     final backend = _exactBackendFor(sub.id);
     if (backend == null) return;
     final generation = _exactGeneration;
     setState(() => _exactChecking.add(sub.id));
-    bool available = false;
+    var availability = _ExactAvailability.failed;
     try {
-      if (backend == GrammarNounsAssessmentService.backend) {
-        await _nounsService.checkSection(lesson.id, sub);
-      } else {
-        await _remainingService.checkSection(lesson.id, sub);
+      await (backend == GrammarNounsAssessmentService.backend
+              ? _nounsService.checkSection(lesson.id, sub)
+              : _remainingService.checkSection(lesson.id, sub))
+          .timeout(const Duration(seconds: 15));
+      if (_draftStorage.lease.isCurrent) {
+        availability = _ExactAvailability.ready;
       }
-      available = _draftStorage.lease.isCurrent;
+    } on PostgrestException catch (error) {
+      // These exact RPC responses are definitive audience/consent denials.
+      // Network, missing RPC, unexpected responses and source drift are not.
+      if (error.code == '42501' &&
+          (error.message == 'Release unavailable' ||
+              error.message == 'Learner consent required')) {
+        availability = _ExactAvailability.denied;
+      }
     } catch (_) {
-      // Reference browsing survives unavailable/unreleased/changed scoring.
+      // Reference browsing survives transport and release projection errors.
     }
     if (mounted && _draftStorage.lease.isCurrent && _lesson == lesson &&
         generation == _exactGeneration) {
       setState(() {
         _exactChecking.remove(sub.id);
-        _exactReady[sub.id] = available;
+        _exactState[sub.id] = availability;
       });
     }
   }
@@ -315,7 +331,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       if (mounted) {
         setState(() {
           final exact = _exactBackendFor(sub.id) != null;
-          if (exact) _exactReady[sub.id] = false;
+          if (exact) _exactState[sub.id] = _ExactAvailability.failed;
           _submissionError = exact && _submitted.contains(sub.id)
               ? null
               : 'Chưa thể xác nhận kết quả. Đáp án đã chọn được giữ lại; vui lòng thử lại.';
@@ -391,7 +407,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         setState(() {
           _contentIdentities.clear();
           _exactGeneration++;
-          _exactReady.clear();
+          _exactState.clear();
           _exactChecking.clear();
           _lesson = repoLesson;
           _activeSubtopicIndex = widget.initialSubtopicIndex
@@ -1679,11 +1695,13 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           if (CloudLearningCatalog.enabled && !_reviewed(subtopic.id)) ...[
             Text(
               _exactUnavailable(subtopic.id)
-                  ? (_exactChecking.contains(subtopic.id)
+                  ? (_exactPending(subtopic.id)
                       ? 'Đang kiểm tra khả năng chấm điểm…'
                       : _submitted.contains(subtopic.id)
                           ? 'Đã nộp bài · Chưa tải được phần giải thích.'
-                          : 'Bản tham khảo · Chưa mở chấm điểm phần này.')
+                          : _exactState[subtopic.id] == _ExactAvailability.denied
+                              ? 'Bản tham khảo · Chưa mở chấm điểm phần này cho phiên học.'
+                              : 'Chưa xác minh được khả năng chấm điểm. Vui lòng thử lại.')
                   : 'Nộp đủ câu trong mục để xem đáp án và giải thích.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
@@ -1700,7 +1718,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                         ? 'Đang kiểm tra…'
                         : _submitted.contains(subtopic.id)
                             ? 'Thử lại kết nối'
-                            : 'Thử lại mở chấm điểm'),
+                            : _exactState[subtopic.id] == _ExactAvailability.denied
+                                ? 'Thử lại mở chấm điểm'
+                                : 'Thử lại kiểm tra chấm điểm'),
                   ),
                   TextButton(
                     onPressed: () => _tabController.animateTo(0),
