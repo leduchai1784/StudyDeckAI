@@ -105,7 +105,7 @@ void main() {
             ReadingFullPracticeScore.fromOutcome(
               examId: ReadingFullPracticeScore.testId,
               attemptId: id,
-              answeredCount: 40,
+              answeredCount: day == 2 ? 9 : 40,
               receivedAt: date,
               outcome: {
                 'result_id': id,
@@ -130,6 +130,24 @@ void main() {
         final storage = UserScopedStorage();
         await storage.run(() async {
           final prefs = await storage.open();
+          // Preserve one older receipt from before answeredCount existed.
+          final legacyReading = ReadingFullPracticeScore.fromOutcome(
+            examId: ReadingFullPracticeScore.testId,
+            attemptId: '00000000-0000-4000-8000-000000000003',
+            answeredCount: 35,
+            receivedAt: DateTime.utc(2026, 11, 30),
+            outcome: {
+              'result_id': '00000000-0000-4000-8000-000000000003',
+              'score': 11,
+              'total_questions': 40,
+              'band_score': null,
+              'score_origin': 'server_exact_v1',
+            },
+          ).toJson()..remove('answeredCount');
+          final cachedReading = jsonDecode(
+              prefs.getString(ReadingFullScoreRepository.key)!) as List;
+          await prefs.setString(ReadingFullScoreRepository.key,
+              jsonEncode([...cachedReading, legacyReading]));
           await prefs.setString(
               GrammarScoreRepository.key,
               jsonEncode([
@@ -309,6 +327,11 @@ void main() {
       await open('Đọc 40 câu');
       expect(result('0/40 câu đúng'), findsOneWidget);
       expect(result('32/40 câu đúng'), findsOneWidget);
+      expect(result('11/40 câu đúng'), findsOneWidget);
+      expect(result('Đã trả lời 9/40 · Sai 9 · Bỏ trống 31'), findsOneWidget);
+      expect(result('Đã trả lời 40/40 · Sai 8 · Bỏ trống 0'), findsOneWidget);
+      expect(result('Chưa lưu số câu đã trả lời'), findsOneWidget);
+      expect(result('Nhận kết quả:'), findsNWidgets(3));
       expect(result('Band'), findsNothing);
       await back();
       await open('Nghe chép chính tả');

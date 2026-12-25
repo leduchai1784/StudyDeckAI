@@ -17,6 +17,7 @@ import '../../../services/roadmap_preferences_service.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/entry_check_service.dart';
 import '../../../services/recommendation_service.dart';
+import '../../../services/entry_check_recommendation.dart';
 import '../../../services/vocabulary_review_recommendation.dart';
 import '../../../services/grammar_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
@@ -120,17 +121,11 @@ class _HomeScreenState extends State<HomeScreen> {
       _error = false;
     });
     try {
-      String? name, avatar;
-      final response = await _users.getUserInfo();
-      if (response['success'] == true) {
-        final profile = _users.parseUserData(response);
-        name = (profile?['full_name'] ?? profile?['name']) as String?;
-        avatar = profile?['avatar'] as String?;
-      } else {
-        final cached = await _users.cachedPresentation();
-        name = cached['user_name'];
-        avatar = cached['user_avatar'];
-      }
+      // Home's greeting and local metrics must not wait for remote profile
+      // or recommendation requests.
+      final presentation = await _users.localPresentation();
+      final name = presentation['user_name'];
+      final avatar = presentation['user_avatar'];
       final streak = await _progress.getStreakDays();
       final preferences = await _preferences.load();
       final roadmap = await _roadmap.getDailyGoalSummary(
@@ -180,50 +175,70 @@ class _HomeScreenState extends State<HomeScreen> {
       final priority = preferences.surveyPriority;
       final goal = preferences.goal;
       if (!mounted || !_lease.isCurrent || version != _version) return;
-      final suggestion = await RecommendationService(
-        practiceReview: (allowed, allowGrammar, allowReading) =>
-            VocabularyReviewRecommendation(decks: decks).suggest(
-          allowed,
-          grammar: allowGrammar ? GrammarReviewRecommendation() : null,
-          reading: allowReading ? ReadingReviewRecommendation() : null,
-        ),
-      ).suggest(
-        entryCheck: entryCheck,
-        priority: priority,
-        goal: goal,
-        studyMinutes: preferences.minutes,
-        remainingMinutes: roadmap.studyTime.remainingMinutes,
-        roadmapSkills: preferences.savedSkills,
-        hasContinuing: regular != null || usePersonal || personalChoice,
-        // Only a known positive saved schedule takes review priority.
-        dueCount: dueCount ?? 0,
-      );
-      if (!mounted || !_lease.isCurrent || version != _version) return;
-      setState(
-        () => _data = HomeSnapshot(
-          name: name,
-          avatar: avatar,
+      final hasImmediateAction = regular != null ||
+          usePersonal || personalChoice || (dueCount ?? 0) > 0;
+      HomeSnapshot snapshot(
+        EntryCheckRecommendation? suggestion, {
+        bool findingSuggestion = false,
+      }) =>
+          HomeSnapshot(
+            name: name,
+            avatar: avatar,
+            goal: goal,
+            warmup: entryCheck?.isComplete != true &&
+                (goal == null || goal.trim().isEmpty) &&
+                preferences.skills.isEmpty &&
+                preferences.minutes == null,
+            streak: streak,
+            roadmap: roadmap,
+            suggestionLoading: findingSuggestion,
+            firstLesson: suggestion?.lesson,
+            entryCheckReason: suggestion?.reason,
+            entryCheckAvailable: entryCheck != null && !entryCheck.isComplete,
+            dueCount: dueCount,
+            ownerLease: _lease,
+            continuingDeck: usePersonal ? 'PERSONAL' : regular?.deckId,
+            continuingIndex:
+                candidate != null && usePersonal
+                    ? candidate.index
+                    : (regular?.lastStudiedIndex ?? 0),
+            personalResume: usePersonal ? candidate : null,
+            personalChoiceRequired: personalChoice,
+          );
+
+      // Render the learner's real local state immediately. Recommendation is
+      // optional: the catalog remains usable while a remote read is pending.
+      setState(() {
+        _data = snapshot(null, findingSuggestion: !hasImmediateAction);
+        _loading = false;
+      });
+      if (hasImmediateAction) return;
+
+      EntryCheckRecommendation? suggestion;
+      try {
+        suggestion = await RecommendationService(
+          practiceReview: (allowed, allowGrammar, allowReading) =>
+              VocabularyReviewRecommendation(decks: decks).suggest(
+            allowed,
+            grammar: allowGrammar ? GrammarReviewRecommendation() : null,
+            reading: allowReading ? ReadingReviewRecommendation() : null,
+          ),
+        ).suggest(
+          entryCheck: entryCheck,
+          priority: priority,
           goal: goal,
-          warmup: entryCheck?.isComplete != true &&
-              (goal == null || goal.trim().isEmpty) &&
-              preferences.skills.isEmpty &&
-              preferences.minutes == null,
-          streak: streak,
-          roadmap: roadmap,
-          firstLesson: suggestion?.lesson,
-          entryCheckReason: suggestion?.reason,
-          entryCheckAvailable: entryCheck != null && !entryCheck.isComplete,
-          dueCount: dueCount,
-          ownerLease: _lease,
-          continuingDeck: usePersonal ? 'PERSONAL' : regular?.deckId,
-          continuingIndex:
-              candidate != null && usePersonal
-                  ? candidate.index
-                  : (regular?.lastStudiedIndex ?? 0),
-          personalResume: usePersonal ? candidate : null,
-          personalChoiceRequired: personalChoice,
-        ),
-      );
+          studyMinutes: preferences.minutes,
+          remainingMinutes: roadmap.studyTime.remainingMinutes,
+          roadmapSkills: preferences.savedSkills,
+          hasContinuing: regular != null || usePersonal || personalChoice,
+          // Only a known positive saved schedule takes review priority.
+          dueCount: dueCount ?? 0,
+        );
+      } catch (_) {
+        // Missing optional evidence does not hide Home or its catalog CTA.
+      }
+      if (!mounted || !_lease.isCurrent || version != _version) return;
+      setState(() => _data = snapshot(suggestion));
     } catch (_) {
       if (mounted && _lease.isCurrent && version == _version) {
         setState(() => _error = true);
@@ -273,6 +288,7 @@ class HomeSnapshot {
     this.personalResume,
     this.personalChoiceRequired = false,
     this.firstLesson,
+    this.suggestionLoading = false,
     this.entryCheckReason,
     this.entryCheckAvailable = false,
     this.continuingIndex = 0,
@@ -291,6 +307,7 @@ class HomeSnapshot {
   final bool personalChoiceRequired;
   final int continuingIndex;
   final FirstLessonSuggestion? firstLesson;
+  final bool suggestionLoading;
   final String? entryCheckReason;
   final bool entryCheckAvailable;
 }
@@ -565,7 +582,9 @@ class _HomeFoundationState extends State<HomeFoundation> {
                           ? '$savedDue thẻ đến hạn đã lưu. Ứng dụng kiểm tra thẻ nào có thể ôn khi bạn mở.'
                           : personalChoice
                               ? 'Chọn đúng bộ thẻ để tiếp tục.'
-                              : data.entryCheckReason ??
+                              : data.suggestionLoading
+                                  ? 'Đang tìm bài phù hợp. Bạn vẫn có thể tự chọn bài.'
+                                  : data.entryCheckReason ??
                                   (firstLesson != null
                                       ? 'Bắt đầu với một bài học trong thư viện.'
                                       : 'Khám phá học liệu và chọn nội dung bạn muốn học.'),

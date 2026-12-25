@@ -12,6 +12,15 @@ import '../../../shared/widgets/learn_hub.dart';
 
 typedef _Entry = ({DateTime date, String result});
 
+// Answer coverage comes only from the frozen server-scored receipt. Older
+// receipts have no count; a low score alone cannot distinguish wrong from blank.
+String readingAnswerCoverage(ReadingFullPracticeScore row) {
+  final answered = row.answeredCount;
+  const total = ReadingFullPracticeScore.total;
+  if (answered == null) return 'Chưa lưu số câu đã trả lời';
+  return 'Đã trả lời $answered/$total · Sai ${answered - row.correct} · Bỏ trống ${total - answered}';
+}
+
 enum RetainedSource {
   cefr,
   ielts,
@@ -76,7 +85,8 @@ enum RetainedSource {
             (
               date: row.receivedAt,
               result:
-                  '${row.correct}/${ReadingFullPracticeScore.total} câu đúng'
+                  '${row.correct}/${ReadingFullPracticeScore.total} câu đúng\n'
+                      '${readingAnswerCoverage(row)}'
             ),
         ];
       case dictation:
@@ -118,6 +128,7 @@ class _RetainedHistorySheetState extends State<RetainedHistorySheet> {
   String _date(DateTime date) {
     final prefix =
         widget.source == RetainedSource.grammar ||
+                widget.source == RetainedSource.reading ||
                 widget.source == RetainedSource.cam15Three
             ? 'Nhận kết quả: '
             : '';

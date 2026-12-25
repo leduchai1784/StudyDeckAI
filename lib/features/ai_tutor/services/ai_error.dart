@@ -39,3 +39,14 @@ class AiException implements Exception {
   @override
   String toString() => 'AiException(${code.name})';
 }
+
+/// A malformed local history is not an empty conversation. Keep its contents
+/// until the learner deliberately clears it or a later read succeeds.
+class AiHistoryReadException extends AiException {
+  const AiHistoryReadException() : super(AiErrorCode.invalidResponse);
+
+  @override
+  String get message =>
+      'Chưa đọc được lịch sử trò chuyện. Dữ liệu đã lưu vẫn được giữ nguyên. '
+      'Thử lại hoặc chọn Hội thoại mới để xóa sau khi xác nhận.';
+}

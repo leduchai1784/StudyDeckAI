@@ -79,6 +79,8 @@ void main() {
   var zeroCorrect = false;
   var failSubmit = false, mismatchBegin = false;
   Completer<void>? submitGate;
+  Completer<void>? releaseCheckGate;
+  var releaseTransportFails = false;
   var nounsReleased = false, nounsMismatch = false;
   var remainingReleased = false, remainingMismatch = false;
   final remainingSubmitted = <String, Map<String, dynamic>>{};
@@ -268,8 +270,13 @@ void main() {
             'user_metadata': {'full_name': 'Test learner'},
           };
         } else if (request.url.path.endsWith('/rpc/get_grammar_remaining_section')) {
+          await releaseCheckGate?.future;
+          if (releaseTransportFails) {
+            return http.Response('{"code":"08006","message":"Fixture transport failure"}', 503,
+                request: request, headers: {'content-type': 'application/json'});
+          }
           if (!remainingReleased) {
-            return http.Response('{"message":"release unavailable"}', 403,
+            return http.Response('{"code":"42501","message":"Release unavailable"}', 403,
                 request: request, headers: {'content-type': 'application/json'});
           }
           final body = jsonDecode(request.body) as Map;
@@ -329,8 +336,13 @@ void main() {
             },
           };
         } else if (request.url.path.endsWith('/rpc/get_grammar_nouns_section')) {
+          await releaseCheckGate?.future;
+          if (releaseTransportFails) {
+            return http.Response('{"code":"08006","message":"Fixture transport failure"}', 503,
+                request: request, headers: {'content-type': 'application/json'});
+          }
           if (!nounsReleased) {
-            return http.Response('{"message":"release unavailable"}', 403,
+            return http.Response('{"code":"42501","message":"Release unavailable"}', 403,
                 request: request, headers: {'content-type': 'application/json'});
           }
           final body = jsonDecode(request.body) as Map;
@@ -492,6 +504,8 @@ void main() {
     failReview = false;
     failSubmit = false;
     submitGate = null;
+    releaseCheckGate = null;
+    releaseTransportFails = false;
     mismatchBegin = false;
     nounsReleased = false;
     nounsMismatch = false;
@@ -1315,7 +1329,22 @@ void main() {
       router.push('/grammar/lesson', extra: {'lessonId': 'grm_02_nouns'});
       await settle(tester);
       expect(find.text('Lý thuyết'), findsWidgets);
+      final releaseGate = releaseCheckGate = Completer<void>();
+      addTearDown(() {
+        if (!releaseGate.isCompleted) releaseGate.complete();
+      });
       await toPractice(tester);
+      final loading = find.text('Đang kiểm tra khả năng chấm điểm…');
+      final failed = find.textContaining('Chưa xác minh được khả năng chấm điểm.');
+      final retryCheck = find.text('Thử lại kiểm tra chấm điểm');
+      expect(loading, findsOneWidget);
+      expect(find.textContaining('Chưa mở chấm điểm phần này'), findsNothing);
+      expect(tester.widget<GrammarAnswerOption>(
+          find.byType(GrammarAnswerOption).first).onTap, isNull);
+      releaseGate.complete();
+      releaseCheckGate = null;
+      await settle(tester);
+      expect(loading, findsNothing);
       final unavailable = find.textContaining('Chưa mở chấm điểm phần này');
       final retryRelease = find.text('Thử lại mở chấm điểm');
       expect(unavailable, findsOneWidget);
@@ -1323,14 +1352,24 @@ void main() {
       final option = find.byType(GrammarAnswerOption);
       expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNull);
       await capture(tester, 'nouns-${width.toInt()}-unavailable');
+      releaseTransportFails = true;
+      await tap(tester, retryRelease);
+      expect(failed, findsOneWidget);
+      expect(unavailable, findsNothing);
+      expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNull);
+      expect(calls.where((p) => p.contains('/rpc/begin_grammar_')), isEmpty);
+      releaseTransportFails = false;
       nounsReleased = true;
       nounsMismatch = true;
-      await tap(tester, retryRelease);
-      expect(unavailable, findsOneWidget);
+      await tap(tester, retryCheck);
+      expect(failed, findsOneWidget);
+      expect(unavailable, findsNothing);
       expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNull);
       nounsMismatch = false;
-      await tap(tester, retryRelease);
+      await tap(tester, retryCheck);
       expect(unavailable, findsNothing);
+      expect(failed, findsNothing);
+      expect(loading, findsNothing);
       expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNotNull);
       for (var i = 0; i < nounQuestions.length; i++) {
         expect(find.text('CÂU ${i + 1} / ${nounQuestions.length}'), findsOneWidget);
@@ -1384,7 +1423,22 @@ void main() {
       router.push('/grammar/lesson', extra: {'lessonId': lesson});
       await settle(tester);
       expect(find.text('Lý thuyết'), findsWidgets);
+      final releaseGate = releaseCheckGate = Completer<void>();
+      addTearDown(() {
+        if (!releaseGate.isCompleted) releaseGate.complete();
+      });
       await toPractice(tester);
+      final loading = find.text('Đang kiểm tra khả năng chấm điểm…');
+      final failed = find.textContaining('Chưa xác minh được khả năng chấm điểm.');
+      final retryCheck = find.text('Thử lại kiểm tra chấm điểm');
+      expect(loading, findsOneWidget);
+      expect(find.textContaining('Chưa mở chấm điểm phần này'), findsNothing);
+      expect(tester.widget<GrammarAnswerOption>(
+          find.byType(GrammarAnswerOption).first).onTap, isNull);
+      releaseGate.complete();
+      releaseCheckGate = null;
+      await settle(tester);
+      expect(loading, findsNothing);
       final blocked = find.textContaining('Chưa mở chấm điểm phần này');
       final retryRelease = find.text('Thử lại mở chấm điểm');
       final option = find.byType(GrammarAnswerOption);
@@ -1392,14 +1446,25 @@ void main() {
       expect((await GrammarScoreRepository().readEvidenceForLesson(lesson, subtopicId: section)).correct, isNull);
       expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNull);
       await capture(tester, 'remaining-${width.toInt()}-unavailable');
+      releaseTransportFails = true;
+      await tap(tester, retryRelease);
+      expect(failed, findsOneWidget);
+      expect(blocked, findsNothing);
+      expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNull);
+      expect(calls.where((p) => p.contains('/rpc/begin_grammar_')), isEmpty);
+      releaseTransportFails = false;
       remainingReleased = true;
       remainingMismatch = true;
-      await tap(tester, retryRelease);
-      expect(blocked, findsOneWidget);
+      await tap(tester, retryCheck);
+      expect(failed, findsOneWidget);
+      expect(blocked, findsNothing);
       expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNull);
       remainingMismatch = false;
-      await tap(tester, retryRelease);
+      await tap(tester, retryCheck);
       expect(blocked, findsNothing);
+      expect(failed, findsNothing);
+      expect(loading, findsNothing);
+      expect(tester.widget<GrammarAnswerOption>(option.first).onTap, isNotNull);
       for (var i=0; i<questions.length; i++) {
         expect(find.text('CÂU ${i+1} / ${questions.length}'), findsOneWidget);
         final correct = questions[i]['correctIndex'] as int;
