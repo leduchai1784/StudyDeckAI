@@ -471,6 +471,56 @@ void main() {
     });
   }
 
+  for (final switchOwner in [false, true]) {
+    testWidgets(
+        'Late Reading receipt after UI timeout and Back, switch owner: $switchOwner',
+        (tester) async {
+      final gate = server.submitGate = Completer<void>();
+      addTearDown(() {
+        if (!gate.isCompleted) gate.complete();
+      });
+      await submitBlank(tester, switchOwner ? 390 : 320);
+      for (var i = 0; i < 100 && server.answers == null; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      expect(server.answers, isEmpty);
+      await tester.pump(const Duration(seconds: 21));
+      expect(find.textContaining('Chưa xác nhận được điểm'), findsOneWidget);
+      await tester.tap(find.byTooltip('Quay lại').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Làm đề 40 câu'), findsOneWidget);
+      if (switchOwner) UserScope.instance.selectForTesting('second-reader');
+      gate.complete();
+      // Allow the real transport decoder to deliver the delayed fixture.
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      }
+      expect(find.text('Làm đề 40 câu'), findsOneWidget);
+      expect(find.text('Đúng 0/40 câu'), findsNothing);
+      expect(server.calls.where((name) => name == 'submit_reading_full_exam'),
+          hasLength(1));
+      expect(server.calls, isNot(contains('get_reading_full_exam_review')));
+      final rows = await tester.runAsync(
+          () => ReadingFullScoreRepository().readReceipts());
+      if (switchOwner) {
+        expect(rows, isEmpty);
+        UserScope.instance.selectForTesting('fixture-reader');
+        expect(await tester.runAsync(
+            () => ReadingFullScoreRepository().readReceipts()), isEmpty);
+      } else {
+        expect(rows, hasLength(1));
+        expect(rows!.single.attemptId, _attempt);
+        expect(rows.single.correct, 0);
+        expect(rows.single.answeredCount, 0);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final throwOnFailure in [false, true]) {
     testWidgets('retry local save without resubmit, throw: $throwOnFailure',
         (tester) async {
