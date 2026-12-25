@@ -133,23 +133,26 @@ void main() {
     expect(find.byType(AiHistoryScreen), findsOneWidget);
   });
 
-  testWidgets('Detail reserves route before a competing Tutor action',
+  testWidgets('Agent detail keeps a single reserved roadmap action',
       (tester) async {
     final router = await render(tester, 390);
     await tap(tester, find.text('AI Learning Agent'));
+    expect(find.byType(FilledButton), findsOneWidget);
+    expect(find.widgetWithText(StitchBentoCard, 'Hỏi AI Tutor'), findsNothing);
     final openRoadmap = filled(tester, 'Mở lộ trình gợi ý');
-    final openTutor = tester.widget<StitchBentoCard>(
-        find.widgetWithText(StitchBentoCard, 'Hỏi AI Tutor')).onTap!;
     openRoadmap();
-    openTutor();
+    openRoadmap();
     await tester.pumpAndSettle();
     expect(find.byType(MaterialRoadmapScreen), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byType(AiToolDetailScreen), findsOneWidget);
-    await tap(tester, find.text('Hỏi AI Tutor'));
-    expect(find.byType(TextField), findsOneWidget);
+    await tap(tester, find.text('Mở lộ trình gợi ý'));
+    expect(find.byType(MaterialRoadmapScreen), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(AiToolDetailScreen), findsOneWidget);
   });
 
   testWidgets('Expired history callback cannot open another account chat',
