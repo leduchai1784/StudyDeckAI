@@ -51,6 +51,19 @@ class _CefrVocabularyPracticeScreenState
   VocabularyPracticeScore? _originalScore;
   int? _originalCorrect, _originalTotal;
   bool _savingScore = false, _scoreSaved = false, _saveFailed = false;
+  bool _leaving = false;
+  bool get _receiptPending =>
+      _current && _originalScore != null && !_scoreSaved;
+  // Install the Back guard while the final advance button is rendered, not
+  // one frame later when a first-round receipt is already being written.
+  bool get _finishingReceipt =>
+      _current &&
+      !_retrying &&
+      !_finished &&
+      _checked &&
+      _index + 1 == _questions.length &&
+      _lease.owner != null &&
+      widget.deckId?.trim().isNotEmpty == true;
   bool get _current =>
       !_expired && _lease.isCurrent && (widget.isCurrent?.call() ?? true);
 
@@ -88,7 +101,10 @@ class _CefrVocabularyPracticeScreenState
   /// Both missed-only and full restarts are extra practice in this route.
   /// A new route, not a restart, begins another scored first round.
   void _startReview(List<CefrPracticeQuestion> questions) {
-    if (!_current || !_finished || _originalTotal == null || questions.isEmpty) {
+    if (!_current ||
+        !_finished ||
+        _originalTotal == null ||
+        questions.isEmpty) {
       return;
     }
     setState(() {
@@ -103,7 +119,13 @@ class _CefrVocabularyPracticeScreenState
   }
 
   void _check(CefrPracticeQuestion question) {
-    if (!_current || _finished || _checked || _selected == null) return;
+    if (!_current ||
+        _finished ||
+        _checked ||
+        _selected == null ||
+        !identical(_questions[_index], question)) {
+      return;
+    }
     setState(() {
       _checked = true;
       if (_selected != question.correctIndex) _missed.add(question);
@@ -134,7 +156,9 @@ class _CefrVocabularyPracticeScreenState
         _checked = false;
       }
     });
-    if (_finished && !_retrying && _lease.owner != null &&
+    if (_finished &&
+        !_retrying &&
+        _lease.owner != null &&
         widget.deckId?.trim().isNotEmpty == true) {
       _originalScore ??= VocabularyPracticeScore.firstRound(
         deckId: widget.deckId!,
@@ -182,7 +206,51 @@ class _CefrVocabularyPracticeScreenState
         ],
       );
 
-  void _backToDeck() => Navigator.of(context).pop();
+  void _backToDeck() => Navigator.of(context).maybePop();
+
+  Future<void> _leaveWithPendingReceipt() async {
+    if (!_receiptPending || _savingScore || _leaving) return;
+    _leaving = true;
+    try {
+      // Retry the same immutable first-round receipt, never grade again.
+      await _saveOriginalScore();
+      if (!mounted || !_current || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      if (_scoreSaved) {
+        Navigator.of(context).pop();
+        return;
+      }
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Chưa lưu được điểm lượt đầu'),
+          content: const Text(
+            'Nếu rời bài lúc này, điểm lượt đầu chưa lưu sẽ bị mất. '
+            'Bạn có thể ở lại để thử lưu lại.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Ở lại'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Rời bài'),
+            ),
+          ],
+        ),
+      );
+      if (discard == true &&
+          mounted &&
+          _current &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _leaving = false;
+    }
+  }
 
   String _displayFirstLetter(String value) {
     if (value.isEmpty) return value;
@@ -191,7 +259,22 @@ class _CefrVocabularyPracticeScreenState
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope<void>(
+        canPop: !_receiptPending && !_finishingReceipt,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          if (_receiptPending) {
+            unawaited(_leaveWithPendingReceipt());
+          } else if (_finishingReceipt &&
+              ModalRoute.of(context)?.isCurrent == true) {
+            // The learner chose to leave before explicitly finishing.
+            Navigator.of(context).pop();
+          }
+        },
+        child: _buildPage(context),
+      );
+
+  Widget _buildPage(BuildContext context) {
     if (!_current) {
       return Scaffold(
         appBar: AppBar(title: const Text('Luyện từ')),
@@ -275,7 +358,14 @@ class _CefrVocabularyPracticeScreenState
                               selected: _selected == i,
                               checked: _checked,
                               correct: question.correctIndex == i,
-                              onTap: () => setState(() => _selected = i),
+                              onTap: () {
+                                if (_current &&
+                                    !_finished &&
+                                    !_checked &&
+                                    identical(_questions[_index], question)) {
+                                  setState(() => _selected = i);
+                                }
+                              },
                             ),
                           ),
                         if (_checked) ...[
@@ -529,7 +619,8 @@ class _CefrOption extends StatelessWidget {
             marked ? LearnHub.ink : colors.onSurface,
           ),
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.button)),
+            RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.button)),
           ),
           side: WidgetStatePropertyAll(
             BorderSide(color: border, width: selected || marked ? 2 : 1),
