@@ -140,7 +140,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       if (image != null && current()) {
         final bytes = await image.readAsBytes();
-        if (!current()) return;
+        if (!mounted || !_lease.isCurrent || _lease.owner == null) return;
 
         await AvatarEditorDialog.show(
           context,
@@ -196,7 +196,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         );
       }
     } catch (e) {
-      if (!current()) return;
+      if (!mounted || !_lease.isCurrent || _lease.owner == null) return;
       setState(() {
         _isUpdatingAvatar = false;
       });

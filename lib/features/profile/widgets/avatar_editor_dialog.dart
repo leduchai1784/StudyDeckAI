@@ -113,7 +113,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
         frame.image.dispose();
       }
     } catch (_) {
-      if (_current) {
+      if (mounted && widget.lease.isCurrent) {
         setState(() => _isLoadingImage = false);
         Navigator.of(context).pop(false);
       }
@@ -284,7 +284,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
       }
 
       final success = await widget.onConfirm(croppedBytes);
-      if (!_current) return;
+      if (!mounted || !widget.lease.isCurrent) return;
 
       if (success) {
         Navigator.of(context).pop(true);
@@ -292,7 +292,7 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
         setState(() => _isSubmitting = false);
       }
     } catch (e) {
-      if (_current) {
+      if (mounted && widget.lease.isCurrent) {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
