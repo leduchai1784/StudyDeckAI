@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../app/routes/study_time_tracking.dart';
+import '../../../core/storage/user_scope.dart';
 import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
@@ -45,6 +47,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   final EduwordsService _eduwordsService = EduwordsService();
   final FlashcardProgressService _progressService = FlashcardProgressService();
   final TtsService _ttsService = TtsService();
+  final UserLease _lease = UserScope.instance.capture();
+  bool get _current => mounted && _lease.isCurrent;
 
   bool _isLoading = true;
   bool _loadError = false;
@@ -61,19 +65,28 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_scopeChanged);
     _ttsService.init();
     _generateQuiz();
   }
 
   @override
   void dispose() {
+    UserScope.instance.removeListener(_scopeChanged);
     _autoAdvance?.cancel();
     _ttsService.stop();
     super.dispose();
   }
 
+  void _scopeChanged() {
+    if (!mounted || _lease.isCurrent) return;
+    _autoAdvance?.cancel();
+    _ttsService.stop();
+    setState(() {});
+  }
+
   Future<void> _generateQuiz() async {
-    if (!mounted || _savingResult) return;
+    if (!_current || _savingResult) return;
     _autoAdvance?.cancel();
     setState(() {
       _isLoading = true;
@@ -84,10 +97,11 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
       final grouped = await _eduwordsService
           .fetchWordsByLevel()
           .timeout(const Duration(seconds: 20));
+      if (!_current) return;
       final words = wordsForDeck(grouped, upperKey);
 
       if (words.isEmpty) {
-        if (mounted) {
+        if (_current) {
           setState(() {
             _isLoading = false;
             _questions = [];
@@ -141,7 +155,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
         ));
       }
 
-      if (mounted) {
+      if (_current) {
         setState(() {
           _questions = questions;
           _currentIndex = 0;
@@ -155,20 +169,21 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
         _playCurrentWordAudio();
       }
     } catch (_) {
-      if (mounted) setState(() => _loadError = true);
+      if (_current) setState(() => _loadError = true);
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (_current) setState(() => _isLoading = false);
     }
   }
 
   void _playCurrentWordAudio() {
-    if (_questions.isNotEmpty && _currentIndex < _questions.length) {
+    if (_current && _questions.isNotEmpty && _currentIndex < _questions.length) {
       _ttsService.speak(_questions[_currentIndex].word.title);
     }
   }
 
   void _selectAnswer(int displayedIndex, int optionIndex) {
-    if (_currentIndex != displayedIndex || _hasAnswered || _isQuizFinished) {
+    if (!_current || _currentIndex != displayedIndex ||
+        _hasAnswered || _isQuizFinished || _isLoading || _loadError) {
       return;
     }
 
@@ -192,13 +207,13 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
 
     _autoAdvance?.cancel();
     _autoAdvance = Timer(const Duration(milliseconds: 1400), () {
-      if (mounted) _goToNextQuestion(displayedIndex);
+      if (_current) _goToNextQuestion(displayedIndex);
     });
   }
 
   void _goToNextQuestion(int displayedIndex) {
-    if (_currentIndex != displayedIndex ||
-        !_hasAnswered ||
+    if (!_current || _currentIndex != displayedIndex ||
+        _isLoading || _loadError || !_hasAnswered ||
         _isQuizFinished ||
         _savingResult) {
       return;
@@ -217,7 +232,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   }
 
   Future<void> _finishQuiz() async {
-    if (_savingResult || _isQuizFinished) return;
+    if (!_current || _savingResult || _isQuizFinished) return;
     setState(() => _savingResult = true);
     final total = _questions.length;
     final double score = total > 0 ? (_correctAnswers / total) * 100 : 0.0;
@@ -233,20 +248,43 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
 
     try {
       await _progressService.recordQuizResult(session);
-      if (mounted) setState(() => _isQuizFinished = true);
+      if (_current) setState(() => _isQuizFinished = true);
     } catch (_) {
-      if (mounted) {
+      if (mounted && _lease.isCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Chưa lưu được kết quả. Vui lòng thử lại.'),
         ));
       }
     } finally {
-      if (mounted) setState(() => _savingResult = false);
+      if (_current) setState(() => _savingResult = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    // The route itself can contain a loader, a retry, no questions or a
+    // score-only summary. None are actual quiz practice.
+    return StudyTimeRoutePhase(
+      active: _lease.isCurrent && !_isLoading && !_loadError &&
+          !_savingResult && !_isQuizFinished && _questions.isNotEmpty,
+      child: _buildQuizPage(context),
+    );
+  }
+
+  Widget _buildQuizPage(BuildContext context) {
+    if (!_lease.isCurrent) {
+      return const LearningPage(
+        title: 'Kiểm tra từ vựng',
+        showBackButton: true,
+        children: [
+          LearningStatePanel(
+            kind: LearningStateKind.error,
+            title: 'Tài khoản đã thay đổi',
+            message: 'Hãy quay lại và mở bài kiểm tra lần nữa.',
+          ),
+        ],
+      );
+    }
     if (_loadError) {
       return LearningPage(
           title: widget.deckTitle,
@@ -365,7 +403,9 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                     ),
                   const SizedBox(height: AppSpace.s12),
                   InkWell(
-                    onTap: () => _ttsService.speak(currentQ.word.title),
+                    onTap: () {
+                      if (_current) _ttsService.speak(currentQ.word.title);
+                    },
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
