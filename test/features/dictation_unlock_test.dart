@@ -202,6 +202,11 @@ void main() {
         theme: AppTheme.lightTheme,
         home: const ListeningDictationScreen(exercise: exercise),
       ));
+      // Native player creation/stop may finish without requesting another
+      // frame; pump bounded time until the TTS gate is actually reached.
+      for (var tick = 0; tick < 20 && firstStop; tick++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
       await tester.pumpAndSettle();
       expect(firstStop, isFalse);
       expect(spoken, isEmpty);
@@ -222,7 +227,9 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     });
+  }
 
+  for (final width in [320.0, 390.0]) {
     testWidgets('Dictation answer states at ${width}dp', (tester) async {
       SharedPreferences.setMockInitialValues({});
       UserScope.instance.selectForTesting('dictation-widget-owner');
