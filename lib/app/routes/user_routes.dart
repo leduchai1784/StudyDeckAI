@@ -103,7 +103,7 @@ MaterialPage<void> _studyPage(GoRouterState state, Widget child,
 List<RouteBase> get userRoutes => [
       GoRoute(
           path: '/entry-check',
-          pageBuilder: (context, state) => _studyPage(state, const EntryCheckScreen())),
+          builder: (context, state) => const EntryCheckScreen()),
       for (final path in [
         '/entry',
         '/setup-loading',

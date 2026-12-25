@@ -60,6 +60,28 @@ class _FailGrammarReceiptOnce extends InMemorySharedPreferencesStore {
   }
 }
 
+class _FailGrammarCompletionOnce extends InMemorySharedPreferencesStore {
+  _FailGrammarCompletionOnce({required this.throwOnFailure}) : super.empty();
+  final bool throwOnFailure;
+  int completionWrites = 0;
+
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (key.startsWith('flutter.user:') && value is String) {
+      final values = (jsonDecode(value) as Map)['values'] as Map;
+      final completed = values['studydeck_all_completed_lessons_v1'];
+      if (completed is List && completed.contains('grm_test')) {
+        completionWrites++;
+        if (completionWrites == 1) {
+          if (throwOnFailure) throw StateError('Fixture completion write failed');
+          return false;
+        }
+      }
+    }
+    return super.setValue(type, key, value);
+  }
+}
+
 class _TimeboxPlanRepo extends MaterialProgressRepository {
   _TimeboxPlanRepo(this.dueCards) : super(loadIpa: false);
   final int dueCards;
@@ -1366,6 +1388,73 @@ void main() {
           hasLength(1));
       expect(store.receiptWrites.length, greaterThanOrEqualTo(2));
       expect(store.receiptWrites.toSet(), hasLength(1));
+    });
+  }
+
+  for (final (width, height, scale, throwOnFailure) in const [
+    (320.0, 568.0, 1.5, false),
+    (390.0, 844.0, 1.0, true),
+  ]) {
+    testWidgets('Grammar completion retry preserves graded review at $width',
+        (tester) async {
+      if (!CloudLearningCatalog.enabled) return;
+      final originalStore = SharedPreferencesStorePlatform.instance;
+      final store = _FailGrammarCompletionOnce(throwOnFailure: throwOnFailure);
+      SharedPreferencesStorePlatform.instance = store;
+      addTearDown(() => SharedPreferencesStorePlatform.instance = originalStore);
+      final router = await open(tester, '/learning', Size(width, height), scale);
+      router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+      await settle(tester);
+      await toPractice(tester);
+
+      final options = find.byType(GrammarAnswerOption);
+      await tap(tester, options.at(2));
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, options.at(1));
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, options.at(2));
+      await tap(tester, find.text('Nộp bài để kiểm tra'));
+
+      // Server score and review already succeeded; only the owner envelope
+      // carrying lesson completion was rejected (no speculative cache value).
+      expect(tester.takeException(), isNull);
+      expect(store.completionWrites, 1);
+      expect(find.text('Chưa lưu được tiến độ bài học.'), findsOneWidget);
+      expect(find.textContaining('Tiến độ đã được ghi nhận'), findsNothing);
+      expect(tester.widget<GrammarAnswerOption>(options.at(2)).answered, isTrue);
+      final receipt = await GrammarScoreRepository().readEvidenceForLesson(
+          'grm_test', subtopicId: 'test-sub');
+      expect((receipt.correct, receipt.total, receipt.count), (2, 3, 1));
+      expect(await RoadmapProgressService().getAllCompletedLessonIds(),
+          isNot(contains('grm_test')));
+      expect(await RoadmapProgressService().getTodayCompletedLessonIds(),
+          isNot(contains('grm_test')));
+
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, find.text('Câu tiếp theo'));
+      await tap(tester, find.text('Xem kết quả'));
+      expect(find.text('Đúng 2/3 câu'), findsOneWidget);
+      await tap(tester, find.text('Về tab Bài tập'));
+      expect(find.text('Chưa lưu được tiến độ bài học.'), findsOneWidget);
+
+      final beforeRetry = List.of(calls);
+      await rapidTaps(tester, find.text('Thử lại lưu tiến độ'));
+      expect(find.text('Chưa lưu được tiến độ bài học.'), findsNothing);
+      expect(find.textContaining('Tiến độ đã được ghi nhận'), findsOneWidget);
+      expect(await RoadmapProgressService().getAllCompletedLessonIds(),
+          contains('grm_test'));
+      expect(await RoadmapProgressService().getTodayCompletedLessonIds(),
+          ['grm_test']);
+      expect(store.completionWrites, 2);
+      expect(calls, beforeRetry);
+      expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')),
+          hasLength(1));
+      expect(calls.where((p) => p.endsWith('/rpc/get_assessment_review')),
+          hasLength(1));
+      final after = await GrammarScoreRepository().readEvidenceForLesson(
+          'grm_test', subtopicId: 'test-sub');
+      expect((after.correct, after.total, after.count), (2, 3, 1));
+      expect(tester.takeException(), isNull);
     });
   }
 
