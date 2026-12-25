@@ -44,22 +44,78 @@ class MaterialProgressRepository {
 
   Future<MaterialProgressSnapshot> load() async {
     lease.validate();
-    final decks = await flashcards.getAllDeckProgress();
+    // Profile validates the local index and private ledger. Its status-based
+    // number cannot establish completion of a material's current card IDs.
+    var verified = await flashcards.getVerifiedCompletedDeckCount() != null;
+    lease.validate();
+    // Per-deck answers can exist without a shared PERSONAL checkpoint.
+    // Count them once, independently of tracked catalog sessions.
+    var completedDecks = 0;
+    try {
+      completedDecks = await flashcards.completedPersonalDecks();
+    } on UserScopeException {
+      rethrow;
+    } catch (_) {
+      verified = false;
+    }
+    Map<String, UserDeckProgress> decks;
+    try {
+      decks = await flashcards.getAllDeckProgress(strict: true);
+    } on UserScopeException {
+      rethrow;
+    } catch (_) {
+      verified = false;
+      // Keep readable lessons accessible even if a sibling row is missing.
+      try {
+        decks = await flashcards.getAllDeckProgress();
+      } on UserScopeException {
+        rethrow;
+      } catch (_) {
+        decks = {};
+      }
+    }
     final grouped = {
       for (final m in MaterialModule.values) m: <MaterialActivity>[]
     };
     final errors = <MaterialModule, String>{};
     final todayIds = <int>{};
     final now = DateTime.now();
-    var completedDecks = 0;
     for (final deck in decks.values) {
-      final stats = await flashcards.getCardStats(deck.deckId);
-      final ids = deck.contentWordIds?.toSet();
+      final key = deck.deckId.toUpperCase();
+      final personal = key == 'PERSONAL';
+      final review = key == 'SM2_REVIEW';
+      Map<int, CardLearningStat> stats = {};
+      Set<int>? ids;
+      try {
+        stats = await flashcards.getCardStats(key,
+            verifyAnswers: !personal && !review);
+        if (!personal && !review) {
+          final content = deck.contentWordIds?.toSet();
+          if (content != null &&
+              content.isNotEmpty &&
+              content.length == deck.totalCards &&
+              content.length == deck.contentWordIds!.length) {
+            ids = content;
+          }
+        }
+      } on UserScopeException {
+        rethrow;
+      } catch (_) {
+        if (!review) verified = false;
+      }
+      if (!personal && !review && ids == null) verified = false;
       final answered = stats.values
           .where((s) =>
               s.lastReviewedAt != null &&
               (ids == null || ids.contains(s.wordId)))
           .toList();
+      if (ids != null &&
+          (answered.length < deck.completedCards ||
+              answered.any((s) => s.deckId.toUpperCase() != key))) {
+        // A saved counter alone cannot replace missing answer evidence.
+        verified = false;
+        ids = null;
+      }
       for (final stat in stats.values) {
         final date = stat.lastReviewedAt?.toLocal();
         if (date != null &&
@@ -74,13 +130,7 @@ class MaterialProgressRepository {
       final total = ids?.length;
       final complete =
           done != null && total != null && total > 0 && done == total;
-      final key = deck.deckId.toUpperCase();
-      if (key == 'PERSONAL') {
-        // The shared checkpoint is not a separate completed deck.
-        completedDecks += await flashcards.completedPersonalDecks();
-      } else if (complete) {
-        ++completedDecks;
-      }
+      if (!personal && !review && complete) ++completedDecks;
       final module = _vocabularyModule(key, deck.catalogCollection);
       if (module == null) continue;
       grouped[module]!.add(MaterialActivity(
@@ -192,7 +242,8 @@ class MaterialProgressRepository {
         targetBand: target,
         dueCards: dueCards,
         reviewedToday: todayIds.length,
-        completedDecks: completedDecks);
+        completedDecks: completedDecks,
+        hasCompleteDeckEvidence: verified);
   }
 
   /// Read-only overview. An existing activity ledger is not a full catalog.

@@ -54,7 +54,8 @@ class AiToolDetailScreen extends StatelessWidget {
     final type = Theme.of(context).textTheme;
     final practice = selected == AiTool.writing || selected == AiTool.speaking;
     final description = switch (selected) {
-      AiTool.agent => 'Lập và điều chỉnh kế hoạch học theo mục tiêu của bạn.',
+      AiTool.agent =>
+        'Xem gợi ý học theo mục tiêu và quỹ thời gian của bạn.',
       AiTool.recommendation =>
         'Tìm học liệu phù hợp với trình độ và lịch sử học.',
       AiTool.writing => 'Chọn đề bài, tham khảo học liệu và luyện viết.',
@@ -62,7 +63,7 @@ class AiToolDetailScreen extends StatelessWidget {
     };
     final unavailable = switch (selected) {
       AiTool.agent =>
-        'Agent chưa khả dụng. Hiện chưa thể tạo, lưu hoặc tự điều chỉnh kế hoạch học.',
+        'AI Agent tự động chưa khả dụng. Bạn có thể xem gợi ý theo quy tắc: chọn “Xem gợi ý hôm nay” trong lộ trình. Đây không phải kế hoạch do AI sinh hoặc tự lưu.',
       AiTool.recommendation =>
         'Đề xuất cá nhân hóa chưa khả dụng. Hiện chưa có danh sách học liệu được AI xếp hạng cho tài khoản của bạn.',
       AiTool.writing =>
@@ -85,14 +86,23 @@ class AiToolDetailScreen extends StatelessWidget {
           Text(description, style: type.bodyLarge),
         ]),
       ),
-      LearningSection(practice ? 'Luyện tập hiện có' : 'Trạng thái chức năng'),
+      LearningSection(practice
+          ? 'Luyện tập hiện có'
+          : selected == AiTool.agent
+              ? 'Gợi ý hiện có'
+              : 'Trạng thái chức năng'),
       Card(
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.s16),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(practice ? 'Luyện tập với học liệu' : 'Chưa khả dụng',
+            Text(
+                practice
+                    ? 'Luyện tập với học liệu'
+                    : selected == AiTool.agent
+                        ? 'Gợi ý theo quy tắc'
+                        : 'Chưa khả dụng',
                 style: type.titleMedium),
             const SizedBox(height: AppSpace.s8),
             Text(unavailable, style: type.bodyMedium),
@@ -102,6 +112,7 @@ class AiToolDetailScreen extends StatelessWidget {
       const SizedBox(height: AppSpace.s16),
       FilledButton.icon(
         onPressed: () => context.push(switch (selected) {
+          AiTool.agent => '/profile/roadmap',
           AiTool.writing => '/writing',
           AiTool.speaking => '/speaking',
           _ => '/learning',
@@ -109,6 +120,7 @@ class AiToolDetailScreen extends StatelessWidget {
         icon: const Icon(Icons.arrow_forward_rounded),
         label: Text(
             switch (selected) {
+              AiTool.agent => 'Mở lộ trình gợi ý',
               AiTool.writing => 'Chọn bài luyện viết',
               AiTool.speaking => 'Chọn chủ đề luyện nói',
               _ => 'Khám phá học liệu',
