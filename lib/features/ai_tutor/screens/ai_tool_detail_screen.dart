@@ -156,12 +156,6 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
               agent ? 'Mở lộ trình gợi ý' : 'Tự chọn học liệu',
               textAlign: TextAlign.center),
         ),
-        if (!agent)
-          TextButton(
-            onPressed: () => _navigation.open(context, '/'),
-            child: const Text('Xem gợi ý trên Trang chủ',
-                textAlign: TextAlign.center),
-          ),
       ],
     );
   }
