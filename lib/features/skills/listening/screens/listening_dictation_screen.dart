@@ -43,6 +43,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   int _currentIndex = 0;
   bool _isPlaying = false;
+  int _playbackGeneration = 0;
   bool _showHint = false;
   bool _isChecked = false;
   bool _isRevealed = false;
@@ -65,6 +66,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   bool _expired = false;
   bool _savingScore = false, _scoreSaved = false, _saveFailed = false;
   bool get _current => !_expired && _lease.isCurrent;
+
+  bool _isActivePlayback(int generation) =>
+      mounted && _current && generation == _playbackGeneration;
 
   @override
   void initState() {
@@ -183,6 +187,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   @override
   void dispose() {
     UserScope.instance.removeListener(_accountChanged);
+    ++_playbackGeneration;
     _playerStateSub?.cancel();
     _audioPlayer.dispose();
     try {
@@ -200,68 +205,77 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
-  Future<void> _stopAllAudio() async {
+  Future<void> _stopAllAudio({int? generation}) async {
+    final request = generation ?? ++_playbackGeneration;
     try {
       await _audioPlayer.stop();
     } catch (_) {}
+    // A delayed stop belonging to a previous sentence must not launch any
+    // additional TTS commands after a newer request has taken ownership.
+    if (request != _playbackGeneration) return;
     try {
       await _flutterTts.stop();
     } catch (_) {}
-    if (mounted) setState(() => _isPlaying = false);
+    if (mounted && request == _playbackGeneration) {
+      setState(() => _isPlaying = false);
+    }
   }
 
-  void _playCurrentSentence({required bool isSlow}) async {
-    if (!_current || _isFinished) return;
-    final sentence = _exercise.sentences[_currentIndex];
-    final speed = isSlow ? 0.75 : 1.0;
+  void _playCurrentSentence({required bool isSlow}) {
+    if (!_current || _isFinished || _exercise.sentences.isEmpty) return;
+    unawaited(
+      _playSentence(_exercise.sentences[_currentIndex], isSlow: isSlow),
+    );
+  }
 
-    await _stopAllAudio();
-    if (!mounted || !_current) return;
+  void _playSpecificSentence(DictationSentence sentence) {
+    if (!_current) return;
+    unawaited(_playSentence(sentence, isSlow: false));
+  }
+
+  Future<void> _playSentence(DictationSentence sentence,
+      {required bool isSlow}) async {
+    final generation = ++_playbackGeneration;
+    final speed = isSlow ? 0.75 : 1.0;
+    await _stopAllAudio(generation: generation);
+    if (!_isActivePlayback(generation)) return;
 
     if (sentence.audioUrl != null && sentence.audioUrl!.trim().isNotEmpty) {
       try {
         await _audioPlayer.setPlaybackRate(speed);
-        if (!mounted || !_current) return;
+        if (!_isActivePlayback(generation)) return;
         await _audioPlayer.play(UrlSource(sentence.audioUrl!.trim()));
-        if (mounted) setState(() => _isPlaying = true);
+        if (_isActivePlayback(generation)) {
+          setState(() => _isPlaying = true);
+        }
         return;
       } catch (_) {
-        // Fallback to TTS if network audio playback fails
+        // Fall back only if this is still the requested sentence.
       }
     }
 
-    _speakTts(sentence.targetText, isSlow: isSlow);
-  }
-
-  void _playSpecificSentence(DictationSentence sentence) async {
-    if (!_current) return;
-    await _stopAllAudio();
-    if (!mounted || !_current) return;
-    if (sentence.audioUrl != null && sentence.audioUrl!.trim().isNotEmpty) {
-      try {
-        await _audioPlayer.setPlaybackRate(1.0);
-        if (!mounted || !_current) return;
-        await _audioPlayer.play(UrlSource(sentence.audioUrl!.trim()));
-        if (mounted) setState(() => _isPlaying = true);
-        return;
-      } catch (_) {
-        // Fallback to TTS if network audio fails
-      }
+    if (_isActivePlayback(generation)) {
+      await _speakTts(sentence.targetText,
+          isSlow: isSlow, generation: generation);
     }
-    _speakTts(sentence.targetText, isSlow: false);
   }
 
-  void _speakTts(String text, {required bool isSlow}) async {
+  Future<void> _speakTts(String text,
+      {required bool isSlow, required int generation}) async {
+    if (!_isActivePlayback(generation)) return;
     try {
       await _flutterTts.stop();
-      if (!mounted || !_current) return;
+      if (!_isActivePlayback(generation)) return;
       setState(() => _isPlaying = true);
       await _flutterTts.setLanguage(_selectedAccent);
+      if (!_isActivePlayback(generation)) return;
       await _flutterTts.setSpeechRate(isSlow ? 0.30 : 0.46);
-      if (!mounted || !_current) return;
+      if (!_isActivePlayback(generation)) return;
       await _flutterTts.speak(text);
     } catch (_) {
-      if (mounted) setState(() => _isPlaying = false);
+      if (_isActivePlayback(generation)) {
+        setState(() => _isPlaying = false);
+      }
     }
   }
 
@@ -389,6 +403,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     final incorrect = _evidence.toReview(_exercise.sentences);
     if (incorrect.isEmpty) return;
     _reviewOpening = true;
+    ++_playbackGeneration;
     final reviewEx = DictationExercise(
       id: '${_exercise.id}_review',
       title: '${_exercise.title} (Luyện câu cần ôn)',
