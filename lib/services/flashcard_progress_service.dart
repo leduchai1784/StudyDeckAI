@@ -265,6 +265,180 @@ class FlashcardProgressService {
         return catalog + await completedPersonalDecks();
       });
 
+  /// Read-only Profile count. A missing tracked row can also be a legacy
+  /// reset: without a marker, neither zero nor a partial count is reliable.
+  Future<int?> getVerifiedCompletedDeckCount() async {
+    _storage.lease.validate();
+    if (_storage.lease.owner == null) return null;
+    try {
+      final count = await _storage.run(() async {
+        final prefs = await _storage.open();
+        final tracked = prefs.getStringList(_allTrackedDecksKey) ?? [];
+        final seen = <String>{};
+        var completed = 0;
+        for (final id in tracked) {
+          if (id == 'PERSONAL' || id == 'SM2_REVIEW') continue;
+          if (id.isEmpty || id != id.trim().toUpperCase() || !seen.add(id)) {
+            throw const FormatException('Ambiguous tracked deck');
+          }
+          final raw = prefs.getString('$_deckProgressPrefix$id');
+          if (raw == null) throw const FormatException('Missing tracked deck');
+          final row = jsonDecode(raw) as Map<String, dynamic>;
+          final total = row['total_cards'] as int;
+          final done = row['completed_cards'] as int;
+          final status = DeckStatus.values.byName(row['status'] as String);
+          final progress = row['progress'] as num?;
+          if ((row['deck_id'] as String).toUpperCase() != id ||
+              (row['review_count'] as int? ?? 0) < 0 ||
+              (progress != null &&
+                  (!progress.isFinite || progress < 0 || progress > 100)) ||
+              total < 0 ||
+              done < 0 ||
+              done > total ||
+              (status == DeckStatus.completed &&
+                  (total == 0 || done != total)) ||
+              (status == DeckStatus.notStarted && done != 0) ||
+              (status == DeckStatus.inProgress && done == total && total > 0)) {
+            throw const FormatException('Inconsistent deck progress');
+          }
+          if (status == DeckStatus.completed) completed++;
+        }
+        for (final key in prefs
+            .getKeys()
+            .where((k) => k.startsWith(_deckProgressPrefix))) {
+          final id = key.substring(_deckProgressPrefix.length);
+          if (id != 'PERSONAL' && id != 'SM2_REVIEW' && !seen.contains(id)) {
+            throw const FormatException('Unindexed deck progress');
+          }
+        }
+        return completed + _verifiedPersonalCount(prefs);
+      });
+      _storage.lease.validate(writing: true);
+      return count;
+    } on UserScopeException {
+      rethrow;
+    } catch (_) {
+      _storage.lease.validate(writing: true);
+      return null;
+    }
+  }
+
+  static int _verifiedPersonalCount(ScopedPreferences prefs) {
+    final metadata = prefs.getString(_customDecksKey);
+    final current = <String, Set<int>>{};
+    final decks = metadata == null ? const [] : jsonDecode(metadata) as List;
+    // Match getCustomDecks without recreating metadata on a read.
+    if (decks.isEmpty) {
+      current['default_personal'] = {};
+    } else {
+      for (final row in decks) {
+        final id = row['id'] as String;
+        if (id.trim().isEmpty ||
+            current.containsKey(id) ||
+            (row['name'] != null && row['name'] is! String) ||
+            (row['created_at'] != null &&
+                DateTime.tryParse(row['created_at'] as String) == null)) {
+          throw const FormatException('Ambiguous personal deck');
+        }
+        current[id] = {};
+      }
+    }
+    final seen = <int>{};
+    final retired = <int>{};
+    final rawWords = prefs.getString(_customWordsKey);
+    for (final row in jsonDecode(rawWords ?? '[]') as List) {
+      final id = row['id'] as int;
+      final deck = EduWord.fromJson(row).customDeckId ?? 'default_personal';
+      if (deck.trim().isEmpty ||
+          (metadata == null && deck != 'default_personal') ||
+          (current.containsKey(deck) && !seen.add(id))) {
+        throw const FormatException('Ambiguous personal card');
+      }
+      (current[deck] ?? retired).add(id);
+    }
+
+    final raw = prefs.getString(_personalAnswersKey);
+    if (raw == null) return _verifiedLegacyCount(prefs, current, retired);
+    final ledger = jsonDecode(raw) as Map<String, dynamic>;
+    var completed = 0;
+    for (final entry in ledger.entries) {
+      final data = entry.value as Map<String, dynamic>;
+      final answers = _PersonalAnswers.fromJson(data);
+      if (entry.key.trim().isEmpty ||
+          answers.members.isEmpty ||
+          answers.members.length != (data['contentWordIds'] as List).length ||
+          answers.answered.length != (data['answeredWordIds'] as List).length ||
+          !answers.members.containsAll(answers.answered)) {
+        throw const FormatException('Invalid personal answers');
+      }
+      final words = current[entry.key];
+      if (words != null && rawWords == null) {
+        throw const FormatException('Missing personal word inventory');
+      }
+      if (words != null &&
+          words.isNotEmpty &&
+          answers.answered.containsAll(words)) {
+        completed++;
+      }
+    }
+    return completed;
+  }
+
+  // Like _personalAnswers, require an exact whole-deck match before trusting
+  // pre-ledger statistics. Never infer completion from the aggregate status.
+  static int _verifiedLegacyCount(
+      ScopedPreferences prefs, Map<String, Set<int>> current, Set<int> retired) {
+    final raw = prefs.getString('${_deckProgressPrefix}PERSONAL');
+    if (raw == null) return 0;
+    final missingInventory = !prefs.containsKey(_customWordsKey);
+    if (!missingInventory && current.values.every((ids) => ids.isEmpty)) {
+      return 0;
+    }
+    final row = jsonDecode(raw) as Map<String, dynamic>;
+    final ids = row['content_word_ids'] as List?;
+    if (ids == null || ids.isEmpty) return 0;
+    if (missingInventory) {
+      throw const FormatException('Missing legacy word inventory');
+    }
+    final members = Set<int>.from(ids);
+    if (members.length != ids.length ||
+        (row['deck_id'] as String).toUpperCase() != 'PERSONAL') {
+      throw const FormatException('Ambiguous legacy membership');
+    }
+    if (!current.values.any((words) =>
+        words.length == members.length && words.containsAll(members))) {
+      return 0;
+    }
+    // Legacy stats are keyed by word alone. A deleted deck can still own
+    // the same ID, unlike the deck-specific answer ledger.
+    if (members.any(retired.contains)) {
+      throw const FormatException('Ambiguous legacy personal card');
+    }
+    final stats = prefs.getString('${_cardStatsPrefix}PERSONAL');
+    if (stats == null) return 0;
+    final rows = jsonDecode(stats) as Map<String, dynamic>;
+    var answered = 0;
+    for (final entry in rows.entries) {
+      final id = int.parse(entry.key);
+      if (!members.contains(id)) continue;
+      final data = entry.value as Map<String, dynamic>;
+      final stat = CardLearningStat.fromJson(data);
+      if (entry.key != id.toString() ||
+          stat.wordId != id ||
+          stat.deckId.toUpperCase() != 'PERSONAL' ||
+          stat.incorrectCount < 0 ||
+          stat.correctCount < 0 ||
+          stat.masteryLevel < 0 ||
+          stat.masteryLevel > 3 ||
+          !data.containsKey('last_reviewed_at') ||
+          (data['last_reviewed_at'] != null && stat.lastReviewedAt == null)) {
+        throw const FormatException('Invalid legacy personal answer');
+      }
+      if (stat.lastReviewedAt != null) answered++;
+    }
+    return answered == members.length ? 1 : 0;
+  }
+
   // Keep the exact ID outside the uppercase, tracked progress namespace.
   // Legacy PERSONAL has no reliable owner deck, so never use it as fallback.
   String _personalResumeKey(String id) => 'studydeck_personal_resume_v1_$id';
