@@ -9,6 +9,7 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_history_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/tutor_citation_tile.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_error.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
 
@@ -40,6 +41,114 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+  }
+
+  const historyKey = 'studydeck_ai_tutor_chat_history_v1';
+  final invalidRows = jsonEncode([
+    {
+      'id': 'retained',
+      'text': 'An earlier valid message.',
+      'isUser': true,
+      'timestamp': '2026-12-16T01:00:01Z',
+    },
+    {'id': 'broken', 'isUser': true, 'text': 42},
+  ]);
+
+  test('Malformed history blocks both providers and preserves original rows',
+      () async {
+    final storage = UserScopedStorage();
+    var calls = 0;
+    final gateway = AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (_, __) async {
+        calls++;
+        return const AiGatewayReply(200, {'output': {'text': 'Not expected'}});
+      },
+    );
+    for (final raw in ['{invalid', invalidRows]) {
+      await storage.run(
+          () async => (await storage.open()).setString(historyKey, raw));
+      final tutor = GeminiAiTutorService.forTesting(gateway);
+      await expectLater(
+          tutor.loadHistory(), throwsA(isA<AiHistoryReadException>()));
+      for (final mode in ['general', 'studydeck_materials']) {
+        await expectLater(
+          tutor.sendMessage(userText: 'Do not replace', modeTag: mode),
+          throwsA(isA<AiHistoryReadException>()),
+        );
+        expect(
+          await storage
+              .run(() async => (await storage.open()).getString(historyKey)),
+          raw,
+        );
+      }
+      expect(calls, 0);
+    }
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets(
+      'Corrupt chat can only recover by an explicit clear at $width dp',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final storage = UserScopedStorage();
+        await storage.run(() async =>
+            (await storage.open()).setString(historyKey, invalidRows));
+        Future<String?> read() => storage
+            .run(() async => (await storage.open()).getString(historyKey));
+        var calls = 0;
+        final gateway = AiGateway.forTesting(
+          userId: () => UserScope.instance.owner,
+          transport: (operation, input) async {
+            calls++;
+            expect(operation, 'chat');
+            expect(input['history'], isEmpty);
+            return const AiGatewayReply(200, {'output': {'text': 'New reply'}});
+          },
+        );
+        await render(tester,
+            scale: width == 320 ? 1.5 : 1,
+            ragAccessCheck: () async => false, testGateway: gateway);
+        final error = find.text(const AiHistoryReadException().message);
+        expect(error, findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'A new question');
+        await tester.pump();
+        final send = find.byKey(const ValueKey('ai-chat-submit'));
+        expect(tester.widget<IconButton>(send).onPressed, isNull);
+        final retry = find.text('Thử lại');
+        await tester.ensureVisible(retry);
+        await tester.tap(retry);
+        await tester.pumpAndSettle();
+        expect(error, findsOneWidget);
+        expect(await read(), invalidRows);
+        expect(calls, 0);
+
+        await tester.tap(find.byTooltip('Hội thoại mới'));
+        await tester.pumpAndSettle();
+        expect(find.text('Bắt đầu lại hội thoại?'), findsOneWidget);
+        await tester.tap(find.text('Huỷ'));
+        await tester.pumpAndSettle();
+        expect(await read(), invalidRows);
+        expect(error, findsOneWidget);
+
+        await tester.tap(find.byTooltip('Hội thoại mới'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Xóa lịch sử'));
+        await tester.pumpAndSettle();
+        expect(await read(), isNull);
+        expect(error, findsNothing);
+        expect(find.text('Bạn muốn luyện gì hôm nay?'), findsOneWidget);
+        // The learner's unsent draft is not silently deleted by the clear.
+        expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+            'A new question');
+        await tester.tap(send);
+        await tester.pumpAndSettle();
+        expect(calls, 1);
+        expect(jsonDecode((await read())!) as List, hasLength(2));
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets('Prompt cards prefill editable text and mode without sending',

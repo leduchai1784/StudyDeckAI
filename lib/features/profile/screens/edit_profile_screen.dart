@@ -14,7 +14,10 @@ import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/custom_button.dart';
 
 class EditProfileScreen extends StatefulWidget {
-  const EditProfileScreen({super.key});
+  const EditProfileScreen({super.key, this.pickAvatar});
+
+  // Inject a synthetic picker in widget tests; production opens the platform picker.
+  final Future<XFile?> Function(ImageSource source)? pickAvatar;
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -43,7 +46,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _onScopeChanged() {
-    if (!_lease.isCurrent) setState(() {});
+    if (!mounted || _lease.isCurrent) return;
+    setState(() {
+      _avatarUrl = null;
+      _isLoading = false;
+      _isSaving = false;
+      _isUpdatingAvatar = false;
+      _nameController.clear();
+      _emailController.clear();
+      _dobController.clear();
+    });
   }
 
   Future<void> _loadUserInfo() async {
@@ -115,22 +127,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _pickAndUploadAvatar(ImageSource source) async {
+    bool current() => mounted && _lease.isCurrent && _lease.owner != null;
+    if (!current()) return;
     try {
-      final XFile? image = await _picker.pickImage(
-        source: source,
-        maxWidth: 1600,
-        maxHeight: 1600,
-        imageQuality: 92,
-      );
+      final XFile? image = await (widget.pickAvatar?.call(source) ??
+          _picker.pickImage(
+            source: source,
+            maxWidth: 1600,
+            maxHeight: 1600,
+            imageQuality: 92,
+          ));
 
-      if (image != null) {
+      if (image != null && current()) {
         final bytes = await image.readAsBytes();
-        if (!mounted) return;
+        if (!mounted || !_lease.isCurrent || _lease.owner == null) return;
 
         await AvatarEditorDialog.show(
           context,
           imageBytes: bytes,
+          lease: _lease,
           onConfirm: (croppedBytes) async {
+            if (!current()) return false;
             setState(() {
               _isUpdatingAvatar = true;
             });
@@ -140,7 +157,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             final res =
                 await _userService.updateAvatar(base64Avatar: base64String);
 
-            if (!mounted) return false;
+            if (!current()) return false;
 
             setState(() {
               _isUpdatingAvatar = false;
@@ -179,7 +196,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         );
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !_lease.isCurrent || _lease.owner == null) return;
       setState(() {
         _isUpdatingAvatar = false;
       });
@@ -191,6 +208,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _showAvatarPickerModal() {
+    if (!_lease.isCurrent || _lease.owner == null) return;
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.of(context).surface,

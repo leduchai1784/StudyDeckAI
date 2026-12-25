@@ -33,10 +33,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _visitedOtherTab = false;
   ProfileSnapshot? _data;
   bool _loading = true, _error = false, _saving = false;
-  int _version = 0;
+  int _version = 0, _completedDeckVersion = 0;
+  bool _checkingCompletedDecks = false;
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_onScopeChanged);
     StudyTimeLedger.changes.addListener(_onStudyTimeChanged);
     RoadmapPreferencesService.changes.addListener(_onStudyTimeChanged);
     _load();
@@ -78,6 +80,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _onScopeChanged() {
+    if (!mounted || _lease.isCurrent) return;
+    ++_version;
+    ++_completedDeckVersion;
+    setState(() {
+      // The persistent tab may outlive an account switch. Purge the cached
+      // presentation and reject every completion from the previous lease.
+      _data = null;
+      _loading = false;
+      _error = false;
+      _saving = false;
+      _checkingCompletedDecks = false;
+    });
+  }
+
   void _onStudyTimeChanged() {
     if (mounted && _lease.isCurrent &&
         _router?.routerDelegate.currentConfiguration.uri.path == '/profile') {
@@ -87,20 +104,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   void dispose() {
+    UserScope.instance.removeListener(_onScopeChanged);
     StudyTimeLedger.changes.removeListener(_onStudyTimeChanged);
     RoadmapPreferencesService.changes.removeListener(_onStudyTimeChanged);
     _router?.routerDelegate.removeListener(_onRouteChanged);
     ++_version;
+    ++_completedDeckVersion;
     _subscription?.cancel();
     super.dispose();
   }
 
   Future<void> _load() async {
-    if (!_lease.isCurrent) return;
+    if (!_lease.isCurrent || _lease.owner == null) return;
     final version = ++_version;
+    ++_completedDeckVersion;
     setState(() {
       _loading = true;
       _error = false;
+      _checkingCompletedDecks = false;
     });
     try {
       UserProfileModel? user;
@@ -122,7 +143,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final band = await _progress.getSavedTargetBand();
       final streak = await _progress.getStreakDays();
       final favorites = await _progress.getFavoriteWordIds();
-      final completedDecks = await _progress.completedDeckCount();
       var history = <QuizSession>[];
       var historyUnavailable = false;
       try {
@@ -142,7 +162,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           favoriteCount: favorites.length,
           activityDays: dates.length,
           studyDates: Set.unmodifiable(dates),
-          completedDecks: completedDecks,
+          completedDecks: null,
           history: history,
           historyUnavailable: historyUnavailable));
     } catch (_) {
@@ -152,8 +172,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } finally {
       if (mounted && _lease.isCurrent && version == _version) {
         setState(() => _loading = false);
+        if (!_error && _data != null) {
+          unawaited(_loadCompletedDeckCount());
+        }
       }
     }
+  }
+
+  // This tile has its own read lifecycle: corrupt or missing deck evidence
+  // does not make the rest of the profile unavailable or imply a zero count.
+  Future<void> _loadCompletedDeckCount() async {
+    if (!mounted ||
+        !_lease.isCurrent ||
+        _lease.owner == null ||
+        _data == null ||
+        _loading ||
+        _checkingCompletedDecks) {
+      return;
+    }
+    final version = ++_completedDeckVersion;
+    setState(() {
+      _checkingCompletedDecks = true;
+      _data = _data!.withCompletedDecks(null);
+    });
+    int? count;
+    try {
+      count = await _progress.getVerifiedCompletedDeckCount();
+    } catch (_) {
+      // A stale/failed read must never publish a value. The lease and version
+      // checks below discard stale completions; a current failure stays null.
+    }
+    if (!mounted ||
+        !_lease.isCurrent ||
+        version != _completedDeckVersion ||
+        _data == null) {
+      return;
+    }
+    setState(() {
+      _checkingCompletedDecks = false;
+      _data = _data!.withCompletedDecks(count);
+    });
   }
 
   Future<void> _setBand(double? value) async {
@@ -178,7 +236,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => LearningPage(
+  Widget build(BuildContext context) {
+    if (!_lease.isCurrent) {
+      return LearningPage(
+        title: 'Cá nhân',
+        showAppBar: false,
+        children: [
+          LearningStatePanel(
+            kind: LearningStateKind.error,
+            title: 'Phiên đăng nhập đã thay đổi',
+            message: 'Tải lại hồ sơ của tài khoản hiện tại.',
+            onRetry: () => context.go('/entry'),
+          ),
+        ],
+      );
+    }
+    if (_lease.owner == null) {
+      return LearningPage(
+        title: 'Cá nhân',
+        showAppBar: false,
+        children: [
+          LearningStatePanel(
+            kind: LearningStateKind.unauthorized,
+            message: 'Đăng nhập để xem tiến độ học tập của bạn.',
+            onRetry: () => context.go('/entry'),
+          ),
+        ],
+      );
+    }
+    return LearningPage(
           title: 'Cá nhân',
           showAppBar: false,
           onRefresh: _load,
@@ -213,7 +299,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         : [
                             ProfileFoundation(
                                 data: _data!,
+                                lease: _lease,
                                 saving: _saving,
+                                checkingCompletedDecks: _checkingCompletedDecks,
+                                onCompletedDeckRetry: _loadCompletedDeckCount,
                                 onActivityReturned: _load,
                                 onTargetChanged: _setBand,
                                 onEdit: () async {
@@ -222,6 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 })
                           ]),
           ]);
+  }
 }
 
 class ProfileSnapshot {
@@ -239,7 +329,8 @@ class ProfileSnapshot {
   final UserProfileModel user;
   final double? targetBand;
   final DailyStudyTime studyTime;
-  final int streak, favoriteCount, activityDays, completedDecks;
+  final int streak, favoriteCount, activityDays;
+  final int? completedDecks;
   final List<QuizSession> history;
   final Set<String> studyDates;
   final bool historyUnavailable;
@@ -254,21 +345,37 @@ class ProfileSnapshot {
       history: history,
       studyDates: studyDates,
       historyUnavailable: historyUnavailable);
+  ProfileSnapshot withCompletedDecks(int? value) => ProfileSnapshot(
+      user: user,
+      targetBand: targetBand,
+      studyTime: studyTime,
+      streak: streak,
+      favoriteCount: favoriteCount,
+      activityDays: activityDays,
+      completedDecks: value,
+      history: history,
+      studyDates: studyDates,
+      historyUnavailable: historyUnavailable);
 }
 
 class ProfileFoundation extends StatelessWidget {
   const ProfileFoundation(
       {super.key,
       required this.data,
+      this.lease,
       this.onTargetChanged,
       this.onEdit,
       this.onActivityReturned,
+      this.onCompletedDeckRetry,
+      this.checkingCompletedDecks = false,
       this.saving = false});
   final ProfileSnapshot data;
+  final UserLease? lease;
   final ValueChanged<double?>? onTargetChanged;
   final VoidCallback? onEdit;
   final Future<void> Function()? onActivityReturned;
-  final bool saving;
+  final VoidCallback? onCompletedDeckRetry;
+  final bool saving, checkingCompletedDecks;
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
@@ -376,7 +483,11 @@ class ProfileFoundation extends StatelessWidget {
         _stat(context, 'Bộ thẻ hoàn tất', data.completedDecks,
             Icons.task_alt_rounded,
             color: AppTheme.tintGreenText,
-            backgroundColor: AppTheme.tintGreenBg),
+            backgroundColor: AppTheme.tintGreenBg,
+            missingLabel: checkingCompletedDecks
+                ? 'Đang kiểm tra'
+                : 'Chưa đọc được',
+            onRetry: checkingCompletedDecks ? null : onCompletedDeckRetry),
       ]),
       if (data.studyDates.isNotEmpty)
         Align(
@@ -473,35 +584,51 @@ class ProfileFoundation extends StatelessWidget {
 
   Widget _section(BuildContext context, String title) => LearningSection(title);
 
-  Widget _stat(BuildContext context, String label, int value, IconData icon,
-      {Color? color, Color? backgroundColor}) {
+  Widget _stat(BuildContext context, String label, int? value, IconData icon,
+      {Color? color,
+      Color? backgroundColor,
+      String? missingLabel,
+      VoidCallback? onRetry}) {
     final type = Theme.of(context).textTheme;
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.s12),
-        child: Row(children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpace.s8),
-            decoration: BoxDecoration(
-                border: Border.all(
-                    color: AppColors.of(context).outline, width: 1.5),
-                color: backgroundColor ??
-                    AppColors.of(context).surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(AppRadius.small)),
-            child: Icon(icon,
-                color: color ?? AppColors.of(context).onSurfaceVariant,
-                size: AppDimensions.iconSmall),
-          ),
-          const SizedBox(width: AppSpace.s8),
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('$value', style: type.titleLarge),
-              Text(label, style: type.bodySmall),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(children: [
+              Container(
+                padding: const EdgeInsets.all(AppSpace.s8),
+                decoration: BoxDecoration(
+                    border: Border.all(
+                        color: AppColors.of(context).outline, width: 1.5),
+                    color: backgroundColor ??
+                        AppColors.of(context).surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppRadius.small)),
+                child: Icon(icon,
+                    color: color ?? AppColors.of(context).onSurfaceVariant,
+                    size: AppDimensions.iconSmall),
+              ),
+              const SizedBox(width: AppSpace.s8),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (value == null)
+                        Text(missingLabel ?? 'Chưa đọc được',
+                            style: type.bodyMedium)
+                      else
+                        Text('$value', style: type.titleLarge),
+                      Text(label, style: type.bodySmall),
+                    ]),
+              ),
             ]),
-          ),
-        ]),
+            if (value == null && onRetry != null)
+              TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+          ],
+        ),
       ),
     );
   }
@@ -538,7 +665,31 @@ class ProfileFoundation extends StatelessWidget {
         onTap: onTap,
       );
 
+  Widget _currentScopeSheet(Widget child) {
+    final scope = lease;
+    if (scope == null) return child;
+    return ListenableBuilder(
+      listenable: scope.scope,
+      builder: (context, _) {
+        if (scope.isCurrent) return child;
+        // A pushed sheet can outlive the tab that originally opened it.
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Phiên đăng nhập đã thay đổi.'),
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Đóng')),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _showTargetPicker(BuildContext context) async {
+    if (lease?.isCurrent == false) return;
     final bands = {
       for (double band = 5; band <= 9; band += .5) band,
       if (data.targetBand != null) data.targetBand!,
@@ -549,7 +700,7 @@ class ProfileFoundation extends StatelessWidget {
     final selected = await showModalBottomSheet<({double? band})>(
         context: context,
         showDragHandle: true,
-        builder: (context) => SafeArea(
+        builder: (context) => _currentScopeSheet(SafeArea(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(
                     AppSpace.s16, 0, AppSpace.s16, AppSpace.s16),
@@ -581,8 +732,9 @@ class ProfileFoundation extends StatelessWidget {
                         ),
                     ]),
               ),
-            ));
+            )));
     if (context.mounted &&
+        lease?.isCurrent != false &&
         selected != null &&
         selected.band != data.targetBand) {
       onTargetChanged?.call(selected.band);
@@ -590,11 +742,12 @@ class ProfileFoundation extends StatelessWidget {
   }
 
   void _showStudyDates(BuildContext context) {
+    if (lease?.isCurrent == false) return;
     final dates = data.studyDates.toList()..sort((a, b) => b.compareTo(a));
     showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        builder: (context) => SafeArea(
+        builder: (context) => _currentScopeSheet(SafeArea(
             child: SizedBox(
                 height: MediaQuery.sizeOf(context).height * .7,
                 child: Column(children: [
@@ -612,6 +765,6 @@ class ProfileFoundation extends StatelessWidget {
                   TextButton(
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Đóng')),
-                ]))));
+                ])))));
   }
 }

@@ -674,9 +674,13 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         ),
       ],
       if (plan != null) ...[
-        if (plan.usedMinutes > 0 || session != null || vocabulary != null || reading != null)
+        if (plan.usedMinutes > 0 ||
+            session != null ||
+            timebox != null ||
+            vocabulary != null ||
+            reading != null)
           Text(
-            '${plan.usedMinutes + (session?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0)}/'
+            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0)}/'
             '${plan.budgetMinutes} phút đề xuất',
           ),
         if ((data.dueCards ?? 0) > 0 && plan.reviewMinutes > 0)
@@ -728,8 +732,12 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             'Chưa đọc được học liệu hoặc tiến độ Ngữ pháp. Thử lại để '
             'xem các bài có thể học.',
           ),
-        if (plan.lessons.isEmpty && session == null && vocabulary == null &&
-            reading == null && !_planCatalogUnavailable)
+        if (plan.lessons.isEmpty &&
+            session == null &&
+            timebox == null &&
+            vocabulary == null &&
+            reading == null &&
+            !_planCatalogUnavailable)
           _text(
             plan.reviewMinutes == plan.budgetMinutes
                 ? 'Toàn bộ quỹ thời gian được dành để kiểm tra và ôn thẻ đến hạn đã lưu.'
@@ -787,7 +795,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             onTap: _opening ? null : () => _startTimebox(timebox.target, timebox.minutes),
           ),
           _text('Dùng quỹ phút còn lại để học phần này. Đây là đồng hồ phiên '
-              'học, không phải ước tính hoàn thành bài.'),
+              'học, không phải ước tính hoàn thành bài. '
+              'Thời gian học thực được ghi riêng.'),
         ],
       ],
       OutlinedButton(
