@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/learning_progress_screen.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_translation_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -47,6 +48,11 @@ void main() {
         'user_metadata': {},
       },
     }));
+    final storage = UserScopedStorage();
+    await storage.run(() async {
+      final prefs = await storage.open();
+      await prefs.setString('user_name', 'Fixture learner');
+    });
     final writer = WritingTranslationRepository.instance;
     await writer.markSentenceCompleted('translation-fixture', 0);
     // A repeated completion of the same sentence must not add progress.
