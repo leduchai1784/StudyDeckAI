@@ -28,7 +28,8 @@ void main() {
           '/ai-tutor/chat',
           '/writing',
           '/speaking',
-          '/learning'
+          '/learning',
+          '/profile/roadmap'
         ])
           GoRoute(path: path, builder: (_, __) => Text('Destination $path')),
       ]);
@@ -53,12 +54,19 @@ void main() {
           tool);
       expect(find.textContaining('chưa khả dụng', findRichText: true),
           findsWidgets);
+      if (tool == AiTool.agent) {
+        expect(find.text('Gợi ý theo quy tắc'), findsOneWidget);
+        expect(find.textContaining('không phải kế hoạch do AI sinh'),
+            findsOneWidget);
+        expect(find.text('Mở lộ trình gợi ý'), findsOneWidget);
+      }
       final cta = find.byType(FilledButton);
       await tester.ensureVisible(cta);
       await tester.tap(cta);
       await tester.pumpAndSettle();
       expect(
           find.text('Destination ${switch (tool) {
+            AiTool.agent => '/profile/roadmap',
             AiTool.writing => '/writing',
             AiTool.speaking => '/speaking',
             _ => '/learning'

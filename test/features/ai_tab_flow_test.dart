@@ -12,6 +12,7 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/models/chat_message_model.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_history_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dart';
+import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
 
 final excerpt = 'I visited my aunt yesterday. ' * 30;
 String quote(String text) => TutorGroundedReply.quotePrefix + text;
@@ -186,6 +187,13 @@ void main() {
                 .tool,
             tool,
           );
+          if (tool == AiTool.agent) {
+            expect(find.text('Gợi ý theo quy tắc'), findsOneWidget);
+            await tap(find.text('Mở lộ trình gợi ý'));
+            expect(find.byType(MaterialRoadmapScreen), findsOneWidget);
+            await back();
+            expect(find.byType(AiToolDetailScreen), findsOneWidget);
+          }
           await back();
         }
         expect(
