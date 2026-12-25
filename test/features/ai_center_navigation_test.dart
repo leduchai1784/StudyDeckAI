@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_history_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
+import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
 
 void main() {
   setUp(() {
@@ -43,9 +45,17 @@ void main() {
       await tester.pumpWidget(
           MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text(tool.title));
-      await tester.tap(find.text(tool.title));
-      await tester.pumpAndSettle();
+      if (tool == AiTool.writing || tool == AiTool.speaking) {
+        // These existing direct routes remain supported, not overview cards.
+        unawaited(router.push<void>('/ai/tools/${tool.name}'));
+        await tester.pumpAndSettle();
+      } else {
+        final card = find.text(
+            tool == AiTool.agent ? 'Lộ trình học' : 'Gợi ý bài học');
+        await tester.ensureVisible(card);
+        await tester.tap(card);
+        await tester.pumpAndSettle();
+      }
       expect(find.byType(AiToolDetailScreen), findsOneWidget);
       expect(
           tester
@@ -58,7 +68,14 @@ void main() {
         expect(find.text('Gợi ý theo quy tắc'), findsOneWidget);
         expect(find.textContaining('không phải kế hoạch do AI sinh'),
             findsOneWidget);
-        expect(find.text('Mở lộ trình gợi ý'), findsOneWidget);
+        expect(find.text('Xem gợi ý hôm nay'), findsOneWidget);
+        expect(tester.widget<MaterialRoadmapScreen>(
+            find.byType(MaterialRoadmapScreen)).agentFocused, isTrue);
+        expect(find.text('Xem tính năng lộ trình AI'), findsNothing);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(AiCenterOverview), findsOneWidget);
+        return;
       }
       final cta = find.byType(FilledButton);
       await tester.ensureVisible(cta);
