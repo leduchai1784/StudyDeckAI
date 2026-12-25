@@ -321,9 +321,9 @@ void main() {
           BorderRadius.circular(AppRadius.input));
       await tap(field);
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      // All reference words match, but the extra token makes this answer
-      // non-exact; 100% word coverage must not look like a correct sentence.
-      await tester.enterText(field, 'extra Real practice sentence.');
+      // Two leading extra tokens must not hide the three LCS-matched words.
+      // Coverage is still 100%, but the sentence itself is non-exact.
+      await tester.enterText(field, 'extra extra Real practice sentence.');
       await tester.pumpAndSettle();
       expect(tester.testTextInput.isVisible, isTrue);
       expect(decoration().focusedBorder,
@@ -341,11 +341,36 @@ void main() {
               widget.color == AppTheme.lightTheme.colorScheme.error),
           findsOneWidget);
       expect(find.textContaining('kiểm tra từ dư và khoảng trắng'), findsOneWidget);
+      Color? chipFill(String word) {
+        final chip = find.byWidgetPredicate((widget) =>
+            widget is Container && widget.child is Text &&
+            (widget.child as Text).data == word &&
+            widget.decoration is BoxDecoration);
+        expect(chip, findsOneWidget);
+        return (tester.widget<Container>(chip).decoration as BoxDecoration).color;
+      }
+      for (final word in ['Real', 'practice', 'sentence.']) {
+        expect(chipFill(word), const Color(0xFFDCFCE7),
+            reason: '100% LCS coverage must mark each matched target word green.');
+      }
       expect(progress().value, .5);
       expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
       await tap(find.text('Làm lại'));
       expect(progress().value, .5);
       expect(button().enabled, isFalse);
+      // The middle word is missing and two extra words precede the final
+      // match. Alignment must agree with the score, not the one-word lookahead.
+      await tester.enterText(field, 'Real extra extra sentence.');
+      await tester.pumpAndSettle();
+      await tap(check);
+      expect(find.text('Độ khớp từ: 66%'), findsOneWidget);
+      expect(chipFill('Real'), const Color(0xFFDCFCE7));
+      expect(chipFill('practice'), const Color(0xFFFEE2E2));
+      expect(chipFill('sentence.'), const Color(0xFFDCFCE7));
+      expect(decoration().enabledBorder!.borderSide.color,
+          AppTheme.lightTheme.colorScheme.error);
+      expect(progress().value, .5);
+      await tap(find.text('Làm lại'));
       await tester.enterText(field, 'Real practice sentence.');
       await tester.pumpAndSettle();
       await tap(check);
