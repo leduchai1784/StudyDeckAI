@@ -196,12 +196,12 @@ void main() {
         expect(observer.active.value, isTrue);
         await clock.advance(tester, 5);
 
-        late Future<void?> modal;
+        late Future<void> modal;
         await render(() {
           modal = showDialog<void>(
             context: tester.element(find.byType(EntryCheckScreen)),
             builder: (_) => const AlertDialog(content: Text('Covered')),
-          );
+          ).then((_) {});
         }, find.text('Covered'));
         expect(observer.active.value, isFalse);
         await clock.advance(tester, 10);
