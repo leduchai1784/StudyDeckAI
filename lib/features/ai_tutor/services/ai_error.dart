@@ -50,3 +50,19 @@ class AiHistoryReadException extends AiException {
       'Chưa đọc được lịch sử trò chuyện. Dữ liệu đã lưu vẫn được giữ nguyên. '
       'Thử lại hoặc chọn Hội thoại mới để xóa sau khi xác nhận.';
 }
+
+
+/// Keep the same trimmed UTF-16 length limit as the chat gateway. Do not
+/// truncate a learner's draft or their Vietnamese/English IME composition.
+bool aiTutorPromptTooLong(String text) => text.trim().length > 2000;
+
+class AiChatPromptTooLongException extends AiException {
+  const AiChatPromptTooLongException()
+      : super(AiErrorCode.insufficientContext);
+
+  static const limitMessage =
+      'Câu hỏi tối đa 2.000 ký tự. Hãy rút gọn trước khi gửi.';
+
+  @override
+  String get message => limitMessage;
+}

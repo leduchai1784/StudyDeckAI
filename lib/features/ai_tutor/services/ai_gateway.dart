@@ -46,8 +46,11 @@ class AiGateway {
       throw const AiException(AiErrorCode.serviceUnavailable);
     }
     final text = input['text'];
-    if (text is! String || text.trim().isEmpty || text.length > 2000) {
+    if (text is! String || text.trim().isEmpty) {
       throw const AiException(AiErrorCode.insufficientContext);
+    }
+    if (aiTutorPromptTooLong(text)) {
+      throw const AiChatPromptTooLongException();
     }
     final client = SupabaseService.instance.client;
     final session = client.auth.currentSession;
