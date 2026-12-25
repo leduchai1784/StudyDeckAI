@@ -72,10 +72,28 @@ function geminiToDeep(raw: unknown): unknown {
   if (!record(raw) || !Array.isArray(raw.candidates) || raw.candidates.length!==1) return {};
   const c=raw.candidates[0];
   if (!record(c) || c.finishReason!=='STOP' || !record(c.content) || !Array.isArray(c.content.parts)) return {};
-  const parts=c.content.parts.filter(p=>record(p)&&p.thought!==true);
-  if (parts.length!==1 || !record(parts[0]) || typeof parts[0].text!=='string' ||
-      Object.keys(parts[0]).some(k=>k!=='text'&&k!=='thoughtSignature')) return {};
-  return {choices:[{finish_reason:'stop',message:{content:parts[0].text}}]};
+  // Validate every Part before ignoring thought metadata. Filtering malformed
+  // or non-text parts could otherwise turn a corrupt response into an exact
+  // selection, biasing both the raw score and the final quote metric.
+  let answerText: string | undefined;
+  for (const p of c.content.parts) {
+    if (!record(p) ||
+        Object.keys(p).some(k=>!['text','thought','thoughtSignature','partMetadata'].includes(k)) ||
+        ('thought' in p && typeof p.thought!=='boolean') ||
+        ('thoughtSignature' in p && typeof p.thoughtSignature!=='string') ||
+        ('partMetadata' in p && !record(p.partMetadata)) ||
+        ('text' in p && typeof p.text!=='string')) return {};
+    if (p.thought===true) {
+      // Textual thoughts may have an opaque signature, or a signature alone.
+      // Neither is answer data and neither crosses the normalization bridge.
+      if (typeof p.text!=='string' && !(typeof p.thoughtSignature==='string' && p.thoughtSignature.length>0)) return {};
+      continue;
+    }
+    if (typeof p.text!=='string' || answerText!==undefined) return {};
+    answerText=p.text;
+  }
+  if (answerText===undefined) return {};
+  return {choices:[{finish_reason:'stop',message:{content:answerText}}]};
 }
 function observeSelection(raw: unknown, test: Case, noteSectionCount: number) {
   if(!record(raw)||!Array.isArray(raw.choices)||raw.choices.length!==1) return undefined;
