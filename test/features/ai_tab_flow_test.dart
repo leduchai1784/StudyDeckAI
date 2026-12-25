@@ -189,10 +189,10 @@ void main() {
           );
           if (tool == AiTool.agent) {
             expect(find.text('Gợi ý theo quy tắc'), findsOneWidget);
-            await tap(find.text('Mở lộ trình gợi ý'));
-            expect(find.byType(MaterialRoadmapScreen), findsOneWidget);
-            await back();
-            expect(find.byType(AiToolDetailScreen), findsOneWidget);
+            expect(find.text('Xem gợi ý hôm nay'), findsOneWidget);
+            expect(tester.widget<MaterialRoadmapScreen>(
+                find.byType(MaterialRoadmapScreen)).agentFocused, isTrue);
+            expect(find.text('Xem tính năng lộ trình AI'), findsNothing);
           }
           await back();
         }

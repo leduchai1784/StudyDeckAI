@@ -9,6 +9,7 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_history_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
+import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
 
 void main() {
   setUp(() {
@@ -58,7 +59,14 @@ void main() {
         expect(find.text('Gợi ý theo quy tắc'), findsOneWidget);
         expect(find.textContaining('không phải kế hoạch do AI sinh'),
             findsOneWidget);
-        expect(find.text('Mở lộ trình gợi ý'), findsOneWidget);
+        expect(find.text('Xem gợi ý hôm nay'), findsOneWidget);
+        expect(tester.widget<MaterialRoadmapScreen>(
+            find.byType(MaterialRoadmapScreen)).agentFocused, isTrue);
+        expect(find.text('Xem tính năng lộ trình AI'), findsNothing);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(AiCenterOverview), findsOneWidget);
+        return;
       }
       final cta = find.byType(FilledButton);
       await tester.ensureVisible(cta);
