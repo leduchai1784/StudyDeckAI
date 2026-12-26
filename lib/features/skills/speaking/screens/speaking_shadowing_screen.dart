@@ -12,6 +12,7 @@ import '../../../../core/storage/scoped_temporary_files.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 import '../models/speaking_shadowing_model.dart';
 import '../services/shadowing_audio_pilot.dart';
 
@@ -54,7 +55,9 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   int _recordSeconds = 0;
   Timer? _recordTimer;
   Timer? _recordTimeoutTimer;
-  Timer? _safetyTimer;
+  late final Future<bool> _ttsReady;
+  int _ttsRequest = 0;
+  String? _ttsError;
   double _speechRate = 0.44; // 1.0x normal, 0.35 is 0.75x slow
   String _selectedAccent = 'en-US';
 
@@ -183,7 +186,13 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   bool get _current => mounted && _privateMedia.lease.isCurrent;
   bool get _busy =>
       _startingRecording || _isRecording || _checking || _reviewing;
-  String? get _recordedFilePath => _clips[_currentSentence.id];
+  String? get _recordedFilePath {
+    final path = _clips[_currentSentence.id];
+    return path != null && _hasFile(path) ? path : null;
+  }
+
+  int get _validRecordingCount =>
+      _clips.values.where(_hasFile).length;
 
   void _sessionChanged() {
     if (!mounted || _privateMedia.lease.isCurrent) return;
@@ -203,53 +212,32 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   void initState() {
     super.initState();
     UserScope.instance.addListener(_sessionChanged);
-    _initTts();
+    _ttsReady = _initTts();
     _initAudioPlayer();
 
     // Auto-play sentence on screen open
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_current) {
+      if (_current && widget.exercise.sentences.isNotEmpty) {
         _playNativeAudio();
       }
     });
   }
 
-  Future<void> _initTts() async {
+  Future<bool> _initTts() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString('studydeck_listening_accent');
-      if (saved != null && (saved == 'en-GB' || saved == 'en-US')) {
-        _selectedAccent = saved;
+      if (_current && (saved == 'en-GB' || saved == 'en-US')) {
+        setState(() => _selectedAccent = saved!);
       }
-
-      await _flutterTts.awaitSpeakCompletion(true);
-      await _flutterTts.setVolume(1.0);
-      await _flutterTts.setPitch(1.0);
-      await _flutterTts.setSpeechRate(_speechRate);
-
-      // Verify language availability, fallback to en-US if en-GB is not installed on device
-      final isAvail = await _flutterTts.isLanguageAvailable(_selectedAccent);
-      if (isAvail != true && _selectedAccent == 'en-GB') {
-        _selectedAccent = 'en-US';
-      }
-      await _flutterTts.setLanguage(_selectedAccent);
-
-      _flutterTts.setStartHandler(() {
-        if (mounted) setState(() => _isPlayingNative = true);
-      });
-      _flutterTts.setCompletionHandler(() {
-        _safetyTimer?.cancel();
-        if (mounted) setState(() => _isPlayingNative = false);
-      });
-      _flutterTts.setCancelHandler(() {
-        _safetyTimer?.cancel();
-        if (mounted) setState(() => _isPlayingNative = false);
-      });
-      _flutterTts.setErrorHandler((dynamic msg) {
-        _safetyTimer?.cancel();
-        if (mounted) setState(() => _isPlayingNative = false);
-      });
-    } catch (_) {}
+      await _flutterTts.awaitSpeakCompletion(true)
+          .timeout(const Duration(seconds: 5));
+      await _flutterTts.setVolume(1.0).timeout(const Duration(seconds: 5));
+      await _flutterTts.setPitch(1.0).timeout(const Duration(seconds: 5));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   void _initAudioPlayer() {
@@ -266,7 +254,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   @override
   void dispose() {
     UserScope.instance.removeListener(_sessionChanged);
-    _safetyTimer?.cancel();
+    _ttsRequest++;
     _recordTimer?.cancel();
     _recordTimeoutTimer?.cancel();
     try {
@@ -282,49 +270,69 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
       widget.exercise.sentences[_currentIndex];
 
   Future<void> _playNativeAudio() async {
-    if (!_current || _busy) return;
+    if (!_current || _busy || widget.exercise.sentences.isEmpty) return;
+    final token = ++_ttsRequest;
+    final sentence = _currentSentence;
+    bool current() => _current && !_busy && token == _ttsRequest &&
+        sentence.id == _currentSentence.id;
     try {
       await _audioPlayer.stop();
-      await _flutterTts.stop();
-      _safetyTimer?.cancel();
-
-      if (!_current || _busy) return;
+      await _flutterTts.stop().timeout(const Duration(seconds: 3));
+      if (!current()) return;
+      final ready = await _ttsReady;
+      if (!current()) return;
+      if (!ready) throw StateError('TTS unavailable');
+      final accent = _selectedAccent;
+      final rate = _speechRate;
+      final available = await _flutterTts.isLanguageAvailable(accent)
+          .timeout(const Duration(seconds: 5));
+      if (!current()) return;
+      if (available != true && available != 1) {
+        setState(() => _ttsError =
+            'Thiết bị chưa có giọng đã chọn. Hãy chọn giọng khác trong Cài đặt.');
+        return;
+      }
+      await _flutterTts.setLanguage(accent).timeout(const Duration(seconds: 5));
+      await _flutterTts.setSpeechRate(rate).timeout(const Duration(seconds: 5));
+      if (!current()) return;
       setState(() {
         _isPlayingNative = true;
         _isPlayingUser = false;
+        _ttsError = null;
       });
-
-      // Safety timeout: reset status if TTS completion callback does not trigger
-      final wordCount = _currentSentence.englishText.split(' ').length;
-      final maxSec = (wordCount * 0.8).clamp(4.0, 15.0).toInt();
-      _safetyTimer = Timer(Duration(seconds: maxSec), () {
-        if (mounted && _isPlayingNative) {
-          setState(() => _isPlayingNative = false);
+      // Device TTS is the actual source, never claim native-speaker audio.
+      final wordCount = sentence.englishText.split(' ').length;
+      final maxSeconds = (wordCount * 1.2).clamp(8.0, 30.0).toInt();
+      final result = await _flutterTts.speak(sentence.englishText)
+          .timeout(Duration(seconds: maxSeconds));
+      if (!current()) return;
+      if (result != 1 && !(kIsWeb && result == null)) {
+        setState(() => _ttsError = 'Chưa phát được câu mẫu. Hãy thử lại.');
+      }
+    } on TimeoutException {
+      if (current()) {
+        try {
+          await _flutterTts.stop().timeout(const Duration(seconds: 3));
+        } catch (_) {}
+        if (current()) {
+          setState(() => _ttsError = 'Bộ đọc không phản hồi. Hãy thử lại.');
         }
-      });
-
-      await _flutterTts.setLanguage(_selectedAccent);
-      await _flutterTts.setSpeechRate(_speechRate);
-      final result = await _flutterTts.speak(_currentSentence.englishText);
-
-      // If speak returned 0 (error on Android), fallback to en-US immediately
-      if (result == 0 && _selectedAccent != 'en-US') {
-        _selectedAccent = 'en-US';
-        await _flutterTts.setLanguage('en-US');
-        await _flutterTts.speak(_currentSentence.englishText);
       }
     } catch (_) {
-      _safetyTimer?.cancel();
-      if (mounted) setState(() => _isPlayingNative = false);
+      if (current()) {
+        setState(() => _ttsError = 'Chưa phát được câu mẫu. Hãy thử lại.');
+      }
+    } finally {
+      if (current()) setState(() => _isPlayingNative = false);
     }
   }
 
   Future<void> _stopNativeAudio() async {
-    _safetyTimer?.cancel();
+    final token = ++_ttsRequest;
     try {
-      await _flutterTts.stop();
+      await _flutterTts.stop().timeout(const Duration(seconds: 3));
     } catch (_) {}
-    if (mounted) {
+    if (mounted && token == _ttsRequest) {
       setState(() => _isPlayingNative = false);
     }
   }
@@ -334,7 +342,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     if (!_current || _busy || path == null) return;
     final id = _currentSentence.id;
     try {
-      await _flutterTts.stop();
+      await _stopNativeAudio();
       if (!_current || _busy || id != _currentSentence.id) return;
       if (_isPlayingUser) {
         await _audioPlayer.stop();
@@ -419,7 +427,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
       _clipError = null;
     });
     try {
-      await _flutterTts.stop();
+      await _stopNativeAudio();
       await _audioPlayer.stop();
 
       if (!_current) return;
@@ -521,17 +529,22 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     }
   }
 
-  void _openSentence(int index) {
-    if (!_current || _busy) return;
+  void _openSentence(int index, {bool playModel = true}) {
+    if (!_current || _busy || index < 0 || index >= widget.exercise.sentences.length) return;
+    if (!playModel) {
+      unawaited(_stopNativeAudio());
+      unawaited(_audioPlayer.stop());
+    }
     setState(() {
       _clearReview();
       _currentIndex = index;
       _startFailed = false;
       _clipError = null;
+      _ttsError = null;
       _recordSeconds = 0;
       _isPlayingUser = false;
     });
-    _playNativeAudio();
+    if (playModel) unawaited(_playNativeAudio());
   }
 
   void _nextSentence() {
@@ -564,14 +577,54 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
               ],
             );
           }
-          final count = _clips.length;
+          final count = _validRecordingCount;
+          final colors = AppColors.of(ctx);
           return AlertDialog(
             scrollable: true,
             title: const Text('Tổng kết Shadowing'),
-            content: Text(
-              '$count/$total câu có bản ghi trong phiên này.\n\n'
-              '${count == 0 ? "Chưa có bản ghi hợp lệ." : "Mỗi câu chỉ tính một lần."} '
-              'Không chấm điểm phát âm hay IELTS.',
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('$count/$total câu có bản ghi trong phiên này.',
+                    style: Theme.of(ctx).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(
+                  kIsWeb
+                      ? 'Web chưa hỗ trợ ghi âm. Không có bản ghi để nghe lại.'
+                      : count == 0
+                          ? 'Chưa có bản ghi hợp lệ.'
+                          : 'Mỗi câu chỉ tính một lần.',
+                ),
+                const SizedBox(height: 6),
+                const Text('Không chấm điểm phát âm hay IELTS.'),
+                if (count > 0) ...[
+                  const SizedBox(height: 16),
+                  Text('Xem lại bản ghi',
+                      style: Theme.of(ctx).textTheme.titleSmall),
+                  for (var i = 0; i < widget.exercise.sentences.length; i++)
+                    if (_clips.containsKey(widget.exercise.sentences[i].id) &&
+                        _hasFile(_clips[widget.exercise.sentences[i].id]!))
+                      OutlinedButton.icon(
+                        key: ValueKey('shadowing-review-$i'),
+                        onPressed: () {
+                          if (!_current) return;
+                          Navigator.pop(ctx);
+                          _openSentence(i, playModel: false);
+                        },
+                        icon: const Icon(Icons.volume_up_outlined),
+                        label: Text('Câu ${i + 1} · Có bản ghi'),
+                        style: OutlinedButton.styleFrom(
+                            foregroundColor: colors.onSurface),
+                      ),
+                ],
+                const SizedBox(height: 10),
+                Text(
+                  'Bản ghi chỉ dùng trong phiên này, không đồng bộ tài khoản.',
+                  style: Theme.of(ctx).textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ],
             ),
             actions: [
               TextButton(
@@ -596,6 +649,330 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     );
   }
 
+  Future<void> _showVoiceSettings() async {
+    if (_busy || !_current) return;
+    await _stopNativeAudio();
+    await _ttsReady;
+    if (!mounted) {
+      return;
+    }
+    if (!_current || _busy || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (_, updateSheet) {
+          final colors = AppColors.of(sheetContext);
+          final type = Theme.of(sheetContext).textTheme;
+          Widget choice(String label, bool selected, VoidCallback choose) =>
+              ChoiceChip(
+                label: Text(label),
+                selected: selected,
+                selectedColor: colors.primary,
+                labelStyle: type.bodyMedium?.copyWith(
+                  color: selected ? colors.onPrimary : colors.onSurface,
+                ),
+                onSelected: (_) => choose(),
+              );
+          return FractionallySizedBox(
+            heightFactor: 0.62,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      Expanded(child: Text('Cài đặt giọng đọc',
+                          style: type.titleLarge)),
+                      IconButton(
+                        tooltip: 'Đóng',
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ]),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Giọng máy đọc trên thiết bị',
+                                style: type.titleMedium),
+                            const SizedBox(height: 8),
+                            Wrap(spacing: 8, runSpacing: 6, children: [
+                              for (final (code, label) in [
+                                ('en-GB', 'Anh (UK)'),
+                                ('en-US', 'Mỹ (US)'),
+                              ])
+                                choice(label, _selectedAccent == code, () {
+                                  if (!_current || _busy) return;
+                                  setState(() {
+                                    _selectedAccent = code;
+                                    _ttsError = null;
+                                  });
+                                  updateSheet(() {});
+                                  unawaited(_rememberAccent(code));
+                                }),
+                            ]),
+                            const SizedBox(height: 18),
+                            Text('Tốc độ', style: type.titleMedium),
+                            const SizedBox(height: 8),
+                            Wrap(spacing: 8, children: [
+                              for (final (rate, label) in [
+                                (0.35, '0.75x'),
+                                (0.44, '1.0x'),
+                              ])
+                                choice(label, _speechRate == rate, () {
+                                  if (!_current || _busy) return;
+                                  setState(() => _speechRate = rate);
+                                  updateSheet(() {});
+                                }),
+                            ]),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _rememberAccent(String code) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_current && _selectedAccent == code) {
+        await prefs.setString('studydeck_listening_accent', code);
+      }
+    } catch (_) {
+      // Playback can still use the current-session setting.
+    }
+  }
+
+  Widget _modelCard(ShadowingSentence sentence) {
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: LearnHub.surface(context, radius: AppRadius.card),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Expanded(
+              child: Text(
+                'Máy đọc · ${_selectedAccent == 'en-GB' ? 'UK' : 'US'} · '
+                '${_speechRate == 0.44 ? '1.0x' : '0.75x'}',
+                style: type.labelMedium?.copyWith(color: colors.onSurfaceVariant),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Cài đặt giọng đọc',
+              onPressed: _busy ? null : _showVoiceSettings,
+              icon: const Icon(Icons.settings_outlined),
+            ),
+          ]),
+          const SizedBox(height: 4),
+          Text(sentence.englishText,
+              style: type.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Text(sentence.phonetic,
+              style: AppTheme.ipaStyle(
+                context: context,
+                fontSize: 13,
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.normal,
+              )),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () =>
+                  setState(() => _showTranslation = !_showTranslation),
+              icon: const Icon(Icons.translate_rounded, size: 18),
+              label: Text(_showTranslation ? 'Ẩn nghĩa' : 'Hiện nghĩa'),
+            ),
+          ),
+          if (_showTranslation)
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                  color: colors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(8)),
+              child: Text(sentence.vietnameseTranslation,
+                  style: type.bodyMedium?.copyWith(color: colors.onSurface)),
+            ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _busy ? null :
+                (_isPlayingNative ? _stopNativeAudio : _playNativeAudio),
+            icon: Icon(_isPlayingNative ? Icons.stop_rounded :
+                Icons.volume_up_rounded),
+            label: Text(_isPlayingNative ? 'Dừng phát' : 'Nghe lại câu mẫu'),
+            style: OutlinedButton.styleFrom(
+                foregroundColor: colors.onSurface,
+                minimumSize: const Size(0, 44),
+                side: BorderSide(color: colors.outline)),
+          ),
+          if (_ttsError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_ttsError!, style: type.bodySmall?.copyWith(
+                  color: colors.error)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _recordingCard() {
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    final clip = _recordedFilePath;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: LearnHub.surface(context, radius: AppRadius.card),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Ghi âm câu của bạn', style: type.titleMedium),
+          const SizedBox(height: 9),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Text(
+            _isRecording
+                ? 'Đang lắng nghe... Hãy nhại lại theo câu mẫu!'
+                : _startingRecording
+                    ? 'Đang mở micro…'
+                    : _startFailed
+                        ? 'Không thể bắt đầu ghi âm. Hãy thử lại.'
+                        : _clipError ??
+                            (_checking
+                                ? 'Đang kiểm tra bản ghi…'
+                                : clip == null
+                                    ? 'Nhấn micro để ghi âm.'
+                                    : 'Đã có bản ghi hợp lệ.'),
+            textAlign: TextAlign.center,
+            style: type.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: _isRecording || _startFailed || _clipError != null
+                  ? colors.error
+                  : colors.onSurfaceVariant,
+            ),
+          ),
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: Semantics(
+              button: true,
+              enabled: !_busy || _isRecording,
+              label: _isRecording ? 'Dừng ghi âm' : 'Ghi âm',
+              child: GestureDetector(
+                onTap: _isRecording ? _stopRecording :
+                    (_busy ? null : _startRecording),
+                child: Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _isRecording ? colors.errorContainer :
+                        (_busy ? colors.surfaceContainerHighest : LearnHub.green),
+                  ),
+                  child: Icon(
+                    _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
+                    color: _isRecording ? colors.onErrorContainer :
+                        (_busy ? colors.onSurfaceVariant : LearnHub.ink),
+                    size: 32,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (_isRecording)
+            Text('00:${_recordSeconds.toString().padLeft(2, '0')}',
+                textAlign: TextAlign.center,
+                style: type.titleMedium?.copyWith(color: colors.error))
+          else
+            Text(_busy ? 'Vui lòng đợi' : (clip == null ? 'Ghi âm' : 'Ghi lại'),
+                textAlign: TextAlign.center, style: type.labelLarge),
+          if (clip != null && !_busy) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _playRecordedAudio,
+              icon: Icon(_isPlayingUser ? Icons.stop_rounded : Icons.play_arrow),
+              label: Text(_isPlayingUser ? 'Dừng nghe' : 'Nghe lại bản ghi'),
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: colors.onSurface,
+                  minimumSize: const Size(0, 44)),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text('Luyện nói theo mẫu · Không chấm điểm IELTS',
+              textAlign: TextAlign.center,
+              style: type.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  Widget _footer(int total) {
+    final colors = AppColors.of(context);
+    final next = ElevatedButton(
+      onPressed: _busy ? null : _nextSentence,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: LearnHub.green,
+        foregroundColor: LearnHub.ink,
+        disabledBackgroundColor: colors.surfaceContainerHighest,
+        disabledForegroundColor: colors.onSurfaceVariant,
+        minimumSize: const Size(0, 48),
+      ),
+      child: Text(_currentIndex < total - 1
+          ? 'Câu tiếp theo'
+          : 'Hoàn tất bài luyện', textAlign: TextAlign.center),
+    );
+    final retry = OutlinedButton(
+      onPressed: _busy ? null : () => _openSentence(_currentIndex),
+      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+      child: const Text('Luyện lại câu này', textAlign: TextAlign.center),
+    );
+    return SafeArea(
+      top: false,
+      child: Align(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppSpace.pageWidth),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+            child: LayoutBuilder(builder: (_, constraints) {
+              if (constraints.maxWidth < 310 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 19) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [retry, const SizedBox(height: 6), next],
+                );
+              }
+              return Row(children: [
+                Expanded(child: retry),
+                const SizedBox(width: 10),
+                Expanded(child: next),
+              ]);
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_current) {
@@ -604,374 +981,63 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         body: const Center(child: Text('Phiên luyện đã kết thúc')),
       );
     }
+    if (widget.exercise.sentences.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(leading: const AppBackButton(), title: const Text('Shadowing')),
+        body: const Center(child: Text('Chưa có câu luyện.')),
+      );
+    }
     final sentence = _currentSentence;
-    final totalSentences = widget.exercise.sentences.length;
-
+    final total = widget.exercise.sentences.length;
+    final distinct = widget.exercise.sentences.map((s) => s.id).toSet().length;
+    final count = _validRecordingCount;
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    final progress = count / distinct;
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.of(context).surface,
-        elevation: 0.5,
         leading: const AppBackButton(),
-        title: Text(
-          widget.exercise.title,
-          style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppColors.of(context).onSurface,
-              ),
-        ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 14),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.of(context).primaryContainer,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                  color: AppColors.of(context).primary.withValues(alpha: 0.2)),
-            ),
-            child: Text(
-              'Câu ${_currentIndex + 1} / $totalSentences',
-              style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).primary,
-                  ),
-            ),
-          ),
-        ],
+        title: Text(widget.exercise.title, maxLines: 2),
       ),
+      bottomNavigationBar: _footer(total),
       body: ResponsiveContent(
-          child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Column(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Linear Progress Bar
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: (_currentIndex + 1) / totalSentences,
-                backgroundColor: AppColors.of(context).outlineVariant,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                    AppColors.of(context).primary),
-                minHeight: 5,
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Text('Câu ${_currentIndex + 1}/$total', style: type.titleSmall),
+                if (!kIsWeb)
+                  Text('Bản ghi hợp lệ: $count/$distinct',
+                      style: type.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+              ],
             ),
+            if (!kIsWeb) ...[
+              const SizedBox(height: 9),
+              LinearProgressIndicator(
+                key: const ValueKey('shadowing-recording-progress'),
+                value: progress,
+                minHeight: 6,
+                backgroundColor: colors.surfaceContainerHighest,
+                color: colors.brightness == Brightness.dark
+                    ? LearnHub.mint
+                    : colors.primary,
+                semanticsLabel: '$count trên $distinct câu có bản ghi hợp lệ',
+              ),
+            ],
             const SizedBox(height: 14),
-
-            // 1. Thẻ Câu Mẫu của Người Bản Xứ (Native Speaker Audio Box)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.of(context).surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                    color: AppColors.of(context).outline, width: 1.5),
-                boxShadow: const [
-                  AppColors.cardShadow,
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Row Header: Loa người bản xứ + Tốc độ nói
-                  Wrap(
-                    runSpacing: AppSpace.s8,
-                    children: [
-                      // Accent tag: Tap to toggle between US and UK
-                      GestureDetector(
-                        onTap: () async {
-                          final next =
-                              _selectedAccent == 'en-US' ? 'en-GB' : 'en-US';
-                          setState(() => _selectedAccent = next);
-                          try {
-                            await _flutterTts.setLanguage(next);
-                            final prefs = await SharedPreferences.getInstance();
-                            await prefs.setString(
-                                'studydeck_listening_accent', next);
-                          } catch (_) {}
-                          _playNativeAudio();
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.of(context).primaryContainer,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Wrap(
-                            runSpacing: AppSpace.s8,
-                            children: [
-                              Icon(Icons.volume_up_rounded,
-                                  size: AppDimensions.iconExtraSmall,
-                                  color: AppColors.of(context).primary),
-                              const SizedBox(width: AppSpace.s4),
-                              Text(
-                                _selectedAccent == 'en-GB'
-                                    ? 'GIỌNG ANH (UK)'
-                                    : 'GIỌNG MỸ (US)',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium!
-                                    .copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.of(context).primary,
-                                    ),
-                              ),
-                              const SizedBox(width: 3),
-                              Icon(Icons.sync_rounded,
-                                  size: AppDimensions.iconExtraSmall,
-                                  color: AppColors.of(context).primary),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      // Nút ẩn/hiện dịch
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _showTranslation = !_showTranslation;
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
-                          margin: const EdgeInsets.only(right: 6),
-                          decoration: BoxDecoration(
-                            color: AppColors.of(context).surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Icon(
-                            _showTranslation
-                                ? Icons.translate_rounded
-                                : Icons.g_translate_rounded,
-                            size: AppDimensions.iconExtraSmall,
-                            color: AppColors.of(context).onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-
-                      // Nút chọn tốc độ 0.75x hoặc 1.0x
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _speechRate = (_speechRate == 0.44) ? 0.35 : 0.44;
-                          });
-                          _playNativeAudio();
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.of(context).surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            _speechRate == 0.44
-                                ? 'Tốc độ: 1.0x'
-                                : 'Tốc độ: 0.75x (Chậm)',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onSurfaceVariant,
-                                ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpace.s12),
-
-                  // Câu Tiếng Anh
-                  Text(
-                    sentence.englishText,
-                    style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.of(context).onSurface,
-                          height: 1.45,
-                        ),
-                  ),
-                  const SizedBox(height: 6),
-
-                  // Phiên âm quốc tế IPA (sử dụng AppTheme.ipaStyle để tránh lỗi font ô vuông)
-                  Text(
-                    sentence.phonetic,
-                    style: AppTheme.ipaStyle(
-                      context: context,
-                      fontSize: 13,
-                      color: AppColors.of(context).onSurfaceVariant,
-                      fontWeight: FontWeight.normal,
-                    ),
-                  ),
-
-                  // Dịch nghĩa tiếng Việt (toggle)
-                  if (_showTranslation) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.translate_rounded,
-                              size: AppDimensions.iconExtraSmall,
-                              color: AppColors.of(context).onSurfaceVariant),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              sentence.vietnameseTranslation,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium!
-                                  .copyWith(
-                                    color: AppColors.of(context).onSurface,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: AppSpace.s12),
-
-                  // Nút Bấm Phát Lại Giọng Bản Xứ (Click để nghe hoặc bấm lại để dừng)
-                  OutlinedButton.icon(
-                    onPressed:
-                        _isPlayingNative ? _stopNativeAudio : _playNativeAudio,
-                    icon: Icon(
-                      _isPlayingNative
-                          ? Icons.stop_rounded
-                          : Icons.play_arrow_rounded,
-                      size: AppDimensions.iconSmall,
-                      color: AppColors.of(context).primary,
-                    ),
-                    label: Text(
-                      _isPlayingNative ? 'Dừng phát' : 'Nghe lại câu mẫu',
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.of(context).primary,
-                          ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppColors.of(context).outline),
-                      backgroundColor: AppColors.of(context).primaryContainer,
-                      shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.button)),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpace.s16),
-
+            _modelCard(sentence),
+            const SizedBox(height: 14),
             if (kIsWeb)
-              const Text(
-                  'Web chưa hỗ trợ ghi âm Shadowing. Hãy nghe và đọc theo câu mẫu.')
+              const Text('Web chưa hỗ trợ ghi âm Shadowing. '
+                  'Hãy nghe và đọc theo câu mẫu.')
             else
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: _isRecording
-                        ? const Color(0xFFFCA5A5)
-                        : AppColors.of(context).outlineVariant,
-                    width: _isRecording ? 1.5 : 1.0,
-                  ),
-                  boxShadow: const [
-                    AppColors.cardShadow,
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      _isRecording
-                          ? 'Đang lắng nghe... Hãy nhại lại theo câu mẫu!'
-                          : _startFailed
-                              ? 'Không thể bắt đầu ghi âm. Hãy thử lại.'
-                              : _clipError ??
-                                  (_checking
-                                      ? 'Đang kiểm tra bản ghi…'
-                                      : 'Nhấn nút Micro để bắt đầu ghi âm Shadowing'),
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: _isRecording
-                                ? const Color(0xFFDC2626)
-                                : AppColors.of(context).onSurfaceVariant,
-                          ),
-                    ),
-                    const SizedBox(height: AppSpace.s16),
-
-                    // Micro Button
-                    GestureDetector(
-                      onTap: () {
-                        if (_isRecording) {
-                          _stopRecording();
-                        } else {
-                          _startRecording();
-                        }
-                      },
-                      child: Container(
-                        width: 68,
-                        height: 68,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _isRecording
-                              ? const Color(0xFFDC2626)
-                              : AppColors.of(context).primary,
-                          boxShadow: [
-                            BoxShadow(
-                              color: (_isRecording
-                                      ? const Color(0xFFDC2626)
-                                      : AppColors.of(context).primary)
-                                  .withValues(alpha: 0.35),
-                              blurRadius: _isRecording ? 16 : 8,
-                              spreadRadius: _isRecording ? 4 : 1,
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
-                          color: _isRecording ? Colors.white : AppColors.of(context).onPrimary,
-                          size: 34,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpace.s12),
-
-                    if (_isRecording)
-                      Text(
-                        '00:${_recordSeconds.toString().padLeft(2, '0')}',
-                        style:
-                            Theme.of(context).textTheme.titleMedium!.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFDC2626),
-                                ),
-                      )
-                    else
-                      Text(
-                        'Luyện nói theo mẫu · Không chấm điểm IELTS',
-                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                              color: AppColors.of(context).onSurfaceVariant,
-                            ),
-                      ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: AppSpace.s16),
-
+              _recordingCard(),
             if (_reviewing) const Text('Đang chờ phản hồi thử…'),
             if (_reviewAttempt != null && !_busy && !_isPlayingUser)
               TextButton(
@@ -979,66 +1045,20 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                 child: const Text('Thử nhận xét cục bộ'),
               ),
             if (_review != null) _reviewPanel(_review!),
-            if (_recordedFilePath != null && !_busy)
-              OutlinedButton.icon(
-                onPressed: _playRecordedAudio,
-                icon: Icon(
-                    _isPlayingUser ? Icons.stop_rounded : Icons.play_arrow),
-                label: Text(_isPlayingUser ? 'Dừng nghe' : 'Nghe lại bản ghi'),
+            if (_currentIndex > 0)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _busy ? null : () => _openSentence(_currentIndex - 1),
+                  icon: const Icon(Icons.chevron_left),
+                  label: const Text('Câu trước'),
+                ),
               ),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed:
-                        _busy ? null : () => _openSentence(_currentIndex),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: BorderSide(
-                          color: AppColors.of(context).outlineVariant),
-                      shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.button)),
-                    ),
-                    child: Text(
-                      'Luyện lại câu này',
-                      style: TextStyle(
-                        fontSize: Theme.of(context).textTheme.titleSmall?.fontSize,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.s12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: _busy ? null : _nextSentence,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.of(context).primary,
-                      foregroundColor: AppColors.of(context).onPrimary,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.button)),
-                    ),
-                    child: Text(
-                      _currentIndex < totalSentences - 1
-                          ? 'Câu tiếp theo'
-                          : 'Hoàn tất bài luyện',
-                      style: TextStyle(
-                        fontSize: Theme.of(context).textTheme.titleSmall?.fontSize,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.s32),
+            const SizedBox(height: 8),
           ],
+          ),
         ),
-      )),
+      ),
     );
   }
 }
