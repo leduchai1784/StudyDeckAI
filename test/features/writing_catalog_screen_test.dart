@@ -34,7 +34,7 @@ void main() {
           (tester) async {
         await tester.binding.setSurfaceSize(Size(width, 800));
         addTearDown(() => tester.binding.setSurfaceSize(null));
-        final problem = WritingPrompt(
+        const problem = WritingPrompt(
           id: 'Problem task',
           taskType: WritingTaskType.task2,
           category: WritingCategory.problemSolution,
