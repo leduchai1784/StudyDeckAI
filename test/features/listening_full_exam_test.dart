@@ -15,6 +15,7 @@ import 'package:studydeck_ai/features/skills/listening/data/listening_full_exam_
 import 'package:studydeck_ai/features/skills/listening/models/listening_full_exam.dart';
 import 'package:studydeck_ai/features/skills/listening/models/listening_test_model.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/cambridge_tests_list_screen.dart';
+import 'package:studydeck_ai/features/skills/listening/screens/listening_full_exam_screen.dart';
 import 'package:studydeck_ai/services/listening_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -143,74 +144,63 @@ class _Server {
   }
 }
 
-// Use the plugin's existing method/event channel boundary, not a real URL.
-class _AudioBoundary {
-  _AudioBoundary() {
-    messenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers.global'), (_) async => null);
-    messenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers.global/events'), (_) async => null);
-    messenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers'), _handle);
-  }
-
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+// Deterministic media adapter: tests the real screen's prepare/resume boundary,
+// no plugin or external media requests. The production adapter uses
+// audioplayers for the exact server-loaded URL.
+class _AudioFixture {
   final urls = <String>[];
   final resumed = <String>[];
-  final stopped = <String>[];
   final rates = <double>[];
-  final players = <String>[];
   Completer<void>? preparation;
   bool failResumeOnce = false;
+  ListeningFullExamAudio create() => _FixturePlayer(this);
+}
 
-  Future<Object?> _handle(MethodCall call) async {
-    final args = call.arguments as Map;
-    final id = args['playerId'] as String;
-    switch (call.method) {
-      case 'create':
-        players.add(id);
-        messenger.setMockMethodCallHandler(
-            MethodChannel('xyz.luan/audioplayers/events/$id'), (_) async => null);
-      case 'setSourceUrl':
-        urls.add(args['url'] as String);
-        final pending = preparation;
-        if (pending != null) await pending.future;
-        await messenger.handlePlatformMessage(
-          'xyz.luan/audioplayers/events/$id',
-          const StandardMethodCodec().encodeSuccessEnvelope(
-              {'event': 'audio.onPrepared', 'value': true}),
-          (_) {},
-        );
-      case 'resume':
-        if (failResumeOnce) {
-          failResumeOnce = false;
-          throw PlatformException(code: 'fixture-playback-failed');
-        }
-        resumed.add(id);
-      case 'stop':
-        stopped.add(id);
-      case 'setPlaybackRate':
-        rates.add((args['playbackRate'] as num).toDouble());
-      case 'getCurrentPosition':
-        return 1000;
-      case 'getDuration':
-        return 40000;
-    }
-    return null;
+class _FixturePlayer implements ListeningFullExamAudio {
+  _FixturePlayer(this.fixture);
+  final _AudioFixture fixture;
+  String? url;
+  bool stopped = false;
+
+  @override
+  Stream<Duration> get onDurationChanged => const Stream.empty();
+  @override
+  Stream<Duration> get onPositionChanged => const Stream.empty();
+  @override
+  Stream<void> get onPlayerComplete => const Stream.empty();
+
+  @override
+  Future<void> prepare(String value) async {
+    url = value;
+    fixture.urls.add(value);
+    final pending = fixture.preparation;
+    if (pending != null) await pending.future;
   }
 
-  void clear() {
-    messenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers.global'), null);
-    messenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers.global/events'), null);
-    messenger.setMockMethodCallHandler(
-        const MethodChannel('xyz.luan/audioplayers'), null);
-    for (final id in players) {
-      messenger.setMockMethodCallHandler(
-          MethodChannel('xyz.luan/audioplayers/events/$id'), null);
+  @override
+  Future<void> resume() async {
+    // Deliberately record every invocation, even after a stop: the screen,
+    // not the fixture, must reject stale source preparation.
+    if (fixture.failResumeOnce) {
+      fixture.failResumeOnce = false;
+      throw StateError('Fixture playback failure');
     }
+    fixture.resumed.add(url!);
+  }
+
+  @override
+  Future<void> setPlaybackRate(double rate) async {
+    fixture.rates.add(rate);
+  }
+
+  @override
+  Future<void> stop() async {
+    stopped = true;
+  }
+
+  @override
+  Future<void> dispose() async {
+    stopped = true;
   }
 }
 
@@ -410,27 +400,6 @@ void main() {
       expect(find.text('1/1'), findsOneWidget);
       expect(find.byTooltip('Nghe âm thanh gốc'), findsOneWidget);
       await frame('review');
-      final audio = _AudioBoundary()..failResumeOnce = true;
-      addTearDown(audio.clear);
-      // Failure must not turn into synthesized speech or a successful UI state.
-      await tester.ensureVisible(find.byTooltip('Nghe âm thanh gốc'));
-      await tester.tap(find.byTooltip('Nghe âm thanh gốc'));
-      await tester.pump();
-      await waitFor(tester,
-          () => find.textContaining('Không phát được âm thanh gốc').evaluate().isNotEmpty);
-      expect(audio.urls, ['https://fixture.invalid/part1.mp3']);
-      expect(audio.resumed, isEmpty);
-      expect(find.byTooltip('Dừng âm thanh'), findsNothing);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Nghe âm thanh gốc'));
-      await tester.pump();
-      await waitFor(tester, () => find.byTooltip('Dừng âm thanh').evaluate().isNotEmpty);
-      expect(audio.urls, List.filled(2, 'https://fixture.invalid/part1.mp3'));
-      expect(audio.resumed, hasLength(1));
-      expect(audio.rates, [1.25]);
-      // Stop before judging the summary or navigating.
-      await tester.tap(find.byTooltip('Dừng âm thanh'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Về tổng kết'));
       await tester.pumpAndSettle();
       expect(find.text('Đúng 1/40 câu'), findsOneWidget);
@@ -491,62 +460,121 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(server.submissions, isEmpty);
   });
-  testWidgets('pending original audio cannot resume after part or owner changes',
-      (tester) async {
+  Future<void> openWithMedia(WidgetTester tester, _AudioFixture audio) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    final audio = _AudioBoundary();
-    addTearDown(audio.clear);
-    await open(tester);
-    final entry = find.text('Làm bài chấm điểm (40 câu)');
-    await waitFor(tester, () => entry.evaluate().isNotEmpty);
-    await tester.ensureVisible(entry);
-    await tester.tap(entry);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: ListeningFullExamScreen(
+        title: 'Synthetic Listening fixture',
+        repository: ListeningFullExamRepository(server.client),
+        audioFactory: audio.create,
+      ),
+    ));
     await waitFor(tester, () => find.text('Part 1').evaluate().isNotEmpty);
+  }
 
-    // Hold the native preparation boundary. Switch away and back before
-    // completion: even ABA must not start the prior requested recording.
+  testWidgets('validated wrong review replays exact original part, retry keeps receipt',
+      (tester) async {
+    final audio = _AudioFixture()..failResumeOnce = true;
+    await openWithMedia(tester, audio);
+    final field = find.byKey(const ValueKey('listening-full-answer-1'));
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'fixture');
+    await tester.pump();
+    tester.testTextInput.hide();
+    final choice = find.byKey(const ValueKey('listening-full-2-A'));
+    await tester.scrollUntilVisible(choice, 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(choice);
+    await tester.pump();
+    await tester.tap(find.text('Nộp đề'));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
+    await tester.pump();
+    await waitFor(tester, () => find.text('Ôn đáp án').evaluate().isNotEmpty);
+    final callsBefore = List.of(server.calls);
+    expect(server.submissions, hasLength(1));
+    expect(find.text('Đúng 1/40 câu'), findsOneWidget);
+    final wrong = find.text('Ôn 1 câu sai');
+    await tester.ensureVisible(wrong);
+    await tester.tap(wrong);
+    await tester.pumpAndSettle();
+    expect(find.text('Part 1 · Câu 2'), findsOneWidget);
+    final settings = find.byTooltip('Cài đặt âm thanh');
+    await tester.ensureVisible(settings);
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1.5x'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+
+    final play = find.byTooltip('Nghe âm thanh gốc');
+    await tester.ensureVisible(play);
+    await tester.tap(play);
+    await tester.pumpAndSettle();
+    expect(audio.urls, ['https://fixture.invalid/part1.mp3']);
+    expect(audio.resumed, isEmpty);
+    expect(find.textContaining('Không phát được âm thanh gốc'), findsOneWidget);
+    expect(find.byTooltip('Dừng âm thanh'), findsNothing);
+
+    await tester.tap(play);
+    await tester.pumpAndSettle();
+    expect(audio.urls, List.filled(2, 'https://fixture.invalid/part1.mp3'));
+    expect(audio.resumed, ['https://fixture.invalid/part1.mp3']);
+    expect(audio.rates, [1.5]);
+    await tester.tap(find.byTooltip('Dừng âm thanh'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Về tổng kết'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đúng 1/40 câu'), findsOneWidget);
+    expect(server.calls, callsBefore);
+    expect(server.submissions, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pending original audio cannot resume after part or owner changes',
+      (tester) async {
+    final audio = _AudioFixture();
+    await openWithMedia(tester, audio);
+    // Hold preparation while switching Part 1 -> Part 2 -> Part 1.
+    // The fake player does not self-guard, so any stale resume fails the test.
     audio.preparation = Completer<void>();
     await tester.tap(find.byTooltip('Nghe âm thanh gốc'));
     await tester.pump();
-    await waitFor(tester, () => audio.urls.isNotEmpty);
+    expect(audio.urls, ['https://fixture.invalid/part1.mp3']);
     await tester.tap(find.text('Part 2'));
     await tester.pump();
     await tester.tap(find.text('Part 1'));
     await tester.pump();
     audio.preparation!.complete();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 16));
     await tester.pumpAndSettle();
-    expect(audio.urls, ['https://fixture.invalid/part1.mp3']);
     expect(audio.resumed, isEmpty);
     expect(find.byTooltip('Dừng âm thanh'), findsNothing);
     expect(find.textContaining('Không phát được âm thanh gốc'), findsNothing);
 
-    // Retry a different part; invalidating the owner while preparation is
-    // pending must also prevent resume and remove private question content.
+    // A second pending preparation from a different Part is invalidated by
+    // the account generation. Its content and playback action must disappear.
     await tester.tap(find.text('Part 2'));
     await tester.pumpAndSettle();
     audio.preparation = Completer<void>();
     await tester.tap(find.byTooltip('Nghe âm thanh gốc'));
     await tester.pump();
-    await waitFor(tester, () => audio.urls.length == 2);
+    expect(audio.urls.last, 'https://fixture.invalid/part2.mp3');
     UserScope.instance.selectForTesting('another-owner');
     await tester.pump();
     audio.preparation!.complete();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 16));
     await tester.pumpAndSettle();
-    expect(audio.urls.last, 'https://fixture.invalid/part2.mp3');
     expect(audio.resumed, isEmpty);
     expect(find.byTooltip('Nghe âm thanh gốc'), findsNothing);
     expect(find.textContaining('Cần phiên đăng nhập hiện tại'), findsOneWidget);
     expect(server.submissions, isEmpty);
     expect(tester.takeException(), isNull);
   });
+
   test('own evidence zero is not missing and account switch denies access', () async {
     final repository = ListeningFullExamRepository(server.client);
     final evidence = await repository.evidence();
