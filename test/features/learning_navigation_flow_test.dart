@@ -21,6 +21,7 @@ import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/data/reading_sample_words.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/smart_review_queue.dart';
@@ -633,6 +634,154 @@ void main() {
           expect(find.text('A2 word 1'), findsOneWidget);
           expect(find.text(due ? 'Đang xem 1/1' : 'Đang xem 2/3'),
               findsOneWidget);
+          expect(prefs.getString(bKey), beforeB);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
+
+  // Both topic paths resolve owner-approved card payloads before routing;
+  // changing auth after the push must invalidate that exact payload.
+  for (final width in [320.0, 390.0]) {
+    for (final ielts in [false, true]) {
+      for (final returnToA in [false, true]) {
+        testWidgets(
+            '${ielts ? 'IELTS' : 'CEFR'} topic launch blocks previous owner '
+            'at $width, returnToA=$returnToA', (tester) async {
+          await tester.runAsync(() async {
+            final font = FontLoader('BeVietnamPro');
+            for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+              font.addFont(rootBundle.load(
+                  'assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+            }
+            await font.load();
+          });
+          final a = owner;
+          final b = 'catalog-switch-$testCase';
+          final aLease = UserScope.instance.capture();
+          final prefs = await SharedPreferences.getInstance();
+          final aKey = UserScopedStorage().namespace!;
+          const ieltsId = 'IELTS_OPEN_TEST';
+          final id = ielts ? ieltsId : 'A2';
+          bindOpen = true;
+          openReview = 'approved';
+          final ns = ielts ? 'ielts_open' : 'cefr';
+          final order = ielts ? 0 : 1;
+          final summary = VocabularyTopicSummary(
+            collection: ielts
+                ? VocabularyCollection.ieltsOpen
+                : VocabularyCollection.cefr,
+            courseId: ns,
+            lessonId: '$ns-$order',
+            title: topics[ns]![order]['title'] as String,
+            orderIndex: order,
+            cefrLevel: ielts ? null : 'A2',
+            releaseDescription: jsonEncode({
+              'format': 'studydeck.catalog.release.v1',
+              'state': 'ready',
+              'lesson_count': topics[ns]!.length,
+            }),
+          );
+          // Isolate the producer and destination in a neutral parent.
+          // The real list normally remains mounted and legitimately reloads
+          // its current-owner catalog on auth change. That unrelated traffic
+          // must not obscure the strict no-network check of this stale launch.
+          Future<GoRouter> openTopicRouter() async {
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = Size(width, 844);
+            addTearDown(tester.view.resetPhysicalSize);
+            addTearDown(tester.view.resetDevicePixelRatio);
+            final router = GoRouter(initialLocation: '/fixture', routes: [
+              GoRoute(
+                path: '/fixture',
+                builder: (_, __) => const Scaffold(body: Text('Fixture')),
+              ),
+              ...userRoutes.whereType<GoRoute>().where((route) =>
+                  route.path == '/ielts-topic' ||
+                  route.path == '/flashcard-review'),
+            ]);
+            addTearDown(router.dispose);
+            await tester.pumpWidget(MaterialApp.router(
+                theme: AppTheme.lightTheme, routerConfig: router));
+            await settle(tester);
+            return router;
+          }
+
+          final router = await openTopicRouter();
+          // Use the actual typed loader route, not the duplicate pending
+          // topic in the expanded catalog namespace.
+          unawaited(router.push<void>('/ielts-topic', extra: summary));
+          if (ielts) {
+            await settle(tester);
+            expect(find.byType(IeltsTopicScreen), findsOneWidget);
+            final action = find.text('Học bộ thẻ');
+            await tester.ensureVisible(action);
+            await tester.tap(action);
+          }
+          // Wait until the pending push/replacement is matched, without
+          // painting the destination's first frame under the previous owner.
+          String currentPath() =>
+              router.routerDelegate.currentConfiguration.last.matchedLocation;
+          for (var i = 0; i < 160 && currentPath() != '/flashcard-review'; i++) {
+            await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 25)));
+            if (currentPath() == '/flashcard-review') break;
+            await tester.pump(const Duration(milliseconds: 25));
+          }
+          expect(currentPath(), '/flashcard-review');
+          expect(find.byType(FlashcardReviewScreen), findsNothing);
+          final beforeA = prefs.getString(aKey);
+          expect(await FlashcardProgressService().getDeckProgress(id), isNotNull);
+          await switchHomeOwner(tester, b);
+          // Current server approval is rejected for B. A's previous approved
+          // payload must not be accepted by a new account's session.
+          openReview = 'rejected';
+          final bKey = UserScopedStorage().namespace!;
+          final beforeB = prefs.getString(bKey);
+          expect(await FlashcardProgressService().getDeckProgress(id), isNull);
+          if (returnToA) await switchHomeOwner(tester, a);
+          expect(aLease.isCurrent, isFalse);
+          calls.clear();
+          await settle(tester);
+          expect(prefs.getString(aKey), beforeA);
+          expect(prefs.getString(bKey), beforeB);
+          expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+          expect(find.text(ielts ? 'Open word 0' : 'A2 word 0'), findsNothing);
+          expect(find.text('Thử lại'), findsNothing);
+          expect(find.byType(FlashcardReviewScreen), findsNothing);
+          expect(calls, isEmpty);
+          expect(tester.takeException(), isNull);
+
+          // Rebuild the app's account-keyed router to exercise current B
+          // rejection rather than reusing an old topic or cached approval.
+          if (returnToA) await switchHomeOwner(tester, b);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          if (ielts) {
+            final denied = await openTopicRouter();
+            unawaited(denied.push<void>('/ielts-topic', extra: summary));
+            await settle(tester);
+            expect(find.byType(IeltsTopicScreen), findsOneWidget);
+            expect(find.text('Học bộ thẻ'), findsNothing);
+            expect(await FlashcardProgressService().getDeckProgress(id), isNull);
+            expect(prefs.getString(bKey), beforeB);
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pump();
+          }
+          await switchHomeOwner(tester, a);
+          openReview = 'approved';
+          final fresh = await openTopicRouter();
+          unawaited(fresh.push<void>('/ielts-topic', extra: summary));
+          await settle(tester);
+          if (ielts) {
+            final action = find.text('Học bộ thẻ');
+            await tester.ensureVisible(action);
+            await tester.tap(action);
+            await settle(tester);
+          }
+          expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+          expect(find.text(ielts ? 'Open word 0' : 'A2 word 0'), findsOneWidget);
           expect(prefs.getString(bKey), beforeB);
           expect(tester.takeException(), isNull);
         });

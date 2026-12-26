@@ -17,7 +17,11 @@ Future<Map<String, dynamic>> prepareTopicFlashcardEntry(
   Map<String, dynamic> topic, {
   UserLease? lease,
 }) async {
-  lease?.validate(writing: true);
+  // Capture before touching any progress or approved payload. A null input
+  // retains the previous legacy/guest validation contract, but still binds
+  // the route to the exact account generation that prepared these words.
+  final sourceLease = lease ?? UserScope.instance.capture();
+  sourceLease.validate(writing: lease != null);
   final id = topic['id'] as String;
   final rawWords = (topic['words'] as List).cast<Map<String, dynamic>>();
   if (rawWords.isEmpty || isVocabularyTopicPreview(topic)) {
@@ -29,7 +33,7 @@ Future<Map<String, dynamic>> prepareTopicFlashcardEntry(
   final wordIds = rawWords.map((word) => word['id'] as int).toList();
   final service = FlashcardProgressService();
   final progress = await service.getDeckProgress(id);
-  lease?.validate(writing: true);
+  sourceLease.validate(writing: lease != null);
   var start = progress?.lastStudiedIndex ?? 0;
   if (progress?.lastViewedWordId case final wordId?) {
     final matched = wordIds.indexOf(wordId);
@@ -46,12 +50,13 @@ Future<Map<String, dynamic>> prepareTopicFlashcardEntry(
         topic['catalog_collection'] as String? ??
         (cefrLevels.contains(id) ? 'cefr' : null),
   );
-  lease?.validate(writing: true);
+  sourceLease.validate(writing: lease != null);
   return {
     'level': id,
     'levelTitle': topic['title'],
     'mode': 'study',
     'customWords': words,
+    'sourceLease': sourceLease,
     'startIndex': start,
   };
 }
