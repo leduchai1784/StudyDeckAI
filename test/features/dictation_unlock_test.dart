@@ -614,7 +614,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(decoration().enabledBorder!.borderSide.color,
           theme.colorScheme.error);
-      expect(find.text('Độ khớp từ: 100%'), findsOneWidget);
+      expect(find.text('Từ đáp án khớp: 100%'), findsOneWidget);
       expect(find.byWidgetPredicate((widget) =>
           widget is Icon && widget.semanticLabel == 'Câu chưa đúng' &&
               widget.icon == Icons.cancel_rounded &&
@@ -635,7 +635,7 @@ void main() {
       }
       expect(progress().value, .5);
       expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
-      await tester.ensureVisible(find.text('Độ khớp từ: 100%'));
+      await tester.ensureVisible(find.text('Từ đáp án khớp: 100%'));
       await tester.pumpAndSettle();
       await frame('feedback');
       await tap(find.text('Đáp án'));
@@ -656,7 +656,7 @@ void main() {
       await tester.enterText(field, 'Real extra extra sentence.');
       await tester.pumpAndSettle();
       await tap(check);
-      expect(find.text('Độ khớp từ: 66%'), findsOneWidget);
+      expect(find.text('Từ đáp án khớp: 66%'), findsOneWidget);
       expect(chipFill('Real'), const Color(0xFFDCFCE7));
       expect(chipFill('practice'), const Color(0xFFFEE2E2));
       expect(chipFill('sentence.'), const Color(0xFFDCFCE7));
@@ -669,7 +669,7 @@ void main() {
       await tap(check);
       expect(decoration().enabledBorder!.borderSide.color,
           LearningArea.vocabulary.foregroundFor(tester.element(field)));
-      expect(find.text('Độ khớp từ: 100%'), findsOneWidget);
+      expect(find.text('Từ đáp án khớp: 100%'), findsOneWidget);
       expect(find.byWidgetPredicate((widget) =>
           widget is Icon && widget.semanticLabel == 'Câu đúng' &&
               widget.icon == Icons.check_circle_rounded &&
@@ -689,7 +689,7 @@ void main() {
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       expect(check, findsOneWidget);
       expect(button().enabled, isFalse);
-      expect(find.textContaining('Độ khớp từ:'), findsNothing);
+      expect(find.textContaining('Từ đáp án khớp:'), findsNothing);
       // Answering/revealing/resetting does not save an original receipt until
       // the learner explicitly finishes. The original failed check survives.
       expect(await tester.runAsync(() => DictationScoreRepository().readHistory()),
@@ -707,7 +707,9 @@ void main() {
       expect(saved.wordMatchPercent, 100);
       expect(saved.matchesExercise(exact!), isTrue);
       expect(find.text('100%'), findsOneWidget);
+      expect(find.text('Từ đáp án khớp'), findsOneWidget);
       expect(find.text('0 câu'), findsOneWidget);
+      expect(find.text('Câu đúng'), findsOneWidget);
       final original = saved.toJson();
       expect(find.text('1/2'), findsOneWidget);
       await frame('summary');

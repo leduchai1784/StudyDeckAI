@@ -1397,7 +1397,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           ),
                           const SizedBox(width: AppSpace.s8),
                           Text(
-                            'Độ khớp từ: ${(_lastAccuracy * 100).toInt()}%',
+                            'Từ đáp án khớp: ${(_lastAccuracy * 100).toInt()}%',
                             style: Theme.of(context)
                                 .textTheme
                                 .titleSmall!
@@ -1658,7 +1658,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   children: [
                     Expanded(
                       child: _buildResultStatBox(
-                        title: 'Độ khớp từ',
+                        title: 'Từ đáp án khớp',
                         value: avgAccuracy == null ? '—' : '$avgAccuracy%',
                         color: avgAccuracy == null
                             ? AppColors.of(context).onSurfaceVariant
@@ -1690,7 +1690,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           ),
           const SizedBox(height: AppSpace.s16),
 
-          const Text('Điểm dựa trên lần kiểm tra đầu tiên; xem đáp án và luyện lại không tăng điểm.'),
+          const Text('Từ khớp tính theo đáp án đúng thứ tự; câu đúng phải khớp toàn câu. Điểm giữ lần kiểm tra đầu.'),
           const SizedBox(height: AppSpace.s8),
           _scoreStatus(),
           _audioFailure(),
@@ -1856,7 +1856,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         child: Text(
                           pct == null
                               ? 'Câu ${idx + 1} • Chưa kiểm tra'
-                              : 'Câu ${idx + 1} • Khớp từ $pct%',
+                              : 'Câu ${idx + 1} • Khớp $pct% từ đáp án',
                           style: Theme.of(context)
                               .textTheme
                               .labelMedium!

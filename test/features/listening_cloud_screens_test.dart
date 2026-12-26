@@ -590,7 +590,7 @@ void main() {
       await type('Robots');
       await tap(find.text('Kiểm tra câu trả lời'));
       expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
-      expect(find.text('Độ khớp từ: 33%'), findsOneWidget);
+      expect(find.text('Từ đáp án khớp: 33%'), findsOneWidget);
       expect(find.byWidgetPredicate((widget) =>
           widget is Icon && widget.semanticLabel == 'Câu chưa đúng' &&
               widget.color == AppTheme.lightTheme.colorScheme.error),
@@ -598,18 +598,18 @@ void main() {
       await tap(find.text('Câu tiếp theo'));
       await tap(find.text('Trước'));
       // Even a low-accuracy checked answer restores its feedback on return.
-      expect(find.text('Độ khớp từ: 33%'), findsOneWidget);
+      expect(find.text('Từ đáp án khớp: 33%'), findsOneWidget);
       await tap(find.text('Đáp án'));
       await tap(find.text('Điền vào ô'));
       expect(find.textContaining('không đổi kết quả lần kiểm tra đầu tiên'),
           findsOneWidget);
-      expect(find.text('Độ khớp từ: 100%'), findsNothing);
+      expect(find.text('Từ đáp án khớp: 100%'), findsNothing);
       await tap(find.text('Câu tiếp theo'));
       await type('People build robots.');
       // Correct-looking draft was never checked.
       await tap(find.text('Kết thúc'));
       await tap(find.text('Xem kết quả'));
-      expect(find.text('Độ khớp từ'), findsOneWidget);
+      expect(find.text('Từ đáp án khớp'), findsOneWidget);
       expect(find.text('33%'), findsOneWidget);
       expect(find.text('1/2'), findsOneWidget);
       expect(find.text('0 câu'), findsOneWidget);
@@ -655,7 +655,7 @@ void main() {
       expect(afterReview.single.wordMatchPercent, 33);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      final originalStats = find.text('Độ khớp từ');
+      final originalStats = find.text('Từ đáp án khớp');
       if (originalStats.evaluate().isEmpty) {
         await tester.scrollUntilVisible(originalStats, -160,
             scrollable: find.byType(Scrollable).last);
@@ -761,7 +761,7 @@ void main() {
     expect(find.text('Gợi ý'), findsNothing);
     await tap(find.text('Kiểm tra câu trả lời'));
     expect(find.text('Đã kiểm tra: 1/1'), findsOneWidget);
-    expect(find.text('Độ khớp từ: 100%'), findsOneWidget);
+    expect(find.text('Từ đáp án khớp: 100%'), findsOneWidget);
     expect(find.textContaining('Chẩn đoán lỗi nghe'), findsNothing);
     await tap(find.text('Hoàn thành bài tập'));
     await tap(find.text('Xem kết quả'));
