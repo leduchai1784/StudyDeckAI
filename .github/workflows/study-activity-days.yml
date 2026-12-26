@@ -1,0 +1,47 @@
+name: Study activity days and daily time
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'lib/services/study_time_service.dart'
+      - 'lib/services/study_activity_days_service.dart'
+      - 'lib/features/home/screens/home_screen.dart'
+      - 'lib/features/profile/screens/profile_screen.dart'
+      - 'lib/features/profile/screens/study_history_screen.dart'
+      - 'test/features/study_time_days_consistency_test.dart'
+      - 'test/features/profile_study_history_route_test.dart'
+      - 'test/unit/study_time_service_test.dart'
+      - '.github/workflows/study-activity-days.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: study-activity-days-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  flutter:
+    name: Home and Profile measured activity fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze affected routes and fixtures
+        run: flutter analyze --no-pub lib/services/study_time_service.dart lib/features/home/screens/home_screen.dart lib/features/profile/screens/profile_screen.dart lib/features/profile/screens/study_history_screen.dart test/features/study_time_days_consistency_test.dart test/features/profile_study_history_route_test.dart test/unit/study_time_service_test.dart
+      - name: Exercise same-owner local days and existing history
+        run: flutter test --no-pub test/features/study_time_days_consistency_test.dart test/features/profile_study_history_route_test.dart test/unit/study_time_service_test.dart
