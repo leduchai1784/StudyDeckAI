@@ -1266,28 +1266,27 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-
-            // Row 2: SM-2 Spaced Repetition Interval Options (4 boxes bo 6px)
-            Row(
-              children: [
-                _buildSm2Box('Lặp lại', '< 1 ngày', const Color(0xFFD32F2F),
-                    () => _answerCard(false),
-                    cefrTint: LearnHub.peach),
-                const SizedBox(width: AppSpace.s8),
-                _buildSm2Box('Khó', '3 ngày', AppColors.of(context).onSurface,
-                    () => _answerCard(false),
-                    cefrTint: LearnHub.gold),
-                const SizedBox(width: AppSpace.s8),
-                _buildSm2Box('Tốt', '5 ngày', AppColors.of(context).primary,
-                    () => _answerCard(true),
-                    cefrTint: LearnHub.sky),
-                const SizedBox(width: AppSpace.s8),
-                _buildSm2Box('Dễ', '8 ngày', AppColors.of(context).onSurface,
-                    () => _answerCard(true),
-                    cefrTint: LearnHub.mint),
-              ],
-            ),
+            // CEFR records a binary recall result. Four hard-coded intervals
+            // would imply separate scheduling outcomes that this UI does not
+            // submit. Keep the existing legacy non-CEFR layout unchanged.
+            if (!widget.cefrPractice) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  _buildSm2Box('Lặp lại', '< 1 ngày', const Color(0xFFD32F2F),
+                      () => _answerCard(false)),
+                  const SizedBox(width: AppSpace.s8),
+                  _buildSm2Box('Khó', '3 ngày', AppColors.of(context).onSurface,
+                      () => _answerCard(false)),
+                  const SizedBox(width: AppSpace.s8),
+                  _buildSm2Box('Tốt', '5 ngày', AppColors.of(context).primary,
+                      () => _answerCard(true)),
+                  const SizedBox(width: AppSpace.s8),
+                  _buildSm2Box('Dễ', '8 ngày', AppColors.of(context).onSurface,
+                      () => _answerCard(true)),
+                ],
+              ),
+            ],
           ] else if (widget.cefrPractice) ...[
             _buildCefrExerciseNavigation(total),
           ] else ...[
@@ -1501,39 +1500,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   }
 
   Widget _buildSm2Box(
-      String label, String time, Color timeColor, VoidCallback onTap,
-      {required Color cefrTint}) {
-    if (widget.cefrPractice) {
-      return Expanded(
-        child: DecoratedBox(
-          decoration: LearnHub.surface(context,
-              color: cefrTint, radius: AppRadius.button, depth: 2),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: _savingAnswer ? null : onTap,
-              borderRadius: BorderRadius.circular(AppRadius.button),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
-                child: Column(children: [
-                  Text(label,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelMedium!
-                          .copyWith(color: LearnHub.ink)),
-                  const SizedBox(height: 2),
-                  Text(time,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          color: LearnHub.ink, fontWeight: FontWeight.bold)),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+      String label, String time, Color timeColor, VoidCallback onTap) {
     return Expanded(
       child: InkWell(
         onTap: onTap,
