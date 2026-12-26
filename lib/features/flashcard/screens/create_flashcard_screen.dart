@@ -162,7 +162,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.of(context).primary,
-              foregroundColor: AppColors.of(context).surface,
+              foregroundColor: AppColors.of(context).onPrimary,
               elevation: 0,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
@@ -369,6 +369,8 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                               decoration: BoxDecoration(
                                                 color: deckColor,
                                                 shape: BoxShape.circle,
+                                                border: Border.all(color:
+                                                    AppColors.of(context).outline),
                                               ),
                                             ),
                                             const SizedBox(width: 10),
@@ -481,8 +483,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor:
                                         AppColors.of(context).primary,
-                                    foregroundColor:
-                                        AppColors.of(context).surface,
+                                    foregroundColor: AppColors.of(context).onPrimary,
                                     elevation: 0,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(
@@ -495,17 +496,17 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                           height: 24,
                                           child: CustomLoading(
                                             strokeWidth: 2.5,
-                                            color:
-                                                AppColors.of(context).surface,
+                                            color: AppColors.of(context).onSurfaceVariant,
                                           ),
                                         )
                                       : Text(
                                           'Lưu từ vựng',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleMedium!
-                                              .copyWith(
-                                                fontWeight: FontWeight.bold,
+                                           style: Theme.of(context)
+                                               .textTheme
+                                               .titleMedium!
+                                               .copyWith(
+                                                 color: AppColors.of(context).onPrimary,
+                                                 fontWeight: FontWeight.bold,
                                               ),
                                         ),
                                 ),

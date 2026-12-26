@@ -15,7 +15,7 @@ Future<void> _seed(String name) async {
   ]);
 }
 
-Future<void> _mount(WidgetTester tester, double width) async {
+Future<void> _mount(WidgetTester tester, double width, {bool dark = false}) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -23,10 +23,10 @@ Future<void> _mount(WidgetTester tester, double width) async {
   final router = GoRouter(
       initialLocation: '/personal-decks',
       routes: userRoutes.whereType<GoRoute>()
-          .where((r) => r.path == '/personal-decks').toList());
+          .where((r) => ['/personal-decks', '/create-flashcard'].contains(r.path)).toList());
   addTearDown(router.dispose);
   await tester.pumpWidget(MaterialApp.router(
-    theme: AppTheme.lightTheme,
+    theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
     routerConfig: router,
     builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
@@ -90,6 +90,71 @@ void main() {
     });
   }
 
+  for (final dark in [false, true]) {
+    for (final accent in [0xff293344, 0xff136276, 0xff10b981]) {
+      testWidgets('personal deck colors stay readable and unchanged dark=$dark accent=$accent',
+          (tester) async {
+        final service = FlashcardProgressService();
+        await service.saveCustomDecks([
+          UserCustomDeck(id: 'contrast-deck', name: 'Contrast deck',
+              colorValue: accent, createdAt: DateTime.utc(2026)),
+        ]);
+        await _mount(tester, dark ? 320 : 390, dark: dark);
+        final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
+        final badge = tester.widget<Container>(find.byWidgetPredicate((widget) =>
+            widget is Container && widget.child is Text &&
+            (widget.child! as Text).data == '0 thẻ từ vựng'));
+        final badgeFill = (badge.decoration! as BoxDecoration).color!;
+        final label = badge.child! as Text;
+        expect(_contrast(label.style!.color!, badgeFill), greaterThanOrEqualTo(4.5));
+        final folder = tester.widget<Container>(find.byWidgetPredicate((widget) =>
+            widget is Container && widget.child is Icon &&
+            (widget.child! as Icon).icon == Icons.folder_special_rounded));
+        final folderFill = (folder.decoration! as BoxDecoration).color!;
+        expect(_contrast((folder.child! as Icon).color!, folderFill),
+            greaterThanOrEqualTo(3));
+        final add = find.widgetWithText(OutlinedButton, 'Thêm từ vựng');
+        final addButton = tester.widget<OutlinedButton>(add);
+        final addText = (tester.widget<Text>(find.text('Thêm từ vựng'))).style;
+        final addFill = (addButton.style?.backgroundColor ??
+            theme.outlinedButtonTheme.style!.backgroundColor)!.resolve({})!;
+        final addInk = addText?.color ??
+            (addButton.style?.foregroundColor ??
+              theme.outlinedButtonTheme.style!.foregroundColor)!.resolve({})!;
+        expect(_contrast(addInk, addFill), greaterThanOrEqualTo(4.5));
+
+        await _menu(tester, 'Đổi tên & mô tả');
+        final swatch = tester.widget<Container>(find.byWidgetPredicate((widget) =>
+            widget is Container && widget.child is Icon &&
+            (widget.child! as Icon).icon == Icons.check));
+        final swatchFill = (swatch.decoration! as BoxDecoration).color!;
+        expect(swatchFill.toARGB32(), accent);
+        expect(_contrast((swatch.child! as Icon).color!, swatchFill),
+            greaterThanOrEqualTo(3));
+        // Close without writing any color/data; then exercise the existing entry.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect((await service.getCustomDecks()).single.colorValue, accent);
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(add);
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+        final saveLabel = find.text('Lưu từ vựng');
+        await tester.ensureVisible(saveLabel);
+        await tester.pumpAndSettle();
+        final save = tester.widget<ElevatedButton>(
+            find.widgetWithText(ElevatedButton, 'Lưu từ vựng'));
+        final saveFill = save.style!.backgroundColor!.resolve({})!;
+        final saveText = tester.widget<Text>(saveLabel);
+        expect(_contrast(saveText.style!.color!, saveFill),
+            greaterThanOrEqualTo(4.5));
+        expect((await service.getCustomDecks()).single.colorValue, accent);
+        expect(await service.getCustomWords(), isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('Personal decks hides stale delete dialog and preserves decks',
       (tester) async {
     await _seed('Private subject A');
@@ -111,4 +176,10 @@ void main() {
     expect((await FlashcardProgressService().getCustomDecks()).length, 2);
     expect(tester.takeException(), isNull);
   });
+}
+
+double _contrast(Color a, Color b) {
+  final x = a.computeLuminance();
+  final y = b.computeLuminance();
+  return x >= y ? (x + .05) / (y + .05) : (y + .05) / (x + .05);
 }
