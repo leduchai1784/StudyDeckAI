@@ -1,0 +1,92 @@
+import '../../../core/storage/user_scope.dart';
+import '../../../models/user_deck_progress.dart';
+import '../../../services/entry_check_recommendation.dart';
+import '../../../services/entry_check_service.dart';
+import '../../../services/flashcard_progress_service.dart';
+import '../../../services/grammar_review_recommendation.dart';
+import '../../../services/reading_review_recommendation.dart';
+import '../../../services/recommendation_service.dart';
+import '../../../services/roadmap_preferences_service.dart';
+import '../../../services/roadmap_progress_service.dart';
+import '../../../services/vocabulary_review_recommendation.dart';
+
+/// An explicit, read-only lookup through the same deterministic policy as Home.
+/// A result never grants permission, creates a plan, or invokes an AI model.
+class AiRuleSuggestion {
+  const AiRuleSuggestion({this.recommendation, this.priorityAction = false})
+      : assert(recommendation == null || !priorityAction);
+
+  final EntryCheckRecommendation? recommendation;
+  final bool priorityAction;
+}
+
+Future<AiRuleSuggestion> loadAiRuleSuggestion(
+  UserLease lease, {
+  RecommendationService Function(Map<String, UserDeckProgress>)?
+      recommendationForDecks,
+}) async {
+  lease.validate();
+  if (lease.owner == null) return const AiRuleSuggestion();
+  // Capture owner-scoped services before the first asynchronous operation.
+  final progress = FlashcardProgressService();
+  final preferencesService = RoadmapPreferencesService();
+  final roadmap = RoadmapProgressService();
+  final entryCheckService = EntryCheckService();
+  final grammar = GrammarReviewRecommendation();
+  final reading = ReadingReviewRecommendation();
+
+  final preferences = await preferencesService.load();
+  lease.validate();
+  final goal = await roadmap.getDailyGoalSummary(
+      preferences: preferences, includeNextLesson: false);
+  lease.validate();
+  int? dueCount;
+  try {
+    dueCount = (await progress.getGlobalDueFlashcardsSummary(strict: true))
+        .totalDueCount;
+  } on UserScopeException {
+    rethrow;
+  } catch (_) {
+    // Unknown is not zero. The existing Home policy only prioritizes a
+    // known positive schedule; do not display a fabricated count.
+  }
+  lease.validate();
+  final decks = await progress.getAllDeckProgress();
+  lease.validate();
+  final personal = await progress.getPersonalHomeResume();
+  lease.validate();
+  final regular = decks.values.any((deck) =>
+      deck.deckId.toUpperCase() != 'PERSONAL' &&
+      deck.status == DeckStatus.inProgress);
+  if (regular || personal.latest != null ||
+      personal.needsSelection || (dueCount ?? 0) > 0) {
+    return const AiRuleSuggestion(priorityAction: true);
+  }
+
+  // Unlike "no assessment", an unreadable assessment is an error; the
+  // caller can retry without inventing a proficiency or completion status.
+  final entryCheck = await entryCheckService.load();
+  lease.validate();
+  final service = recommendationForDecks?.call(decks) ??
+      RecommendationService(
+        practiceReview: (allowed, allowGrammar, allowReading) {
+          lease.validate();
+          return VocabularyReviewRecommendation(decks: decks).suggest(
+            allowed,
+            grammar: allowGrammar ? grammar : null,
+            reading: allowReading ? reading : null,
+          );
+        },
+      );
+  final suggestion = await service.suggest(
+    entryCheck: entryCheck,
+    priority: preferences.surveyPriority,
+    goal: preferences.goal,
+    studyMinutes: preferences.minutes,
+    remainingMinutes: goal.studyTime.remainingMinutes,
+    roadmapSkills: preferences.savedSkills,
+    dueCount: dueCount ?? 0,
+  );
+  lease.validate();
+  return AiRuleSuggestion(recommendation: suggestion);
+}

@@ -1,0 +1,273 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_rule_suggestion.dart';
+import 'package:studydeck_ai/services/entry_check_recommendation.dart';
+import 'package:studydeck_ai/services/first_lesson_service.dart';
+import 'package:studydeck_ai/services/recommendation_service.dart';
+import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
+
+AiRuleSuggestion _candidate(String id) => AiRuleSuggestion(
+      recommendation: EntryCheckRecommendation(
+        FirstLessonSuggestion(
+          id: id,
+          title: 'Bài $id',
+          route: '/grammar/lesson',
+          extra: {'lessonId': id, 'initialSubtopicIndex': 0},
+        ),
+        'Gợi ý theo chủ điểm hiện có.',
+      ),
+    );
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('ai-rule-fixture');
+  });
+  tearDown(() => UserScope.instance.selectForTesting(null));
+
+  Future<GoRouter> render(
+    WidgetTester tester, {
+    required Future<AiRuleSuggestion> Function(UserLease) loader,
+    void Function(Object?)? onOpen,
+    double width = 390,
+    bool dark = false,
+    GlobalKey? shotKey,
+  }) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final router = GoRouter(
+      initialLocation: '/recommendation',
+      routes: [
+        GoRoute(
+          path: '/recommendation',
+          builder: (_, __) => AiToolDetailScreen(
+              tool: AiTool.recommendation, ruleSuggestionLoader: loader),
+        ),
+        GoRoute(path: '/', builder: (_, __) => const Text('Trang chủ fixture')),
+        GoRoute(
+            path: '/learning',
+            builder: (_, __) => const Text('Học tập fixture')),
+        GoRoute(
+          path: '/grammar/lesson',
+          builder: (_, state) {
+            onOpen?.call(state.extra);
+            return const Text('Bài học fixture');
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    if (shotKey != null && Platform.environment['AI_RULE_CAPTURE_DIR'] != null) {
+      await tester.runAsync(() async {
+        final font = FontLoader('BeVietnamPro');
+        for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+          font.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+        }
+        await font.load();
+        await (FontLoader('MaterialIcons')
+              ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+            .load();
+      });
+    }
+    await tester.pumpWidget(MaterialApp.router(
+      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+      routerConfig: router,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: const TextScaler.linear(1.5),
+        ),
+        child: RepaintBoundary(key: shotKey, child: child!),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    return router;
+  }
+
+  Future<void> tap(WidgetTester tester, String label) async {
+    final target = find.text(label);
+    await tester.ensureVisible(target);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
+    final dir = Platform.environment['AI_RULE_CAPTURE_DIR'];
+    if (dir == null) return;
+    final layer = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    await tester.runAsync(() async {
+      final img = await layer.toImage(pixelRatio: 2);
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('$dir/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+      img.dispose();
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('rule lookup and exact route at $width dark=$dark',
+          (tester) async {
+        var reads = 0, opens = 0;
+        Object? extra;
+        final shotKey = GlobalKey();
+        final prefix = '${width.toInt()}-${dark ? 'dark' : 'light'}';
+        final router = await render(tester,
+            width: width, dark: dark, shotKey: shotKey, loader: (lease) async {
+          expect(lease.owner, 'ai-rule-fixture');
+          reads++;
+          return _candidate('verified');
+        }, onOpen: (value) {
+          opens++;
+          extra = value;
+        });
+        expect(reads, 0); // No catalog lookup on simply viewing the detail.
+        expect(find.textContaining('Xếp hạng do AI chưa khả dụng'), findsOneWidget);
+        await tester.ensureVisible(find.text('Tìm bài gợi ý'));
+        await tester.pumpAndSettle();
+        await capture(tester, shotKey, '$prefix-lookup');
+        await tap(tester, 'Tìm bài gợi ý');
+        expect(reads, 1);
+        expect(find.text('Bài verified'), findsOneWidget);
+        expect(find.text('Gợi ý theo chủ điểm hiện có.'), findsOneWidget);
+        final action = find.widgetWithText(FilledButton, 'Mở bài gợi ý');
+        await tester.ensureVisible(action);
+        await tester.pumpAndSettle();
+        await capture(tester, shotKey, '$prefix-result');
+        final callback = tester.widget<FilledButton>(action).onPressed!;
+        callback();
+        callback();
+        await tester.pumpAndSettle();
+        expect(reads, 2); // Recheck, not stale route data.
+        expect(opens, 1);
+        expect(extra, {'lessonId': 'verified', 'initialSubtopicIndex': 0});
+        expect(find.text('Bài học fixture'), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.text('Bài verified'), findsNothing);
+        expect(find.text('Tìm bài gợi ý'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('changed result cannot auto-open another lesson',
+      (tester) async {
+    var reads = 0, opens = 0;
+    await render(tester, loader: (_) async {
+      reads++;
+      return _candidate(reads == 1 ? 'first' : 'second');
+    }, onOpen: (_) => opens++);
+    await tap(tester, 'Tìm bài gợi ý');
+    await tap(tester, 'Mở bài gợi ý');
+    expect(opens, 0);
+    expect(find.text('Bài second'), findsOneWidget);
+    expect(find.textContaining('Gợi ý đã thay đổi'), findsOneWidget);
+    await tap(tester, 'Mở bài gợi ý');
+    expect(opens, 1);
+  });
+
+  testWidgets('failed content lookup and priority reservation are retryable',
+      (tester) async {
+    var reads = 0;
+    final router = await render(tester, loader: (_) async {
+      reads++;
+      if (reads == 1) throw StateError('fixture unavailable');
+      return const AiRuleSuggestion(priorityAction: true);
+    });
+    await tap(tester, 'Tìm bài gợi ý');
+    expect(find.textContaining('Chưa đọc được dữ liệu'), findsOneWidget);
+    await tap(tester, 'Kiểm tra gợi ý lại');
+    expect(find.text('Ưu tiên học tiếp hoặc ôn đến hạn'), findsOneWidget);
+    expect(find.text('Mở bài gợi ý'), findsNothing);
+    await tap(tester, 'Về Trang chủ');
+    expect(router.state.uri.path, '/');
+    expect(find.text('Trang chủ fixture'), findsOneWidget);
+  });
+
+  testWidgets('late lookup cannot expose result to another account',
+      (tester) async {
+    final done = Completer<AiRuleSuggestion>();
+    var opens = 0;
+    await render(tester, loader: (_) => done.future, onOpen: (_) => opens++);
+    final findButton = find.text('Tìm bài gợi ý');
+    await tester.ensureVisible(findButton);
+    await tester.tap(findButton);
+    await tester.pump();
+    expect(find.text('Đang kiểm tra học liệu…'), findsOneWidget);
+    UserScope.instance.selectForTesting('different-owner');
+    done.complete(_candidate('private'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bài private'), findsNothing);
+    expect(find.text('Mở bài gợi ý'), findsNothing);
+    expect(opens, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('expired accepted callback cannot recheck or open',
+      (tester) async {
+    var reads = 0, opens = 0;
+    await render(tester,
+        loader: (_) async {
+          reads++;
+          return _candidate('private');
+        },
+        onOpen: (_) => opens++);
+    await tap(tester, 'Tìm bài gợi ý');
+    final action = find.widgetWithText(FilledButton, 'Mở bài gợi ý');
+    final stale = tester.widget<FilledButton>(action).onPressed!;
+    UserScope.instance.selectForTesting('different-owner');
+    stale();
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+    expect(opens, 0);
+    expect(find.text('Bài private'), findsNothing);
+  });
+
+  test('lookup reads saved preferences and uses real deterministic resolver',
+      () async {
+    await RoadmapPreferencesService().save(
+        goal: 'Xây nền tảng', minutes: 15, skills: {'grammar'});
+    final prefs = await SharedPreferences.getInstance();
+    final keys = prefs.getKeys();
+    final before = {for (final key in keys) key: prefs.get(key)};
+    var catalogReads = 0;
+    final result = await loadAiRuleSuggestion(
+      UserScope.instance.capture(),
+      recommendationForDecks: (_) => RecommendationService(
+        recommender: EntryCheckRecommender(
+          catalog: (kind) async {
+            expect(kind, 'grammar');
+            catalogReads++;
+            return [
+              {
+                'id': 'fixture-grammar',
+                'title': 'Grammar fixture',
+                'durationMinutes': 15,
+                'review_status': 'approved',
+              }
+            ];
+          },
+        ),
+      ),
+    );
+    expect(catalogReads, 1);
+    expect(result.priorityAction, isFalse);
+    expect(result.recommendation?.lesson.id, 'fixture-grammar');
+    expect(result.recommendation?.lesson.route, '/grammar/lesson');
+    expect(result.recommendation?.lesson.extra,
+        {'lessonId': 'fixture-grammar', 'initialSubtopicIndex': 0});
+    expect({for (final key in prefs.getKeys()) key: prefs.get(key)}, before);
+  });
+}

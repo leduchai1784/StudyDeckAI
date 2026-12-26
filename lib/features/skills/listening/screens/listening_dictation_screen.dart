@@ -2,6 +2,7 @@ import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,6 +50,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   int _currentIndex = 0;
   bool _isPlaying = false;
+  bool _recordedRequested = false;
   bool _isSlow = false;
   bool _accentChanged = false;
   int _playbackGeneration = 0;
@@ -57,6 +59,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   bool _failedSlow = false;
   bool _failedWasTts = false;
   final _ttsOverrides = <DictationSentence>{};
+  // The receipt is a listening exercise's first checked response, not a text
+  // guess. Only successful playback for this exact sentence in this session
+  // can unlock it. Native media need only start; Web TTS must acknowledge its
+  // supported completion contract to establish successful playback.
+  final _heardGeneration = <DictationSentence, int>{};
   bool _isTts(DictationSentence sentence) =>
       sentence.audioUrl?.trim().isNotEmpty != true ||
       _ttsOverrides.contains(sentence);
@@ -164,6 +171,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _audioError = null;
       _failedSentence = null;
       _ttsOverrides.clear();
+      _heardGeneration.clear();
       _inputController.clear();
     });
     unawaited(_stopAllAudio());
@@ -171,7 +179,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   void _initAudioPlayer() {
     _playerStateSub = _audioPlayer.onPlayerStateChanged.listen((state) {
-      if (!mounted || !_current) return;
+      if (!mounted || !_current || !_recordedRequested) return;
       if (state == PlayerState.completed || state == PlayerState.stopped) {
         setState(() => _isPlaying = false);
       } else if (state == PlayerState.playing) {
@@ -223,9 +231,15 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   Future<void> _stopAllAudio({int? generation}) async {
     final request = generation ?? ++_playbackGeneration;
-    try {
-      await (widget.stopRecordedAudio ?? _audioPlayer.stop)();
-    } catch (_) {}
+    // A TTS-only lesson has never started the independent recorded player.
+    // Waiting for its native initialization/stop can strand valid speech.
+    if (_recordedRequested || widget.stopRecordedAudio != null) {
+      try {
+        await (widget.stopRecordedAudio ?? _audioPlayer.stop)();
+      } catch (_) {}
+      if (request != _playbackGeneration) return;
+      _recordedRequested = false;
+    }
     // A delayed stop belonging to a previous sentence must not launch any
     // additional TTS commands after a newer request has taken ownership.
     if (request != _playbackGeneration) return;
@@ -264,6 +278,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     if (!_isActivePlayback(generation)) return;
 
     if (!useTts) {
+      _recordedRequested = true;
       try {
         final url = sentence.audioUrl!.trim();
         if (widget.playRecordedAudio != null) {
@@ -274,7 +289,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           await _audioPlayer.play(UrlSource(url));
         }
         if (_isActivePlayback(generation)) {
-          setState(() => _isPlaying = true);
+          setState(() {
+            _isPlaying = true;
+            _heardGeneration.putIfAbsent(sentence, () => generation);
+          });
         }
         return;
       } catch (_) {
@@ -304,6 +322,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _failedSentence = sentence;
       _failedSlow = isSlow;
       _failedWasTts = wasTts;
+      // If this request was our only successful start and now failed, revoke
+      // it. A different sentence or an older successful replay is unaffected.
+      if (_heardGeneration[sentence] == generation) {
+        _heardGeneration.remove(sentence);
+      }
     });
   }
 
@@ -311,8 +334,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       {required bool isSlow, required int generation}) async {
     if (!_isActivePlayback(generation)) return;
     try {
-      await _flutterTts.stop();
+      // _playSentence already stopped the old backend for this generation.
+      final available = await _flutterTts.isLanguageAvailable(_selectedAccent);
       if (!_isActivePlayback(generation)) return;
+      if (kIsWeb ? available != true : available == false || available == 0 || available == null) {
+        throw StateError('Speech language unavailable');
+      }
       final language = await _flutterTts.setLanguage(_selectedAccent);
       if (!_isActivePlayback(generation)) return;
       if (language == false || language == 0) {
@@ -320,13 +347,23 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       }
       await _flutterTts.setSpeechRate(isSlow ? 0.30 : 0.46);
       if (!_isActivePlayback(generation)) return;
+      final completionEnabled = await _flutterTts.awaitSpeakCompletion(kIsWeb);
+      if (!_isActivePlayback(generation)) return;
+      if (kIsWeb && completionEnabled != 1) {
+        throw StateError('Browser speech unavailable');
+      }
       setState(() => _isPlaying = true);
       _flutterTts.setErrorHandler((_) => _markAudioFailure(
           sentence, isSlow: isSlow, wasTts: true, generation: generation));
       final result = await _flutterTts.speak(sentence.targetText);
-      if (result == false || result == 0) {
+      // flutter_tts Web returns null on utterance completion only after
+      // language availability and awaitSpeakCompletion acknowledged above.
+      if (result != 1 && !(kIsWeb && result == null)) {
         _markAudioFailure(sentence, isSlow: isSlow, wasTts: true,
             generation: generation);
+      } else if (_isActivePlayback(generation) &&
+          _failedSentence != sentence) {
+        setState(() => _heardGeneration.putIfAbsent(sentence, () => generation));
       }
     } catch (_) {
       _markAudioFailure(sentence, isSlow: isSlow, wasTts: true,
@@ -411,6 +448,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   void _checkAnswer() {
     if (!_current || _isFinished || _isChecked) return;
     final current = _exercise.sentences[_currentIndex];
+    if (!_heardGeneration.containsKey(current)) return;
     final text = _inputController.text.trim();
     if (text.isEmpty) return;
 
@@ -551,12 +589,16 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       // stop event can be delayed; never let media teardown strand the learner
       // on the result screen. No delayed second stop is started after push.
       try {
-        await Future.wait([_audioPlayer.stop(), _flutterTts.stop()])
-            .timeout(const Duration(seconds: 1));
+        await Future.wait([
+          if (_recordedRequested || widget.stopRecordedAudio != null)
+            (widget.stopRecordedAudio ?? _audioPlayer.stop)(),
+          _flutterTts.stop(),
+        ]).timeout(const Duration(seconds: 1));
       } catch (_) {
         // The retry can still open even when audio is unavailable.
       }
       if (!mounted || !_current) return;
+      _recordedRequested = false;
       setState(() => _isPlaying = false);
       // The retry has its own session evidence; Back restores this result.
       await Navigator.push(
@@ -564,7 +606,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         MaterialPageRoute(
           settings: activeStudyRouteSettings,
           builder: (context) => ListeningDictationScreen(
-              exercise: reviewEx, isWrongReview: true),
+              exercise: reviewEx, isWrongReview: true,
+              stopRecordedAudio: widget.stopRecordedAudio,
+              playRecordedAudio: widget.playRecordedAudio),
         ),
       );
     } finally {
@@ -698,6 +742,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _originalFeedback.clear();
       _revealedIndices.clear();
       _evidence.clear();
+      _heardGeneration.clear();
     });
     _playCurrentSentence(isSlow: false);
     _unfocus();
@@ -1028,6 +1073,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         ],
                       ),
                       _audioFailure(),
+                      if (!_heardGeneration.containsKey(currentSentence) && _audioError == null)
+                        Text('Nghe câu trước khi kiểm tra.',
+                          style: Theme.of(context).textTheme.bodySmall),
 
                       // Hint box
                       if (_showHint) ...[
@@ -1419,7 +1467,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   Widget _practiceFooter(int displayedIndex, int total) {
     final colors = AppColors.of(context);
-    final canCheck = _inputController.text.trim().isNotEmpty;
+    final canCheck = _inputController.text.trim().isNotEmpty &&
+        _heardGeneration.containsKey(_exercise.sentences[displayedIndex]);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(

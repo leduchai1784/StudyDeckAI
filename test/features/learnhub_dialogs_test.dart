@@ -36,7 +36,7 @@ void main() {
         await t.tap(find.text('Hủy'));
         await t.pumpAndSettle();
         expect(find.text('Đăng xuất?'), findsNothing);
-        await t.tap(find.byTooltip('Tạo Deck mới'));
+        await t.tap(find.text('Tạo Deck mới'));
         await t.pumpAndSettle();
         t.view.viewInsets = const FakeViewPadding(bottom: 280);
         await t.pumpAndSettle();

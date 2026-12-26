@@ -11,11 +11,13 @@ import '../models/writing_translation_model.dart';
 class WritingTranslationPracticeScreen extends StatefulWidget {
   final WritingTranslationExercise exercise;
   final int initialSentenceIndex;
+  final WritingTranslationRepository? repository;
 
   const WritingTranslationPracticeScreen({
     super.key,
     required this.exercise,
     this.initialSentenceIndex = 0,
+    this.repository,
   });
 
   @override
@@ -25,13 +27,16 @@ class WritingTranslationPracticeScreen extends StatefulWidget {
 
 class _WritingTranslationPracticeScreenState
     extends State<WritingTranslationPracticeScreen> {
-  final WritingTranslationRepository _repository =
-      WritingTranslationRepository.instance;
+  late final WritingTranslationRepository _repository =
+      widget.repository ?? WritingTranslationRepository.instance;
   final _feedback = GlobalKey();
   final _scroll = ScrollController();
   final _lease = UserScope.instance.capture();
   final _failedSaves = <int>{};
   bool _saving = false;
+  bool _progressReadFailed = false;
+  bool _progressLoaded = false;
+  final _openHintPanels = <int>{};
   late int _currentIndex;
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
@@ -57,103 +62,170 @@ class _WritingTranslationPracticeScreenState
           ? 0
           : widget.exercise.sentences.length - 1,
     );
+    _lease.scope.addListener(_scopeChanged);
     _loadProgress();
   }
 
   @override
   void dispose() {
+    _lease.scope.removeListener(_scopeChanged);
     _scroll.dispose();
     _inputController.dispose();
     _focusNode.dispose();
     super.dispose();
   }
 
+  void _scopeChanged() {
+    if (!mounted || _lease.isCurrent) return;
+    _focusNode.unfocus();
+    _inputController.clear();
+    setState(() {
+      _attempts.clear();
+      _drafts.clear();
+      _completedSentenceIndices.clear();
+      _failedSaves.clear();
+      _revealedAll.clear();
+      _revealedWordIndices.clear();
+      _openHintPanels.clear();
+      _isSubmitted = false;
+      _saving = false;
+    });
+  }
+
   Future<void> _loadProgress() async {
+    if (!_lease.isCurrent || _lease.owner == null) return;
     try {
-      final completed = await _repository
-          .getCompletedSentenceIndices(widget.exercise.exerciseId);
+      final completed = await _repository.getCompletedSentenceIndices(
+          widget.exercise.exerciseId, strict: true);
       if (mounted && _lease.isCurrent) {
-        setState(() => _completedSentenceIndices.addAll(completed));
+        setState(() {
+          _completedSentenceIndices.addAll(completed.where(
+              (index) => index < widget.exercise.sentences.length));
+          _progressLoaded = true;
+          _progressReadFailed = false;
+        });
       }
     } catch (_) {
-      // Keep any matches already saved during this session.
+      if (mounted && _lease.isCurrent) {
+        setState(() => _progressReadFailed = true);
+      }
     }
   }
 
   Future<void> _showSummary() async {
+    if (!_lease.isCurrent) return;
     final total = widget.exercise.sentences.length;
-    final unit = widget.exercise.step == 5 ? 'đoạn' : 'câu';
+    final unit = widget.exercise.unitLabel;
     final indices = _attempts.keys.toList()..sort();
     final matches = _attempts.values.where((a) => a.match == true).length;
     final compared = _attempts.values.where((a) => a.match != null).length;
     final finish = await Navigator.push(
       context,
       MaterialPageRoute<bool>(
-        settings: activeStudyRouteSettings,
-        builder: (ctx) => Scaffold(
-          appBar: AppBar(title: const Text('Tổng kết')),
-          body: ResponsiveContent(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  widget.exercise.title,
-                  style: Theme.of(ctx).textTheme.titleLarge,
+        builder: (ctx) => ListenableBuilder(
+          listenable: _lease.scope,
+          builder: (ctx, _) {
+            if (!_lease.isCurrent) {
+              return Scaffold(
+                appBar: AppBar(title: const Text('Tổng kết')),
+                body: const Center(
+                    child: Text('Phiên học đã kết thúc vì tài khoản thay đổi.')),
+              );
+            }
+            final colors = AppColors.of(ctx);
+            return Scaffold(
+              appBar: AppBar(title: const Text('Tổng kết')),
+              bottomNavigationBar: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('Kết thúc lượt luyện'),
+                  ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'Đã trả lời ${indices.length}/$total $unit',
-                  style: Theme.of(ctx).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                if (compared > 0) Text('$matches/$compared bản dịch khớp mẫu'),
-                Text(
-                  'Chỉ tính lần gửi gần nhất của mỗi $unit trong lượt này. Đây là đối chiếu, không phải điểm số.',
-                ),
-                const SizedBox(height: 12),
-                for (final i in indices)
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${i + 1}. ${widget.exercise.sentences[i].vi}',
-                            style: Theme.of(ctx).textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Bạn đã gửi',
-                            style: Theme.of(ctx).textTheme.labelMedium,
-                          ),
-                          Text(_attempts[i]!.text),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Bản dịch tham khảo',
-                            style: Theme.of(ctx).textTheme.labelMedium,
-                          ),
-                          Text(
-                            widget.exercise.sentences[i].answer.trim().isEmpty
-                                ? 'Chưa có bản dịch tham khảo.'
-                                : widget.exercise.sentences[i].answer,
-                          ),
-                        ],
+              ),
+              body: ResponsiveContent(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(widget.exercise.title,
+                        style: Theme.of(ctx).textTheme.titleLarge),
+                    const SizedBox(height: 12),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text('Đã trả lời ${indices.length}/$total $unit',
+                                style: Theme.of(ctx).textTheme.titleMedium),
+                            const SizedBox(height: 8),
+                            LinearProgressIndicator(
+                              value: total > 0 ? indices.length / total : 0,
+                              minHeight: 6,
+                              semanticsLabel: 'Tiến độ lượt luyện',
+                            ),
+                            const SizedBox(height: 10),
+                            if (compared > 0)
+                              Text('$matches/$compared bản dịch khớp mẫu'),
+                            const Text(
+                                'Chỉ tính lần gửi gần nhất; đối chiếu, không phải điểm số.'),
+                            if (_lease.owner == null)
+                              const Text('Kết quả chỉ giữ trong lượt luyện.')
+                            else if (_failedSaves.isNotEmpty)
+                              const Text('Có bản khớp mẫu chưa lưu được.'),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Kết thúc lượt luyện'),
+                    const SizedBox(height: 12),
+                    for (final i in indices)
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${i + 1}. ${widget.exercise.sentences[i].vi}',
+                                  style: Theme.of(ctx).textTheme.titleSmall),
+                              const SizedBox(height: 8),
+                              Text(
+                                _attempts[i]!.match == true
+                                    ? 'Khớp mẫu'
+                                    : _attempts[i]!.match == null
+                                        ? 'Chưa có mẫu đối chiếu'
+                                        : 'Bản dịch khác mẫu',
+                                style: Theme.of(ctx).textTheme.labelMedium
+                                    ?.copyWith(color: colors.onSurfaceVariant),
+                              ),
+                              const SizedBox(height: 10),
+                              Text('Bạn đã gửi',
+                                  style: Theme.of(ctx).textTheme.labelMedium),
+                              Text(_attempts[i]!.text),
+                              const SizedBox(height: 10),
+                              Text('Bản dịch tham khảo',
+                                  style: Theme.of(ctx).textTheme.labelMedium),
+                              Text(
+                                _attempts[i]!.match == null
+                                    ? 'Chưa có bản dịch tham khảo.'
+                                    : widget.exercise.sentences[i].answer,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
-    if (mounted && finish == true) Navigator.of(context).maybePop();
+    if (mounted && finish == true && _lease.isCurrent) {
+      Navigator.of(context).maybePop();
+    }
   }
 
   WritingTranslationSentence get _currentSentence =>
@@ -223,18 +295,20 @@ class _WritingTranslationPracticeScreenState
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final feedback = _feedback.currentContext;
-      if (feedback != null) Scrollable.ensureVisible(feedback);
+      if (feedback != null && mounted && _lease.isCurrent) {
+        Scrollable.ensureVisible(feedback);
+      }
     });
 
     // Saved progress tracks reference matches. The session includes all sends.
     _failedSaves.remove(sentenceIndex);
-    if (_isCorrect) await _saveMatch(sentenceIndex);
+    if (_isCorrect && _lease.owner != null) await _saveMatch(sentenceIndex);
   }
 
   Future<void> _saveMatch(int sentenceIndex) async {
     if (_saving ||
         _completedSentenceIndices.contains(sentenceIndex) ||
-        !_lease.isCurrent ||
+        !_lease.isCurrent || _lease.owner == null ||
         _attempts[sentenceIndex]?.match != true) {
       return;
     }
@@ -247,6 +321,7 @@ class _WritingTranslationPracticeScreenState
         _failedSaves.remove(sentenceIndex);
         _completedSentenceIndices.add(sentenceIndex);
       });
+      if (!_progressLoaded || _progressReadFailed) await _loadProgress();
     } catch (_) {
       // Legacy preferences cache writes before the platform confirms them.
       // Discard an optimistic match so reopening cannot count a failed write.
@@ -269,7 +344,10 @@ class _WritingTranslationPracticeScreenState
   String _normalizeText(String text) {
     return text
         .toLowerCase()
-        .replaceAll(RegExp(r'[^\w\s]'), '')
+        .replaceAll(RegExp('[‘’]'), "'")
+        // Ignore sentence-ending emphasis only; internal punctuation (e.g.
+        // can't versus cant) can change meaning and must be retained.
+        .replaceAll(RegExp(r'[.!?]+(?=\s|$)'), '')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
   }
@@ -281,10 +359,13 @@ class _WritingTranslationPracticeScreenState
   }
 
   void _goToSentence(int newIndex) {
-    if (newIndex < 0 || newIndex >= widget.exercise.sentences.length) return;
+    if (!_lease.isCurrent || newIndex < 0 ||
+        newIndex >= widget.exercise.sentences.length) {
+      return;
+    }
     setState(() {
       _focusNode.unfocus();
-      _scroll.jumpTo(0);
+      if (_scroll.hasClients) _scroll.jumpTo(0);
       _drafts[_currentIndex] = _inputController.text;
       _currentIndex = newIndex;
       final attempt = _attempts[newIndex];
@@ -295,6 +376,7 @@ class _WritingTranslationPracticeScreenState
   }
 
   void _showSentencePickerBottomSheet() {
+    if (!_lease.isCurrent) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -302,8 +384,16 @@ class _WritingTranslationPracticeScreenState
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) {
-        return SafeArea(
+      builder: (ctx) => ListenableBuilder(
+        listenable: _lease.scope,
+        builder: (ctx, _) {
+          if (!_lease.isCurrent) {
+            return const SafeArea(child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Phiên học đã kết thúc vì tài khoản thay đổi.'),
+            ));
+          }
+          return SafeArea(
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: MediaQuery.of(ctx).size.height * 0.75,
@@ -319,7 +409,7 @@ class _WritingTranslationPracticeScreenState
                     alignment: WrapAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Danh Sách ${widget.exercise.step == 5 ? 'Đoạn' : 'Câu'} (${widget.exercise.sentences.length} ${widget.exercise.step == 5 ? 'đoạn' : 'câu'})',
+                        'Danh Sách ${widget.exercise.isParagraphPractice ? 'Đoạn' : 'Câu'} (${widget.exercise.sentences.length} ${widget.exercise.unitLabel})',
                         style:
                             Theme.of(context).textTheme.titleMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
@@ -392,24 +482,32 @@ class _WritingTranslationPracticeScreenState
               ),
             ),
           ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.exercise.sentences.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: Text(widget.exercise.title)),
-        body: const ResponsiveContent(
-            child: Center(child: Text('Chưa có câu hỏi cho bài tập này.'))),
+    if (!_lease.isCurrent || widget.exercise.sentences.isEmpty) {
+      return StudyTimeRoutePhase(
+        active: false,
+        child: Scaffold(
+          appBar: AppBar(title: Text(widget.exercise.title)),
+          body: Center(child: Text(!_lease.isCurrent
+              ? 'Phiên học đã kết thúc vì tài khoản thay đổi.'
+              : 'Chưa có câu hỏi cho bài tập này.')),
+        ),
       );
     }
 
     final total = widget.exercise.sentences.length;
     final displayedIndex = _currentIndex;
-    final progress = (total > 0) ? (_currentIndex + 1) / total : 0.0;
+    final progress = _attempts.length / total;
+    final paragraph = widget.exercise.isParagraphPractice;
+    final showHints = !paragraph || _openHintPanels.contains(_currentIndex);
+    final hasReference = _normalizeText(_currentSentence.answer).isNotEmpty;
     final revealAll = _revealedAll[_currentIndex] ?? false;
     final comparisonArea =
         _isCorrect ? LearningArea.vocabulary : LearningArea.grammar;
@@ -443,7 +541,9 @@ class _WritingTranslationPracticeScreenState
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(3),
           child: LinearProgressIndicator(
+            key: const ValueKey('writing-translation-attempt-progress'),
             value: progress,
+            semanticsLabel: 'Tiến độ lượt luyện: ${_attempts.length} trên $total',
             backgroundColor: AppColors.of(context).outlineVariant,
             valueColor:
                 AlwaysStoppedAnimation<Color>(AppColors.of(context).primary),
@@ -461,7 +561,18 @@ class _WritingTranslationPracticeScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(widget.exercise.bandTarget), const SizedBox(height: 8),
+                  Text('Đã trả lời ${_attempts.length}/$total ${widget.exercise.unitLabel}',
+                      style: Theme.of(context).textTheme.labelMedium),
+                  if (_lease.owner == null)
+                    const Text('Không lưu tiến độ ở chế độ khách')
+                  else if (_progressReadFailed)
+                    TextButton(
+                        onPressed: _loadProgress,
+                        child: const Text('Chưa đọc được tiến độ · Thử lại tiến độ'))
+                  else if (_progressLoaded)
+                    Text('Khớp mẫu đã lưu ${_completedSentenceIndices.length}/$total',
+                        style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 8),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
@@ -488,7 +599,7 @@ class _WritingTranslationPracticeScreenState
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                widget.exercise.step == 5
+                                paragraph
                                     ? 'ĐOẠN ${_currentIndex + 1} / $total'
                                     : 'CÂU ${_currentIndex + 1} / $total',
                                 style: Theme.of(context)
@@ -510,7 +621,7 @@ class _WritingTranslationPracticeScreenState
                                       size: AppDimensions.iconExtraSmall),
                                   const SizedBox(width: AppSpace.s4),
                                   Text(
-                                    'Đã hoàn thành',
+                                    'Đã lưu khớp mẫu',
                                     style: Theme.of(context)
                                         .textTheme
                                         .labelMedium!
@@ -538,7 +649,18 @@ class _WritingTranslationPracticeScreenState
                   ),
                   const SizedBox(height: 14),
 
-                  // 2. Word Masking hint card
+                  // Long paragraph hints do not push the editor off screen.
+                  if (paragraph)
+                    OutlinedButton.icon(
+                      onPressed: () => setState(() {
+                        if (!_openHintPanels.add(_currentIndex)) {
+                          _openHintPanels.remove(_currentIndex);
+                        }
+                      }),
+                      icon: const Icon(Icons.lightbulb_outline_rounded),
+                      label: Text(showHints ? 'Thu gọn gợi ý' : 'Gợi ý từ'),
+                    ),
+                  if (showHints && hasReference)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
@@ -661,10 +783,11 @@ class _WritingTranslationPracticeScreenState
                           onChanged: (_) =>
                               setState(() => _isSubmitted = false),
                           focusNode: _focusNode,
-                          minLines: 2,
-                          maxLines: 5,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _handleSubmit(),
+                          minLines: paragraph ? 4 : 2,
+                          maxLines: paragraph ? 10 : 5,
+                          textInputAction: paragraph
+                              ? TextInputAction.newline : TextInputAction.done,
+                          onSubmitted: paragraph ? null : (_) => _handleSubmit(),
                           style: Theme.of(context)
                               .textTheme
                               .bodyMedium!
@@ -679,7 +802,7 @@ class _WritingTranslationPracticeScreenState
                                   : _handleSubmit,
                               icon: const Icon(Icons.send_rounded),
                             ),
-                            hintText: widget.exercise.step == 5
+                            hintText: paragraph
                                 ? 'Nhập đoạn văn tiếng Anh dịch của bạn tại đây...'
                                 : 'Nhập câu tiếng Anh dịch của bạn tại đây...',
                             hintStyle: Theme.of(context)
@@ -755,7 +878,9 @@ class _WritingTranslationPracticeScreenState
                                 child: Text(
                                   _isCorrect
                                       ? '✓ Bài làm khớp bản dịch tham khảo.'
-                                      : 'Đối chiếu bản dịch tham khảo bên dưới. Cách diễn đạt khác vẫn có thể phù hợp:',
+                                      : hasReference
+                                          ? 'Đối chiếu bản dịch tham khảo bên dưới. Cách diễn đạt khác vẫn có thể phù hợp:'
+                                          : 'Chưa có bản dịch tham khảo. Đã ghi nhận bản dịch bạn gửi.',
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleSmall!
@@ -793,7 +918,8 @@ class _WritingTranslationPracticeScreenState
                           ),
                           const SizedBox(height: AppSpace.s4),
                           SelectableText(
-                            _currentSentence.answer,
+                            hasReference ? _currentSentence.answer
+                                : 'Chưa có bản dịch tham khảo.',
                             style: Theme.of(context)
                                 .textTheme
                                 .titleSmall!
@@ -820,7 +946,7 @@ class _WritingTranslationPracticeScreenState
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyMedium!
-                                  .copyWith(color: AppColors.of(context).error),
+                                  .copyWith(color: comparisonInk),
                             ),
                           ],
                         ],
@@ -852,7 +978,7 @@ class _WritingTranslationPracticeScreenState
                           : null,
                       icon: const Icon(AppIcons.back,
                           size: AppDimensions.navigationIcon),
-                      label: Text(widget.exercise.step == 5
+                      label: Text(paragraph
                           ? 'Đoạn trước'
                           : 'Câu trước'),
                       style: OutlinedButton.styleFrom(
@@ -878,7 +1004,7 @@ class _WritingTranslationPracticeScreenState
                           size: AppDimensions.navigationIcon),
                       label: Text(_currentIndex == total - 1
                           ? 'Tổng kết'
-                          : widget.exercise.step == 5
+                          : paragraph
                               ? 'Đoạn sau'
                               : 'Câu sau'),
                       style: OutlinedButton.styleFrom(

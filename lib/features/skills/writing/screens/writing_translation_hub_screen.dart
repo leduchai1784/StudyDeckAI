@@ -1,5 +1,7 @@
+import '../../../../core/storage/user_scope.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -24,427 +26,265 @@ class WritingTranslationHubScreen extends StatefulWidget {
 
 class _WritingTranslationHubScreenState
     extends State<WritingTranslationHubScreen> {
-  final Map<int, int> _completedCounts = {};
-  final Map<int, int> _totalCounts = {};
+  final _lease = UserScope.instance.capture();
+  late final _repository =
+      widget.repository ?? WritingTranslationRepository.instance;
+  final _completedCounts = <int, int?>{};
+  final _totalCounts = <int, int>{};
+  final _topicCounts = <int, int>{};
   bool _loading = true;
   bool _failed = false;
+  bool _opening = false;
+  bool _refreshing = false;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
+    _lease.scope.addListener(_scopeChanged);
     _loadProgress();
   }
 
-  Future<void> _loadProgress() async {
+  @override
+  void dispose() {
+    _lease.scope.removeListener(_scopeChanged);
+    super.dispose();
+  }
+
+  void _scopeChanged() {
+    if (!mounted || _lease.isCurrent) return;
     setState(() {
-      _loading = true;
+      _completedCounts.clear();
+      _totalCounts.clear();
+      _topicCounts.clear();
+    });
+  }
+
+  Future<void> _loadProgress() async {
+    if (!mounted || !_lease.isCurrent) return;
+    final generation = ++_loadGeneration;
+    final preserve = _topicCounts.isNotEmpty;
+    setState(() {
+      _loading = !preserve;
+      _refreshing = preserve && _lease.owner != null;
       _failed = false;
     });
-    final comp = <int, int>{};
+    final comp = <int, int?>{};
     final tot = <int, int>{};
+    final topics = <int, int>{};
     try {
-      final repository =
-          widget.repository ?? WritingTranslationRepository.instance;
       for (final meta in WritingTranslationStepMeta.allSteps) {
-        final list = await repository.getExercisesByStep(meta.step);
-        int done = 0;
-        int total = 0;
-        for (final ex in list) {
-          total += ex.sentences.length;
-          final c = await repository
-              .getCompletedCountForExercise(ex.exerciseId);
-          done += c;
+        final list = await _repository.getExercisesByStep(meta.step);
+        var done = 0;
+        var progressAvailable = _lease.owner != null;
+        var total = 0;
+        for (final exercise in list) {
+          total += exercise.sentences.length;
+          if (progressAvailable) {
+            try {
+              final saved = await _repository.getCompletedSentenceIndices(
+                  exercise.exerciseId, strict: true);
+              done += saved
+                  .where((index) => index < exercise.sentences.length)
+                  .length;
+            } catch (_) {
+              progressAvailable = false;
+            }
+          }
+          if (!mounted || !_lease.isCurrent || generation != _loadGeneration) {
+            return;
+          }
         }
-        comp[meta.step] = done;
+        comp[meta.step] = progressAvailable ? done : null;
         tot[meta.step] = total;
+        topics[meta.step] = list.length;
       }
-
-      if (mounted) {
+      if (mounted && _lease.isCurrent && generation == _loadGeneration) {
         setState(() {
-          _completedCounts.addAll(comp);
-          _totalCounts.addAll(tot);
+          _completedCounts
+            ..clear()
+            ..addAll(comp);
+          _totalCounts
+            ..clear()
+            ..addAll(tot);
+          _topicCounts
+            ..clear()
+            ..addAll(topics);
           _loading = false;
+          _refreshing = false;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && _lease.isCurrent && generation == _loadGeneration) {
         setState(() {
-          _failed = true;
+          _failed = !preserve;
           _loading = false;
+          _refreshing = false;
+          if (preserve) {
+            for (final step in _topicCounts.keys) {
+              _completedCounts[step] = null;
+            }
+          }
         });
       }
     }
   }
 
-  // Visual styling for each step
-  Map<String, dynamic> _getStepStyle(int step) {
-    switch (step) {
-      case 1:
-        return {
-          'icon': Icons.format_shapes_rounded,
-          'color': AppColors.of(context).primary,
-          'bg': AppColors.of(context).primaryContainer,
-          'badgeBg': AppColors.of(context).primaryContainer,
-          'badgeColor': AppColors.of(context).primary,
-        };
-      case 2:
-        return {
-          'icon': Icons.auto_awesome_rounded,
-          'color': const Color(0xFF059669),
-          'bg': const Color(0xFFDCFCE7),
-          'badgeBg': const Color(0xFFDCFCE7),
-          'badgeColor': const Color(0xFF15803D),
-        };
-      case 3:
-        return {
-          'icon': Icons.view_agenda_rounded,
-          'color': const Color(0xFFD97706),
-          'bg': const Color(0xFFFEF3C7),
-          'badgeBg': const Color(0xFFFEF3C7),
-          'badgeColor': const Color(0xFFB45309),
-        };
-      case 4:
-        return {
-          'icon': Icons.trending_up_rounded,
-          'color': AppColors.of(context).primary,
-          'bg': AppColors.of(context).primaryContainer,
-          'badgeBg': AppColors.of(context).primaryContainer,
-          'badgeColor': AppColors.of(context).primary,
-        };
-      case 5:
-      default:
-        return {
-          'icon': Icons.school_rounded,
-          'color': const Color(0xFFDC2626),
-          'bg': const Color(0xFFFEE2E2),
-          'badgeBg': const Color(0xFFFEE2F2),
-          'badgeColor': const Color(0xFFBE123C),
-        };
+  Future<void> _open(WritingTranslationStepMeta meta) async {
+    if (_opening || !_lease.isCurrent) return;
+    _opening = true;
+    try {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => WritingTranslationTopicsScreen(
+            stepMeta: meta,
+            repository: _repository,
+          ),
+        ),
+      );
+    } finally {
+      _opening = false;
+      if (mounted && _lease.isCurrent) await _loadProgress();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: AppColors.of(context).surface,
-        elevation: 0.5,
         leading: const AppBackButton(),
-        title: Text(
-          'Luyện Dịch IELTS (Song Ngữ)',
-          style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppColors.of(context).onSurface,
-              ),
-        ),
+        title: const Text('Luyện Dịch IELTS'),
       ),
-      body: _loading
-          ? const Center(child: CustomLoading())
-          : _failed
-              ? Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('Chưa tải được nội dung luyện dịch.'),
-                  TextButton(
-                      onPressed: _loadProgress, child: const Text('Thử lại')),
-                ]))
-              : ResponsiveContent(
-                  child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 1. Section Header
-                      Wrap(
-                        runSpacing: AppSpace.s8,
-                        alignment: WrapAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '5 PHẦN LUYỆN DỊCH',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onSurfaceVariant,
-                                  letterSpacing: 0.6,
+      body: !_lease.isCurrent
+          ? const Center(child: Text('Phiên học đã kết thúc vì tài khoản thay đổi.'))
+          : _loading
+              ? const Center(child: CustomLoading())
+              : _failed
+                  ? Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const Text('Chưa tải được nội dung luyện dịch.'),
+                        TextButton(
+                            onPressed: _loadProgress,
+                            child: const Text('Thử lại')),
+                      ]),
+                    )
+                  : ResponsiveContent(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text('5 bước luyện dịch', style: type.titleMedium),
+                            const SizedBox(height: AppSpace.s4),
+                            Text(
+                              '${_topicCounts.values.fold(0, (a, b) => a + b)} chủ đề · '
+                              '${_totalCounts.values.fold(0, (a, b) => a + b)} mục dịch',
+                              style: type.bodySmall,
+                            ),
+                            if (_lease.owner != null &&
+                                _completedCounts.values.any((v) => v == null))
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  onPressed: _loadProgress,
+                                  child: const Text('Thử lại tiến độ'),
                                 ),
-                          ),
-                          Text(
-                            '51 chủ đề • 1.700+ câu',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.of(context).primary,
-                                ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpace.s12),
-
-                      // 3. Step Cards List (Tap to open exercises for that step)
-                      ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: WritingTranslationStepMeta.allSteps.length,
-                        separatorBuilder: (_, __) =>
+                              ),
                             const SizedBox(height: AppSpace.s12),
-                        itemBuilder: (context, idx) {
-                          final meta = WritingTranslationStepMeta.allSteps[idx];
-                          final style = _getStepStyle(meta.step);
-                          final done = _completedCounts[meta.step] ?? 0;
-                          final total = _totalCounts[meta.step] ?? 0;
-                          final isCompleted = done > 0 && done >= total;
-
-                          return _buildStepCard(
-                            meta: meta,
-                            style: style,
-                            doneCount: done,
-                            totalCount: total,
-                            isCompleted: isCompleted,
-                          );
-                        },
+                            for (final meta in WritingTranslationStepMeta.allSteps)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _stepCard(meta),
+                              ),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
-                )),
+                    ),
     );
   }
 
-  Widget _buildStepCard({
-    required WritingTranslationStepMeta meta,
-    required Map<String, dynamic> style,
-    required int doneCount,
-    required int totalCount,
-    required bool isCompleted,
-  }) {
-    final IconData icon = style['icon'] as IconData;
-    final Color color = style['color'] as Color;
-    final Color bg = style['bg'] as Color;
-    final Color badgeBg = style['badgeBg'] as Color;
-    final Color badgeColor = style['badgeColor'] as Color;
-    final double progress =
-        totalCount > 0 ? (doneCount / totalCount).clamp(0.0, 1.0) : 0.0;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isCompleted
-              ? const Color(0xFF86EFAC)
-              : AppColors.of(context).outlineVariant,
-        ),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () async {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => WritingTranslationTopicsScreen(
-                  stepMeta: meta,
-                ),
+  Widget _stepCard(WritingTranslationStepMeta meta) {
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    final done = _completedCounts[meta.step];
+    final total = _totalCounts[meta.step] ?? 0;
+    final count = _topicCounts[meta.step] ?? 0;
+    final tint = switch (meta.step) {
+      1 => LearnHub.sky,
+      2 => LearnHub.mint,
+      3 => LearnHub.gold,
+      4 => LearnHub.sky,
+      _ => LearnHub.peach,
+    };
+    return Semantics(
+      button: true,
+      child: DecoratedBox(
+        decoration: LearnHub.surface(context, radius: AppRadius.card),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            onTap: count > 0 ? () => _open(meta) : null,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: LearnHub.surface(
+                          context, color: tint, radius: 9, depth: 0),
+                      child: Text('${meta.step}',
+                          style: type.titleMedium?.copyWith(color: LearnHub.ink)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(meta.title, style: type.titleSmall),
+                          Text('$count chủ đề · $total ${meta.unitLabel}',
+                              style: type.bodySmall),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(Icons.chevron_right_rounded,
+                        color: colors.onSurfaceVariant),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text(
+                    _refreshing
+                        ? 'Đang cập nhật tiến độ'
+                        : done != null
+                        ? 'Khớp mẫu đã lưu $done/$total'
+                        : _lease.owner == null
+                            ? 'Không lưu tiến độ ở chế độ khách'
+                            : 'Chưa đọc được tiến độ',
+                    style: type.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                  if (total > 0) ...[
+                    const SizedBox(height: 6),
+                    if (done == null)
+                      const SizedBox(height: 5)
+                    else
+                    LinearProgressIndicator(
+                      value: (done / total).clamp(0.0, 1.0).toDouble(),
+                      minHeight: 5,
+                      semanticsLabel: 'Khớp mẫu đã lưu $done trên $total',
+                      backgroundColor: colors.surfaceContainerHighest,
+                      color: colors.primary,
+                    ),
+                  ],
+                ],
               ),
-            );
-            // Reload progress when returning to hub
-            _loadProgress();
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top Row: Icon Box + Badges & Stats
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Step Number Icon Box
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: bg,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(icon,
-                          color: color, size: AppDimensions.iconMedium),
-                    ),
-                    const SizedBox(width: AppSpace.s12),
-
-                    // Title & Badge
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            runSpacing: AppSpace.s8,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2.5),
-                                decoration: BoxDecoration(
-                                  color: badgeBg,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  meta.badge.toUpperCase(),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelMedium!
-                                      .copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: badgeColor,
-                                        letterSpacing: 0.4,
-                                      ),
-                                ),
-                              ),
-                              Text(
-                                meta.subtitle,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium!
-                                    .copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.of(context)
-                                          .onSurfaceVariant,
-                                    ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            meta.title,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onSurface,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-
-                // Description (Short 1-line)
-                Text(
-                  meta.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                        color: AppColors.of(context).onSurfaceVariant,
-                        height: 1.35,
-                      ),
-                ),
-                const SizedBox(height: AppSpace.s12),
-
-                // Bottom Row: Progress info & CTA Button
-                Row(
-                  children: [
-                    // Progress text
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            runSpacing: AppSpace.s8,
-                            children: [
-                              Icon(
-                                isCompleted
-                                    ? Icons.check_circle_rounded
-                                    : Icons.edit_note_rounded,
-                                size: AppDimensions.iconExtraSmall,
-                                color: isCompleted
-                                    ? const Color(0xFF16A34A)
-                                    : AppColors.of(context).onSurfaceVariant,
-                              ),
-                              const SizedBox(width: AppSpace.s4),
-                              Text(
-                                doneCount > 0
-                                    ? 'Đã học $doneCount / $totalCount ${meta.step == 5 ? 'đoạn' : 'câu'}'
-                                    : '$totalCount ${meta.step == 5 ? 'đoạn essay' : 'câu dịch'}',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall!
-                                    .copyWith(
-                                      fontWeight: doneCount > 0
-                                          ? FontWeight.bold
-                                          : FontWeight.normal,
-                                      color: isCompleted
-                                          ? const Color(0xFF16A34A)
-                                          : AppColors.of(context)
-                                              .onSurfaceVariant,
-                                    ),
-                              ),
-                            ],
-                          ),
-                          if (totalCount > 0) ...[
-                            const SizedBox(height: 6),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(3),
-                              child: LinearProgressIndicator(
-                                value: progress,
-                                minHeight: 4,
-                                backgroundColor:
-                                    AppColors.of(context).surfaceContainerHigh,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  isCompleted ? const Color(0xFF16A34A) : color,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.s16),
-
-                    // Action Button
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: isCompleted ? const Color(0xFFDCFCE7) : bg,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Wrap(
-                        runSpacing: AppSpace.s8,
-                        children: [
-                          Text(
-                            isCompleted ? 'Ôn lại' : 'Vào học',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: isCompleted
-                                      ? const Color(0xFF15803D)
-                                      : color,
-                                ),
-                          ),
-                          const SizedBox(width: 2),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            size: AppDimensions.iconExtraSmall,
-                            color:
-                                isCompleted ? const Color(0xFF15803D) : color,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
             ),
           ),
         ),

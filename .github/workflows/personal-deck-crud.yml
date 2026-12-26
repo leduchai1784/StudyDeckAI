@@ -1,0 +1,57 @@
+name: Personal deck CRUD fixtures
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/features/flashcard/screens/personal_decks_screen.dart'
+      - 'lib/features/flashcard/screens/create_flashcard_screen.dart'
+      - 'lib/features/flashcard/screens/deck_quiz_screen.dart'
+      - 'lib/services/flashcard_progress_service.dart'
+      - 'test/features/personal_deck*.dart'
+      - '.github/workflows/personal-deck-crud.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-deck-crud-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  fixture:
+    name: Personal deck CRUD and visual fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Check deck and card create/rename, account scope, progress and visual fixtures
+        run: |
+          capture="$RUNNER_TEMP/personal-deck-capture"
+          mkdir -p "$capture"
+          flutter test --no-pub --dart-define=PERSONAL_DECK_CAPTURE_DIR="$capture" test/features/personal_deck_crud_flow_test.dart test/features/personal_deck_form_contrast_test.dart test/features/personal_decks_account_scope_test.dart
+          for viewport in 320-light 390-dark; do
+            for phase in form decks; do
+              test -s "$capture/$phase-$viewport.png"
+            done
+          done
+      - name: Check actual resume evidence, quiz receipt and history
+        run: flutter test --no-pub test/features/personal_deck_resume_test.dart test/features/home_personal_deck_resume_test.dart test/unit/personal_home_resume_test.dart test/unit/verified_completed_deck_count_test.dart test/features/deck_quiz_contrast_test.dart
+      - name: Upload synthetic Flutter fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: personal-deck-fixtures-${{ github.sha }}
+          path: ${{ runner.temp }}/personal-deck-capture/*.png
+          if-no-files-found: error
+          retention-days: 7

@@ -296,7 +296,7 @@ void main() {
         expect(store.writes, hasLength(2));
         expect(t.widget<TextField>(find.byType(TextField)).controller!.text,
             answer);
-        expect(find.text('Đã hoàn thành'), findsOneWidget);
+        expect(find.text('Đã lưu khớp mẫu'), findsOneWidget);
         final count = lessons.first.sentences.length;
 
         await tap(t, '1/$count');
@@ -333,7 +333,7 @@ void main() {
       await submit(t, 'I STUDY!');
       expect(store.writes, hasLength(1));
       expect(find.textContaining('khớp bản dịch'), findsOneWidget);
-      expect(find.text('Đã hoàn thành'), findsNothing);
+      expect(find.text('Đã lưu khớp mẫu'), findsNothing);
       expect(t.widget<IconButton>(send).onPressed, isNull);
       expect(await store.getAll(), isEmpty);
       expect(find.text('Thử lưu lại'), findsOneWidget);
@@ -343,8 +343,16 @@ void main() {
     testWidgets('Stale Writing retry cannot save after sign-out at $width',
         (t) async {
       final (store, lesson) = await failFirstSave(t);
+      final oldRetry = t.widget<TextButton>(
+          find.widgetWithText(TextButton, 'Thử lưu lại')).onPressed!;
       UserScope.instance.selectForTesting('other-writer');
-      await tap(t, 'Thử lưu lại');
+      await t.pumpAndSettle();
+      expect(find.text('Phiên học đã kết thúc vì tài khoản thay đổi.'),
+          findsOneWidget);
+      expect(find.text('Thử lưu lại'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      oldRetry();
+      await t.pumpAndSettle();
       expect(store.writes, hasLength(1));
       expect(
           await WritingTranslationRepository.instance
@@ -367,7 +375,7 @@ void main() {
       await t.tap(retry);
       await t.pumpAndSettle();
       expect(store.writes, [store.writes.first, store.writes.first]);
-      expect(find.text('Đã hoàn thành'), findsNothing);
+      expect(find.text('Đã lưu khớp mẫu'), findsNothing);
       expect(
           t
               .widget<TextButton>(
@@ -388,7 +396,7 @@ void main() {
       expect(t.widget<TextField>(find.byType(TextField)).controller!.text,
           'I STUDY!');
       await capture(t, 'saved-$width');
-      expect(find.text('Đã hoàn thành'), findsOneWidget);
+      expect(find.text('Đã lưu khớp mẫu'), findsOneWidget);
       expect(find.text('Thử lưu lại'), findsNothing);
       await tap(t, 'Câu sau');
       await submit(t, 'Different translation.');
@@ -403,7 +411,7 @@ void main() {
       await tap(t, 'Kết thúc lượt luyện');
       await (await SharedPreferences.getInstance()).reload();
       await tap(t, lesson.title);
-      expect(find.text('Đã hoàn thành'), findsOneWidget);
+      expect(find.text('Đã lưu khớp mẫu'), findsOneWidget);
       expect(
           await WritingTranslationRepository.instance
               .getCompletedSentenceIndices(lesson.exerciseId),
