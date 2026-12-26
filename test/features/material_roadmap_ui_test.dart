@@ -14,6 +14,8 @@ import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
+import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
+import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
 import 'package:studydeck_ai/shared/widgets/material_progress_widgets.dart';
 import 'material_roadmap_test.dart' show FixtureRepository;
@@ -66,6 +68,148 @@ void main() {
   tearDown(() => UserScope.instance.selectForTesting(null));
 
   for (final width in [320, 390]) {
+    for (final mode in ['resume', 'default due', 'agent due']) {
+      final agentFocused = mode == 'agent due';
+      final due = mode != 'resume';
+      for (final returnToA in [false, true]) {
+        testWidgets(
+            'Roadmap $mode rejects stale '
+            'flashcard launch at $width, returnToA=$returnToA',
+            (tester) async {
+          tester.view.physicalSize = Size(width.toDouble(), 844);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final source = UserScope.instance.capture();
+          final prefs = await SharedPreferences.getInstance();
+          final aKey = UserScopedStorage().namespace!;
+          final repo = _Sections();
+          // Real scoped fixture evidence; only the catalog topic is a local
+          // deterministic mock. No real DB or provider calls.
+          await repo.flashcards.saveDeckCheckpoint('A1',
+              wordIds: [1, 2, 3], index: 1, title: 'Bài fixture A1');
+          await repo.flashcards.recordStudyResponse(
+              word: EduWord.fromJson({
+                'id': 1,
+                'title': 'Fixture word 1',
+                'viword': 'Nghĩa',
+                'description': 'Definition',
+                'level': 'A1',
+                'transcription': '/test/',
+                'example': 'Fixture example',
+              }),
+              deckId: 'A1',
+              totalCards: 3,
+              cardIndex: 0,
+              isMastered: false,
+              studyMode: true,
+              completesSession: false);
+          await repo.flashcards.saveDeckCheckpoint('A1',
+              wordIds: [1, 2, 3], index: 1, title: 'Bài fixture A1');
+          await RoadmapPreferencesService().save(minutes: 5, skills: {});
+
+          Future<GoRouter> makeRouter(MaterialProgressRepository repo) async {
+            final route = agentFocused
+                ? '/ai/tools/agent'
+                : '/profile/roadmap';
+            final router = GoRouter(initialLocation: route, routes: [
+              GoRoute(
+                path: route,
+                builder: (_, __) => MaterialRoadmapScreen(
+                  repository: repo,
+                  agentFocused: agentFocused,
+                  planGrammarLoader: () async => const [],
+                  grammarCheckpointLoader: () async => null,
+                ),
+              ),
+              userRoutes.whereType<GoRoute>().singleWhere(
+                  (r) => r.path == '/flashcard-review'),
+            ]);
+            addTearDown(router.dispose);
+            await tester.pumpWidget(MaterialApp.router(
+                theme: AppTheme.lightTheme, routerConfig: router));
+            await tester.pumpAndSettle();
+            return router;
+          }
+
+          Future<Finder> action() async {
+            if (agentFocused) {
+              final propose = find.text('Xem gợi ý hôm nay');
+              await tester.ensureVisible(propose);
+              await tester.pumpAndSettle();
+              await tester.tap(propose);
+              await tester.pumpAndSettle();
+            }
+            final target = find.text(agentFocused
+                ? 'Ôn thẻ đến hạn'
+                : due
+                    ? 'Mở hàng đợi ôn tập'
+                    : 'Tiếp tục học');
+            await tester.ensureVisible(target);
+            await tester.pumpAndSettle();
+            return target;
+          }
+
+          final router = await makeRouter(repo);
+          await tester.tap(await action());
+          String matchedPath() =>
+              router.routerDelegate.currentConfiguration.last.matchedLocation;
+          for (var i = 0; i < 160 && matchedPath() != '/flashcard-review'; i++) {
+            await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 25)));
+            if (matchedPath() == '/flashcard-review') break;
+            await tester.pump(const Duration(milliseconds: 25));
+          }
+          expect(matchedPath(), '/flashcard-review');
+          expect(find.byType(FlashcardReviewScreen), findsNothing);
+          final beforeA = prefs.getString(aKey);
+          UserScope.instance.selectForTesting('roadmap-other-$width');
+          final bKey = UserScopedStorage().namespace!;
+          final beforeB = prefs.getString(bKey);
+          expect(source.isCurrent, isFalse);
+          if (returnToA) {
+            UserScope.instance.selectForTesting('plan-fixture');
+            expect(source.isCurrent, isFalse);
+          }
+          await tester.pumpAndSettle();
+          expect(prefs.getString(aKey), beforeA);
+          expect(prefs.getString(bKey), beforeB);
+          expect(find.byType(FlashcardReviewScreen), findsNothing);
+          expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+          expect(find.text('Fixture word 2'), findsNothing);
+          expect(find.text('Thử lại'), findsNothing);
+          expect(tester.takeException(), isNull);
+          expect(router.canPop(), isTrue);
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(matchedPath(), agentFocused
+              ? '/ai/tools/agent' : '/profile/roadmap');
+
+          // Fresh same-owner session must remain playable. For due, assert
+          // the actual queue screen dispatch (catalog fixture is not a live
+          // review provider); resume has complete local customWords.
+          UserScope.instance.selectForTesting('plan-fixture');
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          final freshRepo = _Sections();
+          await makeRouter(freshRepo);
+          await tester.tap(await action());
+          await tester.pumpAndSettle();
+          expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+          if (!due) {
+            expect(find.text('Fixture word 2'), findsOneWidget);
+          } else {
+            final screen = tester.widget<FlashcardReviewScreen>(
+                find.byType(FlashcardReviewScreen));
+            expect(screen.level, 'SM2_REVIEW');
+            expect(screen.mode, 'smart_review');
+          }
+          expect(prefs.getString(bKey), beforeB);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
     testWidgets('Plan, section counts and materials at $width dp',
         (tester) async {
       tester.view.physicalSize =
