@@ -159,7 +159,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
     try {
       final decks = await _progressService.getCustomDecks(strict: true);
       if (!mounted || !_authorized ||
-          ModalRoute.of(context)?.isCurrent != true) return;
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
       if (!decks.any((item) => item.id == deck.id)) {
         await _loadDecksAndWords();
         return;
@@ -182,7 +184,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
 
   Future<void> _confirmDeleteDeck(UserCustomDeck deck) async {
     if (!_authorized || _editing || _navigating || _isLoading ||
-        _decks.length < 2) return;
+        _decks.length < 2) {
+      return;
+    }
     final words = _wordsByDeck[deck.id] ?? [];
     setState(() => _editing = true);
     try {

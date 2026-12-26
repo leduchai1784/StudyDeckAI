@@ -119,7 +119,7 @@ void main() {
       find.text('Không thể tải danh sách bộ thẻ trên thiết bị.'),
       findsNothing,
     );
-    expect(find.text('DANH SÁCH BỘ THẺ CỦA BẠN'), findsOneWidget);
+    expect(find.text('Bộ thẻ của bạn'), findsOneWidget);
 
     // Open Create Deck sheet while owned by User A
     await tester.tap(find.text('Tạo Deck mới').first);
@@ -177,29 +177,33 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Chưa lưu được từ vựng trên thiết bị. Vui lòng thử lại.'),
+      find.text('Chưa lưu được từ vựng. Kiểm tra bộ thẻ rồi thử lại.'),
       findsOneWidget,
     );
-    expect(find.text('Lưu từ vựng'), findsOneWidget);
+    // The failed storage refresh removes the submit control until a successful retry.
+    expect(find.text('Không thể tải danh sách bộ thẻ trên thiết bị.'), findsOneWidget);
+    expect(saveBtn, findsNothing);
 
-    // Dismiss the previous error SnackBar so it does not obscure the Save button
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
-
-    // 2. Restore clean storage, then switch A -> B on the retained form and submit
+    // Restore storage and retry without losing the original draft.
     SharedPreferences.setMockInitialValues({});
+    await tester.pump(const Duration(seconds: 5));
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextFormField>(find.byType(TextFormField).first)
+        .controller!.text, 'Meticulous');
+    final submit = tester.widget<ElevatedButton>(
+      find.byKey(const ValueKey('personal-word-save')),
+    ).onPressed;
+    expect(submit, isNotNull);
+
+    // An already-captured callback must fail closed after an account switch.
     UserScope.instance.selectForTesting('hub-audit-user-b');
     await tester.pump();
-
-    await tester.ensureVisible(saveBtn);
-    await tester.tap(saveBtn);
+    submit!();
     await tester.pumpAndSettle();
-
-    // Stale A lease must reject write with error SnackBar; B must remain untouched
-    expect(
-      find.text('Chưa lưu được từ vựng trên thiết bị. Vui lòng thử lại.'),
-      findsOneWidget,
-    );
+    expect(find.byType(TextFormField), findsNothing);
+    expect(saveBtn, findsNothing);
+    expect(find.text('Cần đăng nhập'), findsOneWidget);
     final wordsForB = await FlashcardProgressService().getCustomWords();
     expect(wordsForB, isEmpty);
     expect(tester.takeException(), isNull);
