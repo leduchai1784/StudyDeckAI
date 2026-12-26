@@ -6,10 +6,13 @@ import '../features/skills/writing/data/writing_translation_repository.dart';
 import '../models/vocabulary_catalog.dart';
 import '../models/user_deck_progress.dart';
 import '../features/skills/reading/services/reading_progress_service.dart';
+import '../features/skills/reading/models/reading_cam15_three_pin.dart';
 import 'cloud_learning_catalog.dart';
 import 'flashcard_progress_service.dart';
 import 'ipa_progress_service.dart';
 import 'roadmap_progress_service.dart';
+import 'reading_cam15_three_receipts.dart';
+import 'reading_full_score_repository.dart';
 
 /// Local read adapter over existing progress services; no catalog preloading,
 /// new storage, cloud writes or calculated skill mastery.
@@ -173,11 +176,12 @@ class MaterialProgressRepository {
     } catch (_) {
       errors[MaterialModule.grammar] = 'Chưa đọc được tiến độ ngữ pháp.';
     }
+    final readingActivities = <String, MaterialActivity>{};
     try {
       for (final result in await ReadingProgressService().getAllResults()) {
         final answeredCount =
             result.userAnswers.values.where((a) => a.trim().isNotEmpty).length;
-        grouped[MaterialModule.reading]!.add(MaterialActivity(
+        readingActivities[result.testId] = MaterialActivity(
             id: result.testId,
             module: MaterialModule.reading,
             title: result.testTitle,
@@ -189,11 +193,29 @@ class MaterialProgressRepository {
             total: result.totalQuestions,
             updatedAt: result.completedAt,
             note:
-                'Kết quả đã nộp trên thiết bị; chưa có bản nháp để tiếp tục đúng câu.'));
+                'Kết quả đã nộp trên thiết bị; chưa có bản nháp để tiếp tục đúng câu.');
       }
+    } on UserScopeException {
+      rethrow;
     } catch (_) {
       errors[MaterialModule.reading] = 'Chưa đọc được kết quả Reading.';
     }
+    try {
+      final exact = await _readExactReadingActivities();
+      // A test appears once. A verified server receipt takes precedence
+      // over a legacy local result of the same canonical exam.
+      readingActivities.addAll(exact.activities);
+      if (exact.uncertainIds.any((id) =>
+          (readingActivities[id]?.done ?? 0) == 0)) {
+        errors[MaterialModule.reading] =
+            'Chưa xác định được hoạt động từ kết quả Reading cũ.';
+      }
+    } on UserScopeException {
+      rethrow;
+    } catch (_) {
+      errors[MaterialModule.reading] = 'Chưa đọc được kết quả Reading.';
+    }
+    grouped[MaterialModule.reading]!.addAll(readingActivities.values);
     if (loadIpa) {
       IpaProgressService? ipa;
       try {
@@ -358,6 +380,14 @@ class MaterialProgressRepository {
           )
           .map((result) => result.testId)
           .toSet();
+      final exact = await _readExactReadingActivities();
+      ids.addAll(exact.activities.keys);
+      // A legacy zero-score acknowledgement with no answered count cannot
+      // establish either an answered attempt or a confirmed blank attempt.
+      // Do not publish zero (or a partial total) until that exam is known.
+      if (exact.uncertainIds.any((id) => !ids.contains(id))) {
+        return const RoadmapSectionProgress.readFailed();
+      }
       return RoadmapSectionProgress.count(
         RoadmapProgressUnit.submittedTests,
         ids.length,
@@ -387,6 +417,69 @@ class MaterialProgressRepository {
     // No completion ledger for general Listening or session-only Speaking.
     lease.validate();
     return RoadmapProgressSnapshot(sections);
+  }
+
+  /// Read acknowledged server results separately from the old local result
+  /// cache. The ID is the pinned canonical exam, not an attempt ID. A blank
+  /// submission earns no study coverage and replay cannot create another test.
+  Future<({Map<String, MaterialActivity> activities, Set<String> uncertainIds})>
+      _readExactReadingActivities() async {
+    lease.validate();
+    final full = await ReadingFullScoreRepository(scope: lease.scope)
+        .readReceipts();
+    lease.validate();
+    final candidate = await Cam15ThreeReceipts(scope: lease.scope).read();
+    lease.validate();
+    final activities = <String, MaterialActivity>{};
+    final uncertainIds = <String>{};
+
+    MaterialActivity activity({
+      required String id,
+      required String title,
+      required int? answered,
+      required DateTime receivedAt,
+    }) =>
+        MaterialActivity(
+          id: id,
+          title: title,
+          module: MaterialModule.reading,
+          status: answered == 40
+              ? MaterialProgressStatus.completed
+              : MaterialProgressStatus.unavailable,
+          done: answered,
+          total: 40,
+          updatedAt: receivedAt,
+          note: answered == null
+              ? 'Kết quả máy chủ đã chấm; bản lưu cũ chưa ghi số câu trả lời.'
+              : 'Lượt đã nộp có câu trả lời, lưu kết quả máy chủ trên thiết bị.',
+        );
+
+    // A positive score on an old receipt proves at least one answer but not
+    // the exact number. Do not invent answered counts or current coverage.
+    final fullAnswered = full.where((row) => row.answeredCount != null
+        ? row.answeredCount! > 0
+        : row.correct > 0).firstOrNull;
+    if (fullAnswered != null) {
+      activities[ReadingFullPracticeScore.testId] = activity(
+        id: ReadingFullPracticeScore.testId,
+        title: 'Cambridge 15 Test 4',
+        answered: fullAnswered.answeredCount,
+        receivedAt: fullAnswered.receivedAt,
+      );
+    } else if (full.any((row) => row.answeredCount == null)) {
+      uncertainIds.add(ReadingFullPracticeScore.testId);
+    }
+    final candidateAnswered =
+        candidate.where((row) => row.answered > 0).firstOrNull;
+    if (candidateAnswered != null) {
+      activities[ReadingCam15ThreePin.testId] = activity(
+        id: ReadingCam15ThreePin.testId,
+        title: 'Cambridge 15 Test 3',
+        answered: candidateAnswered.answered,
+        receivedAt: candidateAnswered.receivedAt,
+      );
+    }
+    return (activities: activities, uncertainIds: uncertainIds);
   }
 
   static MaterialModule? _vocabularyModule(String key, String? collection) =>
