@@ -15,6 +15,7 @@ import 'package:studydeck_ai/services/listening_service.dart';
 class _CatalogFixture extends ListeningService {
   bool empty = false;
   bool denied = false;
+  bool contrastCases = false;
   int reads = 0;
   int forcedReads = 0;
 
@@ -26,8 +27,8 @@ class _CatalogFixture extends ListeningService {
     if (forceRefresh) forcedReads++;
     if (denied) throw StateError('download failed');
     if (empty) return [];
-    return const [
-      DictationExercise(
+    return [
+      const DictationExercise(
         id: 'first',
         title: 'Long conversation',
         bandLevel: 'Band 5.0 - 6.0',
@@ -37,7 +38,7 @@ class _CatalogFixture extends ListeningService {
         category: 'conversations',
         sentences: [],
       ),
-      DictationExercise(
+      const DictationExercise(
         id: 'second',
         title: 'Short IELTS',
         bandLevel: 'Band 4.0 - 5.0',
@@ -47,6 +48,18 @@ class _CatalogFixture extends ListeningService {
         category: 'ielts_speaking',
         sentences: [],
       ),
+      if (contrastCases) ...const [
+        DictationExercise(
+          id: 'bbc', title: 'News', bandLevel: 'Band 6.0',
+          sourceTopic: '', durationMinutes: 10, declaredTotalSentences: 25,
+          category: 'bbc_english', sentences: [],
+        ),
+        DictationExercise(
+          id: 'ted', title: 'Talk', bandLevel: 'Band 7.0',
+          sourceTopic: '', durationMinutes: 12, declaredTotalSentences: 40,
+          category: 'ted_ed', sentences: [],
+        ),
+      ],
     ];
   }
 }
@@ -59,7 +72,8 @@ void main() {
   });
   tearDown(() => ListeningService.overrideForTesting = null);
 
-  Future<void> mount(WidgetTester tester, GlobalKey shot, double scale) async {
+  Future<void> mount(WidgetTester tester, GlobalKey shot, double scale,
+      {ThemeData? theme}) async {
     final router = GoRouter(
       initialLocation: '/dictation',
       routes: [
@@ -70,7 +84,7 @@ void main() {
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(
-      theme: AppTheme.lightTheme,
+      theme: theme ?? AppTheme.lightTheme,
       routerConfig: router,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
@@ -80,6 +94,50 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.byType(DictationLibraryScreen), findsOneWidget);
+  }
+
+
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('Actual dictation library contrast $width $brightness',
+          (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        service.contrastCases = true;
+        await mount(tester, GlobalKey(), width == 320 ? 1.5 : 1,
+            theme: brightness == Brightness.dark
+                ? AppTheme.darkTheme : AppTheme.lightTheme);
+        void readable(Finder box, String label) {
+          expect(box, findsOneWidget);
+          final background =
+              (tester.widget<Container>(box).decoration! as BoxDecoration).color!;
+          final text = tester.widget<Text>(
+              find.descendant(of: box, matching: find.byType(Text)).first);
+          final luminances = [background.computeLuminance(),
+              text.style!.color!.computeLuminance()]..sort();
+          expect((luminances.last + 0.05) / (luminances.first + 0.05),
+              greaterThanOrEqualTo(4.5), reason: label);
+        }
+        readable(find.byKey(const ValueKey('dictation-category-tab-0')),
+            'active category tab');
+        readable(find.byKey(const ValueKey('dictation-category-tab-1')),
+            'inactive category tab');
+        for (final id in ['first', 'second', 'bbc', 'ted']) {
+          readable(find.byKey(ValueKey('dictation-category-$id')), 'category $id');
+          readable(find.byKey(ValueKey('dictation-difficulty-$id')), 'difficulty $id');
+          readable(find.byKey(ValueKey('dictation-start-$id')), 'start $id');
+        }
+        final conversation = find.text('Hội thoại');
+        await tester.ensureVisible(conversation);
+        await tester.tap(conversation);
+        await tester.pumpAndSettle();
+        expect(find.text('Long conversation'), findsOneWidget);
+        expect(find.text('News'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
   }
 
   for (final (width, scale) in [(320.0, 1.0), (390.0, 1.0), (320.0, 1.5)]) {

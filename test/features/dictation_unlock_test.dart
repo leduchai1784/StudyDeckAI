@@ -236,7 +236,10 @@ void main() {
   }
 
   for (final width in [320.0, 390.0]) {
-    testWidgets('Dictation answer states at ${width}dp', (tester) async {
+    for (final brightness in Brightness.values) {
+      final theme = brightness == Brightness.dark
+          ? AppTheme.darkTheme : AppTheme.lightTheme;
+    testWidgets('Dictation answer states at ${width}dp $brightness', (tester) async {
       SharedPreferences.setMockInitialValues({});
       UserScope.instance.selectForTesting('dictation-widget-owner');
       addTearDown(() => UserScope.instance.selectForTesting(null));
@@ -282,7 +285,7 @@ void main() {
       ]);
       addTearDown(router.dispose);
       await tester.pumpWidget(
-        MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
+        MaterialApp.router(theme: theme, routerConfig: router),
       );
       await tester.pumpAndSettle();
       Future<void> tap(Finder target) async {
@@ -300,6 +303,20 @@ void main() {
             (widget) => widget is LinearProgressIndicator &&
                 widget.semanticsLabel == 'Tiến độ kiểm tra câu',
           ));
+      void readable(Color fg, Color bg, String label) {
+        final values = [fg.computeLuminance(), bg.computeLuminance()]..sort();
+        expect((values.last + 0.05) / (values.first + 0.05),
+            greaterThanOrEqualTo(4.5), reason: label);
+      }
+      void readableBox(Finder box, String label) {
+        final fill =
+            (tester.widget<Container>(box).decoration! as BoxDecoration).color!;
+        final text = tester.widget<Text>(
+            find.descendant(of: box, matching: find.byType(Text)).first);
+        readable(text.style!.color!, fill, label);
+      }
+      readableBox(find.byKey(const ValueKey('dictation-sentence-tab-0')),
+          'current sentence');
       // Merely moving to the last sentence must not show 100% completion.
       expect(progress().value, 0);
       expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
@@ -327,18 +344,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.testTextInput.isVisible, isTrue);
       expect(decoration().focusedBorder,
-          AppTheme.lightTheme.inputDecorationTheme.focusedBorder);
+          theme.inputDecorationTheme.focusedBorder);
       expect(button().enabled, isTrue);
       await tester.testTextInput.receiveAction(TextInputAction.done);
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       expect(decoration().enabledBorder!.borderSide.color,
-          AppTheme.lightTheme.colorScheme.error);
+          theme.colorScheme.error);
       expect(find.text('Độ khớp từ: 100%'), findsOneWidget);
       expect(find.byWidgetPredicate((widget) =>
           widget is Icon && widget.semanticLabel == 'Câu chưa đúng' &&
               widget.icon == Icons.cancel_rounded &&
-              widget.color == AppTheme.lightTheme.colorScheme.error),
+              widget.color == theme.colorScheme.error),
           findsOneWidget);
       expect(find.textContaining('kiểm tra từ dư và khoảng trắng'), findsOneWidget);
       Color? chipFill(String word) {
@@ -355,6 +372,16 @@ void main() {
       }
       expect(progress().value, .5);
       expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
+      await tap(find.text('Đáp án'));
+      final revealPanel = find.byKey(const ValueKey('dictation-reveal-panel'));
+      final revealFill = (tester.widget<Container>(revealPanel).decoration!
+          as BoxDecoration).color!;
+      final revealed = find.descendant(of: revealPanel,
+          matching: find.text('Real practice sentence.'));
+      expect(revealed, findsOneWidget);
+      readable(tester.widget<Text>(revealed).style!.color!, revealFill,
+          'revealed reference');
+      expect(progress().value, .5);
       await tap(find.text('Làm lại'));
       expect(progress().value, .5);
       expect(button().enabled, isFalse);
@@ -368,19 +395,19 @@ void main() {
       expect(chipFill('practice'), const Color(0xFFFEE2E2));
       expect(chipFill('sentence.'), const Color(0xFFDCFCE7));
       expect(decoration().enabledBorder!.borderSide.color,
-          AppTheme.lightTheme.colorScheme.error);
+          theme.colorScheme.error);
       expect(progress().value, .5);
       await tap(find.text('Làm lại'));
       await tester.enterText(field, 'Real practice sentence.');
       await tester.pumpAndSettle();
       await tap(check);
       expect(decoration().enabledBorder!.borderSide.color,
-          const Color(0xFF10B981));
+          LearningArea.vocabulary.foregroundFor(tester.element(field)));
       expect(find.text('Độ khớp từ: 100%'), findsOneWidget);
       expect(find.byWidgetPredicate((widget) =>
           widget is Icon && widget.semanticLabel == 'Câu đúng' &&
               widget.icon == Icons.check_circle_rounded &&
-              widget.color == const Color(0xFF10B981)), findsOneWidget);
+              widget.color == LearningArea.vocabulary.foregroundFor(tester.element(field))), findsOneWidget);
       expect(find.textContaining('kiểm tra từ dư và khoảng trắng'), findsNothing);
       expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
       expect(progress().value, .5);
@@ -417,6 +444,17 @@ void main() {
       expect(find.text('0 câu'), findsOneWidget);
       final original = saved.toJson();
       expect(find.text('1/2'), findsOneWidget);
+      final resultScrollForContrast = find.descendant(
+          of: find.byType(ListView), matching: find.byType(Scrollable));
+      for (final index in [0, 1]) {
+        final resultBadge = find.byKey(ValueKey('dictation-result-sentence-$index'));
+        await tester.scrollUntilVisible(resultBadge.hitTestable(), 120,
+            scrollable: resultScrollForContrast);
+        readableBox(resultBadge, 'result badge $index');
+      }
+      await tester.scrollUntilVisible(
+          find.text('Kết quả lần kiểm tra đầu tiên').hitTestable(), -120,
+          scrollable: resultScrollForContrast);
 
       // The review contains the originally wrong and unchecked sentences.
       // It begins at zero, and ending without a check is not a zero score.
@@ -427,6 +465,12 @@ void main() {
           scrollable: resultScroll);
       await tester.pumpAndSettle();
       expect(review.hitTestable(), findsOneWidget);
+      final action = tester.widget<ElevatedButton>(find.ancestor(
+          of: review, matching: find.byWidgetPredicate((w) => w is ElevatedButton)));
+      final rendered = tester.widget<RichText>(find.descendant(
+          of: review, matching: find.byType(RichText)).first);
+      readable(rendered.text.style!.color!,
+          action.style!.backgroundColor!.resolve({})!, 'review action');
       await tester.tap(review.hitTestable());
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
@@ -454,5 +498,6 @@ void main() {
       expect(afterReview!.map((score) => score.toJson()), [original]);
       expect(tester.takeException(), isNull);
     });
+    }
   }
 }
