@@ -67,15 +67,15 @@ void main() {
         await tester.pumpWidget(MaterialApp(theme: theme,
             home: const SpeakingRouletteScreen()));
         await tester.pumpAndSettle();
-        buttonReadable(find.textContaining('Bốc Thẻ Câu Hỏi Khác'));
-        buttonReadable(find.text('Luyện Trả Lời Với AI'));
+        buttonReadable(find.text('Bốc thẻ khác'));
+        buttonReadable(find.text('Luyện trả lời'));
         for (final part in ['Part 1', 'Part 2', 'Part 3']) {
           final tab = find.text(part);
           await tester.ensureVisible(tab);
           await tester.tap(tab);
           await tester.pumpAndSettle();
           textReadable(tab, backgroundOf(tab));
-          final badge = find.textContaining('PART ${part.substring(5)} ');
+          final badge = find.text('PART ${part.substring(5)}');
           textReadable(badge, backgroundOf(badge));
           for (final chip in tester.widgetList<ActionChip>(find.byType(ActionChip))) {
             final text = chip.label as Text;
