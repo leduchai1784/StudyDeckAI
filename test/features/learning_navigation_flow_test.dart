@@ -21,6 +21,7 @@ import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/data/reading_sample_words.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/smart_review_queue.dart';
@@ -666,12 +667,29 @@ void main() {
           bindOpen = true;
           openReview = 'approved';
           final listPath = ielts ? '/learning/ielts' : '/learning/vocabulary';
+          final ns = ielts ? 'ielts_open' : 'cefr';
+          final order = ielts ? 0 : 1;
+          final summary = VocabularyTopicSummary(
+            collection: ielts
+                ? VocabularyCollection.ieltsOpen
+                : VocabularyCollection.cefr,
+            courseId: ns,
+            lessonId: '$ns-$order',
+            title: topics[ns]![order]['title'] as String,
+            orderIndex: order,
+            cefrLevel: ielts ? null : 'A2',
+            releaseDescription: jsonEncode({
+              'format': 'studydeck.catalog.release.v1',
+              'state': 'ready',
+              'lesson_count': topics[ns]!.length,
+            }),
+          );
           final router = await open(tester, listPath);
           tester.view.physicalSize = Size(width, 844);
           await tester.pump();
-          final tile = find.text(ielts ? 'Open topic' : 'A2');
-          await tester.ensureVisible(tile);
-          await tester.tap(tile);
+          // Use the actual typed loader route, not the duplicate pending
+          // topic in the expanded catalog namespace.
+          unawaited(router.push<void>('/ielts-topic', extra: summary));
           if (ielts) {
             await settle(tester);
             expect(find.byType(IeltsTopicScreen), findsOneWidget);
@@ -682,7 +700,7 @@ void main() {
           // Wait until the pending push/replacement is matched, without
           // painting the destination's first frame under the previous owner.
           String currentPath() =>
-              router.routerDelegate.currentConfiguration.uri.path;
+              router.routerDelegate.currentConfiguration.last.matchedLocation;
           for (var i = 0; i < 160 && currentPath() != '/flashcard-review'; i++) {
             await tester.runAsync(
                 () => Future<void>.delayed(const Duration(milliseconds: 25)));
@@ -719,9 +737,10 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump();
           if (ielts) {
-            await open(tester, listPath);
-            await tester.tap(find.text('Open topic'));
+            final denied = await open(tester, listPath);
+            unawaited(denied.push<void>('/ielts-topic', extra: summary));
             await settle(tester);
+            expect(find.byType(IeltsTopicScreen), findsOneWidget);
             expect(find.text('Học bộ thẻ'), findsNothing);
             expect(await FlashcardProgressService().getDeckProgress(id), isNull);
             expect(prefs.getString(bKey), beforeB);
@@ -730,8 +749,8 @@ void main() {
           }
           await switchHomeOwner(tester, a);
           openReview = 'approved';
-          await open(tester, listPath);
-          await tester.tap(find.text(ielts ? 'Open topic' : 'A2'));
+          final fresh = await open(tester, listPath);
+          unawaited(fresh.push<void>('/ielts-topic', extra: summary));
           await settle(tester);
           if (ielts) {
             await tester.tap(find.text('Học bộ thẻ'));

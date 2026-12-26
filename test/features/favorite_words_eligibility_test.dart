@@ -302,7 +302,8 @@ void main() {
       await _settle(tester);
       expect(find.text('Private seven'), findsOneWidget);
       await tester.tap(find.text('Private seven'));
-      String currentPath() => router.routerDelegate.currentConfiguration.uri.path;
+      String currentPath() =>
+          router.routerDelegate.currentConfiguration.last.matchedLocation;
       for (var i = 0; i < 160 && currentPath() != '/flashcard-review'; i++) {
         await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 25)));
