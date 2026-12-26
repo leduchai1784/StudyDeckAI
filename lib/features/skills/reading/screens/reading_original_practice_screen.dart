@@ -150,7 +150,8 @@ class _ReadingOriginalPracticeScreenState
                     const SizedBox(height: 4),
                     LinearProgressIndicator(
                       value: _answers.length / total,
-                      color: LearnHub.green,
+                      color: _originalProgressFill(Theme.of(context).colorScheme),
+                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       semanticsLabel: 'Đã trả lời ${_answers.length} trên $total câu',
                     ),
                   ],
@@ -427,8 +428,11 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
               ),
             ],
           ),
-          LinearProgressIndicator(value: _correct / _questions.length,
-              color: LearnHub.green),
+          LinearProgressIndicator(
+              key: const ValueKey('reading-original-score-progress'),
+              value: _correct / _questions.length,
+              color: _originalProgressFill(colors),
+              backgroundColor: colors.surfaceContainerHighest),
           Text.rich(TextSpan(children: [
             TextSpan(text: 'Sai $_incorrect', style: TextStyle(color: colors.error)),
             const TextSpan(text: ' • '),
@@ -511,8 +515,11 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
     padding: const EdgeInsets.all(12),
     children: [
       Text('${_reviewIndex! + 1}/${_filtered.length}'),
-      LinearProgressIndicator(value: (_reviewIndex! + 1) / _filtered.length,
-          color: LearnHub.green),
+      LinearProgressIndicator(
+          key: const ValueKey('reading-original-focused-progress'),
+          value: (_reviewIndex! + 1) / _filtered.length,
+          color: _originalProgressFill(Theme.of(context).colorScheme),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest),
       const SizedBox(height: 12),
       _review(context, index, _questions[index]),
       const SizedBox(height: 12),
@@ -608,6 +615,9 @@ class _PracticeLeaseBoundary extends StatelessWidget {
     );
   }
 }
+
+Color _originalProgressFill(ColorScheme colors) => colors.brightness == Brightness.dark
+    ? LearnHub.green : const Color(0xff137142);
 
 class _OriginalPanel extends StatelessWidget {
   const _OriginalPanel({required this.children});
