@@ -359,11 +359,13 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               if (current() && !_atEnd) setState(() => _position = value);
             }),
             player.completed.listen((_) {
-              if (current()) setState(() {
-                _playing = false;
-                _atEnd = true;
-                if (_duration > Duration.zero) _position = _duration;
-              });
+              if (current()) {
+                setState(() {
+                  _playing = false;
+                  _atEnd = true;
+                  if (_duration > Duration.zero) _position = _duration;
+                });
+              }
             }),
           ]);
         }
@@ -750,7 +752,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       // No forced numeric keyboard: leading zero, spaces or words may be
       // valid unless the source explicitly supplies a verified input type.
       keyboardType: TextInputType.text,
-      decoration: InputDecoration(hintText: 'Nhập đáp án', contentPadding: const EdgeInsets.all(10)),
+      decoration: const InputDecoration(hintText: 'Nhập đáp án', contentPadding: EdgeInsets.all(10)),
       onChanged: (value) => _answer(id, value),
     );
   }
