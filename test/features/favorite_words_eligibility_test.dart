@@ -2,12 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/favorite_words_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/data/reading_sample_words.dart';
@@ -260,6 +264,70 @@ void main() {
   });
 
   for (final width in [320.0, 390.0]) {
+    testWidgets('Favorites private payload cannot mount under new owner at $width',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+              const MethodChannel('flutter_tts'), (_) async => 1);
+      addTearDown(() => TestDefaultBinaryMessengerBinding.instance
+          .defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('flutter_tts'), null));
+      final f = _FavoriteCatalogFixture();
+      await tester.runAsync(() async => f.client);
+      addTearDown(f.client.dispose);
+      await _seedPrivate([_word(7, 'Private seven')]);
+      await progress.toggleFavoriteWordId(7);
+      final aLease = UserScope.instance.capture();
+      final prefs = await SharedPreferences.getInstance();
+      final aKey = UserScopedStorage().namespace!;
+      final router = GoRouter(
+        initialLocation: '/profile/favorites',
+        routes: [
+          GoRoute(
+              path: '/profile/favorites',
+              builder: (_, __) => FavoriteWordsScreen(catalogFactory: f.catalog)),
+          userRoutes.whereType<GoRoute>().singleWhere(
+              (route) => route.path == '/flashcard-review'),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme, routerConfig: router));
+      await _settle(tester);
+      expect(find.text('Private seven'), findsOneWidget);
+      await tester.tap(find.text('Private seven'));
+      String currentPath() => router.routerDelegate.currentConfiguration.uri.path;
+      for (var i = 0; i < 160 && currentPath() != '/flashcard-review'; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 25)));
+        if (currentPath() == '/flashcard-review') break;
+        await tester.pump(const Duration(milliseconds: 25));
+      }
+      expect(currentPath(), '/flashcard-review');
+      expect(find.byType(FlashcardReviewScreen), findsNothing);
+      final beforeA = prefs.getString(aKey);
+      UserScope.instance.selectForTesting('other-favorite-owner');
+      expect(aLease.isCurrent, isFalse);
+      final bKey = UserScopedStorage().namespace!;
+      final beforeB = prefs.getString(bKey);
+      expect(await FlashcardProgressService().getDeckProgress('FAVORITES'), isNull);
+      await _settle(tester);
+      expect(prefs.getString(aKey), beforeA);
+      expect(prefs.getString(bKey), beforeB);
+      expect(await FlashcardProgressService().getDeckProgress('FAVORITES'), isNull);
+      expect(find.byType(FlashcardReviewScreen), findsNothing);
+      expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+      expect(find.text('Private seven'), findsNothing);
+      expect(find.text('Thử lại'), findsNothing);
+      expect(tester.takeException(), isNull);
+    }, skip: !CloudLearningCatalog.enabled);
+
     testWidgets('Favorites rechecks opening and preserves stars at $width dp',
         (tester) async {
       tester.view.physicalSize = Size(width, 800);

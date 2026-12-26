@@ -640,6 +640,112 @@ void main() {
     }
   }
 
+  // Both topic paths resolve owner-approved card payloads before routing;
+  // changing auth after the push must invalidate that exact payload.
+  for (final width in [320.0, 390.0]) {
+    for (final ielts in [false, true]) {
+      for (final returnToA in [false, true]) {
+        testWidgets(
+            '${ielts ? 'IELTS' : 'CEFR'} topic launch blocks previous owner '
+            'at $width, returnToA=$returnToA', (tester) async {
+          await tester.runAsync(() async {
+            final font = FontLoader('BeVietnamPro');
+            for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+              font.addFont(rootBundle.load(
+                  'assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+            }
+            await font.load();
+          });
+          final a = owner;
+          final b = 'catalog-switch-$testCase';
+          final aLease = UserScope.instance.capture();
+          final prefs = await SharedPreferences.getInstance();
+          final aKey = UserScopedStorage().namespace!;
+          const ieltsId = 'IELTS_OPEN_TEST';
+          final id = ielts ? ieltsId : 'A2';
+          bindOpen = true;
+          openReview = 'approved';
+          final listPath = ielts ? '/learning/ielts' : '/learning/vocabulary';
+          final router = await open(tester, listPath);
+          tester.view.physicalSize = Size(width, 844);
+          await tester.pump();
+          final tile = find.text(ielts ? 'Open topic' : 'A2');
+          await tester.ensureVisible(tile);
+          await tester.tap(tile);
+          if (ielts) {
+            await settle(tester);
+            expect(find.byType(IeltsTopicScreen), findsOneWidget);
+            final action = find.text('Học bộ thẻ');
+            await tester.ensureVisible(action);
+            await tester.tap(action);
+          }
+          // Wait until the pending push/replacement is matched, without
+          // painting the destination's first frame under the previous owner.
+          String currentPath() =>
+              router.routerDelegate.currentConfiguration.uri.path;
+          for (var i = 0; i < 160 && currentPath() != '/flashcard-review'; i++) {
+            await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 25)));
+            if (currentPath() == '/flashcard-review') break;
+            await tester.pump(const Duration(milliseconds: 25));
+          }
+          expect(currentPath(), '/flashcard-review');
+          expect(find.byType(FlashcardReviewScreen), findsNothing);
+          final beforeA = prefs.getString(aKey);
+          expect(await FlashcardProgressService().getDeckProgress(id), isNotNull);
+          await switchHomeOwner(tester, b);
+          // Current server approval is rejected for B. A's previous approved
+          // payload must not be accepted by a new account's session.
+          openReview = 'rejected';
+          final bKey = UserScopedStorage().namespace!;
+          final beforeB = prefs.getString(bKey);
+          expect(await FlashcardProgressService().getDeckProgress(id), isNull);
+          if (returnToA) await switchHomeOwner(tester, a);
+          expect(aLease.isCurrent, isFalse);
+          calls.clear();
+          await settle(tester);
+          expect(prefs.getString(aKey), beforeA);
+          expect(prefs.getString(bKey), beforeB);
+          expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+          expect(find.text(ielts ? 'Open word 0' : 'A2 word 0'), findsNothing);
+          expect(find.text('Thử lại'), findsNothing);
+          expect(find.byType(FlashcardReviewScreen), findsNothing);
+          expect(calls, isEmpty);
+          expect(tester.takeException(), isNull);
+
+          // Rebuild the app's account-keyed router to exercise current B
+          // rejection rather than reusing an old topic or cached approval.
+          if (returnToA) await switchHomeOwner(tester, b);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          if (ielts) {
+            await open(tester, listPath);
+            await tester.tap(find.text('Open topic'));
+            await settle(tester);
+            expect(find.text('Học bộ thẻ'), findsNothing);
+            expect(await FlashcardProgressService().getDeckProgress(id), isNull);
+            expect(prefs.getString(bKey), beforeB);
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pump();
+          }
+          await switchHomeOwner(tester, a);
+          openReview = 'approved';
+          await open(tester, listPath);
+          await tester.tap(find.text(ielts ? 'Open topic' : 'A2'));
+          await settle(tester);
+          if (ielts) {
+            await tester.tap(find.text('Học bộ thẻ'));
+            await settle(tester);
+          }
+          expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+          expect(find.text(ielts ? 'Open word 0' : 'A2 word 0'), findsOneWidget);
+          expect(prefs.getString(bKey), beforeB);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
+
   testWidgets(
       'Home due entry opens the existing SM2 review and only the due card',
       (tester) async {
