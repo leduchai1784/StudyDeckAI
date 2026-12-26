@@ -254,10 +254,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     final generation = ++_playbackGeneration;
     final speed = isSlow ? 0.75 : 1.0;
     final useTts = _isTts(sentence);
-    if (mounted && _current) setState(() {
-      _audioError = null;
-      _failedSentence = null;
-    });
+    if (mounted && _current) {
+      setState(() {
+        _audioError = null;
+        _failedSentence = null;
+      });
+    }
     await _stopAllAudio(generation: generation);
     if (!_isActivePlayback(generation)) return;
 
