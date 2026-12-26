@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/reading_original_practice_screen.dart';
 
@@ -9,7 +10,8 @@ import 'cloud_reading_screen_test.dart' show FixtureReadingService;
 
 void main() {
   for (final width in [320.0, 390.0]) {
-    testWidgets('catalog Reading practice is scored and retryable at $width',
+    for (final dark in [false, true]) {
+    testWidgets('catalog Reading practice is scored and retryable at $width (dark=$dark)',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
@@ -17,10 +19,11 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final service = FixtureReadingService()..fail = width == 320;
       await tester.pumpWidget(MaterialApp(
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
         home: CloudReadingScreen(service: service),
         builder: (_, child) => MediaQuery(
           data: MediaQueryData.fromView(tester.view).copyWith(
-            textScaler: TextScaler.linear(width == 320 ? 1.4 : 1.0),
+            textScaler: const TextScaler.linear(1.5),
           ),
           child: child!,
         ),
@@ -81,18 +84,25 @@ void main() {
       expect(find.text('Tổng kết bài đọc'), findsOneWidget);
       expect(find.text('Đúng 1/6 câu'), findsOneWidget);
       expect(find.text('Sai 1 • Bỏ trống 4'), findsOneWidget);
+      expect(find.text('17%'), findsOneWidget);
+      Future<void> openReview(int index) async =>
+          tapInList(find.byKey(ValueKey('reading-original-review-question-$index')));
+      await openReview(0);
       expect(find.text('Câu 1 · Đúng'), findsOneWidget);
       expect(find.text('Đáp án: Twelve'), findsOneWidget);
-      final listScroll = find
-          .descendant(
-              of: find.byType(ListView), matching: find.byType(Scrollable))
-          .first;
-      await tester.scrollUntilVisible(find.text('Câu 2 · Sai'), 120,
-          scrollable: listScroll);
+      await tapInList(find.text('Xem đoạn bài đọc'));
+      expect(find.text('A library for bicycles'), findsOneWidget);
+      await tap(find.byTooltip('Quay lại'));
+      expect(find.text('Câu 1 · Đúng'), findsOneWidget);
+      await tap(find.byTooltip('Quay lại'));
+      await openReview(1);
+      expect(find.text('Câu 2 · Sai'), findsOneWidget);
       expect(find.text('Đáp án: The bicycle key'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Câu 6 · Bỏ trống'), 120,
-          scrollable: listScroll);
+      await tap(find.byTooltip('Quay lại'));
+      await openReview(5);
+      expect(find.text('Câu 6 · Bỏ trống'), findsOneWidget);
       expect(find.text('Đáp án: Không có thông tin'), findsOneWidget);
+      await tap(find.byTooltip('Quay lại'));
       await tapInList(find.text('Luyện lại'));
       expect(find.text('A library for bicycles'), findsOneWidget);
       await tap(find.byKey(const ValueKey('reading-original-questions')));
@@ -104,6 +114,7 @@ void main() {
       expect(find.byKey(const ValueKey('reading-original-entry')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+    }
   }
 
   testWidgets('native keyboard traversal can select a Reading option',
