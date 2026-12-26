@@ -20,6 +20,7 @@ import '../../../services/grammar_remaining_assessment_service.dart';
 import '../../../services/grammar_timebox_service.dart';
 import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scoped_storage.dart';
+import '../../../core/storage/user_scope.dart';
 import '../data/grammar_lessons_repository.dart';
 import '../models/grammar_lesson_model.dart';
 import '../widgets/grammar_answer_option.dart';
@@ -1761,6 +1762,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     final isAnswered =
         q.hasAnswerKey && selectedOpt != null && _reviewed(subtopic.id);
 
+    final hasReviewedAnswers = _reviewed(subtopic.id) && answers.isNotEmpty;
     int correctCount = 0;
     answers.forEach((qIdx, optIdx) {
       if (_reviewed(subtopic.id) &&
@@ -1808,18 +1810,21 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 ),
               ),
               Container(
+                key: const ValueKey('grammar-attempt-status'),
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppTheme.successContainer,
+                  color: hasReviewedAnswers
+                      ? AppTheme.successContainer : LearnHub.sky,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  _reviewed(subtopic.id)
+                  hasReviewedAnswers
                       ? 'Đúng: $correctCount/${answers.length}'
                       : 'Đã chọn: ${answers.length}/${questions.length}',
                   style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.success,
+                    color: hasReviewedAnswers
+                        ? AppTheme.success : LearnHub.ink,
                   ),
                 ),
               ),
@@ -1832,6 +1837,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: answers.length / questions.length,
+              semanticsLabel: 'Tiến độ trả lời',
               minHeight: 5,
               backgroundColor: AppColors.of(context).outlineVariant,
               valueColor: AlwaysStoppedAnimation<Color>(
@@ -2084,12 +2090,28 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     Map<int, int> answers,
   ) {
     final sectionId = _currentSubtopic?.id;
-    if (sectionId == null) return;
+    if (sectionId == null || !_draftStorage.lease.isCurrent) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) {
+      builder: (ctx) => ListenableBuilder(
+        listenable: _draftStorage.lease.scope,
+        builder: (context, _) {
+        if (!_draftStorage.lease.isCurrent) {
+          return SafeArea(
+            child: Material(
+              child: Row(children: [
+                const Expanded(child: Text('Phiên đăng nhập đã thay đổi.')),
+                IconButton(
+                  tooltip: 'Đóng',
+                  onPressed: () => Navigator.pop(ctx),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ]),
+            ),
+          );
+        }
         return Container(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * 0.72,
@@ -2201,7 +2223,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                     radius: 6,
                     onTap: () {
                       Navigator.pop(ctx);
-                      if (!mounted || _currentSubtopic?.id != sectionId) return;
+                      if (!mounted || !_draftStorage.lease.isCurrent ||
+                          _currentSubtopic?.id != sectionId) {
+                        return;
+                      }
                       setState(() => _currentQuestionIndex = idx);
                       _saveDraft();
                       _scrollToActiveQuestion(idx);
@@ -2213,6 +2238,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           ),
         );
       },
+      ),
     );
   }
 
@@ -2248,7 +2274,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   Future<void> _showResults(GrammarSubTopic sub) async {
-    if (_currentSubtopic?.id != sub.id || !_reviewed(sub.id)) return;
+    if (!_draftStorage.lease.isCurrent ||
+        _currentSubtopic?.id != sub.id || !_reviewed(sub.id)) {
+      return;
+    }
     final answers = Map<int, int>.of(_currentAnswers);
     if (answers.isEmpty || answers.length != sub.questions.length) return;
     final wrong = <(int, GrammarQuestion)>[];
@@ -2262,13 +2291,17 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         .push<_GrammarResultAction>(
           MaterialPageRoute(
             builder: (_) => _GrammarResults(
+              lease: _draftStorage.lease,
               title: sub.title,
               total: sub.questions.length,
               wrong: List.unmodifiable(wrong),
             ),
           ),
         );
-    if (!mounted || action == null) return;
+    if (!mounted || !_draftStorage.lease.isCurrent ||
+        _currentSubtopic?.id != sub.id || action == null) {
+      return;
+    }
     if (action == _GrammarResultAction.review) {
       _showQuestionGridSheet(sub.questions, _currentAnswers);
     } else if (_effectiveSubtopics.length > 1) {
@@ -2402,19 +2435,37 @@ class _FeedbackFrame extends StatelessWidget {
 
 enum _GrammarResultAction { lesson, review }
 
+Widget _staleGrammarResult() => Scaffold(
+  appBar: AppBar(title: const Text('Bài tập ngữ pháp'), leading: const AppBackButton()),
+  body: const Center(child: Text('Phiên đăng nhập đã thay đổi.')),
+);
+
 class _GrammarResults extends StatelessWidget {
   const _GrammarResults({
+    required this.lease,
     required this.title,
     required this.total,
     required this.wrong,
   });
+  final UserLease lease;
   final String title;
   final int total;
   final List<(int, GrammarQuestion)> wrong;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: lease.scope,
+    builder: (context, _) => lease.isCurrent
+        ? _buildCurrent(context) : _staleGrammarResult(),
+  );
+
+  Widget _buildCurrent(BuildContext context) {
     final correct = total - wrong.length;
+    final accuracy = correct / total;
+    final percentage = accuracy * 100;
+    final percent = percentage.toStringAsFixed(
+      percentage == percentage.roundToDouble() ? 0 : 1,
+    ).replaceAll('.', ',');
     final text = Theme.of(context).textTheme;
     final pagePadding = AppSpace.pagePadding(MediaQuery.sizeOf(context).width);
     Widget stat(String label, int count, Color fill, Color ink) => Expanded(
@@ -2465,16 +2516,20 @@ class _GrammarResults extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
+                  Text('$percent% đúng',
+                    style: text.titleMedium?.copyWith(color: LearnHub.ink)),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    key: const ValueKey('grammar-result-accuracy'),
+                    value: accuracy,
+                    minHeight: 6,
+                    color: AppTheme.success,
+                    semanticsLabel: 'Tỷ lệ trả lời đúng',
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     'Đã trả lời $total/$total câu',
                     style: text.bodyMedium?.copyWith(color: LearnHub.ink),
-                  ),
-                  const SizedBox(height: 8),
-                  const LinearProgressIndicator(
-                    value: 1,
-                    minHeight: 6,
-                    color: LearnHub.ink,
-                    semanticsLabel: 'Tiến độ trả lời',
                   ),
                 ],
               ),
@@ -2508,13 +2563,11 @@ class _GrammarResults extends StatelessWidget {
                 leading: Text('${index + 1}'.padLeft(2, '0')),
                 title: Text(
                   question.questionText,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => _WrongAnswerReview([question]),
+                    builder: (_) => _WrongAnswerReview([question], lease: lease),
                   ),
                 ),
               ),
@@ -2534,7 +2587,7 @@ class _GrammarResults extends StatelessWidget {
                     MaterialPageRoute<void>(
                       builder: (_) => _WrongAnswerReview([
                         for (final entry in wrong) entry.$2,
-                      ]),
+                      ], lease: lease),
                     ),
                   ),
                   child: const Text('Ôn câu sai'),
@@ -2559,8 +2612,9 @@ class _GrammarResults extends StatelessWidget {
 
 // Released questions only. Choices live on this route and never enter scoring.
 class _WrongAnswerReview extends StatefulWidget {
-  const _WrongAnswerReview(this.questions);
+  const _WrongAnswerReview(this.questions, {required this.lease});
   final List<GrammarQuestion> questions;
+  final UserLease lease;
   @override
   State<_WrongAnswerReview> createState() => _WrongAnswerReviewState();
 }
@@ -2571,7 +2625,10 @@ class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
   bool checked = false;
 
   void advance() {
-    if (!checked || ModalRoute.of(context)?.isCurrent != true) return;
+    if (!widget.lease.isCurrent || !checked ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     if (index == widget.questions.length - 1) {
       Navigator.of(context).pop();
     } else {
@@ -2584,7 +2641,13 @@ class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.lease.scope,
+    builder: (context, _) => widget.lease.isCurrent
+        ? _buildCurrent(context) : _staleGrammarResult(),
+  );
+
+  Widget _buildCurrent(BuildContext context) {
     final q = widget.questions[index];
     final last = index == widget.questions.length - 1;
     return Scaffold(
@@ -2621,7 +2684,9 @@ class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
                   reviewPractice: true,
                   selected: choice == j,
                   correct: checked && q.correctIndex == j,
-                  onTap: () => setState(() => choice = j),
+                  onTap: () {
+                    if (widget.lease.isCurrent) setState(() => choice = j);
+                  },
                 ),
               if (checked && q.explanation.trim().isNotEmpty) _FeedbackFrame(q),
             ],
@@ -2636,7 +2701,9 @@ class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
                 ? null
                 : checked
                 ? advance
-                : () => setState(() => checked = true),
+                : () {
+                    if (widget.lease.isCurrent) setState(() => checked = true);
+                  },
             child: Text(
               !checked
                   ? 'Kiểm tra'
