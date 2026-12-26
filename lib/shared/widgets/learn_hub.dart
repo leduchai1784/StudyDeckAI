@@ -75,11 +75,15 @@ class HubTile extends StatelessWidget {
     this.badgeLabel,
     this.prominent = false,
     this.footer,
+    this.descriptionLayoutSamples = const [],
   });
   final bool stacked;
   final String? badgeLabel;
   final bool prominent;
   final Widget? footer;
+  /// Optional status samples used only to reserve text layout across updates.
+  /// They are never painted or exposed to accessibility.
+  final List<String> descriptionLayoutSamples;
   final IconData icon;
   final String title, description;
   final Color tint;
@@ -113,6 +117,38 @@ class HubTile extends StatelessWidget {
               ),
             ),
     );
+    final descriptionStyle = prominent
+        ? text.bodySmall?.copyWith(fontSize: 14)
+        : text.bodySmall;
+    final descriptionText = Text(description, style: descriptionStyle);
+    final stableDescription = descriptionLayoutSamples.isEmpty
+        ? descriptionText
+        : LayoutBuilder(builder: (context, constraints) {
+            if (!constraints.hasBoundedWidth) return descriptionText;
+            final defaults = DefaultTextStyle.of(context);
+            var style = defaults.style.merge(descriptionStyle);
+            if (MediaQuery.boldTextOf(context)) {
+              style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+            }
+            final painter = TextPainter(
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              locale: Localizations.maybeLocaleOf(context),
+              textHeightBehavior: defaults.textHeightBehavior,
+              textWidthBasis: defaults.textWidthBasis,
+            );
+            var height = 0.0;
+            for (final sample in descriptionLayoutSamples) {
+              painter.text = TextSpan(text: sample, style: style);
+              painter.layout(maxWidth: constraints.maxWidth);
+              if (painter.height > height) height = painter.height;
+            }
+            painter.dispose();
+            return ConstrainedBox(
+              constraints: BoxConstraints(minHeight: height),
+              child: descriptionText,
+            );
+          });
     final labels = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,10 +158,7 @@ class HubTile extends StatelessWidget {
                 ? text.titleSmall?.copyWith(fontSize: 18)
                 : text.titleSmall),
         const SizedBox(height: 4),
-        Text(description,
-            style: prominent
-                ? text.bodySmall?.copyWith(fontSize: 14)
-                : text.bodySmall),
+        stableDescription,
       ],
     );
     final arrow = Icon(Icons.chevron_right_rounded,

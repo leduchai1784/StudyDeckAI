@@ -356,7 +356,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                   'Đúng: $_correctAnswers',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.brandSuccess,
+                        color: LearningArea.vocabulary.foregroundFor(context),
                       ),
                 ),
               ],
@@ -460,32 +460,32 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                   final isSelected = _selectedAnswerIndex == index;
                   final isCorrect = index == currentQ.correctIndex;
 
-                  Color bgColor = AppTheme.brandSurface;
-                  Color borderColor = AppTheme.brandBorder;
-                  Color textColor = AppTheme.brandTextPrimary;
+                  final scheme = AppColors.of(context);
+                  Color bgColor = scheme.surface;
+                  Color borderColor = scheme.outline;
+                  Color textColor = scheme.onSurface;
                   Widget? trailingIcon;
 
                   if (_hasAnswered) {
                     if (isCorrect) {
-                      bgColor = AppTheme.tintGreenBg;
-                      borderColor = AppTheme.brandSuccess;
-                      textColor = AppTheme.tintGreenText;
-                      trailingIcon = const Icon(Icons.check_circle,
-                          color: AppTheme.brandSuccess,
+                      bgColor = LearningArea.vocabulary.backgroundFor(context);
+                      textColor = LearningArea.vocabulary.foregroundFor(context);
+                      borderColor = textColor;
+                      trailingIcon = Icon(Icons.check_circle,
+                          color: textColor,
                           size: AppDimensions.iconSmall);
                     } else if (isSelected) {
-                      bgColor =
-                          AppColors.of(context).error.withValues(alpha: 0.1);
-                      borderColor = AppColors.of(context).error;
-                      textColor = AppColors.of(context).error;
+                      bgColor = scheme.errorContainer;
+                      borderColor = scheme.error;
+                      textColor = scheme.onErrorContainer;
                       trailingIcon = Icon(Icons.cancel,
-                          color: AppColors.of(context).error,
+                          color: textColor,
                           size: AppDimensions.iconSmall);
                     }
                   } else if (isSelected) {
-                    bgColor = AppColors.of(context).primaryContainer;
-                    borderColor = AppColors.of(context).primary;
-                    textColor = AppColors.of(context).primary;
+                    bgColor = scheme.primaryContainer;
+                    borderColor = scheme.primary;
+                    textColor = scheme.onPrimaryContainer;
                   }
 
                   return InkWell(
@@ -511,8 +511,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                             height: 28,
                             decoration: BoxDecoration(
                               color: isSelected && !_hasAnswered
-                                  ? AppColors.of(context).primary
-                                  : AppColors.backgroundOf(context),
+                                  ? scheme.primary
+                                  : _hasAnswered ? bgColor : scheme.surfaceContainerHighest,
                               borderRadius:
                                   BorderRadius.circular(AppRadius.small),
                             ),
@@ -525,9 +525,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                                   .copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: isSelected && !_hasAnswered
-                                        ? AppColors.of(context).surface
-                                        : AppColors.of(context)
-                                            .onSurfaceVariant,
+                                        ? scheme.onPrimary
+                                        : _hasAnswered ? textColor : scheme.onSurfaceVariant,
                                   ),
                             ),
                           ),
@@ -564,7 +563,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                       : () => _goToNextQuestion(displayedIndex),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.of(context).primary,
-                    foregroundColor: AppColors.of(context).surface,
+                    foregroundColor: AppColors.of(context).onPrimary,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
@@ -576,6 +575,9 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                         : 'Xem kết quả kiểm tra',
                     style: Theme.of(context).textTheme.titleMedium!.copyWith(
                           fontWeight: FontWeight.bold,
+                          color: _savingResult
+                              ? AppColors.of(context).onSurfaceVariant
+                              : AppColors.of(context).onPrimary,
                         ),
                   ),
                 ),
@@ -605,7 +607,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                 height: 76,
                 decoration: BoxDecoration(
                   color:
-                      isPass ? AppTheme.tintGreenBg : AppTheme.brandAccentLight,
+                      isPass ? LearningArea.vocabulary.backgroundFor(context)
+                           : LearningArea.grammar.backgroundFor(context),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -613,7 +616,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                       ? Icons.emoji_events_rounded
                       : Icons.psychology_outlined,
                   color:
-                      isPass ? AppTheme.tintGreenText : AppTheme.tintAmberText,
+                      isPass ? LearningArea.vocabulary.foregroundFor(context)
+                           : LearningArea.grammar.foregroundFor(context),
                   size: 40,
                 ),
               ),
@@ -663,8 +667,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                               .copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: isPass
-                                    ? AppTheme.tintGreenText
-                                    : AppTheme.tintAmberText,
+                                    ? LearningArea.vocabulary.foregroundFor(context)
+                                    : LearningArea.grammar.foregroundFor(context),
                               ),
                         ),
                         const SizedBox(height: 2),
@@ -690,8 +694,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                               .headlineMedium!
                               .copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.brandSuccess,
-                              ),
+                                color: LearningArea.vocabulary.foregroundFor(context),
+                               ),
                         ),
                         const SizedBox(height: 2),
                         Text('Câu đúng',
@@ -741,12 +745,12 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                   onPressed: _generateQuiz,
                   icon: Icon(Icons.refresh_rounded,
                       size: AppDimensions.iconSmall,
-                      color: AppColors.of(context).surface),
+                      color: AppColors.of(context).onPrimary),
                   label: Text(
                     'Làm lại bài kiểm tra',
                     style: Theme.of(context).textTheme.titleMedium!.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).surface),
+                        color: AppColors.of(context).onPrimary),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.of(context).primary,
@@ -766,7 +770,6 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     side:
                         BorderSide(color: AppColors.of(context).outlineVariant),
-                    foregroundColor: AppColors.of(context).onSurface,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.button)),
                   ),

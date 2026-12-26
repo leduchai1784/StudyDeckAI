@@ -1,14 +1,12 @@
-import '../../../../core/widgets/custom_loading.dart';
-import '../../../../shared/responsive/responsive_builder.dart';
-import '../../../../shared/widgets/stitch_bento_card.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../../../app/theme.dart';
-import '../../../../services/listening_service.dart';
-import '../../../../services/tts_service.dart';
-import '../models/listening_test_model.dart';
-import '../../../../shared/widgets/app_back_button.dart';
 
+import '../../../../app/theme.dart';
+import '../../../../core/widgets/custom_loading.dart';
+import '../../../../services/listening_service.dart';
+import '../../../../shared/responsive/responsive_builder.dart';
+import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/learn_hub.dart';
+import '../models/listening_test_model.dart';
 import 'cambridge_tests_list_screen.dart';
 
 class ListeningHubScreen extends StatefulWidget {
@@ -19,16 +17,22 @@ class ListeningHubScreen extends StatefulWidget {
 }
 
 class _ListeningHubScreenState extends State<ListeningHubScreen> {
-  String _selectedAccent = 'en-GB'; // Default 'en-GB' or 'en-US'
+  final _search = TextEditingController();
   List<ListeningTest> _allTests = const [];
   bool _isLoading = true;
+  bool _openingVolume = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _loadSelectedAccent();
     _loadTests();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> _loadTests({bool forceRefresh = false}) async {
@@ -56,234 +60,134 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
     }
   }
 
-  Future<void> _loadSelectedAccent() async {
+  bool _matchesVolume(int volume, List<ListeningTest> tests) {
+    final query = _search.text.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    final compact = query.replaceAll(RegExp(r'\s+'), '');
+    return 'cambridge ielts $volume'.contains(query) ||
+        'cam$volume'.contains(compact) ||
+        tests.any((test) =>
+            test.title.toLowerCase().contains(query) ||
+            test.id.toLowerCase().contains(compact));
+  }
+
+  Future<void> _openVolume(int volume, List<ListeningTest> tests) async {
+    if (_openingVolume) return;
+    _openingVolume = true;
+    FocusScope.of(context).unfocus();
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString('studydeck_listening_accent');
-      if (saved != null && (saved == 'en-GB' || saved == 'en-US')) {
-        if (mounted) setState(() => _selectedAccent = saved);
-      }
-    } catch (_) {}
-  }
-
-  Future<void> _setAccent(String langCode) async {
-    if (_selectedAccent == langCode) return;
-    setState(() => _selectedAccent = langCode);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('studydeck_listening_accent', langCode);
-      await TtsService()
-          .setVoice(langCode == 'en-GB' ? TtsVoice.uk : TtsVoice.us);
-    } catch (_) {}
-  }
-
-  Color _getVolumeColor(int vol) {
-    switch (vol % 6) {
-      case 0:
-        return AppColors.of(context).primary; // Navy
-      case 1:
-        return AppTheme.tintGreenText; // Teal
-      case 2:
-        return AppColors.of(context).primary; // Blue
-      case 3:
-        return AppTheme.tintPurpleText; // Teal
-      case 4:
-        return AppTheme.tintAmberText; // Amber
-      case 5:
-      default:
-        return AppColors.of(context).error; // Rose
-    }
-  }
-
-  Color _getVolumeBgColor(int vol) {
-    switch (vol % 6) {
-      case 0:
-        return AppColors.of(context).primaryContainer;
-      case 1:
-        return AppTheme.tintGreenBg;
-      case 2:
-        return AppTheme.tintIndigoBg;
-      case 3:
-        return AppTheme.tintPurpleBg;
-      case 4:
-        return AppTheme.tintAmberBg;
-      case 5:
-      default:
-        return AppColors.of(context).errorContainer;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => CambridgeTestsListScreen(
+          volume: volume, tests: tests, loadCatalogParts: true),
+      ));
+    } finally {
+      _openingVolume = false;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final allTests = _allTests;
-
-    // Gom nhóm các bài test theo từng tập Cambridge (10 đến 20) + bài bổ trợ
-    final Map<int, List<ListeningTest>> cambridgeVolumes = {};
-    final List<ListeningTest> generalTests = [];
-    for (final test in allTests) {
-      int? vol = test.bookSeries;
-      if (vol == null) {
-        final m = RegExp(r'cam(\d+)').firstMatch(test.id);
-        if (m != null) vol = int.tryParse(m.group(1)!);
+    // This catalog exposes Cambridge book groups only. Other stored Listening
+    // records, existing suggestion routes and the learner's voice preference
+    // are unchanged.
+    final cambridgeVolumes = <int, List<ListeningTest>>{};
+    for (final test in _allTests) {
+      int? volume = test.bookSeries;
+      if (volume == null) {
+        final match = RegExp(r'^cam(\d+)(?:_|$)').firstMatch(test.id);
+        if (match != null) volume = int.tryParse(match.group(1)!);
       }
-      if (vol != null && vol > 0) {
-        cambridgeVolumes.putIfAbsent(vol, () => []).add(test);
-      } else {
-        generalTests.add(test);
+      if (volume != null && volume > 0) {
+        cambridgeVolumes.putIfAbsent(volume, () => []).add(test);
       }
     }
     final sortedVolumes = cambridgeVolumes.keys.toList()..sort();
-    final cambridgeTestCount =
-        cambridgeVolumes.values.fold<int>(0, (sum, list) => sum + list.length);
+    final visibleVolumes = sortedVolumes
+        .where((volume) => _matchesVolume(volume, cambridgeVolumes[volume]!))
+        .toList(growable: false);
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.of(context).surface,
-        elevation: 0,
         leading: const AppBackButton(),
-        title: Text(
-          'Luyện Nghe IELTS',
-          style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppColors.of(context).onSurface,
-              ),
-        ),
+        title: const Text('Listening'),
       ),
       body: ResponsiveContent(
+        child: SafeArea(
           child: SingleChildScrollView(
-        padding: EdgeInsets.all(
-            AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildAccentSelectorHeader(),
-            const SizedBox(height: AppSpace.s16),
-            // Đề Thi Cambridge Header
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  Text('ĐỀ THI CAMBRIDGE',
-                      style: Theme.of(context).textTheme.titleSmall),
-                  if (!_isLoading && _errorMessage == null)
-                    Text(
-                      sortedVolumes.isNotEmpty
-                          ? '$cambridgeTestCount Đề • ${sortedVolumes.length} Bộ (Cam ${sortedVolumes.first} – ${sortedVolumes.last})'
-                          : '${allTests.length} Đề',
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.of(context).onSurfaceVariant,
+            key: const PageStorageKey('listening-books'),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: const ValueKey('listening-book-search'),
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Tìm bộ đề',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Xóa từ khóa',
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () {
+                              _search.clear();
+                              setState(() {});
+                            },
                           ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text('Đề thi Cambridge',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                if (_isLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 28),
+                    child: Center(child: CustomLoading()),
+                  )
+                else if (_errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Column(
+                      children: [
+                        Text(_errorMessage!, textAlign: TextAlign.center),
+                        TextButton(
+                          onPressed: () => _loadTests(forceRefresh: true),
+                          child: const Text('Thử lại'),
+                        ),
+                      ],
                     ),
-                ],
-              ),
+                  )
+                else if (visibleVolumes.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      sortedVolumes.isEmpty
+                          ? 'Chưa có bộ đề Cambridge.'
+                          : 'Không tìm thấy bộ đề phù hợp.',
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                else
+                  for (final volume in visibleVolumes) ...[
+                    HubTile(
+                      key: ValueKey('listening-book-$volume'),
+                      icon: Icons.menu_book_outlined,
+                      title: 'Cambridge IELTS $volume',
+                      description: '${cambridgeVolumes[volume]!.length} đề',
+                      tint: LearnHub.sky,
+                      onTap: () =>
+                          _openVolume(volume, cambridgeVolumes[volume]!),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+              ],
             ),
-            const SizedBox(height: AppSpace.s12),
-
-            // Danh sách các Bộ đề Cambridge từ DB
-            if (_isLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(child: CustomLoading()),
-              )
-            else if (_errorMessage != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(_errorMessage!),
-                      const SizedBox(height: AppSpace.s8),
-                      TextButton(
-                        onPressed: () => _loadTests(forceRefresh: true),
-                        child: const Text('Thử lại'),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else ...[
-              ...sortedVolumes.map((vol) {
-                final tests = cambridgeVolumes[vol] ?? [];
-                return _buildCambridgeBookCard(vol, tests);
-              }),
-              if (generalTests.isNotEmpty)
-                StitchBentoCard(
-                  icon: Icons.headphones_outlined,
-                  title: 'Bài Nghe Bổ Trợ',
-                  description: '${generalTests.length} bài nghe trên hệ thống',
-                  iconBackgroundColor: AppTheme.tintIndigoBg,
-                  iconColor: AppColors.of(context).primary,
-                  showArrow: true,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => CambridgeTestsListScreen(
-                        volume: 0,
-                        tests: generalTests,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-            const SizedBox(height: AppSpace.s32),
-          ],
+          ),
         ),
-      )),
-    );
-  }
-
-  // Card hiển thị cho từng bộ Cambridge
-  Widget _buildCambridgeBookCard(int volume, List<ListeningTest> tests) {
-    final color = _getVolumeColor(volume);
-    final bgColor = _getVolumeBgColor(volume);
-    final bandText =
-        tests.isNotEmpty ? tests.first.bandTarget : 'Band 6.0 – 7.5';
-
-    return StitchBentoCard(
-      icon: Icons.menu_book_outlined,
-      title: 'Cambridge IELTS $volume',
-      description: '${tests.length} bài test • $bandText',
-      iconBackgroundColor: bgColor,
-      iconColor: color,
-      showArrow: true,
-      onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-              builder: (context) =>
-                  CambridgeTestsListScreen(volume: volume, tests: tests))),
-    );
-  }
-
-  Widget _buildAccentSelectorHeader() {
-    return Wrap(spacing: AppSpace.s8, runSpacing: AppSpace.s8, children: [
-      _buildAccentToggleItem(label: '🇬🇧 UK', langCode: 'en-GB'),
-      _buildAccentToggleItem(label: '🇺🇸 US', langCode: 'en-US'),
-    ]);
-  }
-
-  Widget _buildAccentToggleItem(
-      {required String label, required String langCode}) {
-    final isSelected = _selectedAccent == langCode;
-    return Semantics(
-      selected: isSelected,
-      child: TextButton(
-        onPressed: () => _setAccent(langCode),
-        style: TextButton.styleFrom(
-          backgroundColor: isSelected
-              ? AppColors.of(context).primaryContainer
-              : AppColors.of(context).surface,
-          foregroundColor: isSelected
-              ? AppColors.of(context).primary
-              : AppColors.of(context).onSurfaceVariant,
-        ),
-        child: Text(label),
       ),
     );
   }

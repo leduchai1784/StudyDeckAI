@@ -24,9 +24,10 @@ void main() {
   setUp(requests.clear);
   tearDownAll(() => Supabase.instance.dispose());
 
-  Future<void> showSettings(WidgetTester tester, {double scale = 1}) async {
+  Future<void> showSettings(WidgetTester tester,
+      {double scale = 1, bool dark = false}) async {
     await tester.pumpWidget(MaterialApp(
-      theme: AppTheme.lightTheme,
+      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
       builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(scale)),
@@ -61,6 +62,34 @@ void main() {
         expect(requests, isEmpty);
       });
     }
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets('logout confirm label contrast in ${dark ? 'dark' : 'light'}',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await showSettings(tester, dark: dark, scale: 1.5);
+      await tester.ensureVisible(find.text('Đăng xuất'));
+      await tester.tap(find.text('Đăng xuất'));
+      await tester.pumpAndSettle();
+      final button = tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'Đăng Xuất'));
+      final label = button.child! as Text;
+      final fill = button.style!.backgroundColor!.resolve({})!;
+      final foreground = button.style!.foregroundColor!.resolve({})!;
+      final scheme = (dark ? AppTheme.darkTheme : AppTheme.lightTheme).colorScheme;
+      expect(fill, scheme.error);
+      expect(label.style!.color, foreground);
+      expect(foreground, scheme.onError);
+      expect(_contrast(foreground, fill), greaterThanOrEqualTo(4.5));
+      await tester.tap(find.text('Hủy'));
+      await tester.pumpAndSettle();
+      expect(requests, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets(
@@ -112,4 +141,10 @@ class _TestProviderRoot extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => ProviderScope(child: child);
+}
+
+double _contrast(Color first, Color second) {
+  final a = first.computeLuminance();
+  final b = second.computeLuminance();
+  return a >= b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
 }

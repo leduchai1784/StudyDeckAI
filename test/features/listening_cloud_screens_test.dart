@@ -1,4 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,10 +18,23 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/dictation_library_screen.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_hub_screen.dart';
+import 'package:studydeck_ai/features/skills/listening/screens/cambridge_tests_list_screen.dart';
+import 'package:studydeck_ai/features/skills/listening/models/listening_test_model.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_ipa_screen.dart';
 import 'package:studydeck_ai/services/listening_service.dart';
 import 'package:studydeck_ai/services/dictation_score_repository.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+
+class _DeferredCatalogParts extends ListeningService {
+  final pending = <Completer<Map<String, List<int>>>>[];
+
+  @override
+  Future<Map<String, List<int>>> fetchCatalogParts(List<String> ids) {
+    final completer = Completer<Map<String, List<int>>>();
+    pending.add(completer);
+    return completer.future;
+  }
+}
 
 void main() {
   setUp(() {
@@ -54,7 +72,10 @@ void main() {
   });
 
   ListeningService buildFixtureService(
-      {bool fail = false, bool twoSentences = false}) {
+      {bool fail = false, bool twoSentences = false,
+      List<Map<String, dynamic>>? catalogRows,
+      List<Map<String, dynamic>>? catalogParts,
+      void Function()? onCatalogParts}) {
     final client = SupabaseClient(
       'https://listening-ui-fixture.invalid',
       'public-fixture-key',
@@ -65,7 +86,7 @@ void main() {
         }
         Object body = const [];
         if (req.url.path.endsWith('/listening_tests')) {
-          body = [
+          body = catalogRows ?? [
             {
               'id': 'cam10_test1',
               'title': 'Cambridge 10 Test 1',
@@ -77,6 +98,10 @@ void main() {
               'is_published': true,
             },
           ];
+        } else if (req.url.path.endsWith('/listening_sections') &&
+            req.url.queryParameters['select'] == 'test_id,part_number') {
+          onCatalogParts?.call();
+          body = catalogParts ?? [];
         } else if (req.url.path.endsWith('/listening_sections')) {
           body = [
             {
@@ -210,7 +235,17 @@ void main() {
   testWidgets(
       'ListeningHubScreen loads Cambridge volume and test detail from DB',
       (tester) async {
-    ListeningService.overrideForTesting = buildFixtureService();
+    ListeningService.overrideForTesting = buildFixtureService(catalogRows: [
+      for (var n = 2; n <= 9; n++)
+        {
+          'id': 'cam10_test$n', 'title': 'Cambridge 10 Test $n',
+          'book_series': 10, 'total_questions': 40,
+        },
+      {
+        'id': 'cam10_test1', 'title': 'Cambridge 10 Test 1',
+        'book_series': 10, 'total_questions': 2,
+      },
+    ]);
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.lightTheme, home: const ListeningHubScreen()),
     );
@@ -220,8 +255,14 @@ void main() {
     await tester.tap(find.text('Cambridge IELTS 10'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cambridge 10 Test 1'), findsOneWidget);
-    await tester.tap(find.text('Luyện tập'));
+    expect(find.text('Test 1'), findsOneWidget);
+    final practice = find.byKey(const ValueKey('listening-practice-cam10_test1'));
+    await tester.ensureVisible(practice);
+    await tester.pumpAndSettle();
+    final position = tester.state<ScrollableState>(
+        find.byType(Scrollable).first).position.pixels;
+    expect(position, greaterThan(0));
+    await tester.tap(practice);
     await tester.pumpAndSettle();
 
     expect(find.text('Part 1: Booking'), findsOneWidget);
@@ -236,6 +277,185 @@ void main() {
     expect(tester.getCenter(find.byTooltip('Tốc độ phát')).dx,
         greaterThan(tester.getCenter(find.byTooltip('Tiến 5s')).dx));
     expect(find.text('Nộp bài & Xem điểm'), findsNothing);
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+    expect(tester.state<ScrollableState>(find.byType(Scrollable).first)
+        .position.pixels, closeTo(position, 1));
+    expect(practice.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+    final themeName = dark ? 'dark' : 'light';
+    testWidgets('Learning to Listening preserves search and never invents metadata at $width $themeName',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.reset);
+      final capture = Platform.environment['LISTENING_CATALOG_CAPTURE_DIR'];
+      final shot = GlobalKey();
+      if (capture != null) {
+        await tester.runAsync(() async {
+          final font = FontLoader('BeVietnamPro');
+          for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+            font.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+          }
+          await font.load();
+          await (FontLoader('MaterialIcons')
+              ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+        });
+      }
+      Future<void> frame(String name) async {
+        if (capture == null) return;
+        await tester.pump();
+        final boundary = shot.currentContext!.findRenderObject() as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 2);
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('$capture/${width.toInt()}-$themeName-$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+      SharedPreferences.setMockInitialValues({'studydeck_listening_accent': 'en-US'});
+      var partReads = 0;
+      ListeningService.overrideForTesting = buildFixtureService(catalogRows: [
+        {
+          'id': 'cam15_test1', 'title': 'Cambridge 15 Test 1',
+          'book_series': 15, 'total_questions': 40,
+        },
+        {
+          'id': 'cam17_test2', 'title': 'Cambridge 17 Test 2',
+          'book_series': 17, 'total_questions': 39,
+        },
+        {
+          'id': 'cam17_test4', 'title': 'Cambridge 17 Test 4',
+          'book_series': 17,
+        },
+        {'id': 'general-fixture', 'title': 'Supplemental fixture'},
+      ], catalogParts: [
+        for (var n = 1; n <= 3; n++)
+          {'test_id': 'cam17_test2', 'part_number': n},
+        // Duplicate identities cannot become a verified range.
+        {'test_id': 'cam17_test4', 'part_number': 1},
+        {'test_id': 'cam17_test4', 'part_number': 1},
+      ], onCatalogParts: () => partReads++);
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) =>
+            const Scaffold(body: LearningOverview())),
+        userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == '/listening'),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: RepaintBoundary(key: shot, child: child!),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.text('Listening'));
+      expect(find.byType(ListeningHubScreen), findsOneWidget);
+      expect(find.text('Cambridge IELTS 15'), findsOneWidget);
+      expect(find.text('Cambridge IELTS 17'), findsOneWidget);
+      expect(find.text('2 đề'), findsOneWidget);
+      expect(find.textContaining('Bài Nghe Bổ Trợ'), findsNothing);
+      expect(find.text('Supplemental fixture'), findsNothing);
+      expect(find.textContaining('UK'), findsNothing);
+      expect(find.textContaining('US'), findsNothing);
+      expect(partReads, 0);
+      await frame('books');
+      final search = find.byKey(const ValueKey('listening-book-search'));
+      await tester.enterText(search, 'Cam 17');
+      await tester.pumpAndSettle();
+      tester.testTextInput.hide();
+      expect(find.text('Cambridge IELTS 15'), findsNothing);
+      await tap(find.text('Cambridge IELTS 17'));
+      expect(find.text('Test 2'), findsOneWidget);
+      expect(find.text('Test 4'), findsOneWidget);
+      expect(find.text('39 câu hỏi'), findsOneWidget);
+      expect(find.text('Số câu chưa xác minh'), findsOneWidget);
+      expect(find.text('Part 1–3'), findsOneWidget);
+      expect(find.text('Số Part chưa xác minh'), findsOneWidget);
+      expect(partReads, 1);
+      expect(find.text('Luyện nghe'), findsNWidgets(2));
+      double contrast(Color first, Color second) {
+        final a = first.computeLuminance();
+        final b = second.computeLuminance();
+        return a > b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
+      }
+      final entry = find.byKey(const ValueKey('listening-practice-cam17_test2'));
+      final style = FilledButtonTheme.of(tester.element(entry)).style!;
+      expect(contrast(style.foregroundColor!.resolve({})!,
+          style.backgroundColor!.resolve({})!), greaterThanOrEqualTo(4.5));
+      final badgeColor = tester.widget<Text>(find.text('Test 2')).style!.color!;
+      expect(contrast(badgeColor, AppColors.sky), greaterThanOrEqualTo(4.5));
+      expect(find.text('Làm bài chấm điểm (40 câu)'), findsNothing);
+      expect(find.textContaining('40 câu'), findsNothing);
+      await frame('tests');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(search).controller!.text, 'Cam 17');
+      expect(find.text('Cambridge IELTS 15'), findsNothing);
+      await tester.enterText(search, 'not a book');
+      await tester.pumpAndSettle();
+      expect(find.text('Không tìm thấy bộ đề phù hợp.'), findsOneWidget);
+      await tap(find.byTooltip('Xóa từ khóa'));
+      expect(find.text('Cambridge IELTS 15'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('studydeck_listening_accent'), 'en-US');
+      expect(tester.takeException(), isNull);
+    });
+    }
+  }
+
+
+  testWidgets('catalog part metadata rejects stale owner and volume completions',
+      (tester) async {
+    UserScope.instance.selectForTesting('catalog-owner-a');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+    final service = _DeferredCatalogParts();
+    ListeningService.overrideForTesting = service;
+    Future<void> open(int volume) => tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: CambridgeTestsListScreen(
+        volume: volume,
+        loadCatalogParts: true,
+        tests: [
+          ListeningTest(
+            id: 'cam${volume}_test1', title: 'Synthetic test',
+            subtitle: '', bookSeries: volume, bandTarget: '',
+            durationMinutes: 30, sections: const [],
+          ),
+        ],
+      ),
+    ));
+    await open(15);
+    expect(find.text('Số Part chưa xác minh'), findsOneWidget);
+    UserScope.instance.selectForTesting('catalog-owner-b');
+    await tester.pump();
+    service.pending[0].complete({'cam15_test1': [1, 2, 3, 4]});
+    await tester.pumpAndSettle();
+    expect(find.text('Part 1–4'), findsNothing);
+
+    await open(16);
+    await open(19);
+    service.pending[1].complete({'cam16_test1': [1, 2, 3, 4]});
+    await tester.pumpAndSettle();
+    expect(find.text('Part 1–4'), findsNothing);
+    service.pending[2].complete({'cam19_test1': [1, 2]});
+    await tester.pumpAndSettle();
+    expect(find.text('Part 1–2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   for (final width in [320.0, 390.0]) {

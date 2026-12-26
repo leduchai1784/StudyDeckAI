@@ -518,12 +518,13 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                     child: GestureDetector(
                       onTap: () => setState(() => _selectedTabIndex = idx),
                       child: Container(
+                        key: ValueKey('dictation-category-tab-$idx'),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 7.5),
                         decoration: BoxDecoration(
                           color: isSelected
                               ? AppColors.of(context).primary
-                              : Colors.white,
+                              : AppColors.of(context).surface,
                           borderRadius: BorderRadius.circular(AppRadius.button),
                           border: Border.all(
                             color: isSelected
@@ -541,7 +542,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                                     ? FontWeight.bold
                                     : FontWeight.w600,
                                 color: isSelected
-                                    ? Colors.white
+                                    ? AppColors.of(context).onPrimary
                                     : AppColors.of(context).onSurfaceVariant,
                               ),
                         ),
@@ -654,40 +655,52 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   }
 
   Widget _buildExerciseCard(DictationExercise exercise) {
-    Color badgeColor = AppColors.of(context).primaryContainer;
-    Color badgeTextColor = AppColors.of(context).primary;
+    final colors = AppColors.of(context);
+    Color badgeColor = colors.primaryContainer;
+    Color badgeTextColor = colors.onPrimaryContainer;
     String categoryName = 'IELTS';
 
     if (exercise.category == 'conversations') {
-      badgeColor = const Color(0xFFE0F2FE);
-      badgeTextColor = const Color(0xFF0369A1);
+      badgeColor = LearningArea.listening.backgroundFor(context);
+      badgeTextColor = LearningArea.listening.foregroundFor(context);
       categoryName = 'HỘI THOẠI';
     } else if (exercise.category == 'ted_ed') {
-      badgeColor = const Color(0xFFFEE2E2);
-      badgeTextColor = const Color(0xFFDC2626);
+      badgeColor = colors.errorContainer;
+      badgeTextColor = colors.onErrorContainer;
       categoryName = 'TED-Ed';
     } else if (exercise.category == 'bbc_english') {
-      badgeColor = const Color(0xFFFEF3C7);
-      badgeTextColor = const Color(0xFFD97706);
+      badgeColor = LearningArea.grammar.backgroundFor(context);
+      badgeTextColor = LearningArea.grammar.foregroundFor(context);
       categoryName = 'BBC 6-Min';
     } else if (exercise.category == 'easy_english') {
-      badgeColor = const Color(0xFFDCFCE7);
-      badgeTextColor = const Color(0xFF16A34A);
+      badgeColor = LearningArea.vocabulary.backgroundFor(context);
+      badgeTextColor = LearningArea.vocabulary.foregroundFor(context);
       categoryName = 'GIAO TIẾP';
     } else if (exercise.category == 'kurzgesagt') {
-      badgeColor = AppColors.of(context).primaryContainer;
-      badgeTextColor = AppColors.of(context).primary;
+      badgeColor = colors.primaryContainer;
+      badgeTextColor = colors.onPrimaryContainer;
       categoryName = 'KHOA HỌC';
     } else if (exercise.category == 'pref_listening') {
-      badgeColor = const Color(0xFFE0F2FE);
-      badgeTextColor = const Color(0xFF0369A1);
+      badgeColor = LearningArea.listening.backgroundFor(context);
+      badgeTextColor = LearningArea.listening.foregroundFor(context);
       categoryName = 'PRE-F';
     } else {
-      badgeColor = AppColors.of(context).primaryContainer;
-      badgeTextColor = AppColors.of(context).primary;
+      badgeColor = colors.primaryContainer;
+      badgeTextColor = colors.onPrimaryContainer;
       categoryName = 'TỔNG HỢP';
     }
 
+    final difficulty = exercise.difficultyTier;
+    final difficultyBg = difficulty == 'Dễ'
+        ? LearningArea.vocabulary.backgroundFor(context)
+        : difficulty == 'Vừa'
+            ? LearningArea.grammar.backgroundFor(context)
+            : colors.errorContainer;
+    final difficultyInk = difficulty == 'Dễ'
+        ? LearningArea.vocabulary.foregroundFor(context)
+        : difficulty == 'Vừa'
+            ? LearningArea.grammar.foregroundFor(context)
+            : colors.onErrorContainer;
     final displayTitle = _getDisplayTitle(exercise);
     final tagText = _getTagText(exercise);
 
@@ -725,6 +738,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                   runSpacing: AppSpace.s8,
                   children: [
                     Container(
+                      key: ValueKey('dictation-category-${exercise.id}'),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
@@ -742,34 +756,23 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                     ),
                     const SizedBox(width: 6),
                     Container(
+                      key: ValueKey('dictation-difficulty-${exercise.id}'),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2.5),
                       decoration: BoxDecoration(
-                        color: exercise.difficultyTier == 'Dễ'
-                            ? const Color(0xFFECFDF5)
-                            : (exercise.difficultyTier == 'Vừa'
-                                ? const Color(0xFFFFFBEB)
-                                : const Color(0xFFFEF2F2)),
+                        color: difficultyBg,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
-                          color: exercise.difficultyTier == 'Dễ'
-                              ? const Color(0xFFA7F3D0)
-                              : (exercise.difficultyTier == 'Vừa'
-                                  ? const Color(0xFFFDE68A)
-                                  : const Color(0xFFFECACA)),
+                          color: difficultyInk,
                           width: 0.8,
                         ),
                       ),
                       child: Text(
-                        exercise.difficultyTier,
+                        difficulty,
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: exercise.difficultyTier == 'Dễ'
-                                      ? const Color(0xFF059669)
-                                      : (exercise.difficultyTier == 'Vừa'
-                                          ? const Color(0xFFD97706)
-                                          : const Color(0xFFDC2626)),
+                                  color: difficultyInk,
                                 ),
                       ),
                     ),
@@ -874,6 +877,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                       ),
                     ),
                     Container(
+                      key: ValueKey('dictation-start-${exercise.id}'),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 7),
                       decoration: BoxDecoration(
@@ -893,9 +897,9 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                       child: Wrap(
                         runSpacing: AppSpace.s8,
                         children: [
-                          const Icon(Icons.play_arrow_rounded,
+                          Icon(Icons.play_arrow_rounded,
                               size: AppDimensions.iconExtraSmall,
-                              color: Colors.white),
+                              color: colors.onPrimary),
                           const SizedBox(width: AppSpace.s4),
                           Text(
                             'Luyện tập',
@@ -904,7 +908,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: colors.onPrimary,
                                 ),
                           ),
                         ],

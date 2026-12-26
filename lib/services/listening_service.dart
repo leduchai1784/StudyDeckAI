@@ -68,6 +68,55 @@ class ListeningService {
     return list;
   }
 
+  /// Optional catalog metadata for a selected Cambridge book. Only the
+  /// already-public section identity/number projection is read. Never fetch
+  /// audio locations, transcripts, questions or assessment answer material.
+  Future<Map<String, List<int>>> fetchCatalogParts(List<String> testIds) async {
+    final ids = testIds.toSet();
+    if (ids.isEmpty ||
+        ids.length != testIds.length ||
+        ids.length > 50 ||
+        ids.any((id) => id.isEmpty || id != id.trim())) {
+      return const {};
+    }
+    try {
+      // A Cambridge test has at most four Parts. A sentinel row lets us
+      // detect an unexpectedly long/truncated response without fetching media.
+      final limit = ids.length * 4 + 1;
+      final rows = await client
+          .from('listening_sections')
+          .select('test_id,part_number')
+          .inFilter('test_id', testIds)
+          .order('test_id', ascending: true)
+          .order('part_number', ascending: true)
+          .limit(limit);
+      if (rows.length >= limit) return const {};
+      final parts = <String, Set<int>>{};
+      final invalid = <String>{};
+      for (final row in rows) {
+        final id = row['test_id'];
+        if (id is! String ||
+            !ids.contains(id) ||
+            row.keys.any((key) => key != 'test_id' && key != 'part_number')) {
+          return const {};
+        }
+        final part = row['part_number'];
+        if (part is! int || part < 1 || part > 4 ||
+            !parts.putIfAbsent(id, () => <int>{}).add(part)) {
+          invalid.add(id);
+        }
+      }
+      return Map<String, List<int>>.unmodifiable({
+        for (final entry in parts.entries)
+          if (entry.value.isNotEmpty && !invalid.contains(entry.key))
+            entry.key: List<int>.unmodifiable(entry.value.toList()..sort()),
+      });
+    } on Exception {
+      // Optional metadata failure: the reference catalog remains navigable.
+      return const {};
+    }
+  }
+
   Future<ListeningTest> fetchTestDetail(
     ListeningTest summary, {
     bool forceRefresh = false,

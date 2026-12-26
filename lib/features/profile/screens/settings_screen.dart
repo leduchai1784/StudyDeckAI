@@ -48,13 +48,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.of(context).error,
+              foregroundColor: AppColors.of(context).onError,
               elevation: 0,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
             ),
             child: Text('Đăng Xuất',
                 style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
+                    color: AppColors.of(context).onError,
+                    fontWeight: FontWeight.bold)),
           ),
         ],
       ),
