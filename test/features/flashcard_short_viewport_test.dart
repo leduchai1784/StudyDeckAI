@@ -148,7 +148,7 @@ void main() {
         expect(find.text('Chưa nhớ').hitTestable(), findsOneWidget);
         expect(find.text('Đã nhớ').hitTestable(), findsOneWidget);
         expect(find.text('Đổi chế độ').hitTestable(), findsOneWidget);
-        expect(find.text('Đang học: Lật thẻ (SRS)'), findsOneWidget);
+        expect(find.text('Đang học: Thẻ ghi nhớ'), findsOneWidget);
         await capture(tester, boundary, '$stem-front');
 
         await tester.tap(find.byTooltip('Phát âm'));

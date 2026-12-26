@@ -229,11 +229,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Đổi chế độ'));
       await tester.pumpAndSettle();
-      final tile = find.text('Luyện phát âm AI').last;
+      final tile = find.byKey(const ValueKey('cefr-mode-pronunciation'));
       await tester.ensureVisible(tile);
       await tester.tap(tile);
       await tester.pumpAndSettle();
-      final confirm = find.text('Bắt đầu với Luyện phát âm AI');
+      final confirm = find.text('Bắt đầu với Phát âm');
       await tester.ensureVisible(confirm);
       await tester.tap(confirm);
       await tester.pumpAndSettle();
