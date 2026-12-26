@@ -4,6 +4,8 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'lib/features/skills/writing/screens/writing_hub_screen.dart'
+      - 'lib/features/skills/writing/screens/writing_practice_screen.dart'
       - 'lib/features/skills/writing/screens/writing_tests_list_screen.dart'
       - 'lib/features/skills/writing/screens/writing_translation_practice_screen.dart'
       - 'test/features/writing_catalog_search_test.dart'
@@ -37,15 +39,18 @@ jobs:
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
       - name: Analyze catalog search UI and tests
-        run: flutter analyze --no-pub lib/features/skills/writing/screens/writing_tests_list_screen.dart lib/features/skills/writing/screens/writing_translation_practice_screen.dart test/features/writing_catalog_search_test.dart test/features/writing_catalog_screen_test.dart test/features/writing_flow_test.dart
+        run: flutter analyze --no-pub lib/features/skills/writing/screens/writing_hub_screen.dart lib/features/skills/writing/screens/writing_practice_screen.dart lib/features/skills/writing/screens/writing_tests_list_screen.dart lib/features/skills/writing/screens/writing_translation_practice_screen.dart test/features/writing_catalog_search_test.dart test/features/writing_catalog_screen_test.dart test/features/writing_flow_test.dart
       - name: Check actual Writing catalogue search and existing button layout
         run: |
           export WRITING_CATALOG_CAPTURE_DIR="$RUNNER_TEMP/writing-catalog-capture"
           mkdir -p "$WRITING_CATALOG_CAPTURE_DIR"
-          flutter test --no-pub test/features/writing_catalog_search_test.dart test/features/writing_catalog_screen_test.dart test/features/writing_flow_test.dart
+          flutter test --no-pub --dart-define=WRITING_PNG="$WRITING_CATALOG_CAPTURE_DIR" test/features/writing_catalog_search_test.dart test/features/writing_catalog_screen_test.dart test/features/writing_flow_test.dart
           for width in 320 390; do
             for frame in writing-catalogue writing-filtered-empty; do
               test -s "$WRITING_CATALOG_CAPTURE_DIR/$width-$frame.png"
+            done
+            for frame in writing-hub essay-preview essay-editor essay-filled essay-review essay-draft essay-dark; do
+              test -s "$WRITING_CATALOG_CAPTURE_DIR/$frame-$width.0.png"
             done
           done
       - name: Upload Flutter fixture screenshots

@@ -1,4 +1,6 @@
 import 'package:studydeck_ai/features/skills/writing/screens/writing_tests_list_screen.dart';
+import 'package:studydeck_ai/features/skills/writing/screens/writing_hub_screen.dart';
+import 'package:studydeck_ai/features/skills/writing/screens/writing_practice_screen.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -249,6 +251,29 @@ void main() {
       return store;
     }
 
+    testWidgets('Writing hub and dark editor at $width', (t) async {
+      await mount(t, const WritingHubScreen());
+      await t.pumpAndSettle();
+      expect(find.text('Luyện Viết IELTS'), findsOneWidget);
+      expect(find.text('Luyện Dịch IELTS'), findsOneWidget);
+      expect(find.textContaining('1.700+'), findsNothing);
+      await capture(t, 'writing-hub-$width');
+      expect(t.takeException(), isNull);
+      await mount(t, WritingPracticeScreen(
+          prompt: WritingMockData.prompts.first,
+          initialDraft: 'My own essay.'), mode: ThemeMode.dark);
+      await t.pumpAndSettle();
+      final action = find.byKey(const ValueKey('writing-submit-essay'));
+      final button = t.widget<ElevatedButton>(action);
+      expect(button.onPressed, isNotNull);
+      final style = button.style!;
+      _readable(style.foregroundColor!.resolve({})!,
+          style.backgroundColor!.resolve({})!, 'dark essay action');
+      await capture(t, 'essay-dark-$width');
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+
     if (!const bool.fromEnvironment('USE_CLOUD_CATALOG', defaultValue: true)) {
       testWidgets('Writing hub to translation at $width', (t) async {
         final store = installFailingStore();
@@ -463,7 +488,10 @@ void main() {
       expect(find.text(chart.promptText), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       expect(find.text(chart.sampleEssayBand8), findsNothing);
+      expect(find.byKey(const ValueKey('writing-elapsed-time')), findsNothing);
+      expect(find.byKey(const ValueKey('writing-submit-essay')), findsNothing);
       await capture(t, '14-preview');
+      await capture(t, 'essay-preview-$width');
     });
     testWidgets('Empty lessons at $width', (t) async {
       await mount(
@@ -485,6 +513,7 @@ void main() {
       expect(find.textContaining('Chấm chữa bằng AI hiện chưa khả dụng'),
           findsOneWidget);
       await capture(t, '12-essay');
+      await capture(t, 'essay-editor-$width');
       await tap(t, 'Đính kèm tài liệu');
       expect(find.text('Word / PDF / TXT'), findsOneWidget);
       expect(find.text('Chụp ảnh'), findsNothing);
@@ -499,22 +528,42 @@ void main() {
       await t.enterText(field, essay);
       await t.pumpAndSettle();
       expect(find.text('Nhận góp ý AI'), findsNothing);
+      final progress = find.byKey(const ValueKey('writing-word-progress'));
+      expect(t.widget<LinearProgressIndicator>(progress).value,
+          closeTo(52 / WritingMockData.prompts.first.minWords, 0.0001));
+      final action = find.byKey(const ValueKey('writing-submit-essay'));
+      final position = t.getTopLeft(action).dy;
+      await t.drag(find.byType(SingleChildScrollView).last,
+          const Offset(0, -120));
+      await t.pumpAndSettle();
+      expect(t.getTopLeft(action).dy, position);
+      t.view.viewInsets = const FakeViewPadding(bottom: 180);
+      addTearDown(t.view.resetViewInsets);
+      await t.pumpAndSettle();
+      expect(t.getBottomLeft(action).dy,
+          lessThanOrEqualTo((width == 320 ? 640 : 844) - 180));
+      t.view.resetViewInsets();
+      await t.pumpAndSettle();
+      await capture(t, 'essay-filled-$width');
       await tap(t, 'Nộp bài');
       expect(find.text('Xem lại bài viết'), findsOneWidget);
       expect(find.text('52 từ · Mục tiêu ${WritingMockData.prompts.first.minWords} từ'),
           findsOneWidget);
       expect(find.text('Chưa có chấm điểm hay nhận xét AI.'), findsOneWidget);
+      await capture(t, 'essay-review-$width');
       await tap(t, 'Sửa bài');
       expect(t.widget<TextField>(field).controller!.text, essay);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       await capture(t, '13-draft');
+      await capture(t, 'essay-draft-$width');
       await tap(t, 'Viết tiếp');
       expect(t.widget<TextField>(field).controller!.text, 'City traffic ' * 26);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       await tap(t, 'Rời bài');
       expect(find.text('Vào viết bài'), findsOneWidget);
+      expect(find.text('Có bản nháp trong phiên'), findsOneWidget);
       await tap(t, 'Vào viết bài');
       expect(t.widget<TextField>(field).controller!.text, essay);
       await tap(t, 'Nộp bài');
