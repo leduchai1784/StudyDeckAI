@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -10,6 +13,8 @@ void main() {
   for (final width in [320.0, 390.0]) {
     testWidgets('Home challenge opens actual Reading and keeps the score local at $width',
         (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
       addTearDown(tester.view.reset);
@@ -54,6 +59,22 @@ void main() {
       expect(find.text('Thử thách hôm nay'), findsOneWidget);
       expect(find.text('Đọc · 6 câu'), findsOneWidget);
       expect(find.textContaining('Đã hoàn thành'), findsNothing);
+      // The live Web exposed a nested inert button and its real child. The
+      // production card must expose one labelled, tappable control only.
+      final buttons = <SemanticsData>[];
+      void collect(SemanticsNode node) {
+        final data = node.getSemanticsData();
+        if (data.flagsCollection.isButton) buttons.add(data);
+        node.visitChildren((child) {
+          collect(child);
+          return true;
+        });
+      }
+      collect(tester.binding.renderViews.single.owner!.semanticsOwner!
+          .rootSemanticsNode!);
+      expect(buttons, hasLength(1));
+      expect(buttons.single.label, 'Bắt đầu');
+      expect(buttons.single.hasAction(ui.SemanticsAction.tap), isTrue);
       await tester.tap(find.text('Bắt đầu'));
       await tester.tap(find.text('Bắt đầu'), warnIfMissed: false);
       await tester.pumpAndSettle();
