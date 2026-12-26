@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
@@ -13,6 +14,10 @@ import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_pronunciation_view.dart';
+import 'package:studydeck_ai/features/flashcard/widgets/cefr_browser_recording.dart';
+import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
+import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_mode_bottom_bar.dart';
 import 'package:studydeck_ai/features/flashcard/models/cefr_round_evidence.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
@@ -101,6 +106,32 @@ class _Catalog extends CloudLearningCatalog {
       ],
     };
   }
+}
+
+class _WebRecordingFixture extends CefrBrowserRecording {
+  _WebRecordingFixture(this.result, {this.denied = false, this.startGate});
+  final Future<String?> result;
+  final bool denied;
+  final Future<void>? startGate;
+  bool started = false;
+  bool disposed = false;
+  int stops = 0;
+
+  @override
+  Future<void> start() async {
+    if (denied) throw StateError('Fixture permission denied');
+    if (startGate != null) await startGate;
+    started = true;
+  }
+
+  @override
+  Future<String?> stop() {
+    stops++;
+    return result;
+  }
+
+  @override
+  void dispose() => disposed = true;
 }
 
 void main() {
@@ -214,6 +245,291 @@ void main() {
       return call.method == 'stop' ? stopPath() : null;
     });
   }
+
+
+  Future<void> openWebRound(
+    WidgetTester tester,
+    CefrBrowserRecording Function() factory, {
+    double width = 390,
+    int wordCount = 2,
+    bool mixed = false,
+    List<bool?>? exits,
+  }) async {
+    tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    platformMocks(tester, () => null);
+    final words = [
+      for (var i = 0; i < wordCount; i++)
+        EduWord.fromJson({
+          'id': 100 + i,
+          'title': ['apple', 'book', 'chair', 'door'][i],
+          'viword': ['quả táo', 'quyển sách', 'ghế', 'cửa'][i],
+          'level': 'A1',
+        }),
+    ];
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, _) => Scaffold(
+          body: TextButton(
+            onPressed: () async {
+              final result = await context.push<bool>('/flashcard-review');
+              exits?.add(result);
+            },
+            child: const Text('Mở bộ thẻ'),
+          ),
+        ),
+      ),
+      // Exact production screen with only the recorder boundary replaced.
+      GoRoute(
+        path: '/flashcard-review',
+        builder: (_, __) => FlashcardReviewScreen(
+          level: 'A1',
+          levelTitle: 'CEFR A1',
+          customWords: words,
+          cefrPractice: true,
+          browserRecordingFactory: factory,
+        ),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.lightTheme,
+      routerConfig: router,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(width == 320 ? 1.5 : 1)),
+        child: child!,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mở bộ thẻ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đổi chế độ'));
+    await tester.pumpAndSettle();
+    final tile = find.byKey(ValueKey(
+        mixed ? 'cefr-mode-mixed' : 'cefr-mode-pronunciation'));
+    await tester.ensureVisible(tile);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    final confirm = find.text(
+        mixed ? 'Bắt đầu với Tổng hợp' : 'Bắt đầu với Phát âm');
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  Future<void> startWebRecording(WidgetTester tester) async {
+    final microphone = find.descendant(
+        of: find.byType(FlashcardPronunciationView),
+        matching: find.byIcon(Icons.mic_rounded));
+    await tester.ensureVisible(microphone);
+    await tester.pump();
+    expect(microphone.hitTestable(), findsOneWidget);
+    await tester.tap(microphone);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  Future<void> stopWebRecording(WidgetTester tester, {bool settle = true}) async {
+    final stop = find.descendant(
+        of: find.byType(FlashcardPronunciationView),
+        matching: find.byIcon(Icons.stop_rounded));
+    await tester.ensureVisible(stop);
+    await tester.pump();
+    expect(stop.hitTestable(), findsOneWidget);
+    await tester.tap(stop);
+    await tester.pump();
+    if (settle) await tester.pumpAndSettle();
+  }
+
+  Future<void> webTap(WidgetTester tester, String label) async {
+    final target = find.text(label);
+    await tester.ensureVisible(target);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('CEFR Web records distinct words, then summarizes ungraded at $width',
+        (tester) async {
+      final attempts = <_WebRecordingFixture>[];
+      final exits = <bool?>[];
+      await openWebRound(tester, () {
+        final attempt = _WebRecordingFixture(Future.value('blob:fixture'));
+        attempts.add(attempt);
+        return attempt;
+      }, width: width, exits: exits);
+      expect(find.text('Tự luyện'), findsOneWidget);
+      expect(find.text('Tổng kết'), findsNothing);
+      await startWebRecording(tester);
+      expect(attempts.single.started, isTrue);
+      expect(find.text('Tổng kết'), findsNothing);
+      await stopWebRecording(tester);
+      expect(attempts.single.stops, 1);
+      final replay = find.text('Nghe lại giọng của bạn');
+      await tester.ensureVisible(replay);
+      expect(replay.hitTestable(), findsOneWidget);
+      expect(find.text('1/2 từ đã thu âm'), findsOneWidget);
+      // Finishing a partial self-practice must not claim all cards completed.
+      await webTap(tester, 'Tổng kết');
+      expect(find.text('Đã thu âm 1/2 từ'), findsOneWidget);
+      expect(find.text('Hoàn thành lượt học'), findsNothing);
+      await webTap(tester, 'Tiếp tục tự luyện');
+      expect(find.text('1/2 từ đã thu âm'), findsOneWidget);
+      // Re-recording the same word is one distinct recorded word.
+      await startWebRecording(tester);
+      await stopWebRecording(tester);
+      expect(attempts, hasLength(2));
+      expect(find.text('1/2 từ đã thu âm'), findsOneWidget);
+      await webTap(tester, 'Sau');
+      await startWebRecording(tester);
+      await stopWebRecording(tester);
+      expect(find.text('2/2 từ đã thu âm'), findsOneWidget);
+      await webTap(tester, 'Tổng kết');
+      expect(find.text('Tổng kết tự luyện'), findsOneWidget);
+      expect(find.text('Đã thu âm 2/2 từ'), findsOneWidget);
+      expect(find.text('Không chấm điểm phát âm trên Web.'), findsOneWidget);
+      expect(find.text('100%'), findsNothing);
+      final stats = await tester.runAsync(
+          () => FlashcardProgressService().getCardStats('A1'));
+      expect(stats, isEmpty);
+      final deck = await tester.runAsync(
+          () => FlashcardProgressService().getDeckProgress('A1'));
+      expect(deck!.completedCards, 0);
+      expect(deck.completedAt, isNull);
+      final receipts = await tester.runAsync(() =>
+          VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.cefr));
+      expect(receipts, isEmpty);
+      await webTap(tester, 'Về bộ thẻ');
+      expect(find.text('Mở bộ thẻ'), findsOneWidget);
+      expect(exits, [null], reason: 'Self-practice is not graded completion');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('CEFR Web failed or empty recordings and stale navigation do not count',
+      (tester) async {
+    final pending = Completer<String?>();
+    final attempts = <_WebRecordingFixture>[
+      _WebRecordingFixture(Future.value(null), denied: true),
+      _WebRecordingFixture(Future.value(null)),
+      _WebRecordingFixture(Future.value('')),
+      _WebRecordingFixture(pending.future),
+    ];
+    var index = 0;
+    await openWebRound(tester, () => attempts[index++]);
+    await startWebRecording(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Tổng kết'), findsNothing);
+    for (var i = 0; i < 2; i++) {
+      await startWebRecording(tester);
+      await stopWebRecording(tester);
+      expect(find.text('Tổng kết'), findsNothing);
+      expect(find.text('Nghe lại giọng của bạn'), findsNothing);
+    }
+    await startWebRecording(tester);
+    await stopWebRecording(tester, settle: false);
+    await webTap(tester, 'Sau');
+    // Return to the same word: the previous visit's stop is stale.
+    await webTap(tester, 'Trước');
+    pending.complete('blob:stale');
+    await tester.pumpAndSettle();
+    expect(attempts.last.disposed, isTrue);
+    expect(find.text('0/2 từ đã thu âm'), findsOneWidget);
+    expect(find.text('Tổng kết'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('CEFR Web pending microphone start canceled by leaving word',
+      (tester) async {
+    final start = Completer<void>();
+    final attempt = _WebRecordingFixture(Future.value('blob:unused'),
+        startGate: start.future);
+    await openWebRound(tester, () => attempt);
+    await startWebRecording(tester);
+    await webTap(tester, 'Sau');
+    start.complete();
+    await tester.pumpAndSettle();
+    expect(attempt.disposed, isTrue);
+    expect(attempt.stops, 0);
+    expect(find.text('0/2 từ đã thu âm'), findsOneWidget);
+    expect(find.text('Tổng kết'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('CEFR Web pending stop does not survive account change',
+      (tester) async {
+    final pending = Completer<String?>();
+    final attempt = _WebRecordingFixture(pending.future);
+    await openWebRound(tester, () => attempt);
+    await startWebRecording(tester);
+    await stopWebRecording(tester, settle: false);
+    UserScope.instance.selectForTesting('other-learner');
+    await tester.pumpAndSettle();
+    UserScope.instance.selectForTesting('cefr-direct');
+    pending.complete('blob:stale-owner');
+    await tester.pumpAndSettle();
+    expect(attempt.disposed, isTrue);
+    expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+    expect(find.text('Tổng kết'), findsNothing);
+    final stats = await tester.runAsync(
+        () => FlashcardProgressService().getCardStats('A1'));
+    expect(stats, isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('CEFR mixed separates a real correct response from recorded-only words',
+      (tester) async {
+    await openWebRound(tester,
+        () => _WebRecordingFixture(Future.value('blob:fixture')),
+        wordCount: 4, mixed: true);
+    await tester.enterText(find.byType(TextField), 'apple');
+    await tester.pump();
+    await tester.tap(find.text('Kiểm tra'));
+    await tester.pumpAndSettle();
+    // Listening and cloze inputs blink indefinitely; bounded pumps allow the
+    // actual transition without waiting for those cursors to stop animating.
+    Future<void> advance(String label, int position) async {
+      final target = find.text(label);
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pump();
+      expect(find.text('Đang xem $position/4'), findsOneWidget);
+    }
+    await advance('Tiếp tục', 2);
+    await advance('Sau', 3);
+    await advance('Sau', 4);
+    expect(find.text('Tự luyện'), findsOneWidget);
+    expect(find.text('1/4 từ đã học'), findsOneWidget);
+    await startWebRecording(tester);
+    await stopWebRecording(tester);
+    expect(find.text('1/4 từ đã học'), findsOneWidget);
+    await webTap(tester, 'Tổng kết');
+    expect(find.text('Tổng kết tự luyện'), findsOneWidget);
+    expect(find.text('1/4 từ đã ôn trong lượt'), findsOneWidget);
+    expect(find.text('Đúng 1/1'), findsOneWidget);
+    expect(find.text('Đã thu âm 1/4 từ'), findsOneWidget);
+    expect(find.text('100%'), findsNothing);
+    final stats = await tester.runAsync(
+        () => FlashcardProgressService().getCardStats('A1'));
+    expect(stats!.keys, [100]);
+    expect(stats[100]!.isMastered, isTrue);
+    final deck = await tester.runAsync(
+        () => FlashcardProgressService().getDeckProgress('A1'));
+    expect(deck!.completedCards, 1);
+    expect(deck.completedAt, isNull);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   for (final width in [320.0, 390.0]) {
     testWidgets(
