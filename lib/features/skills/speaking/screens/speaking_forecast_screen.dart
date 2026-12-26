@@ -9,6 +9,7 @@ import '../models/speaking_model.dart';
 import '../data/speaking_forecast_repository.dart';
 import 'speaking_practice_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 
 class SpeakingForecastScreen extends StatefulWidget {
   const SpeakingForecastScreen({super.key});
@@ -29,6 +30,8 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
   List<SpeakingTopic> _topics = [];
   bool _isLoading = true;
   bool _loadFailed = false;
+  bool _openingMixed = false;
+  bool _openingPractice = false;
 
   // Set lưu trữ các topic ID đang mở rộng (Accordion)
   final Set<String> _expandedTopicIds = {};
@@ -49,6 +52,8 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
     setState(() {
       _isLoading = true;
       _loadFailed = false;
+      _topics = [];
+      _expandedTopicIds.clear();
     });
     try {
       await SpeakingForecastRepository.ensureLoaded();
@@ -82,7 +87,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
         return list.where((t) => t.isCompulsory && t.partNumber == 1).toList();
       case 'part1_topic':
         return list
-            .where((t) => t.partNumber == 1 && !t.id.contains('compulsory'))
+            .where((t) => t.partNumber == 1 && !t.isCompulsory)
             .toList();
       case 'part2_3':
         return list.where((t) => t.partNumber == 2).toList();
@@ -92,7 +97,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
     }
   }
 
-  void _copyTopicQuestions(SpeakingTopic topic) {
+  Future<void> _copyTopicQuestions(SpeakingTopic topic) async {
     final buffer = StringBuffer();
     buffer.writeln('${topic.title} (${topic.titleVi})');
     buffer.writeln('---------------------------');
@@ -109,207 +114,179 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
       }
     }
 
-    Clipboard.setData(ClipboardData(text: buffer.toString()));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content:
-            Text('Đã sao chép câu hỏi chủ đề "${topic.title}" vào bộ nhớ tạm'),
-        duration: const Duration(seconds: 2),
-        backgroundColor: const Color(0xFF1E293B),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    try {
+      await Clipboard.setData(ClipboardData(text: buffer.toString()));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Đã sao chép chủ đề "${topic.title}"')),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Chưa sao chép được. Hãy thử lại.')),
+        );
+      }
+    }
   }
 
-  void _startMockExam() {
-    final allTopics = _topics.isNotEmpty
-        ? _topics
-        : SpeakingForecastRepository.getAllTopics();
+  List<SpeakingTopic> _mixedPool(List<SpeakingTopic> topics, int group) =>
+      topics.where((topic) {
+        if (topic.quarter != _selectedQuarter) return false;
+        if (group < 2) {
+          return topic.partNumber == 1 &&
+              topic.isCompulsory == (group == 0) &&
+              topic.questions.any((q) => q.part == SpeakingPart.part1);
+        }
+        return topic.partNumber == 2 &&
+            topic.questions.any((q) => q.part == SpeakingPart.part2) &&
+            topic.questions.any((q) => q.part == SpeakingPart.part3);
+      }).toList();
+
+  bool _canBuildMixed(List<SpeakingTopic> topics) =>
+      !_isLoading && !_loadFailed &&
+      [0, 1, 2].every((group) => _mixedPool(topics, group).isNotEmpty);
+
+  Future<void> _openPractice(SpeakingTopic topic, int index) async {
+    if (_openingPractice || index < 0 || index >= topic.questions.length ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    _openingPractice = true;
+    try {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          settings: activeStudyRouteSettings,
+          builder: (_) => SpeakingPracticeScreen(
+              topic: topic, initialQuestionIndex: index),
+        ),
+      );
+    } finally {
+      _openingPractice = false;
+    }
+  }
+
+  Future<void> _startMockExam() async {
+    if (!_canBuildMixed(_topics) || _openingMixed || _openingPractice) return;
+    _openingMixed = true;
     final random = Random();
+    SpeakingTopic draw(int group) {
+      final pool = _mixedPool(_topics, group);
+      return pool[random.nextInt(pool.length)];
+    }
 
-    // Bốc 1 chủ đề Part 1 bắt buộc
-    final compTopics =
-        allTopics.where((t) => t.isCompulsory && t.partNumber == 1).toList();
-    final compTopic = compTopics.isNotEmpty
-        ? compTopics[random.nextInt(compTopics.length)]
-        : null;
+    final basic = draw(0);
+    final topic = draw(1);
+    final discussion = draw(2);
+    final basicQuestions = basic.questions
+        .where((q) => q.part == SpeakingPart.part1).take(3).toList();
+    final topicQuestions = topic.questions
+        .where((q) => q.part == SpeakingPart.part1).take(3).toList();
+    final cue = discussion.questions.firstWhere((q) => q.part == SpeakingPart.part2);
+    final followUp = discussion.questions
+        .where((q) => q.part == SpeakingPart.part3).take(3).toList();
+    final questions = [...basicQuestions, ...topicQuestions, cue, ...followUp];
+    final mixed = SpeakingTopic(
+      id: 'mixed_speaking_${DateTime.now().millisecondsSinceEpoch}',
+      quarter: _selectedQuarter,
+      title: 'Phiên luyện tổng hợp',
+      titleVi: 'Part 1–3',
+      categoryTag: 'daily_life',
+      bandTarget: 'Tham khảo',
+      tagLabel: 'LUYỆN TẬP',
+      partNumber: 2,
+      questions: questions,
+    );
 
-    // Bốc 1 chủ đề Part 1 ngẫu nhiên
-    final p1Topics = allTopics
-        .where((t) => t.partNumber == 1 && !t.id.contains('compulsory'))
-        .toList();
-    final p1Topic =
-        p1Topics.isNotEmpty ? p1Topics[random.nextInt(p1Topics.length)] : null;
-
-    // Bốc 1 chủ đề Part 2+3 ngẫu nhiên
-    final p2Topics = allTopics.where((t) => t.partNumber == 2).toList();
-    final p2Topic =
-        p2Topics.isNotEmpty ? p2Topics[random.nextInt(p2Topics.length)] : null;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.of(context).surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.of(context).outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text('🔥',
-                        style: Theme.of(context).textTheme.headlineSmall!),
-                  ),
-                  const SizedBox(width: AppSpace.s12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'THI THẬT CỰC CĂNG (Mock Exam)',
-                          style:
-                              Theme.of(context).textTheme.titleMedium!.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFFDC2626),
-                                  ),
-                        ),
-                        Text(
-                          'Mô phỏng 100% phòng thi IELTS thực tế với Giám khảo AI',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall!
-                              .copyWith(
-                                  color:
-                                      AppColors.of(context).onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpace.s16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: AppColors.of(context).outline, width: 1.5),
-                ),
+    try {
+      final approved = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (ctx) {
+          final type = Theme.of(ctx).textTheme;
+          return FractionallySizedBox(
+            heightFactor: 0.72,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildMockItemRow(
-                      icon: '📌',
-                      part: 'Part 1 Bắt buộc',
-                      topicName: compTopic?.title ?? 'Where you live now',
-                      count: '3 câu',
+                    Row(children: [
+                      Expanded(child: Text('Luyện tổng hợp Part 1–3',
+                          style: type.titleLarge)),
+                      IconButton(
+                        tooltip: 'Đóng',
+                        onPressed: () => Navigator.pop(ctx, false),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ]),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text('${questions.length} câu lấy từ kho chủ đề đã tải.',
+                                style: type.bodyMedium),
+                            const SizedBox(height: 8),
+                            const Text('Luyện theo mẫu, không có giám khảo AI '
+                                'hoặc điểm IELTS.'),
+                            const SizedBox(height: 14),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: LearnHub.surface(ctx, depth: 0),
+                              child: Column(
+                                children: [
+                                  _buildMockItemRow(
+                                    icon: '1',
+                                    part: 'Part 1 · Cơ bản',
+                                    topicName: basic.title,
+                                    count: '${basicQuestions.length} câu',
+                                  ),
+                                  const Divider(),
+                                  _buildMockItemRow(
+                                    icon: '1',
+                                    part: 'Part 1 · Chủ đề',
+                                    topicName: topic.title,
+                                    count: '${topicQuestions.length} câu',
+                                  ),
+                                  const Divider(),
+                                  _buildMockItemRow(
+                                    icon: '2–3',
+                                    part: 'Part 2 và Part 3',
+                                    topicName: discussion.title,
+                                    count: '1 Cue Card + ${followUp.length} câu',
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    Divider(
-                        height: 12,
-                        color: AppColors.of(context).outlineVariant),
-                    _buildMockItemRow(
-                      icon: '🎲',
-                      part: 'Part 1 Chủ đề',
-                      topicName: p1Topic?.title ?? 'Technology & Gadgets',
-                      count: '3 câu',
-                    ),
-                    Divider(
-                        height: 12,
-                        color: AppColors.of(context).outlineVariant),
-                    _buildMockItemRow(
-                      icon: '🎯',
-                      part: 'Part 2 & 3',
-                      topicName: p2Topic?.title ?? 'Describe a person you met',
-                      count: 'Cue Card + 3 câu thảo luận',
+                    const SizedBox(height: 10),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: LearnHub.green,
+                        foregroundColor: LearnHub.ink,
+                        minimumSize: const Size(0, 48),
+                      ),
+                      child: const Text('Bắt đầu phiên luyện'),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  // Lắp ráp bài thi Mock Exam
-                  final mockQuestions = <SpeakingQuestion>[];
-                  if (compTopic != null) {
-                    mockQuestions.addAll(compTopic.questions.take(3));
-                  }
-                  if (p1Topic != null) {
-                    mockQuestions.addAll(p1Topic.questions.take(3));
-                  }
-                  if (p2Topic != null) {
-                    mockQuestions.addAll(p2Topic.questions.take(4));
-                  }
-
-                  final examTopic = SpeakingTopic(
-                    id: 'ielts_mock_exam_${DateTime.now().millisecondsSinceEpoch}',
-                    quarter: _selectedQuarter,
-                    title:
-                        'IELTS Real Mock Exam (${p2Topic?.title ?? "General"})',
-                    titleVi: 'Bài thi thử mô phỏng phòng thi thật IELTS',
-                    categoryTag: 'daily_life',
-                    bandTarget: 'Band 0 - 9.0',
-                    tagLabel: 'MOCK EXAM THI THẬT',
-                    partNumber: 2,
-                    isCompulsory: true,
-                    questions: mockQuestions,
-                  );
-
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      settings: activeStudyRouteSettings,
-                      builder: (context) => SpeakingPracticeScreen(
-                        topic: examTopic,
-                        initialQuestionIndex: 0,
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.record_voice_over_rounded,
-                    color: Colors.white, size: AppDimensions.iconSmall),
-                label: Text(
-                  'BƯỚC VÀO PHÒNG THI NGAY',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall!
-                      .copyWith(fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFDC2626),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button)),
-                  elevation: 0,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+            ),
+          );
+        },
+      );
+      if (mounted && approved == true) await _openPractice(mixed, 0);
+    } finally {
+      _openingMixed = false;
+    }
   }
 
   Widget _buildMockItemRow({
@@ -318,38 +295,29 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
     required String topicName,
     required String count,
   }) {
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(icon, style: Theme.of(context).textTheme.bodyMedium!),
-        const SizedBox(width: AppSpace.s8),
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+              color: LearnHub.sky, borderRadius: BorderRadius.circular(6)),
+          child: Text(icon, style: const TextStyle(color: LearnHub.ink)),
+        ),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(part,
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.of(context).onSurfaceVariant)),
-              Text(
-                topicName,
-                style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.of(context).onSurface),
-              ),
+              Text(part, style: type.labelMedium?.copyWith(
+                  color: colors.onSurfaceVariant)),
+              Text(topicName, style: type.titleSmall),
+              const SizedBox(height: 4),
+              Text(count, style: type.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant)),
             ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(
-            color: AppColors.of(context).outlineVariant,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            count,
-            style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppColors.of(context).onSurfaceVariant),
           ),
         ),
       ],
@@ -358,9 +326,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final allTopics = _topics.isNotEmpty
-        ? _topics
-        : SpeakingForecastRepository.getAllTopics();
+    final allTopics = _topics;
 
     // 1. Quý topics
     final quarterAllTopics =
@@ -386,7 +352,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
         .where((t) => t.isCompulsory && t.partNumber == 1)
         .length;
     final countPart1 = quarterAllTopics
-        .where((t) => t.partNumber == 1 && !t.id.contains('compulsory'))
+        .where((t) => t.partNumber == 1 && !t.isCompulsory)
         .length;
     final countPart23 = quarterAllTopics.where((t) => t.partNumber == 2).length;
 
@@ -400,14 +366,14 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Forecast Speaking 2026',
+              'Kho chủ đề Speaking',
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.bold,
                     color: AppColors.of(context).onSurface,
                   ),
             ),
             Text(
-              'Bộ đề dự đoán thi thật theieltsdictionary',
+              'Luyện theo Part · Quý 3/2026',
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
@@ -433,96 +399,55 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // 2. Part Filter Bar (Phong cách theieltsdictionary.com/practice/speaking/forecast)
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Wrap(
+                          Wrap(
+                              spacing: AppSpace.s8,
                               runSpacing: AppSpace.s8,
                               children: [
                                 // PART 1 BẮT BUỘC (2)
                                 _buildPartFilterButton(
                                   key: 'compulsory',
-                                  label: 'PART 1 BẮT BUỘC ($countCompulsory)',
+                                  label: 'PART 1 CƠ BẢN ($countCompulsory)',
                                   activeBgColor: AppColors.of(context).primary,
-                                  activeTextColor: Colors.white,
+                                  activeTextColor: AppColors.of(context).onPrimary,
                                   activeBorderColor:
                                       AppColors.of(context).primary,
                                 ),
-                                const SizedBox(width: AppSpace.s8),
 
                                 // PART 1 CHỦ ĐỀ (44)
                                 _buildPartFilterButton(
                                   key: 'part1_topic',
                                   label: 'PART 1 CHỦ ĐỀ ($countPart1)',
                                   activeBgColor: AppColors.of(context).primary,
-                                  activeTextColor: Colors.white,
+                                  activeTextColor: AppColors.of(context).onPrimary,
                                   activeBorderColor:
                                       AppColors.of(context).primary,
                                 ),
-                                const SizedBox(width: AppSpace.s8),
 
                                 // PART 2 + 3 (66)
                                 _buildPartFilterButton(
                                   key: 'part2_3',
                                   label: 'PART 2 + 3 ($countPart23)',
                                   activeBgColor: AppColors.of(context).primary,
-                                  activeTextColor: Colors.white,
+                                  activeTextColor: AppColors.of(context).onPrimary,
                                   activeBorderColor:
                                       AppColors.of(context).primary,
                                 ),
-                                const SizedBox(width: AppSpace.s8),
 
-                                // Nút THI THẬT CỰC CĂNG (Đỏ cam nổi bật như ảnh)
-                                InkWell(
-                                  onTap: _startMockExam,
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 14, vertical: 9),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xFFEF4444),
-                                          Color(0xFFDC2626)
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(
-                                          color: const Color(0xFFB91C1C),
-                                          width: 1.5),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFFDC2626)
-                                              .withValues(alpha: 0.3),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Wrap(
-                                      runSpacing: AppSpace.s8,
-                                      children: [
-                                        Text('🔥 ',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodyMedium!),
-                                        Text(
-                                          'THI THẬT CỰC CĂNG',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleSmall!
-                                              .copyWith(
-                                                fontWeight: FontWeight.w600,
-                                                color: Colors.white,
-                                                letterSpacing: 0.3,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
                               ],
+                          ),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _canBuildMixed(allTopics)
+                                  ? _startMockExam : null,
+                              icon: const Icon(Icons.casino_rounded),
+                              label: const Text('Luyện tổng hợp Part 1–3'),
                             ),
                           ),
+                          if (!_canBuildMixed(allTopics))
+                            const Text('Chưa đủ chủ đề để luyện tổng hợp.'),
+
                           const SizedBox(height: AppSpace.s12),
 
                           // 3. Search Bar
@@ -629,7 +554,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                               padding: const EdgeInsets.all(36),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppColors.of(context).surface,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                     color: AppColors.of(context).outline,
@@ -711,7 +636,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
-          color: isSelected ? activeBgColor : Colors.white,
+          color: isSelected ? activeBgColor : AppColors.of(context).surface,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected
@@ -786,7 +711,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                               Border.all(color: AppColors.of(context).outline),
                         ),
                         child: Text(
-                          '📌 BẮT BUỘC THI',
+                          'PART 1 CƠ BẢN',
                           style:
                               Theme.of(context).textTheme.labelMedium!.copyWith(
                                     fontWeight: FontWeight.w700,
@@ -858,7 +783,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: category.primaryColor,
+                                  color: LearnHub.ink,
                                 ),
                           ),
                         ],
@@ -877,7 +802,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                       ),
                       child: Text(
                         isPart23
-                            ? 'Cue Card + ${topic.questions.length - 1} p3'
+                            ? '${topic.questions.where((q) => q.part == SpeakingPart.part2).length} Cue Card + ${topic.questions.where((q) => q.part == SpeakingPart.part3).length} câu'
                             : '${topic.questions.length} câu',
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
@@ -929,21 +854,11 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                       children: [
                         // Nút ▶ Luyện tập (Phong cách vàng như theieltsdictionary)
                         ElevatedButton.icon(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                settings: activeStudyRouteSettings,
-                                builder: (context) => SpeakingPracticeScreen(
-                                  topic: topic,
-                                  initialQuestionIndex: 0,
-                                ),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.play_arrow_rounded,
+                          onPressed: topic.questions.isEmpty
+                              ? null : () => _openPractice(topic, 0),
+                          icon: Icon(Icons.play_arrow_rounded,
                               size: AppDimensions.iconExtraSmall,
-                              color: Colors.white),
+                              color: AppColors.of(context).onPrimary),
                           label: Text(
                             'Luyện tập',
                             style: Theme.of(context)
@@ -951,12 +866,12 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: AppColors.of(context).onPrimary,
                                 ),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.of(context).primary,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppColors.of(context).onPrimary,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 7),
@@ -1035,7 +950,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
                             color: AppColors.of(context).primary),
                         const SizedBox(width: 5),
                         Text(
-                          'Part 3 Follow-up Questions (${topic.questions.length - 1}):',
+                          'Part 3 · ${topic.questions.where((q) => q.part == SpeakingPart.part3).length} câu:',
                           style: Theme.of(context)
                               .textTheme
                               .titleSmall!
@@ -1062,10 +977,9 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
 
   /// Khung hiển thị Part 2 Cue Card (Phong cách The IELTS Dictionary)
   Widget _buildCueCardBox(SpeakingTopic topic) {
-    final cueQ = topic.questions.firstWhere(
-      (q) => q.part == SpeakingPart.part2,
-      orElse: () => topic.questions.first,
-    );
+    final cues = topic.questions.where((q) => q.part == SpeakingPart.part2);
+    if (cues.isEmpty) return const Text('Chưa có Cue Card.');
+    final cueQ = cues.first;
     final prompts = cueQ.cueCardPrompts ?? [];
 
     return Container(
@@ -1146,18 +1060,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    settings: activeStudyRouteSettings,
-                    builder: (context) => SpeakingPracticeScreen(
-                      topic: topic,
-                      initialQuestionIndex: 0,
-                    ),
-                  ),
-                );
-              },
+              onPressed: () => _openPractice(topic, topic.questions.indexOf(cueQ)),
               icon: const Icon(Icons.mic_rounded,
                   size: AppDimensions.iconExtraSmall, color: Color(0xFFB45309)),
               label: Text(
@@ -1192,18 +1095,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                settings: activeStudyRouteSettings,
-                builder: (context) => SpeakingPracticeScreen(
-                  topic: topic,
-                  initialQuestionIndex: originalIndex >= 0 ? originalIndex : 0,
-                ),
-              ),
-            );
-          },
+          onTap: originalIndex < 0 ? null : () => _openPractice(topic, originalIndex),
           borderRadius: BorderRadius.circular(8),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
