@@ -10,7 +10,7 @@ on:
       - 'test/features/speaking_recording_flow_test.dart'
       - 'test/features/speaking_cloud_screens_test.dart'
       - 'test/features/speaking_part23_catalog_test.dart'
-      - 'tool/speaking_session_browser_test.dart'
+      - 'test/fixtures/speaking_session_browser_fixture.dart'
       - '.github/workflows/speaking-session.yml'
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
       - name: Analyze Speaking sources and fixtures
-        run: flutter analyze --no-pub lib/features/skills/speaking test/features/speaking_recording_flow_test.dart test/features/speaking_cloud_screens_test.dart test/features/speaking_part23_catalog_test.dart tool/speaking_session_browser_test.dart
+        run: flutter analyze --no-pub lib/features/skills/speaking test/features/speaking_recording_flow_test.dart test/features/speaking_cloud_screens_test.dart test/features/speaking_part23_catalog_test.dart test/fixtures/speaking_session_browser_fixture.dart
       - name: Verify catalog contrast fixtures
         run: flutter test --no-pub test/features/speaking_cloud_screens_test.dart test/features/speaking_part23_catalog_test.dart
       - name: Exercise actual widget with fake platform media and capture
@@ -85,5 +85,5 @@ jobs:
           retention-days: 7
       - name: Exercise typed-only Speaking UI in Chrome
         run: |
-          cp tool/speaking_session_browser_test.dart test/speaking_session_browser_chrome_test.dart
+          cp test/fixtures/speaking_session_browser_fixture.dart test/speaking_session_browser_chrome_test.dart
           flutter test --no-pub --platform chrome test/speaking_session_browser_chrome_test.dart
