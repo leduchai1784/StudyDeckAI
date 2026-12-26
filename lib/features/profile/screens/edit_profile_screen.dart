@@ -502,9 +502,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 ),
                               ),
                               if (_isUpdatingAvatar)
-                                Positioned.fill(
+                                const Positioned.fill(
                                   child: DecoratedBox(
-                                    decoration: const BoxDecoration(
+                                    decoration: BoxDecoration(
                                         color: Colors.black45,
                                         shape: BoxShape.circle),
                                     child: Center(
