@@ -455,8 +455,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   : messages.isEmpty && !_historyLoadFailed
                       ? () => _textController.clear()
                       : _confirmClearHistory,
-              icon: Icon(Icons.add_comment_outlined,
-                  color: AppColors.of(context).primary)),
+              style: IconButton.styleFrom(
+                  foregroundColor: AppColors.of(context).primary,
+                  disabledForegroundColor:
+                      AppColors.of(context).onSurfaceVariant),
+              icon: const Icon(Icons.add_comment_outlined)),
         ],
       ),
       body: ResponsiveContent(

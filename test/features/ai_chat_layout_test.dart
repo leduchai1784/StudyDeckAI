@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -804,6 +805,52 @@ void main() {
       expect(find.text(excerpt), findsNothing);
       expect(find.text('$prefix$excerpt'), findsNothing);
       expect(find.text('Chưa có tin nhắn đã lưu'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets('New conversation icon inherits disabled state in dark=$dark',
+        (tester) async {
+      final pending = Completer<AiGatewayReply>();
+      addTearDown(() {
+        if (!pending.isCompleted) {
+          pending.complete(const AiGatewayReply(500, {}));
+        }
+      });
+      var calls = 0;
+      final gateway = AiGateway.forTesting(
+        userId: () => UserScope.instance.owner,
+        transport: (_, __) {
+          calls++;
+          return pending.future;
+        },
+      );
+      await render(tester, dark: dark, ragAccessCheck: () async => false,
+          testGateway: gateway);
+      final button = find.byTooltip('Hội thoại mới');
+      final icon = find.byIcon(Icons.add_comment_outlined);
+      final active = IconTheme.of(tester.element(icon)).color;
+      expect(active,
+          (dark ? AppTheme.darkTheme : AppTheme.lightTheme).colorScheme.primary);
+      expect(tester.widget<IconButton>(button).onPressed, isNotNull);
+      await tester.enterText(find.byType(TextField), 'A fixture question');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('ai-chat-submit')));
+      for (var index = 0; index < 20 && calls == 0; index++) {
+        await tester.pump(const Duration(milliseconds: 25));
+      }
+      expect(calls, 1);
+      await tester.pump();
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      expect(IconTheme.of(tester.element(icon)).color,
+          (dark ? AppTheme.darkTheme : AppTheme.lightTheme).colorScheme.onSurfaceVariant);
+      expect(IconTheme.of(tester.element(icon)).color, isNot(active));
+      pending.complete(const AiGatewayReply(200, {'output': {'text': 'Reply'}}));
+      await tester.pumpAndSettle();
+      expect(tester.widget<IconButton>(button).onPressed, isNotNull);
+      expect(IconTheme.of(tester.element(icon)).color, active);
+      expect(calls, 1);
       expect(tester.takeException(), isNull);
     });
   }

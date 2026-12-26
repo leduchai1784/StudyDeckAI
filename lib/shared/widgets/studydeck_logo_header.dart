@@ -82,7 +82,17 @@ class StudyDeckLogoHeader extends StatelessWidget {
       width: width,
       fit: BoxFit.contain,
       errorBuilder: (context, error, stackTrace) {
-        return const StudyDeckHeaderBadge();
+        // Onboarding intentionally gives the real logo a light backing.
+        // If that asset is unavailable, pair the fallback with a surface
+        // from the active theme rather than that fixed backing.
+        return Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: AppColors.backgroundOf(context),
+            borderRadius: BorderRadius.circular(AppRadius.button),
+          ),
+          child: const StudyDeckHeaderBadge(),
+        );
       },
     );
   }
