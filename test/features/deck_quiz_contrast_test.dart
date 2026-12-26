@@ -1,0 +1,138 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+
+import 'catalog_fixture.dart';
+
+const _deck = 'contrast-deck';
+const _meanings = {
+  'Contrast alpha': 'Nghĩa alpha tổng hợp',
+  'Contrast beta': 'Nghĩa beta tổng hợp',
+};
+
+double _contrast(Color a, Color b) {
+  final x = a.computeLuminance();
+  final y = b.computeLuminance();
+  return x >= y ? (x + .05) / (y + .05) : (y + .05) / (x + .05);
+}
+
+/// The nearest option InkWell contains its own actual painted card.
+void _checkOption(WidgetTester tester, String answer, Color background) {
+  final label = find.text(answer);
+  final ink = find.ancestor(of: label, matching: find.byType(InkWell)).first;
+  final box = tester.widget<Container>(find.descendant(
+      of: ink,
+      matching: find.byWidgetPredicate((w) =>
+          w is Container &&
+          w.decoration is BoxDecoration &&
+          (w.decoration! as BoxDecoration).border != null)));
+  final fill = (box.decoration! as BoxDecoration).color!;
+  final foreground = tester.widget<Text>(label).style!.color!;
+  expect(fill, background);
+  expect(_contrast(foreground, fill), greaterThanOrEqualTo(4.5));
+}
+
+void main() {
+  useCatalogFixture();
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('quiz-contrast-owner');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (_) async => 1);
+  });
+  tearDown(() {
+    UserScope.instance.selectForTesting(null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), null);
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets('personal deck quiz readable options and result dark=$dark',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(dark ? 320 : 390, 844);
+      addTearDown(tester.view.reset);
+      final storage = UserScopedStorage();
+      await storage.run(() async {
+        await (await storage.open()).setString('studydeck_custom_flashcards_v1',
+          jsonEncode([
+            for (final (index, item) in _meanings.entries.indexed)
+              {'id': 991101 + index, 'level': 'PERSONAL',
+               'custom_deck_id': _deck, 'title': item.key, 'viword': item.value},
+          ]));
+      });
+      final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
+      final route = userRoutes.whereType<GoRoute>()
+          .singleWhere((route) => route.path == '/deck-quiz');
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (context, _) => Scaffold(
+          body: FilledButton(
+            onPressed: () => context.push('/deck-quiz', extra: {
+              'deckId': _deck, 'deckTitle': 'Contrast fixture',
+            }),
+            child: const Text('Open quiz'),
+          ),
+        )),
+        route,
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: theme, routerConfig: router));
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Open quiz'));
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Câu 1 / 2'), findsOneWidget);
+      String currentWord() => _meanings.keys.singleWhere(
+          (word) => find.text(word).evaluate().isNotEmpty);
+      final first = currentWord();
+      final correct = _meanings[first]!;
+      final wrong = _meanings.entries.singleWhere((e) => e.key != first).value;
+      _checkOption(tester, correct, theme.colorScheme.surface);
+      await tester.ensureVisible(find.text(wrong));
+      await tester.tap(find.text(wrong));
+      await tester.pump();
+      final context = tester.element(find.text(correct));
+      _checkOption(tester, correct, LearningArea.vocabulary.backgroundFor(context));
+      _checkOption(tester, wrong, theme.colorScheme.errorContainer);
+      final next = find.widgetWithText(ElevatedButton, 'Câu tiếp theo');
+      final nextButton = tester.widget<ElevatedButton>(next);
+      final nextLabel = nextButton.child! as Text;
+      expect(_contrast(nextLabel.style!.color!,
+          nextButton.style!.backgroundColor!.resolve({})!),
+          greaterThanOrEqualTo(4.5));
+      await tester.tap(next);
+      await tester.pump();
+      expect(find.text('Câu 2 / 2'), findsOneWidget);
+      final last = _meanings[currentWord()]!;
+      await tester.ensureVisible(find.text(last));
+      await tester.tap(find.text(last));
+      await tester.pump();
+      await tester.tap(find.text('Xem kết quả kiểm tra'));
+      await tester.pumpAndSettle();
+      expect(find.text('Điểm số / 100'), findsOneWidget);
+      for (final label in ['50', '1 / 2', '1']) {
+        final text = tester.widget<Text>(find.text(label));
+        expect(_contrast(text.style!.color!, theme.colorScheme.surface),
+            greaterThanOrEqualTo(4.5));
+      }
+      final results = await FlashcardProgressService().getQuizSessions(_deck);
+      expect(results, hasLength(1));
+      expect(results.single.correctAnswers, 1);
+      expect(results.single.totalQuestions, 2);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+}

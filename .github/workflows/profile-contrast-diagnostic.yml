@@ -22,8 +22,8 @@ jobs:
           test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
-      - name: Analyze exact affected sources and tests
-        run: flutter analyze --no-pub lib/features/profile/screens/settings_screen.dart lib/features/profile/screens/edit_profile_screen.dart lib/features/profile/widgets/avatar_editor_dialog.dart test/features/settings_grouped_test.dart test/features/edit_profile_compact_test.dart
-      - name: Exercise exact profile and settings fixtures
+      - name: Analyze deck slice sources and tests
+        run: flutter analyze --no-pub lib/features/flashcard/screens/personal_decks_screen.dart lib/features/flashcard/screens/create_flashcard_screen.dart lib/features/flashcard/screens/deck_detail_screen.dart lib/features/flashcard/screens/deck_quiz_screen.dart lib/features/flashcard/widgets/personal_deck_palette.dart test/features/personal_decks_account_scope_test.dart test/features/deck_detail_progress_test.dart test/features/deck_quiz_contrast_test.dart
+      - name: Exercise deck fixtures
         if: always()
-        run: flutter test --no-pub test/features/settings_grouped_test.dart test/features/edit_profile_compact_test.dart
+        run: flutter test --no-pub test/features/personal_decks_account_scope_test.dart test/features/deck_detail_progress_test.dart test/features/deck_quiz_contrast_test.dart
