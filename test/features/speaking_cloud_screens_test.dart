@@ -39,6 +39,7 @@ void main() {
   testWidgets('Hub counts only verified Part 1 data and refresh on return',
       (tester) async {
     unavailable = true;
+    SpeakingForecastRepository.clearCache();
     await tester.runAsync(() async {
       await tester.pumpWidget(const MaterialApp(home: SpeakingHubScreen()));
       try {
