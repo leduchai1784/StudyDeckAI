@@ -185,7 +185,9 @@ void main() {
             t.widget<Text>(find.text('Bản dịch tham khảo')).style!.color!,
             referenceBackground, 'reference label');
         _readable(
-            t.widget<Text>(find.text('A different translation.')).style!.color!,
+            t.widget<Text>(find.descendant(
+                of: comparison, matching: find.text('A different translation.')))
+                .style!.color!,
             referenceBackground, 'typed comparison');
         await tap(t, 'Làm lại');
         await submit(t, exercise.sentences.first.answer);
