@@ -174,9 +174,10 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                     children: [
                       // 1. Main Tab Switcher
                       Container(
+                        key: const ValueKey('writing-task-tabs-track'),
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: AppColors.of(context).outlineVariant,
+                          color: AppColors.of(context).surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
@@ -191,11 +192,12 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                                   });
                                 },
                                 child: Container(
+                                  key: ValueKey('writing-task-tab-$idx'),
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 8),
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? Colors.white
+                                        ? AppColors.of(context).surface
                                         : Colors.transparent,
                                     borderRadius: BorderRadius.circular(8),
                                     boxShadow: isSelected
@@ -303,6 +305,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                               return Padding(
                                 padding: const EdgeInsets.only(right: 8),
                                 child: ChoiceChip(
+                                  key: ValueKey('writing-category-${item['key']}'),
                                   label: Text(item['label']!),
                                   selected: isSelected,
                                   onSelected: (_) => setState(() =>
@@ -318,7 +321,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                                             ? FontWeight.bold
                                             : FontWeight.w500,
                                         color: isSelected
-                                            ? Colors.white
+                                            ? AppColors.of(context).onPrimary
                                             : AppColors.of(context)
                                                 .onSurfaceVariant,
                                       ),
@@ -400,21 +403,22 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   }
 
   Widget _buildPromptCard(WritingPrompt prompt) {
-    Color tagBg = AppColors.of(context).primaryContainer;
+    final colors = AppColors.of(context);
+    Color tagBg = colors.primaryContainer;
     final preview =
         prompt.taskType == WritingTaskType.task1 && prompt.imageUrl == null;
-    Color tagText = AppTheme.brandPrimary;
+    Color tagText = colors.onPrimaryContainer;
 
     if (prompt.category == WritingCategory.problemSolution) {
-      tagBg = const Color(0xFFFEE2E2);
-      tagText = const Color(0xFFDC2626);
+      tagBg = colors.errorContainer;
+      tagText = colors.onErrorContainer;
     } else if (prompt.category == WritingCategory.discussBoth) {
-      tagBg = AppColors.of(context).primaryContainer;
-      tagText = AppColors.of(context).primary;
+      tagBg = colors.primaryContainer;
+      tagText = colors.onPrimaryContainer;
     } else if (prompt.category == WritingCategory.pieChart ||
         prompt.category == WritingCategory.map) {
-      tagBg = const Color(0xFFECFDF5);
-      tagText = const Color(0xFF059669);
+      tagBg = LearningArea.vocabulary.backgroundFor(context);
+      tagText = LearningArea.vocabulary.foregroundFor(context);
     }
 
     return Container(
@@ -436,6 +440,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
               runSpacing: AppSpace.s8,
               children: [
                 Container(
+                  key: ValueKey('writing-prompt-category-${prompt.id}'),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                   decoration: BoxDecoration(
@@ -550,15 +555,15 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                     );
                   },
                   icon: Icon(preview ? Icons.visibility_outlined : Icons.edit_rounded,
-                      size: AppDimensions.iconExtraSmall, color: Colors.white),
+                      size: AppDimensions.iconExtraSmall, color: colors.onPrimary),
                   label: Text(
                     preview ? 'Xem trước' : 'Vào viết bài',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        color: Colors.white, fontWeight: FontWeight.bold),
+                        color: colors.onPrimary, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.of(context).primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: colors.onPrimary,
                     elevation: 0,
                     padding:
                         const EdgeInsets.symmetric(vertical: 9, horizontal: 12),

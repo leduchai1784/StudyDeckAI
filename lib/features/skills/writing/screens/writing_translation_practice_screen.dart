@@ -352,8 +352,8 @@ class _WritingTranslationPracticeScreenState
                         textCol = const Color(0xFF15803D);
                       }
                       if (isCurrent) {
-                        bg = AppColors.of(context).primary;
-                        textCol = Colors.white;
+                        bg = AppColors.of(ctx).primary;
+                        textCol = AppColors.of(ctx).onPrimary;
                         border = Border.all(
                             color: AppColors.of(context).primary, width: 2);
                       }
@@ -365,6 +365,7 @@ class _WritingTranslationPracticeScreenState
                         },
                         borderRadius: BorderRadius.circular(8),
                         child: Container(
+                          key: ValueKey('writing-sentence-jump-$idx'),
                           width: 44,
                           constraints: const BoxConstraints(minHeight: 44),
                           alignment: Alignment.center,
@@ -410,6 +411,10 @@ class _WritingTranslationPracticeScreenState
     final displayedIndex = _currentIndex;
     final progress = (total > 0) ? (_currentIndex + 1) / total : 0.0;
     final revealAll = _revealedAll[_currentIndex] ?? false;
+    final comparisonArea =
+        _isCorrect ? LearningArea.vocabulary : LearningArea.grammar;
+    final comparisonInk = comparisonArea.foregroundFor(context);
+    final comparisonBackground = comparisonArea.backgroundFor(context);
 
     return Scaffold(
       backgroundColor: AppColors.of(context).surfaceContainerLow,
@@ -491,7 +496,7 @@ class _WritingTranslationPracticeScreenState
                                     .labelMedium!
                                     .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.of(context).primary,
+                                      color: AppColors.of(context).onPrimaryContainer,
                                     ),
                               ),
                             ),
@@ -500,8 +505,8 @@ class _WritingTranslationPracticeScreenState
                               Wrap(
                                 runSpacing: AppSpace.s8,
                                 children: [
-                                  const Icon(Icons.check_circle_rounded,
-                                      color: Color(0xFF16A34A),
+                                  Icon(Icons.check_circle_rounded,
+                                      color: LearningArea.vocabulary.foregroundFor(context),
                                       size: AppDimensions.iconExtraSmall),
                                   const SizedBox(width: AppSpace.s4),
                                   Text(
@@ -511,7 +516,7 @@ class _WritingTranslationPracticeScreenState
                                         .labelMedium!
                                         .copyWith(
                                           fontWeight: FontWeight.bold,
-                                          color: const Color(0xFF16A34A),
+                                          color: LearningArea.vocabulary.foregroundFor(context),
                                         ),
                                   ),
                                 ],
@@ -565,8 +570,7 @@ class _WritingTranslationPracticeScreenState
                                       .labelMedium!
                                       .copyWith(
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.of(context)
-                                            .onSurfaceVariant,
+                                        color: AppColors.of(context).onSurfaceVariant,
                                       ),
                                 ),
                               ],
@@ -605,16 +609,17 @@ class _WritingTranslationPracticeScreenState
                               onTap: () => _toggleWordReveal(wIdx),
                               borderRadius: BorderRadius.circular(6),
                               child: Container(
+                                key: ValueKey('writing-hint-word-$wIdx'),
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 5),
                                 decoration: BoxDecoration(
                                   color: isRevealed
-                                      ? const Color(0xFFFEF3C7)
-                                      : Colors.white,
+                                      ? LearningArea.grammar.backgroundFor(context)
+                                      : AppColors.of(context).surface,
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
                                     color: isRevealed
-                                        ? const Color(0xFFF59E0B)
+                                        ? LearningArea.grammar.foregroundFor(context)
                                         : AppColors.of(context).outlineVariant,
                                   ),
                                 ),
@@ -628,7 +633,7 @@ class _WritingTranslationPracticeScreenState
                                             ? FontWeight.bold
                                             : FontWeight.w500,
                                         color: isRevealed
-                                            ? const Color(0xFF92400E)
+                                            ? LearningArea.grammar.foregroundFor(context)
                                             : AppColors.of(context).onSurface,
                                       ),
                                 ),
@@ -712,8 +717,7 @@ class _WritingTranslationPracticeScreenState
                                     .textTheme
                                     .labelMedium!
                                     .copyWith(
-                                        color: AppColors.of(context)
-                                            .onSurfaceVariant,
+                                        color: AppColors.of(context).onSurfaceVariant,
                                         fontWeight: FontWeight.bold),
                               ),
                             ),
@@ -730,15 +734,9 @@ class _WritingTranslationPracticeScreenState
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: _isCorrect
-                            ? const Color(0xFFF0FDF4)
-                            : const Color(0xFFFFFBEB),
+                        color: comparisonBackground,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: _isCorrect
-                              ? const Color(0xFF86EFAC)
-                              : const Color(0xFFFDE68A),
-                        ),
+                        border: Border.all(color: comparisonInk),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -749,9 +747,7 @@ class _WritingTranslationPracticeScreenState
                                 _isCorrect
                                     ? Icons.check_circle_rounded
                                     : Icons.info_outline_rounded,
-                                color: _isCorrect
-                                    ? const Color(0xFF16A34A)
-                                    : const Color(0xFFD97706),
+                                color: comparisonInk,
                                 size: AppDimensions.iconSmall,
                               ),
                               const SizedBox(width: AppSpace.s8),
@@ -765,9 +761,7 @@ class _WritingTranslationPracticeScreenState
                                       .titleSmall!
                                       .copyWith(
                                         fontWeight: FontWeight.bold,
-                                        color: _isCorrect
-                                            ? const Color(0xFF15803D)
-                                            : const Color(0xFF92400E),
+                                        color: comparisonInk,
                                       ),
                                 ),
                               ),
@@ -775,8 +769,11 @@ class _WritingTranslationPracticeScreenState
                           ),
                           if (_failedSaves.contains(_currentIndex)) ...[
                             const SizedBox(height: 10),
-                            const Text('Chưa lưu được tiến độ.'),
+                            Text('Chưa lưu được tiến độ.',
+                                style: TextStyle(color: comparisonInk)),
                             TextButton(
+                              style: TextButton.styleFrom(
+                                  foregroundColor: comparisonInk),
                               onPressed: _saving
                                   ? null
                                   : () => _saveMatch(_currentIndex),
@@ -791,7 +788,7 @@ class _WritingTranslationPracticeScreenState
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onSurfaceVariant,
+                                  color: comparisonInk,
                                 ),
                           ),
                           const SizedBox(height: AppSpace.s4),
@@ -802,7 +799,7 @@ class _WritingTranslationPracticeScreenState
                                 .titleSmall!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onSurface,
+                                  color: comparisonInk,
                                   height: 1.4,
                                 ),
                           ),
@@ -815,8 +812,7 @@ class _WritingTranslationPracticeScreenState
                                   .labelMedium!
                                   .copyWith(
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.of(context)
-                                          .onSurfaceVariant),
+                                      color: comparisonInk),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -824,7 +820,7 @@ class _WritingTranslationPracticeScreenState
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyMedium!
-                                  .copyWith(color: const Color(0xFFDC2626)),
+                                  .copyWith(color: AppColors.of(context).error),
                             ),
                           ],
                         ],

@@ -25,17 +25,24 @@ class LearningProgressBar extends StatelessWidget {
   final double? value;
   final Color? color;
   @override
-  Widget build(BuildContext context) => value == null
-      ? Text('Chưa xác định tiến độ',
-          style: Theme.of(context).textTheme.bodySmall)
-      : Semantics(
-          value: '${(value!.clamp(0, 1) * 100).round()}%',
-          child: LinearProgressIndicator(
-              value: value!.clamp(0, 1),
-              minHeight: 6,
-              color: color ?? AppColors.of(context).primary,
-              backgroundColor: AppColors.of(context).outlineVariant,
-              borderRadius: BorderRadius.circular(8)));
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return value == null
+        ? Text('Chưa xác định tiến độ',
+            style: Theme.of(context).textTheme.bodySmall)
+        : Semantics(
+            value: '${(value!.clamp(0, 1) * 100).round()}%',
+            child: LinearProgressIndicator(
+                value: value!.clamp(0, 1),
+                minHeight: 6,
+                color: color ?? colors.primary,
+                // Use the same darker track as the global progress theme in
+                // dark mode; the medium outline tone obscures the area fill.
+                backgroundColor: colors.brightness == Brightness.dark
+                    ? colors.surfaceContainerHighest
+                    : colors.outlineVariant,
+                borderRadius: BorderRadius.circular(8)));
+  }
 }
 
 class ProgressStatusIndicator extends StatelessWidget {

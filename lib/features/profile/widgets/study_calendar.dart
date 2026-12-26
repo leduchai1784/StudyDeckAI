@@ -100,6 +100,15 @@ class _StudyDay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final studied = calendar.studied(day);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // The number overlays the original outlined flame. The three local
+    // amber tones preserve >=3:1 for the flame and >=4.5:1 for the number
+    // even where the glyph overlaps a stroke.
+    final studiedFill = dark ? const Color(0xFF251B0D) : AppTheme.tintAmberBg;
+    final studiedFlame =
+        dark ? const Color(0xFF9B6420) : const Color(0xFFB57825);
+    final studiedNumber =
+        dark ? AppColors.of(context).onSurface : const Color(0xFF2B1605);
     return Semantics(
       label: '${StudyCalendarDates.key(day)}: ${studied ? 'Đã học' : 'Chưa ghi nhận học'}',
       excludeSemantics: true,
@@ -107,7 +116,7 @@ class _StudyDay extends StatelessWidget {
         key: ValueKey('study-day-${StudyCalendarDates.key(day)}'),
         margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 1),
         decoration: BoxDecoration(
-          color: studied ? AppTheme.tintAmberBg : null,
+          color: studied ? studiedFill : null,
           border: day == calendar.today
               ? Border.all(color: AppColors.of(context).outline)
               : null,
@@ -120,12 +129,12 @@ class _StudyDay extends StatelessWidget {
             children: [
               if (studied)
                 Icon(Icons.local_fire_department_outlined,
-                    color: AppTheme.tintAmberText.withValues(alpha: .30),
+                    color: studiedFlame,
                     size: 32),
               Text('${day.day}',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   fontSize: 11,
-                  color: studied ? AppTheme.tintAmberText : null,
+                  color: studied ? studiedNumber : null,
                   fontWeight: studied ? FontWeight.bold : null,
                 )),
             ],
