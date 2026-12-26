@@ -36,3 +36,4 @@ class StudyActivityDaysService {
         return StudyActivityDaysSnapshot(
             days, prior.calculateRealTimeStreak(days));
       });
+}
