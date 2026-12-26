@@ -10,6 +10,7 @@ on:
       - 'lib/features/flashcard/screens/deck_quiz_screen.dart'
       - 'test/features/profile_favorites_snapshot_test.dart'
       - 'test/features/favorite_words_eligibility_test.dart'
+      - 'test/features/navigation_completion_test.dart'
       - 'test/features/personal_deck*.dart'
       - '.github/workflows/personal-library.yml'
 
@@ -42,7 +43,7 @@ jobs:
         run: |
           capture="$RUNNER_TEMP/personal-library-capture"
           mkdir -p "$capture"
-          flutter test --no-pub --dart-define=PERSONAL_LIBRARY_CAPTURE_DIR="$capture" test/features/profile_favorites_snapshot_test.dart test/features/favorite_words_eligibility_test.dart
+          flutter test --no-pub --dart-define=PERSONAL_LIBRARY_CAPTURE_DIR="$capture" test/features/profile_favorites_snapshot_test.dart test/features/favorite_words_eligibility_test.dart test/features/navigation_completion_test.dart
           test -s "$capture/favorites-320-light.png"
           test -s "$capture/favorites-390-dark.png"
       - name: Check personal deck forms, ownership, and resume fixtures

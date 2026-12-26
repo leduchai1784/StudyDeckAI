@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -34,6 +35,19 @@ List<Map<String, dynamic>> _catalog() => [
     ];
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    if (const String.fromEnvironment('PERSONAL_LIBRARY_CAPTURE_DIR').isEmpty) return;
+    final fonts = FontLoader('BeVietnamPro');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      fonts.addFont(rootBundle.load(
+          'assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+    }
+    await fonts.load();
+    await (FontLoader('MaterialIcons')
+          ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+        .load();
+  });
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('favorites-snapshot-owner');

@@ -189,8 +189,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/profile/favorites');
     expect(find.byType(FavoriteWordsScreen), findsOneWidget);
-    expect(find.text('Từ đã lưu trên thiết bị này. Chạm một từ để học lại.'),
-        findsOneWidget);
+    expect(find.text('0 từ đã lưu'), findsOneWidget);
+    expect(find.text('Trên thiết bị này'), findsOneWidget);
+    expect(find.text('Mở thư viện từ vựng'), findsOneWidget);
     router.go('/');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Xem tất cả kết quả Quiz'));
