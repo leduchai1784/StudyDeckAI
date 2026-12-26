@@ -42,6 +42,6 @@ jobs:
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Analyze affected routes and fixtures
-        run: flutter analyze --no-pub lib/services/study_time_service.dart lib/features/home/screens/home_screen.dart lib/features/profile/screens/profile_screen.dart lib/features/profile/screens/study_history_screen.dart test/features/study_time_days_consistency_test.dart test/features/profile_study_history_route_test.dart test/unit/study_time_service_test.dart
+        run: flutter analyze --no-pub lib/services/study_time_service.dart lib/services/study_activity_days_service.dart lib/features/home/screens/home_screen.dart lib/features/profile/screens/profile_screen.dart lib/features/profile/screens/study_history_screen.dart test/features/study_time_days_consistency_test.dart test/features/profile_study_history_route_test.dart test/unit/study_time_service_test.dart
       - name: Exercise same-owner local days and existing history
         run: flutter test --no-pub test/features/study_time_days_consistency_test.dart test/features/profile_study_history_route_test.dart test/unit/study_time_service_test.dart

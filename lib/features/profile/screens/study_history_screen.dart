@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
-import '../../../services/flashcard_progress_service.dart';
+import '../../../services/study_activity_days_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
-import '../widgets/study_calendar.dart';
 
 /// Read-only list of the same local activity-day evidence as the calendar.
 /// A day does not establish which lesson was completed or a score.
@@ -17,7 +16,7 @@ class StudyHistoryScreen extends StatefulWidget {
 
 class _StudyHistoryScreenState extends State<StudyHistoryScreen> {
   final _lease = UserScope.instance.capture();
-  final _progress = FlashcardProgressService();
+  final _activityDays = StudyActivityDaysService();
   List<String> _dates = const [];
   bool _loading = true, _error = false, _fetching = false;
   int _version = 0, _limit = 30;
@@ -60,9 +59,8 @@ class _StudyHistoryScreenState extends State<StudyHistoryScreen> {
     });
     bool current() => mounted && _canRead && version == _version;
     try {
-      final raw = await _progress.getActiveStudyDates();
-      final dates = StudyCalendarDates(raw, DateTime.now()).days.toList()
-        ..sort((a, b) => b.compareTo(a));
+      final snapshot = await _activityDays.load();
+      final dates = snapshot.days.toList()..sort((a, b) => b.compareTo(a));
       if (current()) setState(() => _dates = List.unmodifiable(dates));
     } catch (_) {
       if (current()) setState(() => _error = true);

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 
 class _FailingStore extends InMemorySharedPreferencesStore {
@@ -165,4 +166,37 @@ void main() {
     expect((await ledger.today()).milliseconds, 30000);
   });
 
+
+  test('recorded days use positive persisted time, valid dates and exact owner',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.forTesting()..selectForTesting('days-a');
+    addTearDown(scope.dispose);
+    final now = DateTime(2026, 12, 24, 20);
+    final ledger = StudyTimeLedger(scope: scope, now: () => now);
+    await ledger.add({'2026-12-24': 1, '2026-12-23': 60000,
+      '2026-12-25': 9999, '2026-02-30': 10000});
+    final storage = UserScopedStorage(scope: scope);
+    await storage.run(() async {
+      final prefs = await storage.open();
+      await prefs.setInt('studydeck_active_study_ms_v1_2026-12-22', 0);
+      await prefs.setInt('studydeck_active_study_ms_v1_2026-12-21', -1);
+      await prefs.setString('studydeck_active_study_ms_v1_2026-12-20', '60000');
+      await prefs.setDouble('studydeck_active_study_ms_v1_2026-12-19', 5.5);
+      await prefs.setInt('studydeck_active_study_ms_v1_not-a-date', 60000);
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final original = prefs.getString(storage.namespace!);
+    expect(await ledger.recordedDays(), {'2026-12-24', '2026-12-23'});
+    expect(prefs.getString(storage.namespace!), original);
+    scope.selectForTesting('days-b');
+    final other = StudyTimeLedger(scope: scope, now: () => now);
+    expect(await other.recordedDays(), isEmpty);
+    await expectLater(ledger.recordedDays(), throwsA(isA<UserScopeException>()));
+    scope.selectForTesting('days-a');
+    await expectLater(ledger.recordedDays(), throwsA(isA<UserScopeException>()));
+    expect(await StudyTimeLedger(scope: scope, now: () => now).recordedDays(),
+        {'2026-12-24', '2026-12-23'});
+    expect(prefs.getString(storage.namespace!), original);
+  });
 }
