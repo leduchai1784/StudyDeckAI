@@ -1170,8 +1170,10 @@ void main() {
         final router = await open(tester, '/learning', Size(width, 844), 1,
             theme: brightness == Brightness.dark
                 ? AppTheme.darkTheme : AppTheme.lightTheme);
-        router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+        router.push('/grammar/lesson', extra: {'lessonId': 'grm_multiple_sections'});
         await settle(tester);
+        await tap(tester, find.text('Lý thuyết').first);
+        expect(find.byKey(const ValueKey('grammar-theory-selector')), findsOneWidget);
         void readable(LinearProgressIndicator indicator) {
           final foreground = indicator.color ?? indicator.valueColor!.value!;
           final values = [foreground.computeLuminance(),
