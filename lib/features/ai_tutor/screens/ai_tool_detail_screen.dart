@@ -5,6 +5,8 @@ import '../../../core/storage/user_scope.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../profile/screens/material_roadmap_screen.dart';
 import '../widgets/ai_navigation_gate.dart';
+import '../widgets/ai_rule_suggestion_panel.dart';
+import '../services/ai_rule_suggestion.dart';
 
 enum AiTool {
   agent,
@@ -36,8 +38,9 @@ enum AiTool {
 
 /// Presentation of actual capabilities; does not invoke AI or create a plan.
 class AiToolDetailScreen extends StatefulWidget {
-  const AiToolDetailScreen({super.key, required this.tool});
+  const AiToolDetailScreen({super.key, required this.tool, this.ruleSuggestionLoader});
   final AiTool? tool;
+  final Future<AiRuleSuggestion> Function(UserLease)? ruleSuggestionLoader;
 
   @override
   State<AiToolDetailScreen> createState() => _AiToolDetailScreenState();
@@ -48,7 +51,7 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
   final _lease = UserScope.instance.capture();
   bool _switchingToCatalog = false;
 
-  void _switchToCatalog(BuildContext context) {
+  void _switchToTab(BuildContext context, String path) {
     if (!mounted ||
         !_lease.isCurrent ||
         _switchingToCatalog ||
@@ -62,7 +65,7 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
     _switchingToCatalog = true;
     final router = GoRouter.of(context);
     if (router.canPop()) router.pop();
-    router.go('/learning');
+    router.go(path);
   }
 
   @override
@@ -154,21 +157,21 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
                 Text('Gợi ý theo tiến độ', style: type.titleLarge),
                 const SizedBox(height: AppSpace.s8),
                 Text(
-                    'Trang chủ ưu tiên việc đang học, lượt ôn và gợi ý bài phù hợp theo quy tắc khi có đủ dữ liệu.',
+                    'Tìm một bài phù hợp theo thiết lập, bài đầu vào và tiến độ hiện có. Ưu tiên học tiếp hoặc ôn đến hạn trước.',
                     style: type.bodyMedium),
                 const SizedBox(height: AppSpace.s8),
                 Text(
-                    'Danh sách học liệu do AI xếp hạng chưa khả dụng tại đây. Bạn vẫn có thể tự chọn bài trong học liệu.',
+                    'Xếp hạng do AI chưa khả dụng. Gợi ý bên dưới dùng quy tắc và học liệu có thể truy cập.',
                     style: type.bodySmall),
               ],
             ),
           ),
         ),
         const SizedBox(height: AppSpace.s16),
-        FilledButton.icon(
-          onPressed: () => _switchToCatalog(context),
-          icon: const Icon(Icons.arrow_forward_rounded),
-          label: const Text('Tự chọn học liệu', textAlign: TextAlign.center),
+        AiRuleSuggestionPanel(
+          loader: widget.ruleSuggestionLoader,
+          onCatalog: () => _switchToTab(context, '/learning'),
+          onHome: () => _switchToTab(context, '/'),
         ),
       ],
     );

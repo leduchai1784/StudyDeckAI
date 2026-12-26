@@ -1,0 +1,261 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/theme.dart';
+import '../../../core/storage/user_scope.dart';
+import '../../../models/vocabulary_catalog.dart';
+import '../../../services/entry_check_recommendation.dart';
+import '../../../services/reading_review_recommendation.dart';
+import '../../../shared/widgets/learning_ui.dart';
+import '../services/ai_rule_suggestion.dart';
+
+/// One real rule suggestion at a time. No ranking claim or provider request.
+class AiRuleSuggestionPanel extends StatefulWidget {
+  const AiRuleSuggestionPanel({
+    super.key,
+    required this.onCatalog,
+    required this.onHome,
+    this.loader,
+  });
+
+  final VoidCallback onCatalog, onHome;
+  final Future<AiRuleSuggestion> Function(UserLease)? loader;
+
+  @override
+  State<AiRuleSuggestionPanel> createState() => _AiRuleSuggestionPanelState();
+}
+
+class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
+  final _scope = UserScope.instance;
+  final _lease = UserScope.instance.capture();
+  AiRuleSuggestion? _result;
+  bool _busy = false;
+  String? _message;
+
+  @override
+  void initState() {
+    super.initState();
+    _scope.addListener(_invalidate);
+  }
+
+  @override
+  void dispose() {
+    _scope.removeListener(_invalidate);
+    super.dispose();
+  }
+
+  void _invalidate() {
+    if (!mounted || _lease.isCurrent) return;
+    setState(() {
+      _busy = false;
+      _result = null;
+      _message = null;
+    });
+  }
+
+  bool get _visible =>
+      mounted && _lease.isCurrent && ModalRoute.of(context)?.isCurrent == true;
+
+  Future<AiRuleSuggestion> _load() {
+    _lease.validate();
+    final loader = widget.loader;
+    return loader == null ? loadAiRuleSuggestion(_lease) : loader(_lease);
+  }
+
+  Future<void> _find() async {
+    if (!_visible || _busy || _lease.owner == null) return;
+    setState(() {
+      _busy = true;
+      _result = null;
+      _message = null;
+    });
+    try {
+      final result = await _load();
+      if (_visible) setState(() => _result = result);
+    } catch (_) {
+      if (_visible) {
+        setState(() => _message = 'Chưa đọc được dữ liệu gợi ý. Hãy thử lại.');
+      }
+    } finally {
+      if (mounted && _lease.isCurrent) setState(() => _busy = false);
+    }
+  }
+
+  bool _same(EntryCheckRecommendation shown, EntryCheckRecommendation fresh) {
+    final a = shown.lesson, b = fresh.lesson;
+    if (a.id != b.id || a.title != b.title || a.route != b.route ||
+        shown.reason != fresh.reason || a.extra?.runtimeType != b.extra?.runtimeType) {
+      return false;
+    }
+    final extraA = a.extra, extraB = b.extra;
+    if (extraA is Map && extraB is Map) {
+      return mapEquals(extraA, extraB);
+    }
+    if (extraA is VocabularyTopicSummary && extraB is VocabularyTopicSummary) {
+      return extraA.lessonId == extraB.lessonId &&
+          extraA.collection == extraB.collection &&
+          extraA.releaseDescription == extraB.releaseDescription &&
+          extraA.cefrLevel == extraB.cefrLevel;
+    }
+    return true;
+  }
+
+  Future<void> _open(EntryCheckRecommendation shown) async {
+    if (!_visible || _busy || _lease.owner == null ||
+        !identical(_result?.recommendation, shown)) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      // Re-run the exact rule and rights checks before accepting the tap.
+      // Never route with data captured before an account or catalog change.
+      final result = await _load();
+      if (!_visible || !identical(_result?.recommendation, shown)) return;
+      final fresh = result.recommendation;
+      setState(() => _result = result);
+      if (fresh == null || !_same(shown, fresh)) {
+        setState(() => _message =
+            'Gợi ý đã thay đổi. Hãy xem lại trước khi mở bài.');
+        return;
+      }
+      final lesson = fresh.lesson;
+      final launch = lesson.extra;
+      if (launch is ReadingReviewLaunch) {
+        final ready = await launch.revalidate();
+        if (!_visible || !launch.isCurrent ||
+            !identical(_result?.recommendation, fresh)) {
+          return;
+        }
+        if (!ready) {
+          setState(() {
+            _result = null;
+            _message = 'Đề Reading hiện không khả dụng. Hãy thử lại.';
+          });
+          return;
+        }
+        // No private receipt or release/lease marker reaches the route.
+        await context.push<void>(lesson.route);
+      } else {
+        await context.push<void>(lesson.route, extra: lesson.extra);
+      }
+      if (_visible) setState(() => _result = null);
+    } catch (_) {
+      if (_visible) {
+        setState(() {
+          _result = null;
+          _message = 'Chưa mở được bài đã chọn. Hãy kiểm tra và thử lại.';
+        });
+      }
+    } finally {
+      if (mounted && _lease.isCurrent) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    final result = _result;
+    final suggestion = result?.recommendation;
+    final authorized = _lease.isCurrent && _lease.owner != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!authorized)
+          const LearningStatePanel(
+            kind: LearningStateKind.unauthorized,
+            message: 'Đăng nhập để xem gợi ý theo thiết lập của bạn.',
+          )
+        else if (_busy)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpace.s12),
+            child: Column(children: [
+              LinearProgressIndicator(),
+              SizedBox(height: AppSpace.s8),
+              Text('Đang kiểm tra học liệu…', textAlign: TextAlign.center),
+            ]),
+          )
+        else if (result?.priorityAction == true)
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Ưu tiên học tiếp hoặc ôn đến hạn',
+                      style: type.titleMedium),
+                  const SizedBox(height: AppSpace.s8),
+                  Text('Trang chủ có hành động phù hợp với tiến độ hiện tại.',
+                      style: type.bodyMedium),
+                  TextButton.icon(
+                    onPressed: widget.onHome,
+                    icon: const Icon(Icons.home_outlined),
+                    label: const Text('Về Trang chủ'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (suggestion != null)
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Bài gợi ý theo quy tắc', style: type.labelMedium),
+                  const SizedBox(height: AppSpace.s8),
+                  Text(suggestion.lesson.title, style: type.titleLarge),
+                  const SizedBox(height: AppSpace.s8),
+                  Text(suggestion.reason, style: type.bodyMedium),
+                  const SizedBox(height: AppSpace.s12),
+                  FilledButton.icon(
+                    onPressed: () => _open(suggestion),
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: const Text('Mở bài gợi ý',
+                        textAlign: TextAlign.center),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (result != null)
+          const Text('Chưa tìm được bài phù hợp từ học liệu đang khả dụng.'),
+        if (authorized && _message != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(_message!, style: type.bodyMedium),
+            ),
+          ),
+        if (authorized && !_busy)
+          OutlinedButton.icon(
+            onPressed: _find,
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(result == null && _message == null
+                ? 'Tìm bài gợi ý'
+                : 'Kiểm tra gợi ý lại',
+                textAlign: TextAlign.center),
+          ),
+        const SizedBox(height: AppSpace.s8),
+        if (suggestion == null)
+          FilledButton.icon(
+            onPressed: _busy ? null : widget.onCatalog,
+            icon: const Icon(Icons.arrow_forward_rounded),
+            label: const Text('Tự chọn học liệu', textAlign: TextAlign.center),
+          )
+        else
+          TextButton(
+            onPressed: _busy ? null : widget.onCatalog,
+            child: const Text('Tự chọn học liệu'),
+          ),
+      ],
+    );
+  }
+}
