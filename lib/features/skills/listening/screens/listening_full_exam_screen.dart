@@ -244,11 +244,9 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
     // stream cancellation, so a delayed source preparation cannot resume.
     final stopping = _stopPlayer(player);
     for (final subscription in subscriptions) {
-      try {
-        await subscription.cancel();
-      } catch (_) {
-        // Invalidated generation prevents stale playback UI updates.
-      }
+      // Cancellation must not block the player stop/dispose or a retry.
+      // The invalidated generation already rejects every stale event.
+      unawaited(subscription.cancel().catchError((Object _) {}));
     }
     await stopping;
     try {
@@ -708,6 +706,7 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
     final review = _review;
     final percent = score * 100 / ListeningFullExam.length;
     final percentLabel = percent.toStringAsFixed(percent % 1 == 0 ? 0 : 1);
+    final colors = Theme.of(context).colorScheme;
     final incorrect = answers.length - score;
     final blank = ListeningFullExam.length - answers.length;
     final wrong = review == null ? <ListeningFullQuestion>[] : _wrongQuestions(exam);
@@ -724,12 +723,19 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
             children: [
               Text('Đúng $score/40 câu',
                   style: Theme.of(context).textTheme.headlineSmall),
-              Chip(label: Text('$percentLabel%'), backgroundColor: LearnHub.mint),
+              Chip(
+                label: Text('$percentLabel%', style: const TextStyle(color: LearnHub.ink)),
+                backgroundColor: LearnHub.mint,
+              ),
             ],
           ),
           LinearProgressIndicator(value: score / ListeningFullExam.length,
               color: LearnHub.green),
-          Text('Sai $incorrect • Bỏ trống $blank'),
+          Text.rich(TextSpan(children: [
+            TextSpan(text: 'Sai $incorrect', style: TextStyle(color: colors.error)),
+            const TextSpan(text: ' • '),
+            TextSpan(text: 'Bỏ trống $blank', style: TextStyle(color: colors.onSurfaceVariant)),
+          ])),
           Text('Đã trả lời ${answers.length}/40 câu'),
           const Text('Điểm từ máy chủ; không quy đổi band IELTS.'),
         ]),
@@ -822,11 +828,14 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
             children: [
               if (correct != null) ...[
                 Icon(correct ? Icons.check_circle_outline : Icons.cancel_outlined,
-                    color: correct ? colors.onSurface : colors.error,
+                    color: correct ? LearnHub.ink : colors.onErrorContainer,
                     semanticLabel: correct ? 'Đúng' : 'Sai'),
                 const SizedBox(width: 8),
               ],
-              Expanded(child: Text(label)),
+              Expanded(child: Text(label, style: TextStyle(
+                color: correct == null ? colors.onSurface :
+                    correct ? LearnHub.ink : colors.onErrorContainer,
+              ))),
             ],
           ),
         );
