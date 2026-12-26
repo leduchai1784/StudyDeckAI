@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/edu_word.dart';
+import '../../../services/tts_service.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
 import '../../../shared/widgets/learn_hub.dart';
+import '../widgets/cefr_exercise_controls.dart';
 import 'ielts_practice_questions.dart';
 
 /// Meaning-choice practice from an already-authorized topic. Only the
@@ -20,6 +22,7 @@ class IeltsVocabularyPracticeScreen extends StatefulWidget {
     this.deckId,
     this.isCurrent,
     this.random,
+    this.playWord,
   });
 
   final String deckTitle;
@@ -27,6 +30,8 @@ class IeltsVocabularyPracticeScreen extends StatefulWidget {
   final List<EduWord> words;
   final bool Function()? isCurrent;
   final Random? random;
+  @visibleForTesting
+  final Future<void> Function(String)? playWord;
 
   @override
   State<IeltsVocabularyPracticeScreen> createState() => _PracticeState();
@@ -34,6 +39,7 @@ class IeltsVocabularyPracticeScreen extends StatefulWidget {
 
 class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
   final _scroll = ScrollController();
+  late final List<IeltsPracticeQuestion> _initialQuestions;
   late List<IeltsPracticeQuestion> _questions;
   final _missed = <IeltsPracticeQuestion>[];
   int _index = 0;
@@ -46,6 +52,8 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
   VocabularyPracticeScore? _originalScore;
   bool _savingScore = false, _scoreSaved = false, _saveFailed = false;
   bool _leaving = false;
+  int? _playingWord;
+  int _playbackVersion = 0;
   bool get _receiptPending =>
       _current && _originalScore != null && !_scoreSaved;
   // Install the Back guard while the final advance button is rendered, not
@@ -64,14 +72,17 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
   @override
   void initState() {
     super.initState();
-    _questions = _current
-        ? buildIeltsPracticeQuestions(widget.words, random: widget.random)
+    _initialQuestions = _current
+        ? List.unmodifiable(
+            buildIeltsPracticeQuestions(widget.words, random: widget.random))
         : const [];
+    _questions = _initialQuestions;
     UserScope.instance.addListener(_onAccountChanged);
   }
 
   void _onAccountChanged() {
     if (!mounted || _current || _expired) return;
+    _cancelPlayback();
     setState(() {
       _expired = true;
       _questions = const [];
@@ -83,6 +94,7 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
   @override
   void dispose() {
     UserScope.instance.removeListener(_onAccountChanged);
+    _cancelPlayback();
     _scroll.dispose();
     super.dispose();
   }
@@ -166,10 +178,14 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
         ],
       );
 
-  void _retryMissed() {
-    if (!_current || !_finished || _missed.isEmpty) return;
+  void _startReview(List<IeltsPracticeQuestion> questions) {
+    if (!_current || !_finished || questions.isEmpty) return;
+    // Review either the current mistakes or the original full question set.
+    // Neither review can create or replace the first-round receipt.
+    final next = List<IeltsPracticeQuestion>.unmodifiable(questions);
+    _cancelPlayback();
     setState(() {
-      _questions = List.unmodifiable(_missed);
+      _questions = next;
       _missed.clear();
       _index = 0;
       _selected = null;
@@ -178,6 +194,38 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
       _retrying = true;
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _cancelPlayback() {
+    ++_playbackVersion;
+    if (_playingWord != null && widget.playWord == null) {
+      unawaited(TtsService().stop());
+    }
+    _playingWord = null;
+  }
+
+  Future<void> _playWrongWord(IeltsPracticeQuestion question) async {
+    if (!_current ||
+        !_finished ||
+        _playingWord != null ||
+        !_missed.contains(question)) {
+      return;
+    }
+    final version = ++_playbackVersion;
+    setState(() => _playingWord = question.word.id);
+    try {
+      await (widget.playWord ?? TtsService().speakAndWait)(question.word.title);
+    } catch (_) {
+      if (mounted && _current && version == _playbackVersion) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Chưa phát được âm thanh. Vui lòng thử lại.'),
+        ));
+      }
+    } finally {
+      if (mounted && _current && version == _playbackVersion) {
+        setState(() => _playingWord = null);
+      }
+    }
   }
 
   void _backToDeck() => Navigator.of(context).maybePop();
@@ -243,95 +291,134 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
       );
 
   Widget _buildPage(BuildContext context) {
-    final question = _current && !_finished && _questions.isNotEmpty
+    if (!_current) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Luyện từ IELTS')),
+        body: const Center(
+          child: Text('Phiên luyện đã kết thúc vì tài khoản thay đổi.'),
+        ),
+      );
+    }
+    final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final question = !_finished && _questions.isNotEmpty
         ? _questions[_index]
         : null;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_finished && _current ? 'Tổng kết' : 'Luyện từ IELTS'),
-      ),
+      appBar: AppBar(title: const Text('Luyện từ IELTS')),
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(16, 12, 19, 24),
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
               children: [
-                if (!_current)
-                  const Text('Phiên luyện đã kết thúc vì tài khoản thay đổi.')
-                else ...[
-                  Text(
-                    widget.deckTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  if (_questions.isEmpty)
-                    const Text(
-                      'Bộ thẻ chưa có đủ nghĩa khác nhau để luyện chọn đáp án.',
-                    )
-                  else if (_finished) ...[
-                    _panel(
-                      context,
-                      'Đúng ${_questions.length - _missed.length} / ${_questions.length}',
-                      'Điểm luyện từ, không phải band IELTS; không đổi lịch ôn.',
-                      LearnHub.mint,
-                    ),
-                    if (_retrying && _originalTotal != null) ...[
-                      const SizedBox(height: 10),
-                      Text('Lượt đầu: $_originalCorrect / $_originalTotal'),
-                    ],
-                    const SizedBox(height: 10),
-                    _receiptStatus(),
-                    if (_missed.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      HubAction(
-                        'Luyện lại từ sai (${_missed.length})',
-                        onPressed: _retryMissed,
+                Expanded(
+                  child: ListView(
+                    key: ValueKey((_index, _finished, _retrying)),
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(16, 16, 19, 16),
+                    children: [
+                      Text(
+                        _finished ? 'Kết quả luyện từ' : widget.deckTitle,
+                        style: theme.textTheme.titleLarge,
                       ),
-                    ],
-                  ] else if (question != null) ...[
-                    if (_retrying) const Text('Đang luyện lại từ sai'),
-                    Text('Câu ${_index + 1} / ${_questions.length}'),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(
-                      value: (_index + (_checked ? 1 : 0)) / _questions.length,
-                      semanticsLabel: 'Tiến độ lượt luyện',
-                    ),
-                    const SizedBox(height: 16),
-                    _panel(
-                      context,
-                      question.word.title,
-                      'Chọn nghĩa tiếng Việt',
-                      LearnHub.gold,
-                    ),
-                    const SizedBox(height: 14),
-                    for (var i = 0; i < question.options.length; i++)
-                      _option(context, question, i),
-                    if (_checked) ...[
                       const SizedBox(height: 12),
-                      HubAction(
-                        _index + 1 == _questions.length
-                            ? 'Tổng kết'
-                            : 'Tiếp tục',
-                        onPressed: _advance,
-                      ),
-                    ] else
-                      FilledButton(
-                        onPressed:
-                            _selected == null ? null : () => _submit(question),
-                        child: const Text('Nộp đáp án'),
-                      ),
-                  ],
-                ],
-                if (question == null) ...[
-                  const SizedBox(height: 16),
-                  HubAction(
-                    'Về bộ thẻ',
-                    onPressed: _backToDeck,
-                    secondary: _finished && _missed.isNotEmpty,
+                      if (question != null) ...[
+                        if (_retrying) const Text('Đang ôn lại từ vựng'),
+                        Text('Câu ${_index + 1} / ${_questions.length}',
+                            style: theme.textTheme.bodyMedium),
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          value:
+                              (_index + (_checked ? 1 : 0)) / _questions.length,
+                          color: colors.primary,
+                          semanticsLabel: 'Tiến độ lượt luyện',
+                        ),
+                        const SizedBox(height: 16),
+                        DecoratedBox(
+                          decoration: LearnHub.surface(
+                            context,
+                            color: LearnHub.sky,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Chọn nghĩa tiếng Việt',
+                                    style: theme.textTheme.bodyMedium
+                                        ?.copyWith(color: LearnHub.ink)),
+                                const SizedBox(height: 4),
+                                Text(question.word.title,
+                                    style: theme.textTheme.headlineSmall
+                                        ?.copyWith(color: LearnHub.ink)),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        for (var i = 0; i < question.options.length; i++)
+                          _option(context, question, i),
+                      ] else if (_finished) ...[
+                        Text(widget.deckTitle, style: theme.textTheme.bodyMedium),
+                        const SizedBox(height: 12),
+                        _resultSummary(context),
+                      ] else
+                        const Text(
+                          'Bộ thẻ chưa có đủ nghĩa khác nhau để luyện chọn đáp án.',
+                        ),
+                    ],
                   ),
-                ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 19, 14),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: question == null
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_finished && _missed.isNotEmpty) ...[
+                                HubAction(
+                                  'Ôn sai (${_missed.length})',
+                                  onPressed: () => _startReview(_missed),
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                              if (_finished) ...[
+                                HubAction(
+                                  'Học lại',
+                                  secondary: _missed.isNotEmpty,
+                                  onPressed: () => _startReview(_initialQuestions),
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                              TextButton(
+                                onPressed: _backToDeck,
+                                child: const Text('Về chủ đề'),
+                              ),
+                            ],
+                          )
+                        : !_checked && _selected == null
+                            ? FilledButton(
+                                style: cefrHubButtonStyle(context),
+                                onPressed: null,
+                                child: const Text('Nộp đáp án'),
+                              )
+                            : HubAction(
+                                _checked
+                                    ? (_index + 1 == _questions.length
+                                        ? 'Tổng kết'
+                                        : 'Tiếp tục')
+                                    : 'Nộp đáp án',
+                                onPressed: _checked
+                                    ? _advance
+                                    : () => _submit(question),
+                              ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -340,37 +427,114 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
     );
   }
 
-  Widget _panel(
-    BuildContext context,
-    String title,
-    String subtitle,
-    Color tint,
-  ) {
-    return DecoratedBox(
-      decoration: LearnHub.surface(context, color: tint),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(color: LearnHub.ink),
+  Widget _resultSummary(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final total = _questions.length;
+    final correct = total - _missed.length;
+    final ratio = correct / total;
+    final percent = (ratio * 100).round();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DecoratedBox(
+          decoration: LearnHub.surface(context, color: LearnHub.gold),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.emoji_events_outlined, color: LearnHub.ink),
+                const SizedBox(height: 8),
+                Text('Đúng $correct / $total',
+                    style: theme.textTheme.headlineSmall
+                        ?.copyWith(color: LearnHub.ink)),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: ratio,
+                    minHeight: 8,
+                    color: LearnHub.ink,
+                    backgroundColor: LearnHub.ink.withValues(alpha: .18),
+                    semanticsLabel: 'Tỷ lệ câu đúng trong lượt này',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 4,
+                  children: [
+                    Text('$percent% chính xác',
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: LearnHub.ink)),
+                    Text('Sai ${_missed.length} câu',
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: LearnHub.ink)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Điểm luyện từ, không phải band IELTS; không đổi lịch ôn.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: LearnHub.ink),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: LearnHub.ink),
-            ),
-          ],
+          ),
         ),
-      ),
+        if (_retrying && _originalTotal != null) ...[
+          const SizedBox(height: 10),
+          Text('Lượt đầu: $_originalCorrect / $_originalTotal'),
+        ],
+        const SizedBox(height: 10),
+        _receiptStatus(),
+        const SizedBox(height: 16),
+        if (_missed.isEmpty)
+          Text('Không có từ cần ôn lại.', style: theme.textTheme.bodyMedium)
+        else ...[
+          Text('Từ cần ôn lại (${_missed.length})',
+              style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (final item in _missed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: DecoratedBox(
+                decoration:
+                    LearnHub.surface(context, color: colors.surface, depth: 0),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(item.word.title,
+                                style: theme.textTheme.titleSmall),
+                            Text(item.options[item.correctIndex],
+                                style: theme.textTheme.bodyMedium),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        key: ValueKey('ielts-review-audio-${item.word.id}'),
+                        tooltip: 'Nghe ${item.word.title}',
+                        style: cefrHubButtonStyle(
+                            context, tint: LearnHub.sky, compact: true),
+                        icon: const Icon(Icons.volume_up_rounded),
+                        onPressed: _playingWord == null
+                            ? () => _playWrongWord(item)
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ],
     );
   }
 
@@ -387,7 +551,13 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
                 : null;
     final colors = AppColors.of(context);
     final ink = tint == null ? colors.onSurface : LearnHub.ink;
-    final border = selected && !_checked ? colors.primary : colors.outline;
+    final border = correct
+        ? AppTheme.success
+        : wrong
+            ? const Color(0xFFAB2929)
+            : selected && !_checked
+                ? colors.primary
+                : colors.outline;
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Semantics(
