@@ -225,16 +225,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Part 1: Booking'), findsOneWidget);
-    expect(find.text('Customer Name: [1]'), findsOneWidget);
-    expect(find.text('B. local animals'), findsOneWidget);
+    expect(find.text('Customer Name:'), findsOneWidget);
+    final matching = find.byKey(const ValueKey('reference-matching-0:1'));
+    await tester.ensureVisible(matching);
+    await tester.pumpAndSettle();
+    await tester.tap(matching);
+    await tester.pumpAndSettle();
+    expect(find.text('B. local animals'), findsWidgets);
+    await tester.tap(find.text('B. local animals').last);
+    await tester.pumpAndSettle();
     expect(find.text('Chưa mở chấm bài'), findsNothing);
     final status = find.text('Chỉ xem');
-    final progress = find.text('Đã làm: 0/2');
+    final progress = find.text('Đã làm: 1/2');
     expect(status, findsOneWidget);
-    expect(
-        tester.getCenter(status).dy, closeTo(tester.getCenter(progress).dy, 2));
-    expect(tester.getCenter(find.byTooltip('Tốc độ phát')).dx,
-        greaterThan(tester.getCenter(find.byTooltip('Tiến 5s')).dx));
+    expect(progress, findsOneWidget);
+    expect(find.text('Chưa có âm thanh'), findsOneWidget);
+    expect(find.byTooltip('Cài đặt âm thanh'), findsNothing);
     expect(find.text('Nộp bài & Xem điểm'), findsNothing);
   });
 

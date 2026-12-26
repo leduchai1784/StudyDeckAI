@@ -1,0 +1,53 @@
+name: Listening reference player and question types
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/listening-reference-player.yml'
+      - 'lib/features/skills/listening/screens/listening_test_screen.dart'
+      - 'test/features/listening_reference_player_test.dart'
+      - 'test/features/ielts_listening_practice_availability_test.dart'
+      - 'test/features/listening_cloud_screens_test.dart'
+permissions:
+  contents: read
+jobs:
+  reference-player:
+    name: Listening reference types and media 320/390 light/dark
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Exercise typed reference forms and injected media (no external media)
+        run: |
+          export LISTENING_REFERENCE_CAPTURE_DIR="$RUNNER_TEMP/listening-reference-capture"
+          mkdir -p "$LISTENING_REFERENCE_CAPTURE_DIR"
+          flutter test --no-pub test/features/listening_reference_player_test.dart
+          for width in 320 390; do
+            for theme in light dark; do
+              for frame in entry gap choice matching questions; do
+                test -s "$LISTENING_REFERENCE_CAPTURE_DIR/$width-$theme-$frame.png"
+              done
+            done
+          done
+      - name: Existing reference entry and audio plugin fixture regressions
+        run: |
+          flutter test --no-pub test/features/ielts_listening_practice_availability_test.dart
+          flutter test --no-pub test/features/listening_cloud_screens_test.dart --plain-name 'ListeningHubScreen loads Cambridge volume and test detail'
+      - name: Upload synthetic widget fixture captures
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: listening-reference-synthetic-fixture-${{ github.sha }}
+          path: ${{ runner.temp }}/listening-reference-capture/*.png
+          if-no-files-found: error
+          retention-days: 7
