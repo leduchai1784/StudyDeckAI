@@ -11,6 +11,40 @@ import '../../../../shared/widgets/learn_hub.dart';
 import '../data/listening_full_exam_repository.dart';
 import '../models/listening_full_exam.dart';
 
+/// Narrow media boundary, defaulting to the actual audioplayers implementation.
+/// Preparing a source and resuming it are separate so the screen can recheck
+/// the current lease and media generation immediately before playback.
+abstract interface class ListeningFullExamAudio {
+  Stream<Duration> get onDurationChanged;
+  Stream<Duration> get onPositionChanged;
+  Stream<void> get onPlayerComplete;
+  Future<void> prepare(String url);
+  Future<void> resume();
+  Future<void> stop();
+  Future<void> dispose();
+  Future<void> setPlaybackRate(double rate);
+}
+
+class _PluginListeningFullExamAudio implements ListeningFullExamAudio {
+  final _player = AudioPlayer();
+  @override
+  Stream<Duration> get onDurationChanged => _player.onDurationChanged;
+  @override
+  Stream<Duration> get onPositionChanged => _player.onPositionChanged;
+  @override
+  Stream<void> get onPlayerComplete => _player.onPlayerComplete;
+  @override
+  Future<void> prepare(String url) => _player.setSource(UrlSource(url));
+  @override
+  Future<void> resume() => _player.resume();
+  @override
+  Future<void> stop() => _player.stop();
+  @override
+  Future<void> dispose() => _player.dispose();
+  @override
+  Future<void> setPlaybackRate(double rate) => _player.setPlaybackRate(rate);
+}
+
 /// This screen never uses the reference catalog's answer fields or legacy
 /// client-scored result screen. The server may refuse an unavailable release.
 class ListeningFullExamScreen extends StatefulWidget {
@@ -18,9 +52,12 @@ class ListeningFullExamScreen extends StatefulWidget {
     super.key,
     required this.title,
     required this.repository,
+    this.audioFactory,
   });
   final String title;
   final ListeningFullExamRepository repository;
+  // Optional deterministic media boundary for offline widget regression tests.
+  final ListeningFullExamAudio Function()? audioFactory;
 
   @override
   State<ListeningFullExamScreen> createState() => _ListeningFullExamScreenState();
@@ -42,7 +79,7 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
   int? _reviewIndex;
   double _playbackRate = 1;
   Duration _position = Duration.zero, _duration = Duration.zero;
-  AudioPlayer? _audio;
+  ListeningFullExamAudio? _audio;
   final _mediaSubscriptions = <StreamSubscription<dynamic>>[];
   int _mediaGeneration = 0;
 
@@ -225,7 +262,7 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
     }
   }
 
-  Future<void> _stopPlayer(AudioPlayer? player) async {
+  Future<void> _stopPlayer(ListeningFullExamAudio? player) async {
     try {
       await player?.stop().timeout(const Duration(seconds: 1));
     } catch (_) {
@@ -237,7 +274,7 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
     if (!_canPlay || _audioStarting) return;
     setState(() => _audioStarting = true);
     int? generation;
-    AudioPlayer? player;
+    ListeningFullExamAudio? player;
     try {
       final part = _part;
       final reviewIndex = _reviewIndex;
@@ -254,7 +291,7 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
       }
       final mediaGeneration = ++_mediaGeneration;
       generation = mediaGeneration;
-      final next = AudioPlayer();
+      final next = widget.audioFactory?.call() ?? _PluginListeningFullExamAudio();
       player = next;
       _audio = next;
       bool valid() => mounted &&
@@ -275,7 +312,9 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
         }),
       ]);
       setState(() => _audioError = null);
-      await next.play(UrlSource(url)).timeout(const Duration(seconds: 15));
+      await next.prepare(url).timeout(const Duration(seconds: 15));
+      if (!valid()) return;
+      await next.resume().timeout(const Duration(seconds: 5));
       if (!valid()) {
         // Stop the old player, never a replacement belonging to another part.
         try {
