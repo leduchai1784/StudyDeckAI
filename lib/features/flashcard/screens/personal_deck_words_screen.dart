@@ -30,6 +30,8 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
   final _service = FlashcardProgressService();
   final _search = TextEditingController();
   final _tts = TtsService();
+  final _playbackOwner = Object();
+  bool _wordSheetOpen = false;
   UserCustomDeck? _deck;
   List<EduWord> _words = const [];
   int? _reviewed;
@@ -51,7 +53,7 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
   void _scopeChanged() {
     if (!mounted || _authorized) return;
     ++_version;
-    _tts.stop();
+    _tts.stopOwned(_playbackOwner);
     ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     setState(() {
       _deck = null;
@@ -67,7 +69,7 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
     ++_version;
     UserScope.instance.removeListener(_scopeChanged);
     _search.dispose();
-    _tts.stop();
+    _tts.stopOwned(_playbackOwner);
     super.dispose();
   }
 
@@ -232,6 +234,7 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
 
   Future<void> _showWord(EduWord word) async {
     if (!_authorized || _busy || _loading) return;
+    _wordSheetOpen = true;
     setState(() => _busy = true);
     try {
       await showModalBottomSheet<void>(
@@ -278,7 +281,12 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
                                     tooltip: 'Nghe phát âm',
                                     icon: const Icon(Icons.volume_up_rounded),
                                     onPressed: () {
-                                      if (_authorized) _tts.speak(word.title);
+                                      if (_authorized && _wordSheetOpen) {
+                                        _tts.speak(word.title,
+                                          playbackOwner: _playbackOwner,
+                                          isCurrent: () => mounted && _authorized && _wordSheetOpen,
+                                        );
+                                      }
                                     },
                                   ),
                                 ],
@@ -308,7 +316,8 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
         ),
       );
     } finally {
-      _tts.stop();
+      _wordSheetOpen = false;
+      _tts.stopOwned(_playbackOwner);
       if (mounted && _authorized) setState(() => _busy = false);
     }
   }
