@@ -165,6 +165,8 @@ void main() {
       expect(find.text('1/2'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       expect(find.text('Câu chỉ xem'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Chưa trả lời'), 100,
+          scrollable: find.byType(Scrollable).first);
       expect(find.text('Chưa trả lời'), findsOneWidget);
       expect(find.text('Nộp bài'), findsNothing);
       await tap(find.text('Xem lại câu hỏi'));

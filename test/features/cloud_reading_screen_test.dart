@@ -294,15 +294,16 @@ void main() {
       await tester.pumpAndSettle();
       final p1Scroll = find.descendant(
           of: questionList, matching: find.byType(Scrollable)).first;
-      await tester.scrollUntilVisible(answer(1), -100, scrollable: p1Scroll);
+      tester.state<ScrollableState>(p1Scroll).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(answer(1));
       expect(find.text('nine'), findsOneWidget);
       expect(find.textContaining('Nộp'), findsNothing);
       expect(find.text('Xem trước · Không chấm điểm'), findsOneWidget);
       UserScope.instance.selectForTesting('reading-preview-b');
       await tester.pumpAndSettle();
-      if (answer(1).evaluate().isEmpty) {
-        await tester.scrollUntilVisible(answer(1), 100, scrollable: p1Scroll);
-      }
+      tester.state<ScrollableState>(p1Scroll).position.jumpTo(0);
+      await tester.pumpAndSettle();
       await tester.ensureVisible(answer(1));
       expect(find.text('nine'), findsNothing);
       expect(tester.takeException(), isNull);
