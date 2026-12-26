@@ -35,6 +35,8 @@ class _WritingTranslationHubScreenState
   bool _loading = true;
   bool _failed = false;
   bool _opening = false;
+  bool _refreshing = false;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -60,8 +62,11 @@ class _WritingTranslationHubScreenState
 
   Future<void> _loadProgress() async {
     if (!mounted || !_lease.isCurrent) return;
+    final generation = ++_loadGeneration;
+    final preserve = _topicCounts.isNotEmpty;
     setState(() {
-      _loading = true;
+      _loading = !preserve;
+      _refreshing = preserve && _lease.owner != null;
       _failed = false;
     });
     final comp = <int, int?>{};
@@ -86,13 +91,15 @@ class _WritingTranslationHubScreenState
               progressAvailable = false;
             }
           }
-          if (!mounted || !_lease.isCurrent) return;
+          if (!mounted || !_lease.isCurrent || generation != _loadGeneration) {
+            return;
+          }
         }
         comp[meta.step] = progressAvailable ? done : null;
         tot[meta.step] = total;
         topics[meta.step] = list.length;
       }
-      if (mounted && _lease.isCurrent) {
+      if (mounted && _lease.isCurrent && generation == _loadGeneration) {
         setState(() {
           _completedCounts
             ..clear()
@@ -104,13 +111,20 @@ class _WritingTranslationHubScreenState
             ..clear()
             ..addAll(topics);
           _loading = false;
+          _refreshing = false;
         });
       }
     } catch (_) {
-      if (mounted && _lease.isCurrent) {
+      if (mounted && _lease.isCurrent && generation == _loadGeneration) {
         setState(() {
-          _failed = true;
+          _failed = !preserve;
           _loading = false;
+          _refreshing = false;
+          if (preserve) {
+            for (final step in _topicCounts.keys) {
+              _completedCounts[step] = null;
+            }
+          }
         });
       }
     }
@@ -247,15 +261,20 @@ class _WritingTranslationHubScreenState
                   ]),
                   const SizedBox(height: 8),
                   Text(
-                    done != null
+                    _refreshing
+                        ? 'Đang cập nhật tiến độ'
+                        : done != null
                         ? 'Khớp mẫu đã lưu $done/$total'
                         : _lease.owner == null
                             ? 'Không lưu tiến độ ở chế độ khách'
                             : 'Chưa đọc được tiến độ',
                     style: type.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                   ),
-                  if (done != null && total > 0) ...[
+                  if (total > 0) ...[
                     const SizedBox(height: 6),
+                    if (done == null)
+                      const SizedBox(height: 5)
+                    else
                     LinearProgressIndicator(
                       value: (done / total).clamp(0.0, 1.0).toDouble(),
                       minHeight: 5,

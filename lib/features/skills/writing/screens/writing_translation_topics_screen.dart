@@ -37,6 +37,8 @@ class _WritingTranslationTopicsScreenState
   bool _isLoading = true;
   bool _failed = false;
   bool _opening = false;
+  bool _refreshing = false;
+  int _loadGeneration = 0;
   List<WritingTranslationExercise> _exercises = [];
   Map<String, int?> _completedCounts = {};
 
@@ -65,8 +67,11 @@ class _WritingTranslationTopicsScreenState
 
   Future<void> _loadExercises() async {
     if (!mounted || !_lease.isCurrent) return;
+    final generation = ++_loadGeneration;
+    final preserve = _exercises.isNotEmpty;
     setState(() {
-      _isLoading = true;
+      _isLoading = !preserve;
+      _refreshing = preserve && _lease.owner != null;
       _failed = false;
     });
     try {
@@ -86,21 +91,28 @@ class _WritingTranslationTopicsScreenState
             // The lesson remains accessible; never show a false zero.
           }
         }
-        if (!mounted || !_lease.isCurrent) return;
+        if (!mounted || !_lease.isCurrent || generation != _loadGeneration) {
+          return;
+        }
         counts[exercise.exerciseId] = count;
       }
-      if (mounted && _lease.isCurrent) {
+      if (mounted && _lease.isCurrent && generation == _loadGeneration) {
         setState(() {
           _exercises = list;
           _completedCounts = counts;
           _isLoading = false;
+          _refreshing = false;
         });
       }
     } catch (_) {
-      if (mounted && _lease.isCurrent) {
+      if (mounted && _lease.isCurrent && generation == _loadGeneration) {
         setState(() {
           _isLoading = false;
-          _failed = true;
+          _refreshing = false;
+          _failed = !preserve;
+          if (preserve) {
+            _completedCounts = {for (final ex in _exercises) ex.exerciseId: null};
+          }
         });
       }
     }
@@ -109,6 +121,7 @@ class _WritingTranslationTopicsScreenState
   Future<void> _open(WritingTranslationExercise exercise) async {
     if (_opening || !_lease.isCurrent || exercise.sentences.isEmpty) return;
     _opening = true;
+    FocusScope.of(context).unfocus();
     try {
       await Navigator.push(
         context,
@@ -259,15 +272,20 @@ class _WritingTranslationTopicsScreenState
                   ]),
                   const SizedBox(height: 8),
                   Text(
-                      done != null
+                      _refreshing
+                          ? 'Đang cập nhật tiến độ'
+                          : done != null
                           ? 'Khớp mẫu đã lưu $done/$total'
                           : _lease.owner == null
                               ? 'Không lưu tiến độ ở chế độ khách'
                               : 'Chưa đọc được tiến độ',
                       style: type.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant)),
-                  if (done != null && total > 0) ...[
+                  if (total > 0) ...[
                     const SizedBox(height: 6),
+                    if (done == null)
+                      const SizedBox(height: 5)
+                    else
                     LinearProgressIndicator(
                       value: (done / total).clamp(0.0, 1.0).toDouble(),
                       minHeight: 5,
