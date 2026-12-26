@@ -48,6 +48,29 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
   int? _countsGeneration;
   bool? _wasCurrent;
   VocabularyTopicSummary? _lastVisitedCefr;
+  bool _openingCefrEntry = false;
+
+  void _openCefrEntry(VocabularyTopicSummary topic) {
+    if (!mounted || _openingCefrEntry) return;
+    final router = GoRouter.of(context);
+    final source = GoRouterState.of(context).matchedLocation;
+    if (router.routerDelegate.currentConfiguration.last.matchedLocation !=
+        source) {
+      return;
+    }
+    // The CEFR loader replaces itself with the study screen. A second tap
+    // from the old catalog frame must neither open another level nor leave
+    // an extra loader behind when the learner returns.
+    _openingCefrEntry = true;
+    _lastVisitedCefr = topic;
+    try {
+      router.push<void>('/ielts-topic', extra: topic);
+    } finally {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openingCefrEntry = false;
+      });
+    }
+  }
 
   void _accountChanged() {
     if (!mounted || !widget.cefr) return;
@@ -396,10 +419,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
                               total: counts.total,
                               label: topic.cefrLevel!,
                             ),
-                      onTap: () {
-                        _lastVisitedCefr = topic;
-                        context.push('/ielts-topic', extra: topic);
-                      },
+                      onTap: () => _openCefrEntry(topic),
                     ),
                   ),
           );
