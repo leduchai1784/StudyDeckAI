@@ -305,7 +305,10 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   Future<void> _play(String word,
       {bool target = false, String? questionId}) async {
-    if (!mounted || _playing) return;
+    if (!mounted || _playing || !_progress.lease.isCurrent ||
+        (_approvedReview && !_reviewLeaseIsCurrent)) {
+      return;
+    }
     final key = target ? _listenKey : null;
     if (target &&
         (key == null || key.questionId != questionId || key.targetWord != word)) {
@@ -316,6 +319,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     final playedPair = target ? _pair : null;
     bool currentPlayback() =>
         mounted &&
+        _progress.lease.isCurrent &&
+        (!_approvedReview || _reviewLeaseIsCurrent) &&
         generation == _audioGeneration &&
         (!target || key == _listenKey);
     if (target) _heardFingerprint = null;
@@ -388,7 +393,10 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   }
 
   Future<void> _act(Future<void> Function() action) async {
-    if (_saving) return;
+    if (_saving || !_progress.lease.isCurrent ||
+        (_approvedReview && !_reviewLeaseIsCurrent)) {
+      return;
+    }
     setState(() {
       _saving = true;
       _actionError = null;
@@ -416,7 +424,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           .firstOrNull;
 
   Future<void> _enter(IpaMinimalPairCategory pair) async {
-    if (_saving) return;
+    if (_saving || !_progress.lease.isCurrent) return;
     ++_navigationGeneration;
     if (!_canPractice(pair) ||
         !_progress.canSave ||
@@ -434,6 +442,10 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   }
 
   void _openPair(IpaMinimalPairCategory pair) {
+    if (!_progress.lease.isCurrent ||
+        (_approvedReview && !_reviewLeaseIsCurrent)) {
+      return;
+    }
     ++_navigationGeneration;
     unawaited(_stopAudio());
     setState(() {
@@ -641,8 +653,12 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             if (_page != _IpaPage.catalog)
               PopupMenuButton<TtsVoice>(
                 tooltip: 'Giọng đọc',
-                enabled: !_playing,
+                enabled: !_playing && _progress.lease.isCurrent,
                 onSelected: (voice) async {
+                  if (!_progress.lease.isCurrent ||
+                      (_approvedReview && !_reviewLeaseIsCurrent)) {
+                    return;
+                  }
                   setState(() {
                     _playing = true;
                     _heardFor = null;
@@ -668,7 +684,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                   for (final voice in TtsVoice.values)
                     PopupMenuItem(value: voice, child: Text(voice.label))
                 ],
-                icon: const Icon(Icons.record_voice_over_outlined),
+                icon: const Icon(Icons.settings_outlined),
               ),
           ],
         ),
@@ -687,20 +703,14 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                             message: _loadError,
                             onRetry: () => _load(refresh: true))
                         : _body()),
-        bottomNavigationBar: _page == _IpaPage.practice &&
-                _attempt != null &&
-                !_attempt!.completed &&
-                _pair != null &&
-                _attempt!.matches(_pair!)
-            ? _practiceFooter()
-            : null,
+        bottomNavigationBar: _footer(),
       ),
     ));
   }
 
   Widget _scroll(List<Widget> children) => SingleChildScrollView(
-        key: ValueKey(
-            (_page, _attemptId, _attempt?.cursor, _attempt?.selectedWord)),
+        // Answering must not reset scroll while the result grows below choices.
+        key: ValueKey((_page, _attemptId, _attempt?.cursor)),
         child: Center(
             child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
@@ -742,7 +752,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   Widget _syncNote([String? id]) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _note(_progress.message(id)),
+        if ((id == null ? _progress.status : _progress.statusFor(id)) !=
+            IpaSyncStatus.saved) _note(_progress.message(id)),
         if (_progress.canSave &&
             (id == null ? _progress.status : _progress.statusFor(id)) !=
                 IpaSyncStatus.saved)
@@ -813,7 +824,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                 a.matches(p) && _canPractice(p) && _resume(p)?.id == a.id))
         .firstOrNull;
     return _scroll([
-      const LearningPageHeader(title: 'Nghe rõ từng cặp âm'),
+      Text('Nghe rõ từng cặp âm', style: _type.titleLarge),
+      if (!_progress.lease.isCurrent) _note(_sessionChanged, error: true),
       if (_progress.status != IpaSyncStatus.saved) _syncNote(),
       if (_actionError != null) _note(_actionError!, error: true),
       if (resumable != null) ...[
@@ -864,27 +876,43 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
             margin: EdgeInsets.zero,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: _saving ? null : () => _enter(pair),
+              onTap: _saving || !_progress.lease.isCurrent ? null : () => _enter(pair),
               child: Padding(
-                  padding: const EdgeInsets.all(AppSpace.s20),
+                  padding: const EdgeInsets.all(AppSpace.s12),
                   child: Row(children: [
                     Expanded(
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                           Text(pair.soundPairTitle,
-                              style: _type.headlineSmall
+                              style: _type.titleLarge
                                   ?.copyWith(color: _colors.primary)),
-                          const SizedBox(height: AppSpace.s8),
+                          const SizedBox(height: AppSpace.s4),
                           Text(pair.wordPairLabel, style: _type.titleMedium),
-                          const SizedBox(height: AppSpace.s8),
+                          const SizedBox(height: AppSpace.s4),
                           Text(
-                              '${pair.questions.length} câu · ${_pairStatus(pair)}',
+                              '${_pairCount(pair)} · ${_pairStatus(pair)}',
                               style: _type.bodySmall),
+                          if (_pairEvidence(pair) case final attempt?) ...[
+                            const SizedBox(height: AppSpace.s8),
+                            Text(
+                              '${attempt.answers.length}/${attempt.questionIds.length} câu đã trả lời',
+                              style: _type.bodySmall,
+                            ),
+                            const SizedBox(height: AppSpace.s4),
+                            LinearProgressIndicator(
+                              key: ValueKey('ipa-pair-progress-${pair.id}'),
+                              value: attempt.answers.length / attempt.questionIds.length,
+                              semanticsLabel: attempt.parentId == null
+                                  ? 'Tiến độ lượt luyện' : 'Tiến độ lượt ôn',
+                              minHeight: 5,
+                            ),
+                          ],
                         ])),
                     IconButton(
                         tooltip: 'Nghe mẫu và xem lịch sử',
-                        onPressed: _saving ? null : () => _openPair(pair),
+                        onPressed: _saving || !_progress.lease.isCurrent
+                            ? null : () => _openPair(pair),
                         icon: const Icon(Icons.history)),
                   ])),
             )),
@@ -893,14 +921,35 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     ]);
   }
 
-  String _pairStatus(IpaMinimalPairCategory pair) {
-    final history = _history(pair);
-    if (!_canPractice(pair)) return 'Chưa đủ dữ liệu';
-    if (_resume(pair) != null) return 'Đang học';
-    if (history.isNotEmpty) {
-      return history.first.completed ? 'Đã hoàn thành' : 'Đang học';
+  String _pairCount(IpaMinimalPairCategory pair) {
+    final declared = pair.declaredTotalQuestions;
+    if (declared != null && declared > 0 && declared != pair.questions.length) {
+      return 'Đã tải ${pair.questions.length}/$declared câu';
     }
-    return 'Chưa học';
+    return '${pair.questions.length} câu';
+  }
+
+  // A retry or a completed but truncated/changed catalogue never proves the
+  // current full pair was completed. Resume the exact active attempt only.
+  IpaPracticeAttempt? _pairEvidence(IpaMinimalPairCategory pair) {
+    if (!_canPractice(pair)) return null;
+    final active = _resume(pair);
+    if (active != null) return active;
+    return _history(pair).where((attempt) =>
+        attempt.completed &&
+        attempt.parentId == null &&
+        attempt.questionIds.length == pair.questions.length &&
+        attempt.matches(pair)).firstOrNull;
+  }
+
+  String _pairStatus(IpaMinimalPairCategory pair) {
+    if (!_canPractice(pair)) return 'Chưa đủ dữ liệu';
+    final evidence = _pairEvidence(pair);
+    if (evidence != null) {
+      if (evidence.completed) return 'Đã hoàn thành';
+      return evidence.parentId == null ? 'Đang học' : 'Đang ôn';
+    }
+    return _history(pair).isNotEmpty ? 'Có lượt trước' : 'Chưa học';
   }
 
   bool _canPractice(IpaMinimalPairCategory pair) =>
@@ -948,17 +997,16 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           title: pair.wordPairLabel,
           eyebrow:
               pair.soundType == IpaSoundType.vowel ? 'NGUYÊN ÂM' : 'PHỤ ÂM',
-          description: '${pair.questions.length} câu · Chọn từ bạn nghe được'),
+          description: _pairCount(pair)),
       const SizedBox(height: AppSpace.s20),
-      _panel([
-        Text(pair.soundPairTitle,
-            style: _type.headlineMedium?.copyWith(color: _colors.primary)),
+      if (pair.description.trim().isNotEmpty || sample != null)
+        _panel([
         if (pair.description.trim().isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s12),
           Text(pair.description),
         ],
-        const SizedBox(height: AppSpace.s16),
         if (sample != null) ...[
+          if (pair.description.trim().isNotEmpty)
+            const SizedBox(height: AppSpace.s12),
           Text('Nghe mẫu', style: _type.titleMedium),
           _note(_voiceLabel),
           const SizedBox(height: AppSpace.s8),
@@ -969,21 +1017,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         ],
       ]),
       const SizedBox(height: AppSpace.s20),
-      PrimaryButton(
-          label: resume != null ? 'Tiếp tục bài dở' : 'Bắt đầu luyện',
-          loading: _saving,
-          onPressed: !_saving &&
-                  validQuestions &&
-                  _progress.canSave &&
-                  _progress.localError == null
-              ? () {
-                  if (resume != null) {
-                    unawaited(_openAttempt(resume));
-                  } else {
-                    unawaited(_start());
-                  }
-                }
-              : null),
+
       if (!validQuestions) ...[
         _note('Cặp âm này chưa đủ dữ liệu để luyện.', error: true),
         TextButton(
@@ -994,7 +1028,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         TextButton(
             onPressed: _saving ? null : () => _start(),
             child: const Text('Bắt đầu lượt mới')),
-      if (validQuestions) _syncNote(),
+      if (validQuestions && _progress.status != IpaSyncStatus.saved) _syncNote(),
       if (_actionError != null) _note(_actionError!, error: true),
       if (history.isNotEmpty) ...[
         const LearningSection('Lượt luyện gần đây',
@@ -1091,21 +1125,14 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         const SizedBox(height: AppSpace.s16),
         Semantics(
             liveRegion: true,
-            child: Text(
-                a.selectedWord == q.targetWord
-                    ? 'Chính xác!'
-                    : 'Chưa đúng. Từ được đọc là “${q.targetWord}”.',
-                style: _type.titleMedium?.copyWith(
-                    color: a.selectedWord == q.targetWord
-                        ? _success
-                        : _colors.error))),
+            child: Text('Từ vừa nghe: ${q.targetWord}',
+                style: _type.titleMedium)),
         if (q.exampleSentence.isNotEmpty) Text(q.exampleSentence),
         if (q.meaningA.isNotEmpty) _note('${q.wordA} · ${q.meaningA}'),
         if (q.meaningB.isNotEmpty) _note('${q.wordB} · ${q.meaningB}'),
-      ] else if (_audioError == null)
-        _note(_heard ? 'Chọn một từ.' : 'Nhấn loa để nghe trước khi chọn.'),
+      ] else if (_audioError == null && !_heard)
+        _note('Nhấn loa để nghe trước khi chọn.'),
       if (_actionError != null) _note(_actionError!, error: true),
-      if (a.answers.isNotEmpty) _note('${a.correct(_pair!)} đúng'),
       if (_progress.statusFor(a.id) != IpaSyncStatus.saved) _syncNote(a.id),
     ]);
   }
@@ -1125,17 +1152,25 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         : selected
             ? _colors.error
             : _colors.outlineVariant;
-    final enabled = !answered && _heard && !_playing && !_saving;
+    final enabled = !answered && _heard && !_playing && !_saving &&
+        _progress.lease.isCurrent;
+    final foreground = correct
+        ? LearningArea.vocabulary.foregroundFor(context)
+        : selected ? _colors.onErrorContainer : _colors.onSurface;
+    final fill = correct
+        ? LearningArea.vocabulary.backgroundFor(context)
+        : selected ? _colors.errorContainer : null;
 
     Widget label(String text, String ipa) => Wrap(
             spacing: AppSpace.s12,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(text, style: _type.titleLarge),
+              Text(text, style: _type.titleLarge?.copyWith(color: foreground)),
               if (ipa.trim().isNotEmpty)
                 Text(ipa,
                     style: _type.titleMedium
-                        ?.copyWith(color: _colors.onSurfaceVariant)),
+                        ?.copyWith(color: selected || correct
+                            ? foreground : _colors.onSurfaceVariant)),
             ]);
 
     return Semantics(
@@ -1143,6 +1178,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       button: true,
       enabled: enabled,
       child: Card(
+        color: fill,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.card),
@@ -1194,6 +1230,61 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     );
   }
 
+  Widget? _footer() {
+    if (_loading || _loadError != null || !_progress.lease.isCurrent ||
+        (_approvedReview && !_reviewLeaseIsCurrent)) {
+      return null;
+    }
+    final pair = _pair;
+    final a = _attempt;
+    if (pair == null) return null;
+    if (_page == _IpaPage.practice && a != null && !a.completed && a.matches(pair)) {
+      return _practiceFooter();
+    }
+    if (_page == _IpaPage.detail) {
+      final resume = _resume(pair);
+      return _fixedFooter(PrimaryButton(
+        label: resume != null ? 'Tiếp tục bài dở' : 'Bắt đầu luyện',
+        loading: _saving,
+        onPressed: !_saving && _canPractice(pair) &&
+                _progress.canSave && _progress.localError == null
+            ? () {
+                if (resume != null) {
+                  unawaited(_openAttempt(resume));
+                } else {
+                  unawaited(_start());
+                }
+              }
+            : null,
+      ));
+    }
+    if (_page == _IpaPage.result && a != null) {
+      return _fixedFooter(SecondaryButton(
+        label: 'Về cặp âm',
+        onPressed: _saving ? null : _back,
+      ));
+    }
+    return null;
+  }
+
+  Widget _fixedFooter(Widget button) => SafeArea(
+    top: false,
+    child: Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+              AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+              AppSpace.s12,
+              AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
+              AppSpace.s16),
+          child: SizedBox(width: double.infinity, child: button),
+        ),
+      ),
+    ),
+  );
+
   Widget _practiceFooter() {
     final a = _attempt!;
     return SafeArea(
@@ -1236,20 +1327,21 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           description: 'Xem lại những âm cần luyện thêm.'),
       const SizedBox(height: AppSpace.s20),
       _panel([
-        const Icon(Icons.task_alt_rounded, size: 40),
+        Icon(Icons.task_alt_rounded, size: 40, color: _success),
         const SizedBox(height: AppSpace.s12),
         Text('$correct/${a.questionIds.length}',
             textAlign: TextAlign.center,
             style: _type.displaySmall?.copyWith(
-                color: _colors.primary, fontWeight: FontWeight.bold)),
+                color: _success, fontWeight: FontWeight.bold)),
         Text(
             'câu đúng · ${(correct * 100 / a.questionIds.length).round()}% chính xác',
             textAlign: TextAlign.center),
         _note(a.parentId == null
             ? 'Lượt luyện cả cặp âm'
             : 'Lượt luyện lại câu sai · không thay kết quả bài trước'),
-      ], color: _colors.primaryContainer),
-      if (_canPractice(_pair!)) _syncNote(a.id),
+      ]),
+      if (_canPractice(_pair!) &&
+          _progress.statusFor(a.id) != IpaSyncStatus.saved) _syncNote(a.id),
       const SizedBox(height: AppSpace.s20),
       if (!contentMatches)
         _note(
@@ -1266,7 +1358,6 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       SecondaryButton(
           label: 'Làm lại cả bài',
           onPressed: _saving || !_canPractice(_pair!) ? null : () => _start()),
-      TextButton(onPressed: _back, child: const Text('Về cặp âm')),
       if (_actionError != null) _note(_actionError!, error: true),
       if (missed.isNotEmpty) ...[
         const LearningSection('Các câu cần luyện lại'),

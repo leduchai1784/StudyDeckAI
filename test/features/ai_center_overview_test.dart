@@ -115,6 +115,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AiCenterOverview), findsOneWidget);
     expect(find.text('Chưa khả dụng'), findsOneWidget);
+    // Even before owner changes, an old granted callback is no longer the
+    // current capability result after the route-return check denied access.
+    open();
+    await tester.pumpAndSettle();
+    expect(find.byType(AiTutorChatScreen), findsNothing);
     UserScope.instance.selectForTesting('ai-overview-b');
     await tester.pumpAndSettle();
     open();
@@ -122,5 +127,65 @@ void main() {
     expect(find.byType(AiTutorChatScreen), findsNothing);
     expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
     expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('RAG metadata retry is explicit, guarded and current at $width',
+        (tester) async {
+      final pending = Completer<bool>();
+      var checks = 0;
+      await render(tester, width, () {
+        checks++;
+        return switch (checks) {
+          1 => Future<bool>.error(StateError('fixture unavailable')),
+          2 => pending.future,
+          3 => Future.value(false),
+          _ => Future.value(true),
+        };
+      });
+      expect(checks, 1);
+      expect(find.text('Chưa khả dụng'), findsOneWidget);
+      final retry = find.widgetWithText(TextButton, 'Kiểm tra lại quyền học liệu');
+      await tester.ensureVisible(retry);
+      final stale = tester.widget<TextButton>(retry).onPressed!;
+      stale();
+      stale();
+      await tester.pump();
+      expect(checks, 2);
+      expect(find.text('Đang kiểm tra…'), findsOneWidget);
+      expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
+
+      // The previous owner has an in-flight positive result. Only the new
+      // owner's fresh explicitly checked capability can restore access.
+      UserScope.instance.selectForTesting('ai-overview-new');
+      await tester.pumpAndSettle();
+      expect(checks, 3);
+      pending.complete(true);
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa khả dụng'), findsOneWidget);
+      stale();
+      await tester.pumpAndSettle();
+      expect(checks, 3);
+      expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
+
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(checks, 4);
+      expect(find.text('Có quyền truy cập'), findsOneWidget);
+      expect(retry, findsNothing);
+      expect(tester.widget<InkWell>(ragTap()).onTap, isNotNull);
+      expect(find.byType(AiTutorChatScreen), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('unsupported origin never offers metadata retry to bypass gate',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AiCenterOverview()));
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa khả dụng'), findsOneWidget);
+    expect(find.text('Kiểm tra lại quyền học liệu'), findsNothing);
+    expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
   });
 }
