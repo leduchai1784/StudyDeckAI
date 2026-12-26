@@ -65,7 +65,7 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
         fresh,
         lease: lease.owner == null ? null : lease,
       );
-      if (!current()) return;
+      if (!mounted || !current()) return;
       await context.push('/flashcard-review', extra: arguments);
     } catch (_) {
       if (mounted && lease.isCurrent && ModalRoute.isCurrentOf(context) == true) {
