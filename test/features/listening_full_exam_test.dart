@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -14,6 +15,7 @@ import 'package:studydeck_ai/features/skills/listening/data/listening_full_exam_
 import 'package:studydeck_ai/features/skills/listening/models/listening_full_exam.dart';
 import 'package:studydeck_ai/features/skills/listening/models/listening_test_model.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/cambridge_tests_list_screen.dart';
+import 'package:studydeck_ai/features/skills/listening/screens/listening_full_exam_screen.dart';
 import 'package:studydeck_ai/services/listening_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -142,6 +144,66 @@ class _Server {
   }
 }
 
+// Deterministic media adapter: tests the real screen's prepare/resume boundary,
+// no plugin or external media requests. The production adapter uses
+// audioplayers for the exact server-loaded URL.
+class _AudioFixture {
+  final urls = <String>[];
+  final resumed = <String>[];
+  final rates = <double>[];
+  Completer<void>? preparation;
+  bool failResumeOnce = false;
+  ListeningFullExamAudio create() => _FixturePlayer(this);
+}
+
+class _FixturePlayer implements ListeningFullExamAudio {
+  _FixturePlayer(this.fixture);
+  final _AudioFixture fixture;
+  String? url;
+  bool stopped = false;
+
+  @override
+  Stream<Duration> get onDurationChanged => const Stream.empty();
+  @override
+  Stream<Duration> get onPositionChanged => const Stream.empty();
+  @override
+  Stream<void> get onPlayerComplete => const Stream.empty();
+
+  @override
+  Future<void> prepare(String value) async {
+    url = value;
+    fixture.urls.add(value);
+    final pending = fixture.preparation;
+    if (pending != null) await pending.future;
+  }
+
+  @override
+  Future<void> resume() async {
+    // Deliberately record every invocation, even after a stop: the screen,
+    // not the fixture, must reject stale source preparation.
+    if (fixture.failResumeOnce) {
+      fixture.failResumeOnce = false;
+      throw StateError('Fixture playback failure');
+    }
+    fixture.resumed.add(url!);
+  }
+
+  @override
+  Future<void> setPlaybackRate(double rate) async {
+    fixture.rates.add(rate);
+  }
+
+  @override
+  Future<void> stop() async {
+    stopped = true;
+  }
+
+  @override
+  Future<void> dispose() async {
+    stopped = true;
+  }
+}
+
 void main() {
   test('strict public Listening projection and exact all-40 identities', () {
     final exam = ListeningFullExam.fromPayload(payload());
@@ -192,9 +254,9 @@ void main() {
     expect(condition(), true);
   }
 
-  Future<void> open(WidgetTester tester, {GlobalKey? shot}) async {
+  Future<void> open(WidgetTester tester, {GlobalKey? shot, bool dark = false}) async {
     await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
         builder: (context, child) => shot == null
             ? child!
             : RepaintBoundary(key: shot, child: child),
@@ -231,8 +293,20 @@ void main() {
       expect(find.text('Nộp đề'), findsNothing);
     });
   }
+  void expectReadable(WidgetTester tester, Finder finder, Color background) {
+    final widget = tester.widget<Text>(finder);
+    final foreground = widget.style?.color ??
+        DefaultTextStyle.of(tester.element(finder)).style.color;
+    expect(foreground, isNotNull);
+    final f = foreground!.computeLuminance();
+    final b = background.computeLuminance();
+    final ratio = f > b ? (f + .05) / (b + .05) : (b + .05) / (f + .05);
+    expect(ratio, greaterThanOrEqualTo(4.5));
+  }
+
   for (final width in [320.0,390.0]) {
-    testWidgets('actual Cambridge route submits once, retries frozen answers and reviews at $width',
+    for (final dark in [false, true]) {
+    testWidgets('actual Cambridge route submits once, retries frozen answers and reviews at $width (${dark ? 'dark' : 'light'})',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width,844);
@@ -259,11 +333,11 @@ void main() {
         await tester.runAsync(() async {
           final image = await boundary.toImage(pixelRatio: 2);
           final png = await image.toByteData(format: ui.ImageByteFormat.png);
-          File('$capture/${width.toInt()}-$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+          File('$capture/${dark ? 'dark-' : ''}${width.toInt()}-$name.png').writeAsBytesSync(png!.buffer.asUint8List());
           image.dispose();
         });
       }
-      await open(tester, shot: shot);
+      await open(tester, shot: shot, dark: dark);
       final entry = find.text('Làm bài chấm điểm (40 câu)');
       await waitFor(tester, () => entry.evaluate().isNotEmpty);
       await tester.ensureVisible(entry);
@@ -275,7 +349,31 @@ void main() {
       final field = find.byKey(const ValueKey('listening-full-answer-1'));
       await waitFor(tester, () => field.evaluate().isNotEmpty);
       expect(find.text('Đã trả lời 0/40 câu'), findsOneWidget);
+      expect(find.text('Part 1'), findsOneWidget);
+      expect(find.text('Part 4'), findsOneWidget);
+      final partChip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Part 1'));
+      expect(partChip.selected, true);
+      expect(partChip.selectedColor, AppColors.sky);
+      expect(partChip.checkmarkColor, AppColors.ink);
+      expectReadable(tester, find.text('Part 1'), AppColors.sky);
       await frame('practice');
+      // Open settings without touching the media plugin or the fixture URL.
+      final callCountBeforeSettings = server.calls.length;
+      await tester.tap(find.byTooltip('Cài đặt âm thanh'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tốc độ'), findsOneWidget);
+      expect(find.text('Giọng đọc máy'), findsNothing);
+      await tester.tap(find.text('1.25x'));
+      await tester.pumpAndSettle();
+      final rateChip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '1.25x'));
+      expect(rateChip.selected, true);
+      expect(rateChip.selectedColor, AppColors.sky);
+      expect(rateChip.checkmarkColor, AppColors.ink);
+      expectReadable(tester, find.text('1.25x'), AppColors.sky);
+      await frame('settings');
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pumpAndSettle();
+      expect(server.calls.length, callCountBeforeSettings);
       await tester.ensureVisible(field);
       await tester.enterText(field,'fixture');
       await tester.pump();
@@ -286,6 +384,10 @@ void main() {
       await tester.tap(choice);
       await tester.pump();
       expect(find.text('Đã trả lời 2/40 câu'), findsOneWidget);
+      final answerChip = tester.widget<ChoiceChip>(choice);
+      expect(answerChip.selectedColor, AppColors.sky);
+      expect(answerChip.checkmarkColor, AppColors.ink);
+      expectReadable(tester, find.text('A. Option one'), AppColors.sky);
       await tester.tap(find.text('Nộp đề'));
       await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('Còn 38 câu bỏ trống.'),findsOneWidget);
@@ -301,6 +403,9 @@ void main() {
       expect(server.submissions[1],server.submissions[0]);
       expect(server.submissions[0],{questionId(1):'fixture',questionId(2):'A'});
       expect(find.text('Sai 1 • Bỏ trống 38'),findsOneWidget);
+      expect(find.text('2.5%'), findsOneWidget);
+      expectReadable(tester, find.text('2.5%'), AppColors.mint);
+      expect(find.text('Đã trả lời 2/40 câu'), findsOneWidget);
       await waitFor(tester, () => find.text('Tải lại đáp án').evaluate().isNotEmpty);
       await tester.tap(find.text('Tải lại đáp án'));
       await tester.pump();
@@ -308,13 +413,207 @@ void main() {
       expect(server.calls.where((c)=>c=='begin_listening_full_exam'),hasLength(1));
       expect(find.text('Đúng 1/40 câu'),findsOneWidget);
       await frame('summary');
+      // The review is a separate, read-only view of the validated receipt.
+      final callsBeforeReview = server.calls.length;
+      final wrong = find.text('Ôn 1 câu sai');
+      await tester.ensureVisible(wrong);
+      await tester.tap(wrong);
+      await tester.pumpAndSettle();
+      expect(find.text('Part 1 · Câu 2'), findsOneWidget);
+      expect(find.text('A. Option one'), findsOneWidget);
+      expect(find.text('B. Option two'), findsOneWidget);
+      expectReadable(tester, find.text('B. Option two'), AppColors.mint);
+      expectReadable(tester, find.text('A. Option one'),
+          (dark ? AppColors.dark : AppColors.light).errorContainer);
+      expect(find.text('1/1'), findsOneWidget);
+      expect(find.byTooltip('Nghe âm thanh gốc'), findsOneWidget);
+      await frame('review');
+      await tester.tap(find.text('Về tổng kết'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đúng 1/40 câu'), findsOneWidget);
+      final all = find.text('Xem lại tất cả');
+      await tester.ensureVisible(all);
+      await tester.tap(all);
+      await tester.pumpAndSettle();
+      expect(find.text('Part 1 · Câu 1'), findsOneWidget);
+      expect(find.text('1/40'), findsOneWidget);
+      await tester.tap(find.text('Câu tiếp theo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Part 1 · Câu 2'), findsOneWidget);
+      expect(find.text('2/40'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Đúng 1/40 câu'), findsOneWidget);
+      expect(server.calls.length, callsBeforeReview);
+      // Review must not introduce a new submit, receipt or review request.
+      expect(server.submissions, hasLength(2));
+      final wrongAgain = find.text('Ôn 1 câu sai');
+      await tester.ensureVisible(wrongAgain);
+      await tester.tap(wrongAgain);
+      await tester.pumpAndSettle();
       UserScope.instance.selectForTesting('other-synthetic-user');
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text('Đúng 1/40 câu'),findsNothing);
+      expect(find.text('Part 1 · Câu 2'), findsNothing);
+      expect(find.byTooltip('Nghe âm thanh gốc'), findsNothing);
       expect(find.textContaining('Cần phiên đăng nhập hiện tại'),findsOneWidget);
       expect(tester.takeException(),isNull);
     });
+    }
   }
+  testWidgets('scored Listening at 320dp large text can open and close settings',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    await open(tester);
+    final entry = find.text('Làm bài chấm điểm (40 câu)');
+    await waitFor(tester, () => entry.evaluate().isNotEmpty);
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await waitFor(tester, () => find.text('Part 1').evaluate().isNotEmpty);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    final settings = find.byTooltip('Cài đặt âm thanh');
+    await tester.scrollUntilVisible(settings, 100,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(find.text('Tốc độ'), findsOneWidget);
+    expect(find.text('Giọng đọc máy'), findsNothing);
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(server.submissions, isEmpty);
+  });
+  Future<void> openWithMedia(WidgetTester tester, _AudioFixture audio) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: ListeningFullExamScreen(
+        title: 'Synthetic Listening fixture',
+        repository: ListeningFullExamRepository(server.client),
+        audioFactory: audio.create,
+      ),
+    ));
+    await waitFor(tester, () => find.text('Part 1').evaluate().isNotEmpty);
+  }
+
+  testWidgets('validated wrong review replays exact original part, retry keeps receipt',
+      (tester) async {
+    final audio = _AudioFixture()..failResumeOnce = true;
+    await openWithMedia(tester, audio);
+    final field = find.byKey(const ValueKey('listening-full-answer-1'));
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'fixture');
+    await tester.pump();
+    tester.testTextInput.hide();
+    final choice = find.byKey(const ValueKey('listening-full-2-A'));
+    await tester.scrollUntilVisible(choice, 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(choice);
+    await tester.pump();
+    await tester.tap(find.text('Nộp đề'));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
+    await tester.pump();
+    await waitFor(tester, () => find.text('Ôn đáp án').evaluate().isNotEmpty);
+    final callsBefore = List.of(server.calls);
+    expect(server.submissions, hasLength(1));
+    expect(find.text('Đúng 1/40 câu'), findsOneWidget);
+    final wrong = find.text('Ôn 1 câu sai');
+    await tester.ensureVisible(wrong);
+    await tester.tap(wrong);
+    await tester.pumpAndSettle();
+    expect(find.text('Part 1 · Câu 2'), findsOneWidget);
+    final settings = find.byTooltip('Cài đặt âm thanh');
+    await tester.ensureVisible(settings);
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1.5x'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+
+    final play = find.byTooltip('Nghe âm thanh gốc');
+    final playButton = find.byWidgetPredicate((widget) => widget is IconButton &&
+        widget.tooltip == 'Nghe âm thanh gốc');
+    await tester.ensureVisible(play);
+    await tester.tap(play);
+    await tester.pump();
+    await waitFor(tester, () => find.textContaining('Không phát được âm thanh gốc').evaluate().isNotEmpty);
+    await waitFor(tester, () => tester.widget<IconButton>(playButton).onPressed != null);
+    expect(audio.urls, ['https://fixture.invalid/part1.mp3']);
+    expect(audio.resumed, isEmpty);
+    expect(find.textContaining('Không phát được âm thanh gốc'), findsOneWidget);
+    expect(find.byTooltip('Dừng âm thanh'), findsNothing);
+
+    await tester.tap(play);
+    await tester.pump();
+    await waitFor(tester, () => find.byTooltip('Dừng âm thanh').evaluate().isNotEmpty);
+    expect(audio.urls, List.filled(2, 'https://fixture.invalid/part1.mp3'));
+    expect(audio.resumed, ['https://fixture.invalid/part1.mp3']);
+    expect(audio.rates, [1.5]);
+    await tester.tap(find.byTooltip('Dừng âm thanh'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Về tổng kết'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đúng 1/40 câu'), findsOneWidget);
+    expect(server.calls, callsBefore);
+    expect(server.submissions, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pending original audio cannot resume after part or owner changes',
+      (tester) async {
+    final audio = _AudioFixture();
+    await openWithMedia(tester, audio);
+    // Hold preparation while switching Part 1 -> Part 2 -> Part 1.
+    // The fake player does not self-guard, so any stale resume fails the test.
+    audio.preparation = Completer<void>();
+    await tester.tap(find.byTooltip('Nghe âm thanh gốc'));
+    await tester.pump();
+    expect(audio.urls, ['https://fixture.invalid/part1.mp3']);
+    final part2 = find.widgetWithText(ChoiceChip, 'Part 2');
+    final part1 = find.widgetWithText(ChoiceChip, 'Part 1');
+    await tester.tap(part2);
+    await tester.pump();
+    expect(tester.widget<ChoiceChip>(part2).selected, true);
+    await tester.tap(part1);
+    await tester.pump();
+    expect(tester.widget<ChoiceChip>(part1).selected, true);
+    audio.preparation!.complete();
+    await tester.pumpAndSettle();
+    expect(audio.resumed, isEmpty);
+    expect(find.byTooltip('Dừng âm thanh'), findsNothing);
+    expect(find.textContaining('Không phát được âm thanh gốc'), findsNothing);
+
+    // A second pending preparation from a different Part is invalidated by
+    // the account generation. Its content and playback action must disappear.
+    await tester.tap(part2);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(part2).selected, true);
+    audio.preparation = Completer<void>();
+    await tester.tap(find.byTooltip('Nghe âm thanh gốc'));
+    await tester.pump();
+    expect(audio.urls.last, 'https://fixture.invalid/part2.mp3');
+    UserScope.instance.selectForTesting('another-owner');
+    await tester.pump();
+    audio.preparation!.complete();
+    await tester.pumpAndSettle();
+    expect(audio.resumed, isEmpty);
+    expect(find.byTooltip('Nghe âm thanh gốc'), findsNothing);
+    expect(find.textContaining('Cần phiên đăng nhập hiện tại'), findsOneWidget);
+    expect(server.submissions, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   test('own evidence zero is not missing and account switch denies access', () async {
     final repository = ListeningFullExamRepository(server.client);
     final evidence = await repository.evidence();
