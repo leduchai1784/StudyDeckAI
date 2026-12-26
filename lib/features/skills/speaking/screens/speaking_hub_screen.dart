@@ -21,6 +21,27 @@ class SpeakingHubScreen extends StatefulWidget {
 
 class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
   late final Future<void> _catalog = SpeakingForecastRepository.ensureLoaded();
+  bool _openingAi = false;
+
+  void _openAi() {
+    if (!mounted || _openingAi) return;
+    final router = GoRouter.of(context);
+    final source = GoRouterState.of(context).matchedLocation;
+    if (router.routerDelegate.currentConfiguration.last.matchedLocation !=
+        source) {
+      return;
+    }
+    // Unlike the native Navigator children, this GoRouter push can receive
+    // another tap from the old hub before the destination frame is painted.
+    _openingAi = true;
+    try {
+      router.push<void>('/ai/tools/speaking');
+    } finally {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openingAi = false;
+      });
+    }
+  }
 
   String _part1Description(List<SpeakingTopic> topics, bool basic) {
     final group =
@@ -179,9 +200,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
               iconColor: AppTheme.tintGreenText,
               title: 'Chấm Speaking AI',
               subtitle: 'Chưa khả dụng',
-              onTap: () {
-                context.push('/ai/tools/speaking');
-              },
+              onTap: _openAi,
             ),
             const SizedBox(height: 36),
           ],

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +19,8 @@ void main() {
   });
 
   Future<GoRouter> render(WidgetTester tester, double width,
-      Future<bool> Function() check) async {
+      Future<bool> Function() check,
+      {bool dark = false, double? scale}) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
     addTearDown(tester.view.reset);
@@ -31,11 +33,12 @@ void main() {
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(
-      theme: AppTheme.lightTheme,
+      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
       routerConfig: router,
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(width == 320 ? 1.5 : 1)),
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(scale ?? (width == 320 ? 1.5 : 1)),
+        ),
         child: child!,
       ),
     ));
@@ -90,6 +93,91 @@ void main() {
       expect(find.byType(AiCenterOverview), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Independent Tutor semantics at ${width}dp dark=$dark 150%',
+          (tester) async {
+        final handle = tester.ensureSemantics();
+        try {
+          final pending = Completer<bool>();
+          var checks = 0;
+          final router = await render(tester, width, () {
+            checks++;
+            return checks == 2 ? pending.future : Future.value(false);
+          }, dark: dark, scale: 1.5);
+
+          const ordinary = 'Mở hội thoại';
+          const retry = 'Kiểm tra lại quyền học liệu';
+          const materials = 'Hỏi theo học liệu';
+          final rag = find.semantics.byLabel(RegExp(materials));
+          final chat = find.semantics.byLabel(ordinary);
+          final retryButton = find.semantics.byLabel(retry);
+
+          void verify(String status, {bool granted = false, bool denied = false}) {
+            final node = rag.evaluate().single;
+            // The hero title must not inherit the materials button state.
+            expect(node.label, isNot(contains('AI Tutor')));
+            for (final label in [materials, 'RAG Tutor', status]) {
+              expect(label.allMatches(node.label).length, 1);
+            }
+            expect(node.flagsCollection.isButton, isTrue);
+            expect(node.flagsCollection.isEnabled,
+                granted ? Tristate.isTrue : Tristate.isFalse);
+            expect(node.getSemanticsData().hasAction(SemanticsAction.tap),
+                granted);
+            expect(retryButton.evaluate().length, denied ? 1 : 0);
+            for (final action in [chat, if (denied) retryButton]) {
+              final button = action.evaluate().single;
+              expect(button.id, isNot(node.id));
+              expect(button.flagsCollection.isButton, isTrue);
+              expect(button.flagsCollection.isEnabled, Tristate.isTrue);
+              expect(button.getSemanticsData().hasAction(SemanticsAction.tap),
+                  isTrue);
+              for (var parent = button.parent;
+                  parent != null;
+                  parent = parent.parent) {
+                expect(parent.flagsCollection.isEnabled, isNot(Tristate.isFalse));
+              }
+            }
+          }
+
+          // Keep both adjacent buttons inside the semantics viewport.
+          await Scrollable.ensureVisible(
+            tester.element(find.byKey(const ValueKey('ai-overview-rag'))),
+            alignment: 0.5,
+          );
+          await tester.pumpAndSettle();
+          verify('Chưa khả dụng', denied: true);
+          tester.semantics.tap(chat);
+          await tester.pumpAndSettle();
+          final screen = find.byType(AiTutorChatScreen);
+          expect(tester.widget<AiTutorChatScreen>(screen).initialMode, isNull);
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(checks, 1);
+          tester.semantics.tap(retryButton);
+          await tester.pumpAndSettle();
+          expect(checks, 2);
+          verify('Đang kiểm tra…');
+          pending.complete(true);
+          await tester.pumpAndSettle();
+          verify('Có quyền truy cập', granted: true);
+          tester.semantics.tap(rag);
+          await tester.pumpAndSettle();
+          expect(tester.widget<AiTutorChatScreen>(screen).initialMode,
+              'studydeck_materials');
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(checks, 3);
+          verify('Chưa khả dụng', denied: true);
+          expect(tester.takeException(), isNull);
+        } finally {
+          handle.dispose();
+        }
+      });
+    }
   }
 
   testWidgets('RAG checks capability, opens actual materials mode, and expires',
