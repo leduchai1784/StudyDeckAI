@@ -18,6 +18,7 @@ import 'package:studydeck_ai/services/grammar_score_repository.dart';
 import 'package:studydeck_ai/services/dictation_score_repository.dart';
 import 'package:studydeck_ai/services/reading_full_score_repository.dart';
 import 'package:studydeck_ai/features/skills/listening/models/ipa_practice_attempt.dart';
+import 'package:studydeck_ai/features/profile/widgets/skill_evidence_panel.dart';
 import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import '../support/ipa_practice_fixtures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -26,6 +27,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   Completer<void>? readingGate;
   final requests = <Uri>[];
+  final cloudErrors = <String, String>{};
   final ipaRequests = <Uri>[];
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -47,7 +49,34 @@ void main() {
         final owner = (uri.queryParameters['user_id'] ?? '').replaceFirst('eq.', '');
         final reading = uri.path.endsWith('/reading_results');
         if (reading && readingGate != null) await readingGate!.future;
+        final error = cloudErrors[reading ? 'reading' : 'listening'];
+        if (error != null) {
+          final status = switch (error) {
+            '42P01' || 'PGRST205' => 404,
+            '42501' => 403,
+            'PGRST301' => 401,
+            'PGRST000' => 503,
+            _ => 400,
+          };
+          return http.Response(jsonEncode({
+            'code': error,
+            'message': 'Synthetic response failure',
+            'details': null,
+            'hint': null,
+          }), status, request: request,
+              headers: {'content-type': 'application/json'});
+        }
         final results = <Map<String, Object>>[];
+        if (owner.startsWith('score-zero-') && reading) {
+          results.add({
+            'id': 'reading-zero',
+            'user_id': owner,
+            'score_origin': 'server_exact_v1',
+            'completed_at': '2026-12-23T10:00:00Z',
+            'score': 0,
+            'total_questions': 6,
+          });
+        }
         if (owner.startsWith('learner-') && reading) {
           results.add({
             'id': 'reading-1',
@@ -76,6 +105,7 @@ void main() {
     UserScope.instance.attach(Supabase.instance.client);
   });
   tearDownAll(() => Supabase.instance.dispose());
+  tearDown(() => cloudErrors.clear());
 
   Future<void> signIn(String owner) async {
     final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
@@ -369,6 +399,89 @@ void main() {
       expect(find.text('Chưa có điểm'), findsNWidgets(11));
       expect(ipaRequests, isEmpty);
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Shared score source absent is distinct from denial, local zero and empty at $width',
+        (tester) async {
+      await tester.runAsync(() async {
+        await signIn('score-zero-$width');
+        const id = '00000000-0000-4000-8000-000000000009';
+        await ReadingFullScoreRepository().record(
+          ReadingFullPracticeScore.fromOutcome(
+            examId: ReadingFullPracticeScore.testId,
+            attemptId: id,
+            answeredCount: 9,
+            receivedAt: DateTime.utc(2026, 12, 23),
+            outcome: {
+              'result_id': id,
+              'score': 0,
+              'total_questions': 40,
+              'band_score': null,
+              'score_origin': 'server_exact_v1',
+            },
+          ),
+        );
+      });
+      requests.clear();
+      cloudErrors['reading'] = width == 320 ? '42703' : 'PGRST205';
+      cloudErrors['listening'] = '42501';
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: width == 320 ? ThemeMode.dark : ThemeMode.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: SkillEvidencePanel(history: [], historyUnavailable: false),
+          ),
+        ),
+      ));
+
+      Future<void> flushReads() async {
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        }
+        await tester.pumpAndSettle();
+      }
+
+      Finder row(String label) => find.ancestor(
+        of: find.text(label), matching: find.byType(Column)).first;
+      void expectRow(String label, String summary) =>
+          expect(find.descendant(of: row(label), matching: find.text(summary)),
+              findsOneWidget);
+      await flushReads();
+      expectRow('Đọc', 'Nguồn điểm máy chủ chưa khả dụng');
+      expectRow('Nghe', 'Chưa tải được kết quả');
+      expectRow('Đọc 40 câu', '0/40 câu đúng');
+      expect(requests, hasLength(2));
+
+      // A schema cache/release can become available later. Existing manual
+      // refresh must still query, never convert a failure to empty/zero.
+      cloudErrors.clear();
+      final refresh = find.text('Làm mới kết quả');
+      await tester.ensureVisible(refresh);
+      await tester.tap(refresh);
+      await flushReads();
+      expectRow('Đọc', '0/6 câu đúng');
+      expectRow('Nghe', 'Chưa có điểm');
+      expectRow('Đọc 40 câu', '0/40 câu đúng');
+      expect(requests, hasLength(4));
+      expect(requests.every((uri) =>
+          uri.queryParameters['score_origin'] == 'eq.server_exact_v1' &&
+          uri.queryParameters['limit'] == '20' &&
+          !uri.queryParameters['select']!.contains('user_answers')), isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
     });
   }
 }
