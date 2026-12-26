@@ -513,16 +513,21 @@ void main() {
     await tester.pumpAndSettle();
 
     final play = find.byTooltip('Nghe âm thanh gốc');
+    final playButton = find.byWidgetPredicate((widget) => widget is IconButton &&
+        widget.tooltip == 'Nghe âm thanh gốc');
     await tester.ensureVisible(play);
     await tester.tap(play);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await waitFor(tester, () => find.textContaining('Không phát được âm thanh gốc').evaluate().isNotEmpty);
+    await waitFor(tester, () => tester.widget<IconButton>(playButton).onPressed != null);
     expect(audio.urls, ['https://fixture.invalid/part1.mp3']);
     expect(audio.resumed, isEmpty);
     expect(find.textContaining('Không phát được âm thanh gốc'), findsOneWidget);
     expect(find.byTooltip('Dừng âm thanh'), findsNothing);
 
     await tester.tap(play);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await waitFor(tester, () => find.byTooltip('Dừng âm thanh').evaluate().isNotEmpty);
     expect(audio.urls, List.filled(2, 'https://fixture.invalid/part1.mp3'));
     expect(audio.resumed, ['https://fixture.invalid/part1.mp3']);
     expect(audio.rates, [1.5]);
@@ -546,10 +551,14 @@ void main() {
     await tester.tap(find.byTooltip('Nghe âm thanh gốc'));
     await tester.pump();
     expect(audio.urls, ['https://fixture.invalid/part1.mp3']);
-    await tester.tap(find.text('Part 2'));
+    final part2 = find.widgetWithText(ChoiceChip, 'Part 2');
+    final part1 = find.widgetWithText(ChoiceChip, 'Part 1');
+    await tester.tap(part2);
     await tester.pump();
-    await tester.tap(find.text('Part 1'));
+    expect(tester.widget<ChoiceChip>(part2).selected, true);
+    await tester.tap(part1);
     await tester.pump();
+    expect(tester.widget<ChoiceChip>(part1).selected, true);
     audio.preparation!.complete();
     await tester.pumpAndSettle();
     expect(audio.resumed, isEmpty);
@@ -558,8 +567,9 @@ void main() {
 
     // A second pending preparation from a different Part is invalidated by
     // the account generation. Its content and playback action must disappear.
-    await tester.tap(find.text('Part 2'));
+    await tester.tap(part2);
     await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(part2).selected, true);
     audio.preparation = Completer<void>();
     await tester.tap(find.byTooltip('Nghe âm thanh gốc'));
     await tester.pump();
