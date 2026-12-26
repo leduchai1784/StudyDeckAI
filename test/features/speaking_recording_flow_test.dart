@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/speaking_forecast_repository.dart';
+import 'package:studydeck_ai/features/skills/speaking/models/speaking_model.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_hub_screen.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_part1_topics_screen.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_practice_screen.dart';
@@ -499,8 +500,13 @@ void main() {
       await frame('11b-cue-detail');
       await back();
       await first('Luyện tập');
+      expect(find.text('Part 2 · Cue Card'), findsOneWidget);
+      expect(find.text('0/${firstCueTopic.questions.length} câu đã xác nhận'),
+          findsOneWidget);
       expect(find.text('You should say:'), findsOneWidget);
       expect(find.text('Nghe câu hỏi'), findsOneWidget);
+      expect(find.text('Thời gian chuẩn bị'), findsOneWidget);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       await press('Nghe câu hỏi');
       await frame('12-cue');
       await press('Chuẩn bị · 01:00');
@@ -519,12 +525,22 @@ void main() {
       await startRecording();
       await tester.pump(const Duration(seconds: 12));
       expect(find.text('Nói · 00:12 / 02:00'), findsOneWidget);
+      expect(find.text('Thời gian chuẩn bị'), findsNothing);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       await frame('13b-speaking');
       await press('Dừng ghi âm');
       expect(find.textContaining('Đã có bản ghi âm'), findsOneWidget);
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      await press('Lưu câu và tiếp tục');
+      expect(find.text('Xác nhận & sang Part 3'), findsOneWidget);
+      expect(find.text('Ghi lại'), findsOneWidget);
+      expect(find.text('Thay tệp âm thanh'), findsOneWidget);
+      await press('Xác nhận & sang Part 3');
+      expect(find.text('Part 3 · Thảo luận'), findsOneWidget);
+      expect(find.text('Câu 1/${firstCueTopic.questions.length - 1}'), findsOneWidget);
+      expect(find.text('1/${firstCueTopic.questions.length} câu đã xác nhận'),
+          findsOneWidget);
+      expect(find.text('Thời gian chuẩn bị'), findsNothing);
       expect(find.text('Nói · 00:00 / 00:45'), findsOneWidget);
       expect(find.byTooltip('Gợi ý'), findsOneWidget);
       expect(find.text('You should say:'), findsNothing);
@@ -537,8 +553,10 @@ void main() {
           find.byType(TextField), 'An example for discussion.');
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      await press('Lưu câu và tiếp tục');
-      expect(find.textContaining('Câu 3/'), findsOneWidget);
+      await press('Xác nhận & tiếp tục');
+      expect(find.text('Câu 2/${firstCueTopic.questions.length - 1}'), findsOneWidget);
+      expect(find.text('2/${firstCueTopic.questions.length} câu đã xác nhận'),
+          findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
           isEmpty);
       expect(find.text('Nói · 00:00 / 00:45'), findsOneWidget);
@@ -552,11 +570,16 @@ void main() {
         tester.testTextInput.hide();
         await tester.pumpAndSettle();
         await press(i == questions.length - 1
-            ? 'Lưu câu và xem tổng kết'
-            : 'Lưu câu và tiếp tục');
+            ? 'Xác nhận & xem tổng kết'
+            : 'Xác nhận & tiếp tục');
       }
-      expect(find.text('Đã lưu ${questions.length}/${questions.length} câu'),
+      expect(find.text('Đã hoàn thành ${questions.length}/${questions.length} câu'),
           findsOneWidget);
+      expect(find.text('Part 2 · Cue Card'), findsOneWidget);
+      expect(find.text('Part 3 · ${questions.length - 1} câu thảo luận'),
+          findsOneWidget);
+      expect(tester.widget<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator)).value, 1);
       expect(
           find.text(
               '1 câu có âm thanh · ${questions.length - 1} câu có văn bản'),
@@ -585,9 +608,13 @@ void main() {
       await tester.enterText(find.byType(TextField), 'One example.');
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      expect(find.text('Tiến độ phiên: 0/1 câu đã lưu'), findsOneWidget);
-      await press('Lưu câu và xem tổng kết');
-      expect(find.text('Đã lưu 1/1 câu'), findsOneWidget);
+      expect(find.text('0/1 câu đã xác nhận'), findsOneWidget);
+      expect(find.text('Part 3 · Thảo luận'), findsOneWidget);
+      expect(find.text('Thời gian chuẩn bị'), findsNothing);
+      await press('Xác nhận & xem tổng kết');
+      expect(find.text('Đã hoàn thành 1/1 câu'), findsOneWidget);
+      expect(find.text('Part 3 · 1 câu thảo luận'), findsOneWidget);
+      expect(find.text('Part 2 · Cue Card'), findsNothing);
       expect(find.text(last.questionText), findsOneWidget);
       await frame('16-summary');
       await press(last.questionText);
@@ -604,6 +631,79 @@ void main() {
       expect(find.byType(SpeakingPracticeScreen), findsNothing);
       expect(find.byKey(const ValueKey('speaking-part23-catalog-list')),
           findsOneWidget);
+
+      // Recording can begin before the optional 60-second preparation ends.
+      // Confirming is impossible while recording/isPicking; it is independent
+      // of the recommended speaking duration, which is not a minimum.
+      await first('Luyện tập');
+      await press('Chuẩn bị · 01:00');
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('Chuẩn bị · 00:55'), findsOneWidget);
+      await startRecording();
+      expect(find.text('Thời gian chuẩn bị'), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Nói · 00:03 / 02:00'), findsOneWidget);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      await press('Dừng ghi âm');
+      expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+      expect(find.text('Ghi lại'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await press('Rời phiên');
+      expect(find.byType(SpeakingPracticeScreen), findsNothing);
+
+      // The legacy mixed route uses a single topic tagged partNumber=2, but
+      // its actual prompts span the three parts. All confirmed entries must
+      // be kept in the summary, including Part 1.
+      final mixed = SpeakingTopic(
+        id: 'mixed-speaking-fixture',
+        quarter: topic.quarter,
+        title: 'Phiên luyện ba phần',
+        titleVi: 'Phiên luyện ba phần',
+        categoryTag: topic.categoryTag,
+        bandTarget: 'Nội dung tham khảo',
+        partNumber: 2,
+        questions: [
+          topic.questions.first,
+          firstCueTopic.questions.first,
+          firstCueTopic.questions[1],
+        ],
+      );
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SpeakingPracticeScreen(topic: mixed),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Part 1 · Phỏng vấn ngắn'), findsOneWidget);
+      expect(find.text('Part 1–3'), findsOneWidget);
+      expect(find.text('0/3 câu đã xác nhận'), findsOneWidget);
+      expect(find.text('Thời gian chuẩn bị'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'Short mixed answer.');
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await press('Xác nhận & sang Part 2');
+      expect(find.text('Part 2 · Cue Card'), findsOneWidget);
+      expect(find.text('Thời gian chuẩn bị'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Long mixed answer.');
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await press('Xác nhận & sang Part 3');
+      expect(find.text('Part 3 · Thảo luận'), findsOneWidget);
+      expect(find.text('Thời gian chuẩn bị'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'Discussion mixed answer.');
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await press('Xác nhận & xem tổng kết');
+      expect(find.text('Đã hoàn thành 3/3 câu'), findsOneWidget);
+      expect(find.text('Part 1 · 1 câu hỏi ngắn'), findsOneWidget);
+      expect(find.text('Part 2 · Cue Card'), findsOneWidget);
+      expect(find.text('Part 3 · 1 câu thảo luận'), findsOneWidget);
+      expect(find.text('0 câu có âm thanh · 3 câu có văn bản'), findsOneWidget);
+      await press(topic.questions.first.questionText);
+      expect(find.text('Short mixed answer.'), findsOneWidget);
+      await press('Về tổng kết');
+      await press('Về danh sách chủ đề');
 
       // Native upload selection stub copies a real fixture into account-scoped
       // temporary storage. Audio playback is the mocked platform channel.
@@ -634,7 +734,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Private answer from account A.');
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      await press('Lưu câu và xem tổng kết');
+      await press('Xác nhận & xem tổng kết');
       expect(find.text('1 câu có âm thanh · 1 câu có văn bản'), findsOneWidget);
       await press(scopeTopic.questions.last.questionText);
       expect(find.text('Private answer from account A.'), findsOneWidget);
