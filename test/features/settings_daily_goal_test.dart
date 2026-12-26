@@ -17,7 +17,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  var requests = 0;
+  final requests = <http.Request>[];
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await Supabase.initialize(
@@ -26,7 +26,7 @@ void main() {
       authOptions: const FlutterAuthClientOptions(
           autoRefreshToken: false, detectSessionInUri: false),
       httpClient: MockClient((request) async {
-        requests++;
+        requests.add(request);
         return http.Response('{}', 503, request: request);
       }),
     );
@@ -88,6 +88,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    // UserScope owns the real session-expiry timer. Clear the fixture lease
+    // and force its session read so fake-clock timers cannot leak into the
+    // next widget test. No live auth operation is involved.
+    UserScope.instance.blockForSignOut(Supabase.instance.client);
+    expect(UserScope.instance.owner, isNull);
+    await tester.pumpAndSettle();
+  }
+
   Finder sheetText(String value) => find.descendant(
       of: find.byType(BottomSheet), matching: find.text(value));
   final durationRow = find.text('Thời gian học mỗi ngày');
@@ -132,11 +142,15 @@ void main() {
 
       await tap(tester, durationRow);
       await tap(tester, sheetText('30 phút'));
-      final before = requests;
+      final before = requests.length;
       await tap(tester, sheetText('Lưu mục tiêu'));
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.text('30 phút/ngày'), findsOneWidget);
-      expect(requests, before);
+      // The mounted Profile can refresh its existing read-only account
+      // presentation when the shared preference notifier fires. The edit
+      // itself has no backend write (the direct Settings test checks zero
+      // requests during the same save, without a mounted Profile).
+      expect(requests.skip(before).every((r) => r.method == 'GET'), isTrue);
       final updated = await RoadmapPreferencesService().load();
       expect(updated.minutes, 30);
       expect(updated.savedGoal, dark ? 'Xây nền tảng' : null);
@@ -154,6 +168,7 @@ void main() {
       expect(tester.widget<ProfileFoundation>(profile)
           .data.studyTime.milliseconds, 0);
       expect(tester.takeException(), isNull);
+      await close(tester);
     });
   }
 
@@ -182,6 +197,7 @@ void main() {
     expect(prefs.getString(oldStorage.namespace!), original);
     expect((await RoadmapPreferencesService().load()).minutes, 15);
     expect(tester.takeException(), isNull);
+    await close(tester);
   });
 
   testWidgets('duration read error retries only the current setting',
@@ -197,12 +213,21 @@ void main() {
     final storage = UserScopedStorage();
     await storage.run(() async =>
         (await storage.open()).setInt('roadmap.minutes', 10));
-    final before = requests;
+    final before = requests.length;
     await tap(tester, durationRow);
     expect(find.text('10 phút/ngày'), findsOneWidget);
     expect(find.byType(BottomSheet), findsNothing);
-    expect(requests, before);
+    expect(requests.length, before);
+    // A direct Settings edit, with no Profile/other tab mounted, uses only
+    // the device preference setter and therefore sends no HTTP at all.
+    await tap(tester, durationRow);
+    await tap(tester, sheetText('30 phút'));
+    await tap(tester, sheetText('Lưu mục tiêu'));
+    expect(find.text('30 phút/ngày'), findsOneWidget);
+    expect((await RoadmapPreferencesService().load()).minutes, 30);
+    expect(requests.length, before);
     expect(tester.takeException(), isNull);
+    await close(tester);
   });
 
   testWidgets('guest daily goal is not editable and requests no private data',
@@ -210,14 +235,15 @@ void main() {
     await tester.runAsync(() => signIn('daily-goal-prior'));
     UserScope.instance.blockForSignOut(Supabase.instance.client);
     await tester.pump();
-    final before = requests;
+    final before = requests.length;
     await open(tester, path: '/settings');
     expect(find.text('Đăng nhập để chỉnh'), findsOneWidget);
     final row = find.ancestor(
         of: durationRow, matching: find.byType(InkWell)).first;
     expect(tester.widget<InkWell>(row).onTap, isNull);
     expect(find.byType(BottomSheet), findsNothing);
-    expect(requests, before);
+    expect(requests.length, before);
     expect(tester.takeException(), isNull);
+    await close(tester);
   });
 }
