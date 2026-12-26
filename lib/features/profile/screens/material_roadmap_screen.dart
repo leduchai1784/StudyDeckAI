@@ -1352,10 +1352,14 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         Text(module.module.label,
             style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 12),
-        Text(
-            '${module.completed}/${all.length} học liệu đã theo dõi hoàn thành'),
-        const SizedBox(height: 12),
-        LearningProgressBar(value: module.fraction),
+        // The retry panel below owns read errors.
+        if (module.error == null) ...[
+          Text(module.completionSummary),
+          if (module.unknownCount == 0) ...[
+            const SizedBox(height: 12),
+            LearningProgressBar(value: module.fraction),
+          ],
+        ],
         if (module.fraction != null) ...[
           const SizedBox(height: 8),
           Text('${(module.fraction! * 100).round()}%'),
@@ -1454,11 +1458,12 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             onPressed: _opening ? null : () => _resume(a),
             child: _opening
                 ? const CustomLoading()
-                : Text(a.finished
-                    ? 'Ôn lại'
-                    : a.status == MaterialProgressStatus.notStarted
-                        ? 'Học ngay'
-                        : 'Tiếp tục học')),
+                : Text(switch (a.status) {
+                    MaterialProgressStatus.unavailable
+                        when a.ipaCategoryId != null => 'Mở cặp âm',
+                    MaterialProgressStatus.notStarted => 'Học ngay',
+                    _ => a.finished ? 'Ôn lại' : 'Tiếp tục học',
+                  })),
       if (!a.canOpen)
         _panel([
           const ProgressStatusIndicator(MaterialProgressStatus.unavailable),
