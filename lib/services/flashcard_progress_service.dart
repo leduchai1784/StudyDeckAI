@@ -1218,7 +1218,8 @@ class FlashcardProgressService {
             .toList();
         if (strict &&
             (words.any((word) => word.id <= 0) ||
-                words.map((word) => word.id).toSet().length != words.length)) {
+                words.map((word) => (word.customDeckId ?? 'default_personal', word.id))
+                    .toSet().length != words.length)) {
           throw const FormatException('Ambiguous personal word inventory');
         }
         return words;

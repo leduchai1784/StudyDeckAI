@@ -129,6 +129,27 @@ void main() {
     expect(await _readRaw(_decks), 'broken-deck-inventory');
   });
 
+  test('legacy equal IDs in different exact decks remain readable', () async {
+    final service = FlashcardProgressService();
+    final first = await service.createCustomDeck(name: 'A');
+    final second = await service.createCustomDeck(name: 'B');
+    await _writeRaw(_words, jsonEncode([
+      {'id': 7, 'title': 'word A', 'custom_deck_id': first.id},
+      {'id': 7, 'title': 'word B', 'custom_deck_id': second.id},
+    ]));
+    expect(await service.getCustomWords(strict: true), hasLength(2));
+    final before = await _readRaw(_words);
+    expect(await service.getVerifiedPersonalReviewedCounts({
+      first.id: {7}, second.id: {7}, 'default_personal': <int>{},
+    }), isNull);
+    expect(await _readRaw(_words), before);
+    await _writeRaw(_words, jsonEncode([
+      {'id': 7, 'title': 'word A', 'custom_deck_id': first.id},
+      {'id': 7, 'title': 'duplicate', 'custom_deck_id': first.id},
+    ]));
+    await expectLater(service.getCustomWords(strict: true), throwsFormatException);
+  });
+
   test('read-only exact reviewed progress uses the current deck ledger', () async {
     final service = FlashcardProgressService(now: () => DateTime.utc(2026));
     final deck = await service.createCustomDeck(name: 'Review deck');
