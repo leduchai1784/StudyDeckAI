@@ -567,9 +567,12 @@ class _CourseListScreenState extends State<CourseListScreen> {
                                 minHeight: 6,
                                 borderRadius:
                                     BorderRadius.circular(AppRadius.small),
-                                backgroundColor: colors.outlineVariant,
-                                valueColor: const AlwaysStoppedAnimation<Color>(
-                                    AppTheme.success),
+                                backgroundColor: Theme.of(context).brightness == Brightness.dark
+                                    ? colors.surfaceContainerHighest
+                                    : colors.outlineVariant,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                    Theme.of(context).brightness == Brightness.dark
+                                        ? colors.primary : AppTheme.success),
                               ),
                             ),
                           ],
@@ -698,7 +701,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
                             if (isCompleted)
                               Text('Đã xong',
                                   style: type.labelMedium?.copyWith(
-                                      color: AppTheme.success)),
+                                      color: Theme.of(context).brightness == Brightness.dark
+                                          ? colors.primary : AppTheme.success)),
                           ],
                         ),
                       ],
@@ -719,6 +723,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
   Widget _buildAdvancedProgress() {
     final known = _completedIds;
     final total = _allAdvLessons.length;
+    final colors = AppColors.of(context);
     final type = Theme.of(context).textTheme;
     if (known == null) {
       return Text('Chưa xác minh tiến độ', style: type.bodySmall);
@@ -738,7 +743,11 @@ class _CourseListScreenState extends State<CourseListScreen> {
             value: total == 0 ? 0 : completed / total,
             minHeight: 6,
             borderRadius: BorderRadius.circular(AppRadius.small),
-            valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.success),
+            backgroundColor: Theme.of(context).brightness == Brightness.dark
+                ? colors.surfaceContainerHighest : colors.outlineVariant,
+            valueColor: AlwaysStoppedAnimation<Color>(
+                Theme.of(context).brightness == Brightness.dark
+                    ? colors.primary : AppTheme.success),
           ),
         ),
       ],

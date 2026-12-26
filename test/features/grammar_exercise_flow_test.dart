@@ -629,6 +629,7 @@ void main() {
     Size size,
     double scale, {
     List<RouteBase>? routes,
+    ThemeData? theme,
   }) async {
     await tester.runAsync(() async {
       final fonts = FontLoader('BeVietnamPro');
@@ -651,7 +652,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(
-        theme: AppTheme.lightTheme,
+        theme: theme ?? AppTheme.lightTheme,
         routerConfig: router,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
@@ -1162,6 +1163,36 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('Grammar lesson progress contrast $width $brightness',
+          (tester) async {
+        final router = await open(tester, '/learning', Size(width, 844), 1,
+            theme: brightness == Brightness.dark
+                ? AppTheme.darkTheme : AppTheme.lightTheme);
+        router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+        await settle(tester);
+        void readable(LinearProgressIndicator indicator) {
+          final foreground = indicator.color ?? indicator.valueColor!.value!;
+          final values = [foreground.computeLuminance(),
+            indicator.backgroundColor!.computeLuminance()]..sort();
+          expect((values.last + 0.05) / (values.first + 0.05),
+              greaterThanOrEqualTo(3));
+        }
+        final theory = find.byWidgetPredicate((widget) =>
+            widget is LinearProgressIndicator &&
+                widget.semanticsLabel == 'Tiến độ xem lý thuyết');
+        readable(tester.widget<LinearProgressIndicator>(theory));
+        await toPractice(tester);
+        final exercise = find.byWidgetPredicate((widget) =>
+            widget is LinearProgressIndicator &&
+                widget.semanticsLabel == 'Tiến độ trả lời');
+        readable(tester.widget<LinearProgressIndicator>(exercise));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('All-correct summary returns to the lesson with no retry', (
     tester,
   ) async {
@@ -1663,7 +1694,8 @@ void main() {
       final store = _FailGrammarCompletionOnce(throwOnFailure: throwOnFailure);
       SharedPreferencesStorePlatform.instance = store;
       addTearDown(() => SharedPreferencesStorePlatform.instance = originalStore);
-      final router = await open(tester, '/learning', Size(width, height), scale);
+      final router = await open(tester, '/learning', Size(width, height), scale,
+          theme: width == 320 ? AppTheme.darkTheme : AppTheme.lightTheme);
       router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
       await settle(tester);
       await toPractice(tester);
@@ -1701,7 +1733,20 @@ void main() {
       final beforeRetry = List.of(calls);
       await rapidTaps(tester, find.text('Thử lại lưu tiến độ'));
       expect(find.text('Chưa lưu được tiến độ bài học.'), findsNothing);
-      expect(find.textContaining('Tiến độ đã được ghi nhận'), findsOneWidget);
+      final message = find.textContaining('Tiến độ đã được ghi nhận');
+      expect(message, findsOneWidget);
+      final snack = find.ancestor(of: message, matching: find.byType(SnackBar));
+      final background = tester.widget<SnackBar>(snack).backgroundColor!;
+      final icon = tester.widget<Icon>(find.descendant(of: snack,
+          matching: find.byIcon(Icons.check_circle_rounded)));
+      for (final (foreground, minimum) in [
+        (tester.widget<Text>(message).style!.color!, 4.5),
+        (icon.color!, 3.0),
+      ]) {
+        final values = [foreground.computeLuminance(), background.computeLuminance()]..sort();
+        expect((values.last + 0.05) / (values.first + 0.05),
+            greaterThanOrEqualTo(minimum));
+      }
       expect(await RoadmapProgressService().getAllCompletedLessonIds(),
           contains('grm_test'));
       expect(await RoadmapProgressService().getTodayCompletedLessonIds(),
