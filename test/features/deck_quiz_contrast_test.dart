@@ -90,10 +90,18 @@ void main() {
       await tester.runAsync(() async {
         await tester.tap(find.text('Open quiz'));
         await tester.pump();
-        await Future<void>.delayed(const Duration(milliseconds: 150));
       });
-      await tester.pumpAndSettle();
+      // JSON/catalog hydration can outlast a fixed real-time delay on a
+      // busy CI runner. Give both the platform and widget zones a bounded
+      // chance to complete; still require the real question to appear.
+      for (var i = 0; i < 100 &&
+          find.text('Câu 1 / 2').evaluate().isEmpty; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.text('Câu 1 / 2'), findsOneWidget);
+      await tester.pumpAndSettle();
       String currentWord() => _meanings.keys.singleWhere(
           (word) => find.text(word).evaluate().isNotEmpty);
       final first = currentWord();

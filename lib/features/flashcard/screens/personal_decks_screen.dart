@@ -28,6 +28,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
   bool _loadError = false;
   List<UserCustomDeck> _decks = [];
   Map<String, List<EduWord>> _wordsByDeck = {};
+  Map<String, int>? _reviewedByDeck;
+  bool _navigating = false;
+  bool _editing = false;
 
   final List<Color> _presetColors = [
     const Color(0xff136276),
@@ -52,6 +55,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
     setState(() {
       _decks = [];
       _wordsByDeck = {};
+      _reviewedByDeck = null;
       _isLoading = false;
       _loadError = false;
     });
@@ -75,9 +79,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
 
     try {
       final service = _progressService;
-      final decks = await service.getCustomDecks();
+      final decks = await service.getCustomDecks(strict: true);
       if (!current()) return;
-      final allCustomWords = await service.getCustomWords();
+      final allCustomWords = await service.getCustomWords(strict: true);
       if (!current()) return;
 
       final Map<String, List<EduWord>> map = {};
@@ -87,8 +91,13 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
             .toList();
       }
 
+      final reviewed = await service.getVerifiedPersonalReviewedCounts({
+        for (final entry in map.entries)
+          entry.key: entry.value.map((word) => word.id).toSet(),
+      });
       if (current()) {
         setState(() {
+          _reviewedByDeck = reviewed;
           _decks = decks;
           _wordsByDeck = map;
           _isLoading = false;
@@ -105,354 +114,98 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
   }
 
   Future<void> _showCreateDeckSheet([UserCustomDeck? deckToEdit]) async {
-    if (!_authorized) return;
-    final nameController = TextEditingController(text: deckToEdit?.name ?? '');
-    final descController =
-        TextEditingController(text: deckToEdit?.description ?? '');
-    int selectedColor =
-        deckToEdit?.colorValue ?? _presetColors.first.toARGB32();
-
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.of(context).surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
-      ),
-      builder: (ctx) {
-        return ListenableBuilder(
-          listenable: UserScope.instance,
-          builder: (context, _) {
-            if (!_authorized) return _expiredSheet(ctx);
-            return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Padding(
-                padding: EdgeInsets.only(
-                    bottom: MediaQuery.viewInsetsOf(context).bottom),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Handle
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: AppColors.of(context)
-                                .outlineVariant
-                                .withValues(alpha: 0.6),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.s16),
-
-                      Text(
-                        deckToEdit == null
-                            ? 'Tạo Bộ Thẻ (Deck) Mới'
-                            : 'Chỉnh Sửa Bộ Thẻ',
-                        style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.of(context).onSurface,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Tạo không gian riêng để lưu từ vựng theo từng chủ đề hoặc mục tiêu học tập.',
-                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                            color: AppColors.of(context).onSurfaceVariant),
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Tên Deck
-                      Text(
-                        'TÊN BỘ THẺ *',
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelMedium!
-                            .copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.of(context).outline),
-                      ),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: nameController,
-                        autofocus: deckToEdit == null,
-                        decoration: InputDecoration(
-                          hintText:
-                              'Ví dụ: IELTS Speaking, Giao tiếp hàng ngày...',
-                          hintStyle: Theme.of(context)
-                              .textTheme
-                              .bodyMedium!
-                              .copyWith(color: AppColors.of(context).outline),
-                          filled: true,
-                          fillColor: AppColors.of(context).surfaceContainerLow,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
-                          border: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.input),
-                            borderSide: BorderSide(
-                                color: AppColors.of(context)
-                                    .outline),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.input),
-                            borderSide: BorderSide(
-                                color: AppColors.of(context)
-                                    .outline),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.input),
-                            borderSide: BorderSide(
-                                color: AppColors.of(context).primary,
-                                width: 1.5),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Mô tả Deck
-                      Text(
-                        'MÔ TẢ / CHỦ ĐỀ',
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelMedium!
-                            .copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.of(context).onSurfaceVariant),
-                      ),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: descController,
-                        maxLines: 2,
-                        decoration: InputDecoration(
-                          hintText: 'Nhập ghi chú hoặc mô tả ngắn...',
-                          hintStyle: Theme.of(context)
-                              .textTheme
-                              .bodyMedium!
-                              .copyWith(
-                                  color:
-                                      AppColors.of(context).onSurfaceVariant),
-                          filled: true,
-                          fillColor: AppColors.backgroundOf(context),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
-                          border: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.input),
-                            borderSide: BorderSide(
-                                color: AppColors.of(context).outline),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.input),
-                            borderSide: BorderSide(
-                                color: AppColors.of(context).outline),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.input),
-                            borderSide: BorderSide(
-                                color: AppColors.of(context).primary,
-                                width: 1.5),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Chọn màu đại diện
-                      Text(
-                        'MÀU ĐẠI DIỆN',
-                        style: Theme.of(context)
-                            .textTheme
-                            .labelMedium!
-                            .copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.of(context).outline),
-                      ),
-                      const SizedBox(height: AppSpace.s8),
-                      Wrap(
-                        runSpacing: 8,
-                        children: _presetColors.map((color) {
-                          final val = color.toARGB32();
-                          final isSelected =
-                              AppColors.deckAccent(selectedColor) == color;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 12.0),
-                            child: InkWell(
-                              onTap: () =>
-                                  setSheetState(() => selectedColor = val),
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: color,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.small),
-                                  border: isSelected
-                                      ? Border.all(
-                                          color: AppColors.of(context).outline, width: 2.5)
-                                      : Border.all(
-                                          color: AppColors.of(context).outlineVariant,
-                                          width: 1.5),
-                                  boxShadow: isSelected
-                                      ? const [AppColors.cardShadow]
-                                      : [],
-                                ),
-                                child: isSelected
-                                    ? Icon(Icons.check,
-                                        color: readableDeckForeground(
-                                            AppColors.ink, color, minimum: 3),
-                                        size: AppDimensions.iconSmall)
-                                    : null,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 22),
-
-                      // Nút Lưu
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            final name = nameController.text.trim();
-                            final description = descController.text.trim();
-                            if (name.isEmpty || !_authorized) return;
-
-                            Navigator.pop(ctx);
-
-                            try {
-                              final service = _progressService;
-                              if (deckToEdit == null) {
-                                await service.createCustomDeck(
-                                  name: name,
-                                  description: description,
-                                  colorValue: selectedColor,
-                                );
-                              } else {
-                                final all = await service.getCustomDecks();
-                                if (!_authorized) return;
-                                final idx = all
-                                    .indexWhere((d) => d.id == deckToEdit.id);
-                                if (idx != -1) {
-                                  all[idx] = deckToEdit.copyWith(
-                                    name: name,
-                                    description: description,
-                                    colorValue: selectedColor,
-                                  );
-                                  await service.saveCustomDecks(all);
-                                }
-                              }
-                              await _loadDecksAndWords();
-                            } catch (_) {
-                              if (mounted && _authorized) {
-                                ScaffoldMessenger.of(this.context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                        'Không thể lưu bộ thẻ trên thiết bị. Vui lòng thử lại.'),
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.button)),
-                          ),
-                          child: Text(
-                            deckToEdit == null
-                                ? 'Tạo Bộ Thẻ Mới'
-                                : 'Lưu Thay Đổi',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium!
-                                .copyWith(
-                                  color: AppColors.ink,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ));
-          },
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _expiredSheet(BuildContext context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.s16),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Phiên đăng nhập đã thay đổi.'),
-            TextButton(onPressed: () => Navigator.pop(context),
-                child: const Text('Đóng')),
-          ]),
+    if (!_authorized || _editing || _navigating || _isLoading) return;
+    setState(() => _editing = true);
+    try {
+      final saved = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        isDismissible: false,
+        enableDrag: false,
+        useSafeArea: true,
+        backgroundColor: AppColors.of(context).surfaceContainerLowest,
+        builder: (_) => _DeckEditorSheet(
+          lease: _lease,
+          service: _progressService,
+          deck: deckToEdit,
+          presetColors: _presetColors,
         ),
       );
+      if (saved == true && mounted && _authorized) await _loadDecksAndWords();
+    } finally {
+      if (mounted && _authorized) setState(() => _editing = false);
+    }
+  }
 
   Future<void> _navigateToAddWord([String? deckId]) async {
-    if (!_authorized) return;
-    final res = await context.push<bool>(
-      '/create-flashcard',
-      extra: {'preselectedDeckId': deckId},
-    );
-    if (res == true && mounted && _authorized) {
-      _loadDecksAndWords();
+    if (!_authorized || _navigating || _editing || _isLoading) return;
+    setState(() => _navigating = true);
+    try {
+      await context.push<bool>(
+        '/create-flashcard',
+        extra: {'preselectedDeckId': deckId},
+      );
+      // Creating a deck from the add-word form may persist even if the form
+      // is later cancelled. Always refresh this exact account on return.
+      if (mounted && _authorized) await _loadDecksAndWords();
+    } finally {
+      if (mounted && _authorized) setState(() => _navigating = false);
     }
   }
 
-  void _reviewDeck(UserCustomDeck deck, List<EduWord> words) {
-    if (!_authorized) return;
+  Future<void> _reviewDeck(UserCustomDeck deck, List<EduWord> words) async {
+    if (!_authorized || _navigating || _editing || _isLoading) return;
     if (words.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-              'Bộ thẻ "${deck.name}" chưa có từ nào. Hãy thêm từ vựng trước nhé!'),
-          behavior: SnackBarBehavior.floating,
-          action: SnackBarAction(
-            label: 'Thêm ngay',
-            textColor: Colors.amber,
-            onPressed: () => _navigateToAddWord(deck.id),
-          ),
-        ),
-      );
+      await _navigateToAddWord(deck.id);
       return;
     }
-
-    context.push(
-      '/flashcard-review',
-      extra: {
-        'level': 'PERSONAL',
-        'personalDeckId': deck.id,
-        'personalLease': _lease,
-        'levelTitle': deck.name,
-        'mode': 'study',
-        'customWords': words,
-      },
-    ).then((_) => _loadDecksAndWords());
+    setState(() => _navigating = true);
+    try {
+      // Re-read the exact source rather than entering on the displayed
+      // snapshot if a different view changed its membership.
+      final decks = await _progressService.getCustomDecks(strict: true);
+      final freshDeck = decks.where((item) => item.id == deck.id).firstOrNull;
+      final fresh = (await _progressService.getCustomWords(strict: true))
+          .where((word) => (word.customDeckId ?? 'default_personal') == deck.id)
+          .toList();
+      if (!mounted || !_authorized ||
+          ModalRoute.of(context)?.isCurrent != true) return;
+      if (freshDeck == null || fresh.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Bộ thẻ đã thay đổi. Hãy kiểm tra lại danh sách.'),
+        ));
+        await _loadDecksAndWords();
+        return;
+      }
+      await context.push(
+        '/flashcard-review',
+        extra: {
+          'level': 'PERSONAL',
+          'personalDeckId': freshDeck.id,
+          'personalLease': _lease,
+          'levelTitle': freshDeck.name,
+          'mode': 'study',
+          'customWords': fresh,
+        },
+      );
+      if (mounted && _authorized) await _loadDecksAndWords();
+    } catch (_) {
+      if (mounted && _authorized) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Chưa xác nhận được bộ thẻ. Vui lòng thử lại.'),
+        ));
+      }
+    } finally {
+      if (mounted && _authorized) setState(() => _navigating = false);
+    }
   }
 
   Future<void> _confirmDeleteDeck(UserCustomDeck deck) async {
-    if (!_authorized) return;
+    if (!_authorized || _editing || _navigating || _isLoading ||
+        _decks.length < 2) return;
     final words = _wordsByDeck[deck.id] ?? [];
+    setState(() => _editing = true);
+    try {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => ListenableBuilder(
@@ -469,8 +222,8 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
         title: Text('Xoá bộ thẻ "${deck.name}"?'),
         content: Text(
           words.isNotEmpty
-              ? 'Bộ thẻ này đang chứa ${words.length} từ vựng. Bạn có chắc chắn muốn xoá bộ thẻ này không?'
-              : 'Bạn có chắc chắn muốn xoá bộ thẻ này không?',
+              ? 'Bộ thẻ này có ${words.length} từ. Xoá bộ thẻ khỏi danh sách; từ và kết quả học cũ vẫn được giữ trên thiết bị.'
+              : 'Xoá bộ thẻ khỏi danh sách? Kết quả học cũ vẫn được giữ.',
         ),
         actions: [
           TextButton(
@@ -507,6 +260,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
         }
       }
     }
+    } finally {
+      if (mounted && _authorized) setState(() => _editing = false);
+    }
   }
 
   @override
@@ -533,14 +289,6 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
               ),
         ),
         centerTitle: false,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.create_new_folder_outlined,
-                color: AppColors.of(context).primary),
-            tooltip: 'Tạo Deck mới',
-            onPressed: _authorized ? () => _showCreateDeckSheet() : null,
-          ),
-        ],
       ),
       body: ResponsiveContent(
           child: !_authorized
@@ -565,7 +313,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                               compact: true,
                               children: [
                                 ElevatedButton.icon(
-                                    onPressed: () => _showCreateDeckSheet(),
+                                    onPressed: _editing || _navigating ? null : () => _showCreateDeckSheet(),
                                     icon: const Icon(Icons.add_rounded,
                                         size: AppDimensions.iconSmall),
                                     label: const Text('Tạo Deck mới'),
@@ -583,7 +331,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                     ),
                                   ),
                                 OutlinedButton.icon(
-                                    onPressed: () => _navigateToAddWord(),
+                                    onPressed: _editing || _navigating ? null : () => _navigateToAddWord(),
                                     icon: const Icon(Icons.post_add_rounded,
                                         size: AppDimensions.iconSmall),
                                     label: const Text('Thêm từ vựng'),
@@ -604,7 +352,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
 
                             // Section Title
                             Text(
-                              'DANH SÁCH BỘ THẺ CỦA BẠN',
+                              '${_decks.length} bộ thẻ · Trên thiết bị này',
                               style: Theme.of(context)
                                   .textTheme
                                   .labelMedium!
@@ -636,6 +384,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                 itemBuilder: (context, index) {
                                   final deck = _decks[index];
                                   final words = _wordsByDeck[deck.id] ?? [];
+                                  final reviewed = _reviewedByDeck?[deck.id];
                                   final deckColor =
                                       AppColors.deckAccent(deck.colorValue);
                                   final surface = AppColors.of(context).surface;
@@ -697,12 +446,10 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                                 .onSurface,
                                                           ),
                                                     ),
+                                                    if (deck.description.isNotEmpty) ...[
                                                     const SizedBox(height: 2),
                                                     Text(
-                                                      deck.description
-                                                              .isNotEmpty
-                                                          ? deck.description
-                                                          : 'Tạo lúc: ${deck.createdAt.day}/${deck.createdAt.month}/${deck.createdAt.year}',
+                                                      deck.description,
                                                       style: Theme.of(context)
                                                           .textTheme
                                                           .bodySmall!
@@ -711,6 +458,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                                       context)
                                                                   .onSurfaceVariant),
                                                     ),
+                                                    ],
                                                   ],
                                                 ),
                                               ),
@@ -720,6 +468,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                         AppDimensions.iconSmall,
                                                     color: AppColors.of(context)
                                                         .onSurfaceVariant),
+                                                enabled: !_editing && !_navigating,
                                                 onSelected: (val) {
                                                   if (val == 'edit') {
                                                     _showCreateDeckSheet(deck);
@@ -808,14 +557,31 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                               ),
                                             ],
                                           ),
+                                          if (words.isNotEmpty) ...[
+                                            const SizedBox(height: AppSpace.s8),
+                                            Text(reviewed == null
+                                                ? 'Chưa xác nhận được tiến độ'
+                                                : '$reviewed/${words.length} thẻ đã xác nhận',
+                                                style: Theme.of(context).textTheme.bodySmall),
+                                            if (reviewed != null) ...[
+                                              const SizedBox(height: AppSpace.s4),
+                                              LinearProgressIndicator(
+                                                key: ValueKey('personal-progress-${deck.id}'),
+                                                value: reviewed / words.length,
+                                                minHeight: 6,
+                                                semanticsLabel: 'Tiến độ thẻ đã xác nhận',
+                                              ),
+                                            ],
+                                          ],
                                           const SizedBox(height: 14),
 
                                           // Actions Row: [ Học bộ này ] + [ + Thêm từ ]
                                           LearningGrid(
                                             compact: true,
                                             children: [
+                                              if (words.isNotEmpty)
                                               ElevatedButton.icon(
-                                                onPressed: () =>
+                                                onPressed: _editing || _navigating ? null : () =>
                                                     _reviewDeck(deck, words),
                                                 icon: const Icon(
                                                     Icons.play_arrow_rounded,
@@ -828,7 +594,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                         vertical: 10)),
                                               ),
                                               OutlinedButton.icon(
-                                                onPressed: () =>
+                                                onPressed: _editing || _navigating ? null : () =>
                                                     _navigateToAddWord(deck.id),
                                                 icon: const Icon(Icons.add,
                                                     size: AppDimensions
@@ -863,6 +629,264 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                         ),
                       ),
                     )),
+    );
+  }
+}
+
+class _DeckEditorSheet extends StatefulWidget {
+  const _DeckEditorSheet({
+    required this.lease,
+    required this.service,
+    required this.deck,
+    required this.presetColors,
+  });
+
+  final UserLease lease;
+  final FlashcardProgressService service;
+  final UserCustomDeck? deck;
+  final List<Color> presetColors;
+
+  @override
+  State<_DeckEditorSheet> createState() => _DeckEditorSheetState();
+}
+
+class _DeckEditorSheetState extends State<_DeckEditorSheet> {
+  late final TextEditingController _name;
+  late final TextEditingController _description;
+  late int _selectedColor;
+  bool _saving = false;
+  String? _error;
+
+  bool get _authorized => widget.lease.owner != null && widget.lease.isCurrent;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.deck?.name ?? '');
+    _description = TextEditingController(text: widget.deck?.description ?? '');
+    _selectedColor =
+        widget.deck?.colorValue ?? widget.presetColors.first.toARGB32();
+    UserScope.instance.addListener(_scopeChanged);
+  }
+
+  void _scopeChanged() {
+    if (!mounted || _authorized) return;
+    setState(() {
+      _name.clear();
+      _description.clear();
+      _error = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    UserScope.instance.removeListener(_scopeChanged);
+    _name.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving || !_authorized || _name.text.trim().isEmpty) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final id = widget.deck?.id;
+      if (id == null) {
+        await widget.service.createCustomDeck(
+          name: _name.text,
+          description: _description.text,
+          colorValue: _selectedColor,
+        );
+      } else {
+        await widget.service.renameCustomDeck(
+          deckId: id,
+          name: _name.text,
+          description: _description.text,
+          colorValue: _selectedColor,
+        );
+      }
+      if (mounted && _authorized) {
+        Navigator.pop(context, true);
+      }
+    } catch (_) {
+      if (mounted && _authorized) {
+        setState(() {
+          _saving = false;
+          _error = 'Chưa lưu được bộ thẻ. Vui lòng thử lại.';
+        });
+      }
+    }
+  }
+
+  InputDecoration _decoration(BuildContext context, String label) {
+    final colors = AppColors.of(context);
+    return InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: colors.surface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        borderSide: BorderSide(color: colors.outline),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        borderSide: BorderSide(color: colors.outline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        borderSide: BorderSide(color: colors.primary, width: 1.5),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_authorized) {
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Phiên đăng nhập đã thay đổi.'),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Đóng'),
+            ),
+          ]),
+        ),
+      );
+    }
+    final colors = AppColors.of(context);
+    final insets = MediaQuery.viewInsetsOf(context).bottom;
+    final height = (MediaQuery.sizeOf(context).height - insets - 32)
+        .clamp(240.0, 600.0).toDouble();
+    final swatches = {
+      ...widget.presetColors,
+      AppColors.deckAccent(_selectedColor),
+    };
+    return PopScope(
+      canPop: !_saving,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: insets),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: AppSpace.pageWidth,
+                maxHeight: height,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.s16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      Expanded(
+                        child: Text(
+                          widget.deck == null ? 'Tạo bộ thẻ' : 'Chỉnh sửa bộ thẻ',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Đóng',
+                        onPressed: _saving ? null : () => Navigator.pop(context),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ]),
+                    const SizedBox(height: AppSpace.s8),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextField(
+                              controller: _name,
+                              enabled: !_saving,
+                              onChanged: (_) => setState(() => _error = null),
+                              decoration: _decoration(context, 'Tên bộ thẻ *'),
+                            ),
+                            const SizedBox(height: AppSpace.s16),
+                            TextField(
+                              controller: _description,
+                              enabled: !_saving,
+                              maxLines: 2,
+                              decoration: _decoration(context, 'Mô tả (tùy chọn)'),
+                            ),
+                            const SizedBox(height: AppSpace.s16),
+                            Text('Màu đại diện',
+                                style: Theme.of(context).textTheme.titleSmall),
+                            const SizedBox(height: AppSpace.s8),
+                            Wrap(
+                              spacing: AppSpace.s8,
+                              runSpacing: AppSpace.s8,
+                              children: [
+                                for (final color in swatches)
+                                  Semantics(
+                                    label: 'Màu bộ thẻ',
+                                    selected: color == AppColors.deckAccent(_selectedColor),
+                                    button: true,
+                                    child: InkWell(
+                                      onTap: _saving ? null : () => setState(
+                                          () => _selectedColor = color.toARGB32()),
+                                      borderRadius: BorderRadius.circular(AppRadius.small),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(5),
+                                        child: Container(
+                                          width: 38,
+                                          height: 38,
+                                          decoration: BoxDecoration(
+                                            color: color,
+                                            borderRadius:
+                                                BorderRadius.circular(AppRadius.small),
+                                            border: Border.all(
+                                                color: colors.outline,
+                                                width: color == AppColors.deckAccent(_selectedColor)
+                                                    ? 2.5 : 1.5),
+                                          ),
+                                          child: color == AppColors.deckAccent(_selectedColor)
+                                              ? Icon(Icons.check,
+                                                  color: readableDeckForeground(
+                                                      AppColors.ink, color, minimum: 3))
+                                              : null,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            if (_error != null) ...[
+                              const SizedBox(height: AppSpace.s12),
+                              Text(_error!, style: TextStyle(color: colors.error)),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.s16),
+                    ElevatedButton(
+                      onPressed: _saving || _name.text.trim().isEmpty
+                          ? null : _save,
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, AppDimensions.buttonMinHeight),
+                      ),
+                      child: Text(_saving
+                          ? 'Đang lưu…'
+                          : widget.deck == null
+                              ? 'Tạo Bộ Thẻ Mới'
+                              : 'Lưu Thay Đổi'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
