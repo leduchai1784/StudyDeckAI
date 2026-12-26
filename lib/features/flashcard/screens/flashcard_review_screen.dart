@@ -66,6 +66,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   final TtsService _ttsService = TtsService();
   final _lease = UserScope.instance.capture();
   final Set<int> _answeredWordIds = {};
+  // These catalog practice routes submit binary recall or an actual mode
+  // answer; the presentation must not imply different scheduling outcomes.
+  bool get _usesCatalogRound => widget.cefrPractice || widget.ieltsPractice;
   final _cefrRoundEvidence = CefrRoundEvidence();
   List<EduWord> _words = [];
   List<EduWord> _originalDeckWords = [];
@@ -390,7 +393,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       }
 
       final currentWord = _words[_currentIndex];
-      final responseMode = widget.cefrPractice
+      final responseMode = _usesCatalogRound
           ? _getEffectiveStudyMode(_currentIndex)
           : null;
       await _progressService.recordStudyResponse(
@@ -749,7 +752,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     final total = _words.length;
     final percent = total > 0 ? ((_masteredCount / total) * 100).round() : 0;
 
-    if (widget.cefrPractice) {
+    if (_usesCatalogRound) {
       final text = Theme.of(context).textTheme;
       final counts = _cefrRoundEvidence.summarize(_words.map((word) => word.id));
       final single = counts.length == 1 &&
@@ -1288,7 +1291,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 const SizedBox(width: 10),
 
                 // "Chưa nhớ" Button
-                if (widget.cefrPractice)
+                if (_usesCatalogRound)
                   _cefrRecallButton('Chưa nhớ', const Color(0xFFEAE2FF), false)
                 else
                   Expanded(
@@ -1318,7 +1321,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 const SizedBox(width: 10),
 
                 // "Đã nhớ" Button
-                if (widget.cefrPractice)
+                if (_usesCatalogRound)
                   _cefrRecallButton('Đã nhớ', LearnHub.ink, true)
                 else
                   Expanded(
@@ -1368,10 +1371,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 ),
               ],
             ),
-            // CEFR records a binary recall result. Four hard-coded intervals
-            // would imply separate scheduling outcomes that this UI does not
-            // submit. Keep the existing legacy non-CEFR layout unchanged.
-            if (!widget.cefrPractice) ...[
+            // Catalog recall records a binary result, not four scheduling
+            // intervals. Keep the existing legacy generic layout unchanged.
+            if (!_usesCatalogRound) ...[
               const SizedBox(height: 10),
               Row(
                 children: [
