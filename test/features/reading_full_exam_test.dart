@@ -236,9 +236,13 @@ void main() {
     expect(finder, findsWidgets);
   }
 
-  Future<void> open(WidgetTester tester, {bool dark = false}) async {
+  Future<void> open(WidgetTester tester, {bool dark = false, double scale = 1}) async {
     await tester.pumpWidget(MaterialApp(
         theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
         home: CloudReadingScreen(
             service: _FixtureCatalog(paired: server.mode == 'paired'),
             assessmentService: server.service, initialTestId: _item.id)));
@@ -399,6 +403,16 @@ void main() {
     expect(find.text('Câu 2 · Sai'), findsOneWidget);
     expect(find.text('Bạn chọn: river'), findsOneWidget);
     expect(find.text('Đáp án: bridge'), findsOneWidget);
+    final nextWrong = find.text('Câu tiếp theo');
+    expect(nextWrong.hitTestable(), findsOneWidget);
+    // Only one next-page navigation per rendered review question.
+    await tester.tap(nextWrong);
+    await tester.tap(nextWrong);
+    await tester.pumpAndSettle();
+    expect(find.text('Câu 15 · Sai'), findsOneWidget);
+    expect(find.text('Bạn chọn: A'), findsOneWidget);
+    expect(find.text('Đáp án: B'), findsOneWidget);
+    expect(find.text('Về tổng kết'), findsOneWidget);
     await tap(find.byTooltip('Quay lại'));
     await tester.scrollUntilVisible(find.byKey(const ValueKey('reading-review-unanswered')),
         -160, scrollable: list);
@@ -580,13 +594,14 @@ void main() {
     }
   }
 
-  Future<void> submitBlank(WidgetTester tester, double width) async {
+  Future<void> submitBlank(WidgetTester tester, double width,
+      {bool dark = false, double scale = 1}) async {
     server.mode = 'blank';
     server.failReviewOnce = false;
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 740);
     addTearDown(tester.view.reset);
-    await open(tester);
+    await open(tester, dark: dark, scale: scale);
     await waitFor(tester, find.text('Làm đề 40 câu'));
     await tester.tap(find.text('Làm đề 40 câu'));
     await tester.pump();
@@ -602,6 +617,63 @@ void main() {
         of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Review rapid next keeps last unanswered question at $width dark=$dark',
+          (tester) async {
+        await submitBlank(tester, width, dark: dark, scale: 1.5);
+        await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
+        await tester.pumpAndSettle();
+        final summaryScroll = find.descendant(
+            of: find.byKey(const PageStorageKey('reading-full-summary')),
+            matching: find.byType(Scrollable));
+        // At 320dp/150% the review header is initially below the viewport.
+        // Let mock RPC decoding finish and scroll the actual summary.
+        for (var i = 0; i < 30 && find.text('Ôn đáp án').evaluate().isEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+          await tester.drag(summaryScroll, const Offset(0, -160));
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('Ôn đáp án'), findsOneWidget);
+        final before = await tester.runAsync(
+            () => ReadingFullScoreRepository().readReceipts());
+        expect(before, hasLength(1));
+        final calls = List<String>.of(server.calls);
+        final list = summaryScroll;
+        final lastButOne = find.byKey(const ValueKey('reading-review-question-39'));
+        await tester.scrollUntilVisible(lastButOne, 220, scrollable: list,
+            maxScrolls: 100);
+        await tester.pumpAndSettle();
+        await tester.tap(lastButOne.hitTestable());
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('reading-full-review-39')), findsOneWidget);
+        final next = find.text('Câu tiếp theo');
+        expect(next.hitTestable(), findsOneWidget);
+        await tester.tap(next);
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('reading-full-review-40')), findsOneWidget);
+        expect(find.text('40/40'), findsOneWidget);
+        expect(find.text('Câu 40 · Bỏ trống'), findsOneWidget);
+        final finish = find.text('Về tổng kết');
+        await tester.tap(finish);
+        await tester.tap(finish);
+        await tester.pumpAndSettle();
+        expect(find.text('Tổng kết Reading'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Đúng 0/40 câu'), -240,
+            scrollable: summaryScroll, maxScrolls: 100);
+        await tester.pumpAndSettle();
+        expect(find.text('Đúng 0/40 câu'), findsOneWidget);
+        expect(server.calls, calls);
+        final after = await tester.runAsync(
+            () => ReadingFullScoreRepository().readReceipts());
+        expect(after, hasLength(1));
+        expect(after!.single.toJson(), before!.single.toJson());
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 
   for (final switchOwner in [false, true]) {
