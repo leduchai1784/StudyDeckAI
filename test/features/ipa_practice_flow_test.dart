@@ -334,10 +334,19 @@ void main() {
       expect(find.byIcon(Icons.check_circle), findsNothing);
       expect(choice(q.ipaA), findsOneWidget);
       expect(find.text('Chính xác!'), findsNothing);
+      expect(find.text('Từ vừa nghe: ${q.targetWord}'), findsNothing);
       await tap(tester, choice('bed'));
       expect(progress.attempts.single.answers, {'q1': 'bed'});
       expect(progress.localExactPracticeHistory, isEmpty);
-      expect(find.textContaining('Chưa đúng.'), findsOneWidget);
+      expect(find.textContaining('Chưa đúng.'), findsNothing);
+      expect(find.text('Từ vừa nghe: ${q.targetWord}'), findsOneWidget);
+      final correctCard = tester.widget<Card>(find.ancestor(
+          of: choice(q.targetWord), matching: find.byType(Card)));
+      final wrongCard = tester.widget<Card>(find.ancestor(
+          of: choice('bed'), matching: find.byType(Card)));
+      expect(correctCard.color, LearningArea.vocabulary.backgroundFor(
+          tester.element(choice(q.targetWord))));
+      expect(wrongCard.color, AppTheme.lightTheme.colorScheme.errorContainer);
       expect(tester.widget<Icon>(find.byIcon(Icons.check_circle)).color,
           AppTheme.success);
       final wrong = tester.widget<Icon>(find.byIcon(Icons.cancel));
@@ -352,7 +361,8 @@ void main() {
       await tap(tester, find.text('Câu tiếp theo'));
       await tap(tester, find.byIcon(Icons.volume_up_rounded));
       await tap(tester, choice('bed'));
-      expect(find.text('Chính xác!'), findsOneWidget);
+      expect(find.text('Từ vừa nghe: ${pair.questions[1].targetWord}'), findsOneWidget);
+      expect(find.text('Chính xác!'), findsNothing);
       expect(geometry(), initial);
       await capture(tester, '$prefix-04-correct');
       await tap(tester, find.text('Xem kết quả'));
@@ -417,6 +427,56 @@ void main() {
     await tester.tap(target.hitTestable());
     await tester.pump(const Duration(milliseconds: 100));
   }
+
+  testWidgets('Catalog never claims full pair completion from a truncated old receipt',
+      (tester) async {
+    final old = IpaPracticeAttempt.start(pair, questionIds: ['q1'])
+        .answer(pair.questions.first, 'bad').next();
+    remote.rows[old.id] = IpaRemoteRecord(old, 1, newIpaPracticeId());
+    await pump(tester, width: 320, dark: true, scale: 1.5);
+    expect(find.textContaining('Có lượt trước'), findsOneWidget);
+    expect(find.textContaining('Đã hoàn thành'), findsNothing);
+    expect(find.byKey(ValueKey('ipa-pair-progress-${pair.id}')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Catalog shows verified answer coverage for an active attempt',
+      (tester) async {
+    final saved = IpaPracticeAttempt.start(pair)
+        .answer(pair.questions.first, 'bad').next();
+    remote.rows[saved.id] = IpaRemoteRecord(saved, 2, newIpaPracticeId());
+    await pump(tester, width: 390, dark: true, scale: 1.5);
+    final bar = find.byKey(ValueKey('ipa-pair-progress-${pair.id}'));
+    expect(tester.widget<LinearProgressIndicator>(bar).value, .5);
+    expect(find.textContaining('Đang học'), findsOneWidget);
+    await tap(tester, find.text(pair.wordPairLabel));
+    expect(find.text('Đang xem 2/2'), findsOneWidget);
+    expect(progress.attempts.single.id, saved.id);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Late hearing after account switch never enables the next learner',
+      (tester) async {
+    await pump(tester, width: 320, dark: true);
+    await tap(tester, find.text(pair.wordPairLabel));
+    final saved = progress.attempts.single;
+    final gate = Completer<void>();
+    speechGate = gate;
+    addTearDown(() {
+      if (!gate.isCompleted) gate.complete();
+    });
+    await tapPending(tester, find.byTooltip('Nghe từ cần chọn'));
+    expect(spoken, [pair.questions.first.targetWord]);
+    scope.selectForTesting('other-fixture-owner');
+    await tester.pump();
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Chọn nhóm âm'), findsOneWidget);
+    expect(find.text('Bạn nghe được từ nào?'), findsNothing);
+    expect(progress.attempts, isEmpty);
+    expect(remote.rows[saved.id]!.attempt.answers, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final width in [320.0, 390.0]) {
     testWidgets('IPA initial load exits on account switch at $width',
@@ -776,9 +836,17 @@ void main() {
     remote.rows[answer.id] = IpaRemoteRecord(answer, 2, newIpaPracticeId());
     await pump(tester, width: 320, height: 640, dark: true, scale: 2);
     await tap(tester, find.text('Tiếp tục luyện'));
-    await tester.ensureVisible(find.text('Chính xác!'));
+    final heard = find.text('Từ vừa nghe: ${pair.questions.first.targetWord}');
+    await tester.ensureVisible(heard);
     await tester.pumpAndSettle();
-    expect(find.text('Chính xác!').hitTestable(), findsOneWidget);
+    expect(heard.hitTestable(), findsOneWidget);
+    expect(find.text('Chính xác!'), findsNothing);
+    final choiceCard = tester.widget<Card>(find.ancestor(
+        of: choice('bad'), matching: find.byType(Card)));
+    final foreground = tester.widget<Text>(choice('bad')).style!.color!;
+    final background = choiceCard.color!;
+    final luminance = [foreground.computeLuminance(), background.computeLuminance()]..sort();
+    expect((luminance.last + .05) / (luminance.first + .05), greaterThanOrEqualTo(4.5));
     expect(progress.attempt(answer.id)!.selectedWord, 'bad');
     final button = tester.widget<PrimaryButton>(
         find.widgetWithText(PrimaryButton, 'Câu tiếp theo'));
@@ -965,7 +1033,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Chọn nhóm âm'), findsOneWidget);
     await tap(tester, find.text(pair.wordPairLabel));
-    expect(find.text('Chính xác!'), findsOneWidget);
+    expect(find.text('Từ vừa nghe: ${pair.questions.first.targetWord}'), findsOneWidget);
     await tap(tester, find.text('Câu tiếp theo'));
     await tap(tester, find.byTooltip('Quay lại'));
     await tap(tester, find.text(pair.wordPairLabel));
