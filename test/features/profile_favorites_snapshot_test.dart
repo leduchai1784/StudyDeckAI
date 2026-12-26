@@ -1,6 +1,6 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -280,7 +280,8 @@ void main() {
         ),
         home: FavoriteWordsScreen(loadCatalog: () async {
           reads++;
-          return reads == 2 ? pending.future : _catalog();
+          if (reads == 2) return pending.future;
+          return _catalog();
         }),
       )));
       await tester.pumpAndSettle();
