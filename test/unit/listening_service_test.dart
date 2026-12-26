@@ -119,6 +119,64 @@ void main() {
     });
   });
 
+
+  group('catalog part metadata', () {
+    const tests = ['cam17_test2', 'cam17_test4'];
+    test('reads only selected book part identities once; missing stays unknown', () async {
+      var requests = 0;
+      final service = ListeningService(client: buildMockClient((req) async {
+        requests++;
+        expect(req.url.path, endsWith('/listening_sections'));
+        expect(req.url.queryParameters['select'], 'test_id,part_number');
+        expect(req.url.queryParameters['test_id'], contains('cam17_test2'));
+        expect(req.url.queryParameters['test_id'], contains('cam17_test4'));
+        expect(req.url.queryParameters['limit'], '9');
+        return [
+          {'test_id': 'cam17_test2', 'part_number': 2},
+          {'test_id': 'cam17_test2', 'part_number': 1},
+        ];
+      }));
+      expect(await service.fetchCatalogParts(tests), {'cam17_test2': [1, 2]});
+      expect(requests, 1);
+      expect(await service.fetchCatalogParts(['duplicate', 'duplicate']), isEmpty);
+      expect(await service.fetchCatalogParts(['']), isEmpty);
+      expect(requests, 1);
+    });
+
+    test('bad duplicate/number affects only that test, not valid siblings', () async {
+      final service = ListeningService(client: buildMockClient((_) async => [
+        {'test_id': 'cam17_test2', 'part_number': 1},
+        {'test_id': 'cam17_test2', 'part_number': 1},
+        {'test_id': 'cam17_test2', 'part_number': 9},
+        {'test_id': 'cam17_test4', 'part_number': 3},
+      ]));
+      expect(await service.fetchCatalogParts(tests), {'cam17_test4': [3]});
+    });
+
+    test('foreign identities, unexpected projection, oversized response or error fail closed', () async {
+      for (final response in [
+        [
+          {'test_id': 'foreign', 'part_number': 1},
+          {'test_id': 'cam17_test2', 'part_number': 1},
+        ],
+        [
+          {'test_id': 'cam17_test2', 'part_number': 1, 'unexpected': true},
+        ],
+        [
+          for (var n = 0; n < 9; n++)
+            {'test_id': 'cam17_test2', 'part_number': 1},
+        ],
+      ]) {
+        final service = ListeningService(client: buildMockClient((_) async => response));
+        expect(await service.fetchCatalogParts(tests), isEmpty);
+      }
+      final service = ListeningService(client: buildMockClient((req) async {
+        throw http.Response('{"message":"unavailable"}', 503, request: req);
+      }));
+      expect(await service.fetchCatalogParts(tests), isEmpty);
+    });
+  });
+
   test('paginates listening tests and loads sections and questions on demand',
       () async {
     var testRequests = 0;

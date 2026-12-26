@@ -296,7 +296,9 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Lỗi xử lý ảnh: $e'), backgroundColor: Colors.red),
+              content: Text('Lỗi xử lý ảnh: $e',
+                  style: TextStyle(color: AppColors.of(context).onError)),
+              backgroundColor: AppColors.of(context).error),
         );
       }
     }
@@ -399,9 +401,8 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                   height: _cropSize,
                   color: const Color(0xFF0F172A),
                   child: _isLoadingImage
-                      ? Center(
-                          child: CustomLoading(
-                              color: AppColors.of(context).primary))
+                      ? const Center(
+                          child: CustomLoading(color: Colors.white))
                       : GestureDetector(
                           onScaleStart: (details) {
                             _baseScale = _scale;
@@ -505,7 +506,9 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                         'Hủy',
                         style: Theme.of(context).textTheme.titleSmall!.copyWith(
                               fontWeight: FontWeight.bold,
-                              color: AppColors.of(context).onSurfaceVariant,
+                              color: _isSubmitting
+                                  ? AppColors.of(context).onSurfaceVariant
+                                  : AppColors.ink,
                             ),
                       ),
                     ),
@@ -519,7 +522,11 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                           : _handleConfirm,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.of(context).primary,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppColors.of(context).onPrimary,
+                        disabledBackgroundColor:
+                            AppColors.of(context).surfaceContainerHighest,
+                        disabledForegroundColor:
+                            AppColors.of(context).onSurfaceVariant,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
@@ -527,19 +534,22 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                                 BorderRadius.circular(AppRadius.button)),
                       ),
                       child: _isSubmitting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CustomLoading(
-                                  color: Colors.white, strokeWidth: 2),
+                                  color: AppColors.of(context).onSurfaceVariant,
+                                  strokeWidth: 2),
                             )
                           : Wrap(
                               runSpacing: AppSpace.s8,
                               alignment: WrapAlignment.center,
                               children: [
-                                const Icon(Icons.check_rounded,
+                                Icon(Icons.check_rounded,
                                     size: AppDimensions.iconSmall,
-                                    color: Colors.white),
+                                    color: _isLoadingImage
+                                        ? AppColors.of(context).onSurfaceVariant
+                                        : AppColors.of(context).onPrimary),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Xác Nhận & Đổi',
@@ -548,7 +558,9 @@ class _AvatarEditorDialogState extends State<AvatarEditorDialog> {
                                       .titleSmall!
                                       .copyWith(
                                         fontWeight: FontWeight.bold,
-                                        color: Colors.white,
+                                        color: _isLoadingImage
+                                            ? AppColors.of(context).onSurfaceVariant
+                                            : AppColors.of(context).onPrimary,
                                       ),
                                 ),
                               ],

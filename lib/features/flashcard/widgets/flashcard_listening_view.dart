@@ -371,8 +371,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                               ? cefrHubButtonStyle(context)
                               : ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFF2563EB),
-                                  foregroundColor:
-                                      AppColors.of(context).surface,
+                                  foregroundColor: Colors.white,
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 14, vertical: 10),
                                   shape: RoundedRectangleBorder(
@@ -486,11 +485,11 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
 
                               if (_submitted) {
                                 if (isMatch) {
-                                  underlineColor = AppTheme.tintGreenText;
-                                  textColor = AppTheme.tintGreenText;
+                                  underlineColor = LearningArea.vocabulary.foregroundFor(context);
+                                  textColor = underlineColor;
                                 } else {
-                                  underlineColor = const Color(0xFFD32F2F);
-                                  textColor = const Color(0xFFD32F2F);
+                                  underlineColor = AppColors.of(context).error;
+                                  textColor = underlineColor;
                                 }
                               } else if (isCurrent) {
                                 underlineColor = AppColors.of(context).primary;
@@ -763,7 +762,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
           Icon(
             isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
             size: AppDimensions.iconSmall,
-            color: isCorrect ? AppTheme.tintGreenText : const Color(0xFFD32F2F),
+            color: isCorrect ? AppTheme.tintGreenText : AppTheme.error,
           ),
           const SizedBox(width: AppSpace.s8),
           Flexible(
@@ -775,7 +774,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                     fontWeight: FontWeight.bold,
                     color: isCorrect
                         ? AppTheme.tintGreenText
-                        : const Color(0xFFD32F2F),
+                        : AppTheme.error,
                   ),
             ),
           ),
@@ -806,8 +805,8 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
           style: widget.cefrLayout
               ? cefrHubButtonStyle(context)
               : ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0D9488),
-                  foregroundColor: AppColors.of(context).surface,
+                  backgroundColor: const Color(0xFF0F766E),
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius:
@@ -821,10 +820,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
             children: [
               Text(
                 'Tiếp tục',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium!
-                    .copyWith(fontWeight: FontWeight.bold),
+                style: flashcardActionLabelStyle(),
               ),
             ],
           ),
@@ -853,14 +849,10 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                   ? Icons.lightbulb_rounded
                   : Icons.lightbulb_outline_rounded,
               size: AppDimensions.iconExtraSmall,
-              color: const Color(0xFFF59E0B),
             ),
-            label: Text(
+            label: const Text(
               'Gợi ý',
-              style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.of(context).onSurface,
-                  ),
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -882,9 +874,9 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                   ? cefrHubButtonStyle(context)
                   : ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF2563EB),
-                      foregroundColor: AppColors.of(context).surface,
-                      disabledBackgroundColor:
-                          AppColors.of(context).outlineVariant,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: AppColors.of(context).surfaceContainerHighest,
+                    disabledForegroundColor: AppColors.of(context).onSurfaceVariant,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppRadius.button),
                       ),
@@ -892,10 +884,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                     ),
               child: Text(
                 'Kiểm tra',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium!
-                    .copyWith(fontWeight: FontWeight.bold),
+                style: flashcardActionLabelStyle(),
               ),
             ),
           ),

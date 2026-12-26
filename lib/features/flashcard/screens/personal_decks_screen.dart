@@ -9,6 +9,7 @@ import '../../../models/edu_word.dart';
 import '../../../models/user_custom_deck.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/widgets/app_back_button.dart';
+import '../widgets/personal_deck_palette.dart';
 
 class PersonalDecksScreen extends StatefulWidget {
   const PersonalDecksScreen({super.key});
@@ -300,17 +301,18 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                       BorderRadius.circular(AppRadius.small),
                                   border: isSelected
                                       ? Border.all(
-                                          color: Colors.black87, width: 2.5)
+                                          color: AppColors.of(context).outline, width: 2.5)
                                       : Border.all(
-                                          color: AppColors.of(context).surface,
+                                          color: AppColors.of(context).outlineVariant,
                                           width: 1.5),
                                   boxShadow: isSelected
                                       ? const [AppColors.cardShadow]
                                       : [],
                                 ),
                                 child: isSelected
-                                    ? const Icon(Icons.check,
-                                        color: Colors.white,
+                                    ? Icon(Icons.check,
+                                        color: readableDeckForeground(
+                                            AppColors.ink, color, minimum: 3),
                                         size: AppDimensions.iconSmall)
                                     : null,
                               ),
@@ -481,7 +483,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.of(context).error,
-              foregroundColor: AppColors.of(context).surface,
+              foregroundColor: AppColors.of(context).onError,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
             ),
@@ -573,7 +575,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                       backgroundColor:
                                           AppColors.of(context).primary,
                                       foregroundColor:
-                                          AppColors.of(context).surface,
+                                          AppColors.of(context).onPrimary,
                                       elevation: 0,
                                       padding: const EdgeInsets.symmetric(
                                           vertical: 12),
@@ -584,19 +586,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                   ),
                                 OutlinedButton.icon(
                                     onPressed: () => _navigateToAddWord(),
-                                    icon: Icon(Icons.post_add_rounded,
-                                        size: AppDimensions.iconSmall,
-                                        color: AppColors.of(context).onSurface),
-                                    label: Text(
-                                      'Thêm từ vựng',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall!
-                                          .copyWith(
-                                              color: AppColors.of(context)
-                                                  .onSurface,
-                                              fontWeight: FontWeight.bold),
-                                    ),
+                                    icon: const Icon(Icons.post_add_rounded,
+                                        size: AppDimensions.iconSmall),
+                                    label: const Text('Thêm từ vựng'),
                                     style: OutlinedButton.styleFrom(
                                       side: BorderSide(
                                           color: AppColors.of(context)
@@ -648,6 +640,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                   final words = _wordsByDeck[deck.id] ?? [];
                                   final deckColor =
                                       AppColors.deckAccent(deck.colorValue);
+                                  final surface = AppColors.of(context).surface;
+                                  final deckIconFill = deckTint(deckColor, surface, .15);
+                                  final deckBadgeFill = deckTint(deckColor, surface, .12);
 
                                   return Container(
                                     decoration: BoxDecoration(
@@ -671,8 +666,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                 width: 38,
                                                 height: 38,
                                                 decoration: BoxDecoration(
-                                                  color: deckColor.withValues(
-                                                      alpha: 0.15),
+                                                  color: deckIconFill,
                                                   borderRadius:
                                                       BorderRadius.circular(
                                                           AppRadius.small),
@@ -680,7 +674,8 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                 child: Icon(
                                                     Icons
                                                         .folder_special_rounded,
-                                                    color: deckColor,
+                                                    color: readableDeckForeground(deckColor,
+                                                        deckIconFill, minimum: 3),
                                                     size: AppDimensions
                                                         .iconMedium),
                                               ),
@@ -795,8 +790,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                         horizontal: 8,
                                                         vertical: 3),
                                                 decoration: BoxDecoration(
-                                                  color: deckColor.withValues(
-                                                      alpha: 0.12),
+                                                  color: deckBadgeFill,
                                                   borderRadius:
                                                       BorderRadius.circular(
                                                           AppRadius.card),
@@ -807,7 +801,8 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                       .textTheme
                                                       .labelMedium!
                                                       .copyWith(
-                                                        color: deckColor,
+                                                        color: readableDeckForeground(
+                                                            deckColor, deckBadgeFill),
                                                         fontWeight:
                                                             FontWeight.bold,
                                                       ),

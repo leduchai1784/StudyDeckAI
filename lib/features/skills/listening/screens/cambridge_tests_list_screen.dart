@@ -1,322 +1,219 @@
-import '../../../../shared/responsive/responsive_builder.dart';
+import 'package:flutter/material.dart';
+
 import '../../../../app/routes/study_time_tracking.dart';
+import '../../../../app/theme.dart';
 import '../../../../core/storage/user_scope.dart';
 import '../../../../services/listening_service.dart';
-import 'package:flutter/material.dart';
-import '../../../../app/theme.dart';
+import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
-import '../models/listening_test_model.dart';
-import 'listening_test_screen.dart';
-import 'listening_full_exam_screen.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 import '../data/listening_full_exam_repository.dart';
 import '../models/listening_full_exam.dart';
+import '../models/listening_test_model.dart';
+import 'listening_full_exam_screen.dart';
+import 'listening_test_screen.dart';
 
-class CambridgeTestsListScreen extends StatelessWidget {
+class CambridgeTestsListScreen extends StatefulWidget {
   final int volume;
   final List<ListeningTest> tests;
+  final bool loadCatalogParts;
 
   const CambridgeTestsListScreen({
     super.key,
     required this.volume,
     required this.tests,
+    this.loadCatalogParts = false,
   });
 
-  Color _getVolumeColor(int vol) {
-    switch (vol % 6) {
-      case 0:
-        return const Color(0xFF293344); // Navy
-      case 1:
-        return const Color(0xFF0D9488); // Teal
-      case 2:
-        return const Color(0xFF2563EB); // Blue
-      case 3:
-        return const Color(0xFF136276); // Teal
-      case 4:
-        return const Color(0xFFD97706); // Amber
-      case 5:
-      default:
-        return const Color(0xFFE11D48); // Rose
-    }
-  }
+  @override
+  State<CambridgeTestsListScreen> createState() => _CambridgeTestsListScreenState();
+}
 
-  Color _getVolumeBgColor(int vol) {
-    switch (vol % 6) {
-      case 0:
-        return const Color(0xFFD6EFF5);
-      case 1:
-        return const Color(0xFFF0FDFA);
-      case 2:
-        return const Color(0xFFEFF6FF);
-      case 3:
-        return const Color(0xFFD6EFF5);
-      case 4:
-        return const Color(0xFFFFFBEB);
-      case 5:
-      default:
-        return const Color(0xFFFFF1F2);
-    }
-  }
+class _CambridgeTestsListScreenState extends State<CambridgeTestsListScreen> {
+  bool _openingPractice = false;
+  late UserLease _lease;
+  int _metadataEpoch = 0;
+  Map<String, List<int>> _catalogParts = const {};
 
-  String _formatSubtitle(ListeningTest test) {
-    switch (test.id) {
-      case 'cam10_test1':
-        return 'Part 1 - 4 • Du lịch California & CLB Thể thao LP';
-      case 'cam10_test2':
-        return 'Part 1 - 4 • Khảo sát giao thông & Thám hiểm Heyerdahl';
-      case 'cam10_test3':
-        return 'Part 1 - 4 • Nhà trẻ Early Learning & Bảo tồn cá heo';
-      case 'cam10_test4':
-        return 'Part 1 - 4 • Xây dựng Thorndyke & Công nghệ Nano';
-      case 'cam11_test1':
-        return 'Part 1 - 4 • Thuê hội trường Moonfleet & Nông trại Fiddy';
-      case 'cam11_test2':
-        return 'Part 1 - 4 • Hội đồng thanh niên & Thực địa Rocky Bay';
-      case 'cam11_test3':
-        return 'Part 1 - 4 • Hoạt động Burnham & Thị trấn Barford';
-      case 'cam11_test4':
-        return 'Part 1 - 4 • Lễ hội mùa hè & Giảm thiểu CO₂ trong đất';
-      case 'cam20_test1':
-        return 'Part 1 - 4 • Gợi ý nhà hàng & Xưởng gốm Adelman';
-      default:
-        return test.subtitle.isNotEmpty
-            ? test.subtitle
-            : 'Part 1 - 4 • Đầy đủ 40 câu hỏi tiêu chuẩn';
-    }
-  }
-
-  String _getQuestionSummary(ListeningTest test) {
-    final total = test.totalQuestions;
-    return total > 0 ? '$total câu hỏi' : 'Bản nghe & câu hỏi';
+  @override
+  void initState() {
+    super.initState();
+    _lease = UserScope.instance.capture();
+    UserScope.instance.addListener(_ownerChanged);
+    _loadMetadata();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final themeColor = _getVolumeColor(volume);
-    final themeBg = _getVolumeBgColor(volume);
-
-    return Scaffold(
-      backgroundColor: AppColors.backgroundOf(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.of(context).surface,
-        elevation: 0.5,
-        leading: const AppBackButton(),
-        title: Text(
-          volume <= 0 ? 'Bài Nghe Bổ Trợ' : 'Cambridge IELTS $volume',
-          style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppColors.of(context).onSurface,
-              ),
-        ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 14),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: themeBg,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: themeColor.withValues(alpha: 0.2)),
-            ),
-            child: Wrap(
-              runSpacing: AppSpace.s8,
-              children: [
-                Icon(Icons.assignment_outlined,
-                    size: AppDimensions.iconExtraSmall, color: themeColor),
-                const SizedBox(width: 5),
-                Text(
-                  '${tests.length} Bài Test',
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: themeColor,
-                      ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      body: ResponsiveContent(
-          child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header danh sách đề thi
-            Wrap(
-              runSpacing: AppSpace.s8,
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    Icon(
-                      Icons.headphones_rounded,
-                      size: AppDimensions.iconSmall,
-                      color: AppColors.of(context).primary,
-                    ),
-                    const SizedBox(width: AppSpace.s8),
-                    Text(
-                      'CÁC BÀI TEST TRONG BỘ',
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.of(context).onSurfaceVariant,
-                            letterSpacing: 0.6,
-                          ),
-                    ),
-                  ],
-                ),
-                Text(
-                  '${tests.length} đề khả dụng',
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.of(context).onSurfaceVariant,
-                      ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.s12),
-
-            // Danh sách các bài test
-            ...tests.map((test) => _buildTestCard(context, test)),
-            const SizedBox(height: AppSpace.s24),
-          ],
-        ),
-      )),
-    );
+  void didUpdateWidget(covariant CambridgeTestsListScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.volume != widget.volume ||
+        oldWidget.tests != widget.tests ||
+        oldWidget.loadCatalogParts != widget.loadCatalogParts) {
+      _loadMetadata();
+    }
   }
 
+  @override
+  void dispose() {
+    UserScope.instance.removeListener(_ownerChanged);
+    ++_metadataEpoch;
+    super.dispose();
+  }
+
+  void _ownerChanged() {
+    if (!mounted || _lease.isCurrent) return;
+    _lease = UserScope.instance.capture();
+    ++_metadataEpoch;
+    setState(() => _catalogParts = const {});
+  }
+
+  Future<void> _loadMetadata() async {
+    final epoch = ++_metadataEpoch;
+    _catalogParts = const {};
+    if (!widget.loadCatalogParts || !_lease.isCurrent) return;
+    final lease = _lease;
+    final volume = widget.volume;
+    final ids = widget.tests
+        .where((test) => test.sections.isEmpty)
+        .map((test) => test.id)
+        .toList(growable: false);
+    final parts = await ListeningService.effective.fetchCatalogParts(ids);
+    if (!mounted || !lease.isCurrent || !identical(lease, _lease) ||
+        epoch != _metadataEpoch || volume != widget.volume) {
+      return;
+    }
+    setState(() => _catalogParts = parts);
+  }
+
+  String _title(ListeningTest test) {
+    final match = RegExp(r'^cam(\d+)_test(\d+)$').firstMatch(test.id);
+    if (match != null && int.tryParse(match.group(1)!) == widget.volume) {
+      final number = int.tryParse(match.group(2)!);
+      if (number != null && number > 0) return 'Test $number';
+    }
+    return test.title.trim().isNotEmpty ? test.title : 'Bài nghe';
+  }
+
+  String _parts(ListeningTest test) {
+    final numbers = test.sections.isEmpty
+        ? _catalogParts[test.id] ?? const <int>[]
+        : (test.sections.map((s) => s.partNumber).toSet().toList()..sort());
+    // A declared question total or common IELTS format cannot prove that
+    // four Parts are available; use only fetched section-number identities.
+    if (numbers.isEmpty ||
+        (test.sections.isNotEmpty && numbers.length != test.sections.length) ||
+        numbers.first < 1 || numbers.last > 4) {
+      return 'Số Part chưa xác minh';
+    }
+    if (numbers.length == 1) return 'Part ${numbers.single}';
+    if (numbers.last - numbers.first + 1 == numbers.length) {
+      return 'Part ${numbers.first}–${numbers.last}';
+    }
+    return 'Part ${numbers.join(', ')}';
+  }
+
+  String _questions(ListeningTest test) {
+    final count = test.totalQuestions;
+    return count > 0 ? '$count câu hỏi' : 'Số câu chưa xác minh';
+  }
+
+  Future<void> _openPractice(ListeningTest test) async {
+    if (_openingPractice) return;
+    _openingPractice = true;
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        settings: activeStudyRouteSettings,
+        builder: (_) => ListeningTestScreen(test: test, isRealTest: false),
+      ));
+    } finally {
+      _openingPractice = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: AppColors.backgroundOf(context),
+        appBar: AppBar(
+          leading: const AppBackButton(),
+          title: Text(widget.volume <= 0
+              ? 'Bài nghe'
+              : 'Cambridge IELTS ${widget.volume}'),
+        ),
+        body: ResponsiveContent(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              key: PageStorageKey('listening-tests-${widget.volume}'),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.tests.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Text('Chưa có đề nghe.', textAlign: TextAlign.center),
+                    )
+                  else
+                    for (final test in widget.tests) ...[
+                      _buildTestCard(context, test),
+                      const SizedBox(height: 12),
+                    ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
   Widget _buildTestCard(BuildContext context, ListeningTest test) {
-    final formattedSubtitle = _formatSubtitle(test);
-    final questionSummary = _getQuestionSummary(test);
-
+    final typography = Theme.of(context).textTheme;
+    final labels = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: LearnHub.sky,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(_title(test),
+              style: typography.titleMedium?.copyWith(color: LearnHub.ink)),
+        ),
+        const SizedBox(height: 5),
+        Text(_parts(test), style: typography.bodySmall),
+        Text(_questions(test), style: typography.bodySmall),
+      ],
+    );
+    final practice = FilledButton(
+      key: ValueKey('listening-practice-${test.id}'),
+      onPressed: () => _openPractice(test),
+      child: const Text('Luyện nghe'),
+    );
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(12),
-        border:
-            Border.all(color: AppColors.of(context).outlineVariant, width: 1.0),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
-      ),
+      key: ValueKey('listening-test-${test.id}'),
+      padding: const EdgeInsets.all(12),
+      decoration: LearnHub.surface(context),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header: Tags & View stats
-          Wrap(
-            runSpacing: AppSpace.s8,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F8F0),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  'THAM KHẢO',
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF059669),
-                      ),
-                ),
-              ),
-              const SizedBox(width: AppSpace.s8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).primaryContainer,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  test.bandTarget,
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).primary,
-                      ),
-                ),
-              ),
-              Icon(Icons.quiz_outlined,
-                  size: AppDimensions.iconExtraSmall,
-                  color: AppColors.of(context).onSurfaceVariant),
-              const SizedBox(width: AppSpace.s4),
-              Text(
-                questionSummary,
-                style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.of(context).onSurfaceVariant,
-                    ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Title
-          Text(
-            test.title,
-            style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.of(context).onSurface,
-                ),
-          ),
-          const SizedBox(height: AppSpace.s4),
-
-          // Subtitle
-          Text(
-            formattedSubtitle,
-            style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                  color: AppColors.of(context).onSurfaceVariant,
-                  height: 1.3,
-                ),
-          ),
-          const SizedBox(height: 14),
-
-          // The public catalog is reference-only. The distinct secure route is
-          // visible only for an exact authenticated server release.
-          Row(
-            children: [
-              // Nút 1: Luyện tập (Outlined)
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        settings: activeStudyRouteSettings,
-                        builder: (context) => ListeningTestScreen(
-                          test: test,
-                          isRealTest: false,
-                        ),
-                      ),
-                    );
-                  },
-                  icon: Icon(
-                    Icons.format_list_bulleted_rounded,
-                    size: AppDimensions.iconExtraSmall,
-                    color: AppColors.of(context).primary,
-                  ),
-                  label: Text(
-                    'Luyện tập',
-                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.of(context).primary,
-                        ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    backgroundColor: AppColors.of(context).surfaceContainerLow,
-                    side: BorderSide(
-                        color: AppColors.of(context).outline, width: 1.0),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                    ),
-                    elevation: 0,
-                  ),
-                ),
-              ),
-
-            ],
-          ),
+          LayoutBuilder(builder: (context, constraints) {
+            final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+            if (constraints.maxWidth < 300 || scale > 1.3) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [labels, const SizedBox(height: 8), practice],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: labels),
+                const SizedBox(width: 10),
+                practice,
+              ],
+            );
+          }),
+          // Keep the separate, existing authenticated availability gate. The
+          // ordinary 'Luyện nghe' action is reference-only, never a scored test.
           if (test.id == ListeningFullExam.candidate)
             _ListeningScoredEntry(key: ValueKey(test.id), title: test.title),
         ],
@@ -324,7 +221,6 @@ class CambridgeTestsListScreen extends StatelessWidget {
     );
   }
 }
-
 
 /// No scoreable CTA until the current learner's exact server release is
 /// available. Public reference cards and their practice route are unchanged.

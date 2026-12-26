@@ -12,6 +12,17 @@ import 'package:studydeck_ai/features/flashcard/widgets/flashcard_cloze_view.dar
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_pronunciation_view.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
 
+double _contrast(Color a, Color b) {
+  final x = a.computeLuminance() + 0.05;
+  final y = b.computeLuminance() + 0.05;
+  return x > y ? x / y : y / x;
+}
+
+void _readable(Color fg, Color bg, String label, {double minimum = 4.5}) {
+  expect(_contrast(fg, bg), greaterThanOrEqualTo(minimum),
+      reason: '$label: $fg on $bg');
+}
+
 void main() {
   final sampleWord = EduWord(
     id: 1,
@@ -57,6 +68,164 @@ void main() {
       level: 'A1',
     ),
   ];
+
+
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      final theme = brightness == Brightness.light
+          ? AppTheme.lightTheme
+          : AppTheme.darkTheme;
+
+      Future<void> mount(WidgetTester t, Widget body) async {
+        await t.pumpWidget(MaterialApp(
+          theme: theme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(width == 320 ? 1.5 : 1)),
+            child: child!,
+          ),
+          home: Scaffold(body: body),
+        ));
+        await t.pump();
+      }
+
+      Color renderedText(WidgetTester t, Finder label) => t
+          .widget<RichText>(find.descendant(
+              of: label, matching: find.byType(RichText)).first)
+          .text.style!.color!;
+
+      void checkAction(WidgetTester t, String label, bool enabled) {
+        final text = find.text(label);
+        expect(text, findsOneWidget);
+        final button = t.widget<ElevatedButton>(
+            find.ancestor(of: text, matching: find.byWidgetPredicate(
+                (w) => w is ElevatedButton)));
+        expect(button.onPressed != null, enabled);
+        final states = enabled ? <WidgetState>{} : {WidgetState.disabled};
+        final fill = button.style!.backgroundColor!.resolve(states)!;
+        _readable(renderedText(t, text), fill,
+            '$label ${enabled ? 'active' : 'disabled'}');
+      }
+
+      testWidgets('Study card token and all seven mode labels $width $brightness',
+          (t) async {
+        await t.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => t.binding.setSurfaceSize(null));
+        await mount(t, FlashcardStudyCard(
+          word: sampleWord,
+          isStarred: false,
+          isFlipped: false,
+          flipAnimation: const AlwaysStoppedAnimation(0.0),
+          onFlip: () {},
+          onSpeak: () {},
+          onToggleStar: () {},
+        ));
+        final pos = find.byKey(const ValueKey('flashcard-pos-badge'));
+        final posBackground =
+            (t.widget<Container>(pos).decoration! as BoxDecoration).color!;
+        _readable(renderedText(t, find.text('n.')), posBackground, 'POS');
+        for (final mode in FlashcardStudyMode.values) {
+          await mount(t, FlashcardModeBottomBar(
+            currentMode: mode,
+            cefrLayout: true,
+            onChangeMode: () {},
+          ));
+          _readable(renderedText(t, find.textContaining('Đang học:')),
+              theme.colorScheme.surface, 'mode ${mode.name}');
+          final iconBox = find.byKey(const ValueKey('flashcard-mode-icon'));
+          final iconFill =
+              (t.widget<Container>(iconBox).decoration! as BoxDecoration).color!;
+          final icon = t.widget<Icon>(
+              find.descendant(of: iconBox, matching: find.byType(Icon)));
+          _readable(icon.color!, iconFill, 'mode icon ${mode.name}', minimum: 3);
+          expect(t.takeException(), isNull);
+        }
+        await t.pumpWidget(const SizedBox.shrink());
+      });
+
+      for (final kind in ['typing', 'listening', 'cloze']) {
+        testWidgets('CEFR $kind answer/CTA contrasts $width $brightness',
+            (t) async {
+          await t.binding.setSurfaceSize(Size(width, 800));
+          addTearDown(() => t.binding.setSurfaceSize(null));
+          final answers = <bool>[];
+          final view = switch (kind) {
+            'typing' => FlashcardTypingView(
+                word: sampleWord, cefrLayout: true,
+                onAnswer: answers.add, onSpeak: () {}),
+            'listening' => FlashcardListeningView(
+                word: sampleWord, cefrLayout: true,
+                onAnswer: answers.add, onPlayAudio: (_) {}),
+            _ => FlashcardClozeView(
+                word: sampleWord, cefrLayout: true,
+                onAnswer: answers.add, onSpeak: () {}),
+          };
+          await mount(t, view);
+          checkAction(t, 'Kiểm tra', false);
+          await t.enterText(find.byType(TextField), 'sxxxxx');
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 500));
+          checkAction(t, 'Kiểm tra', true);
+          if (kind == 'typing') {
+            final slot = find.widgetWithText(AnimatedContainer, 's');
+            final fill =
+                (t.widget<AnimatedContainer>(slot).decoration! as BoxDecoration)
+                    .color!;
+            _readable(renderedText(t, find.descendant(
+                of: slot, matching: find.text('s'))),
+                Color.alphaBlend(fill, theme.colorScheme.surface), 'typed letter');
+          }
+          await t.ensureVisible(find.text('Kiểm tra'));
+          await t.tap(find.text('Kiểm tra'));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 500));
+          checkAction(t, 'Tiếp tục', true);
+          expect(answers, isEmpty);
+          await t.tap(find.byKey(ValueKey('flashcard_${kind}_card')));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 500));
+          for (final letter in ['s', 'x']) {
+            final slot = find.widgetWithText(AnimatedContainer, letter).first;
+            final fill = (t.widget<AnimatedContainer>(slot).decoration
+                as BoxDecoration).color;
+            _readable(renderedText(t, find.descendant(
+                of: slot, matching: find.text(letter))),
+                Color.alphaBlend(fill ?? Colors.transparent,
+                    theme.colorScheme.surface), 'graded $letter');
+          }
+          await t.tap(find.text('Tiếp tục'));
+          await t.pump();
+          expect(answers, [false]);
+          expect(t.takeException(), isNull);
+          await t.pumpWidget(const SizedBox.shrink());
+        });
+      }
+
+      testWidgets('Quiz answer and continuation contrast $width $brightness',
+          (t) async {
+        await t.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => t.binding.setSurfaceSize(null));
+        final answers = <bool>[];
+        await mount(t, FlashcardQuizView(
+          currentWord: sampleWord,
+          allWords: [sampleWord, ...otherWords],
+          onAnswer: answers.add,
+          onSpeak: () {},
+        ));
+        await t.ensureVisible(find.text('Mùa hè'));
+        await t.tap(find.text('Mùa hè'));
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 500));
+        checkAction(t, 'Tiếp tục', true);
+        expect(answers, isEmpty);
+        await t.tap(find.text('Tiếp tục'));
+        await t.pump();
+        expect(answers, [false]);
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
 
   group('Flashcard Mode Bottom Bar Tests', () {
     testWidgets('Renders current mode title and triggers onChangeMode', (tester) async {

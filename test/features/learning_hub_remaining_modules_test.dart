@@ -56,7 +56,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Cambridge 10 Test 1'), findsOneWidget);
+    expect(find.text('Test 1'), findsOneWidget);
     expect(find.text('40 câu hỏi'), findsOneWidget);
     expect(find.textContaining('lượt làm'), findsNothing);
     expect(find.textContaining('45.1k'), findsNothing);

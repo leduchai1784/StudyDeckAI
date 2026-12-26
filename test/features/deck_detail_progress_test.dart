@@ -21,8 +21,9 @@ import 'catalog_fixture.dart';
 
 void main() {
   useCatalogFixture();
-  for (final (width, scale) in [(320.0, 1.0), (390.0, 1.0), (320.0, 1.5)]) {
-    testWidgets('Deck detail reads current card IDs at ${width.toInt()}dp scale $scale',
+  for (final (width, scale, dark) in [(320.0, 1.0, false), (390.0, 1.0, false),
+      (320.0, 1.5, false), (320.0, 1.5, true), (390.0, 1.0, true)]) {
+    testWidgets('Deck detail reads current card IDs at ${width.toInt()}dp scale $scale dark=$dark',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 844);
@@ -83,7 +84,7 @@ void main() {
       ]);
       addTearDown(router.dispose);
       await tester.pumpWidget(MaterialApp.router(
-        theme: AppTheme.lightTheme,
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
         routerConfig: router,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
@@ -98,7 +99,7 @@ void main() {
       });
       await tester.pumpAndSettle();
       Future<void> frame(String name) async {
-        if (capture == null || scale != 1) return;
+        if (capture == null || scale != 1 || dark) return;
         final boundary =
             shotKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
         await tester.runAsync(() async {
@@ -110,6 +111,15 @@ void main() {
         });
       }
       expect(find.byType(DeckDetailScreen), findsOneWidget);
+      final scheme = (dark ? AppTheme.darkTheme : AppTheme.lightTheme).colorScheme;
+      for (final icon in [Icons.verified_outlined, Icons.repeat_rounded,
+        Icons.analytics_outlined]) {
+        final actual = tester.widget<Icon>(find.byIcon(icon));
+        final a = actual.color!.computeLuminance();
+        final b = scheme.surface.computeLuminance();
+        expect(a >= b ? (a + .05) / (b + .05) : (b + .05) / (a + .05),
+            greaterThanOrEqualTo(3));
+      }
       final countLabel = find.text('1/${ids.length} từ đã học');
       expect(countLabel, findsOneWidget);
       final bar = find.byType(VocabularyProgressIndicator);

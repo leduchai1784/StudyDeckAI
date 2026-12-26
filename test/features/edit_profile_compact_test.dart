@@ -124,6 +124,7 @@ void main() {
   Future<void> showEditor(WidgetTester tester,
       {bool fromProfile = false,
       double scale = 1,
+      bool dark = false,
       Future<XFile?> Function(ImageSource source)? pickAvatar}) async {
     final router =
         GoRouter(initialLocation: fromProfile ? '/' : '/edit-profile', routes: [
@@ -141,7 +142,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(
       routerConfig: router,
-      theme: AppTheme.lightTheme,
+      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
       builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(scale)),
@@ -456,6 +457,94 @@ void main() {
     await tester.pump();
   }
 
+  for (final dark in [false, true]) {
+    final mode = dark ? 'dark' : 'light';
+    testWidgets('profile snackbar contrast in $mode', (tester) async {
+      await showEditor(tester, dark: dark);
+      final name = find.byType(TextField).first;
+      final save = find.text('Lưu thay đổi');
+      await tester.enterText(name, '  ');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      _expectSnackbarContrast(tester, AppTheme.brandAccent, AppColors.ink);
+      expect(writes, 0);
+
+      await tester.enterText(name, 'Contrast Learner');
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(writes, 1);
+      _expectSnackbarContrast(tester, AppTheme.brandSuccess, AppColors.ink);
+      expect(tester.takeException(), isNull);
+      await closeEditor(tester);
+    });
+
+    testWidgets('profile error snackbar contrast in $mode', (tester) async {
+      await showEditor(tester, dark: dark);
+      pending = Completer<void>();
+      await tester.enterText(find.byType(TextField).first, 'Contrast Learner');
+      await tester.ensureVisible(find.text('Lưu thay đổi'));
+      await tester.tap(find.text('Lưu thay đổi'));
+      await tester.pump();
+      expect(writes, 1);
+      pending!.complete();
+      await tester.pumpAndSettle();
+      final scheme = (dark ? AppTheme.darkTheme : AppTheme.lightTheme).colorScheme;
+      _expectSnackbarContrast(tester, scheme.error, scheme.onError);
+      expect(syncs, 0);
+      expect(tester.takeException(), isNull);
+      await closeEditor(tester);
+    });
+
+    testWidgets('avatar confirmation and cancel labels have contrast in $mode',
+        (tester) async {
+      tester.view.physicalSize = Size(dark ? 320 : 390, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final bytes = (await tester.runAsync(syntheticPng))!;
+      await showEditor(tester, dark: dark,
+          pickAvatar: (_) async => XFile.fromData(bytes, name: 'fixture.png'));
+      await pickGallery(tester);
+      final confirm = find.widgetWithText(ElevatedButton, 'Xác Nhận & Đổi');
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        });
+        if (confirm.evaluate().isNotEmpty &&
+            tester.widget<ElevatedButton>(confirm).onPressed != null) {
+          break;
+        }
+      }
+      await tester.pumpAndSettle();
+      final button = tester.widget<ElevatedButton>(confirm);
+      expect(button.onPressed, isNotNull);
+      final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
+      final fill = button.style!.backgroundColor!.resolve({})!;
+      final label = tester.widget<Text>(find.text('Xác Nhận & Đổi'));
+      final check = tester.widget<Icon>(find.descendant(
+          of: confirm, matching: find.byIcon(Icons.check_rounded)));
+      expect(fill, theme.colorScheme.primary);
+      expect(label.style!.color, theme.colorScheme.onPrimary);
+      expect(check.color, theme.colorScheme.onPrimary);
+      expect(_contrast(label.style!.color!, fill), greaterThanOrEqualTo(4.5));
+      expect(_contrast(check.color!, fill), greaterThanOrEqualTo(3));
+
+      final cancel = tester.widget<OutlinedButton>(
+          find.widgetWithText(OutlinedButton, 'Hủy'));
+      final cancelColor = (cancel.child! as Text).style!.color!;
+      final cancelFill =
+          theme.outlinedButtonTheme.style!.backgroundColor!.resolve({})!;
+      expect(_contrast(cancelColor, cancelFill), greaterThanOrEqualTo(4.5));
+      await tester.tap(find.text('Hủy'));
+      await tester.pumpAndSettle();
+      expect(writes, 0);
+      expect(tester.takeException(), isNull);
+      await closeEditor(tester);
+    });
+  }
+
   testWidgets('late avatar picker result cannot open old account image',
       (tester) async {
     final pendingPicker = Completer<XFile?>();
@@ -529,4 +618,18 @@ void main() {
       await closeEditor(tester);
     });
   }
+}
+
+void _expectSnackbarContrast(WidgetTester tester, Color fill, Color foreground) {
+  final snack = tester.widget<SnackBar>(find.byType(SnackBar));
+  expect(snack.backgroundColor, fill);
+  final text = snack.content as Text;
+  expect(text.style!.color, foreground);
+  expect(_contrast(foreground, fill), greaterThanOrEqualTo(4.5));
+}
+
+double _contrast(Color first, Color second) {
+  final a = first.computeLuminance();
+  final b = second.computeLuminance();
+  return a >= b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
 }

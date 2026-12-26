@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import '../../../models/edu_word.dart';
+import 'cefr_exercise_controls.dart';
 
 /// Giao diện chế độ Quiz trắc nghiệm 4 đáp án theo chuẩn Duolingo/Quizlet (1 chạm):
 /// - Chọn đúng: Ô báo XANH, tự động phát âm và lật 3D sang mặt sau hiển thị chi tiết từ vựng kèm banner 'Chính xác!'.
@@ -224,21 +225,21 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.1),
+                  color: LearningArea.grammar.backgroundFor(context),
                   borderRadius: BorderRadius.circular(AppTheme.radiusXs),
                 ),
                 child: Wrap(
                   runSpacing: AppSpace.s8,
                   children: [
-                    const Icon(Icons.help_outline_rounded,
+                    Icon(Icons.help_outline_rounded,
                         size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFFF59E0B)),
+                        color: LearningArea.grammar.foregroundFor(context)),
                     const SizedBox(width: AppSpace.s4),
                     Text(
                       'Quiz Trắc nghiệm',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFFF59E0B),
+                            color: LearningArea.grammar.foregroundFor(context),
                           ),
                     ),
                   ],
@@ -296,13 +297,13 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                       final isWrong = _wrongIndex == index;
                       final isCorrect = _correctIndex == index;
 
-                      Color bgColor = AppTheme.brandSurface;
+                      Color bgColor = AppColors.of(context).surface;
                       Border border = Border.all(
                           color: AppColors.of(context).outlineVariant,
                           width: 1);
-                      Color textColor = AppTheme.brandTextPrimary;
-                      Color badgeBg = AppTheme.brandBackground;
-                      Color badgeTextColor = AppTheme.brandTextSecondary;
+                      Color textColor = AppColors.of(context).onSurface;
+                      Color badgeBg = AppColors.of(context).surfaceContainerHigh;
+                      Color badgeTextColor = AppColors.of(context).onSurfaceVariant;
                       Widget? trailingIcon;
 
                       if (isCorrect) {
@@ -311,19 +312,19 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                             color: AppTheme.tintGreenText, width: 1.5);
                         textColor = AppTheme.tintGreenText;
                         badgeBg = AppTheme.tintGreenText;
-                        badgeTextColor = AppColors.of(context).surface;
+                        badgeTextColor = Colors.white;
                         trailingIcon = const Icon(Icons.check_circle_rounded,
                             color: AppTheme.tintGreenText,
                             size: AppDimensions.iconSmall);
                       } else if (isWrong) {
                         bgColor = const Color(0xFFFFEBEA);
                         border = Border.all(
-                            color: const Color(0xFFD32F2F), width: 1.5);
-                        textColor = const Color(0xFFD32F2F);
-                        badgeBg = const Color(0xFFD32F2F);
-                        badgeTextColor = AppColors.of(context).surface;
+                            color: AppTheme.error, width: 1.5);
+                        textColor = AppTheme.error;
+                        badgeBg = AppTheme.error;
+                        badgeTextColor = Colors.white;
                         trailingIcon = const Icon(Icons.cancel_rounded,
-                            color: Color(0xFFD32F2F),
+                            color: AppTheme.error,
                             size: AppDimensions.iconSmall);
                       }
 
@@ -605,7 +606,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
             _isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
             size: AppDimensions.iconSmall,
             color:
-                _isCorrect ? AppTheme.tintGreenText : const Color(0xFFD32F2F),
+                _isCorrect ? AppTheme.tintGreenText : AppTheme.error,
           ),
           const SizedBox(width: AppSpace.s8),
           Flexible(
@@ -615,7 +616,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                     fontWeight: FontWeight.bold,
                     color: _isCorrect
                         ? AppTheme.tintGreenText
-                        : const Color(0xFFD32F2F),
+                        : AppTheme.error,
                   ),
             ),
           ),
@@ -632,8 +633,8 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
       child: ElevatedButton(
         onPressed: _onContinue,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF0D9488),
-          foregroundColor: AppColors.of(context).surface,
+          backgroundColor: const Color(0xFF0F766E),
+          foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.button), // 8px
@@ -646,10 +647,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
           children: [
             Text(
               'Tiếp tục',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium!
-                  .copyWith(fontWeight: FontWeight.bold),
+              style: flashcardActionLabelStyle(),
             ),
           ],
         ),

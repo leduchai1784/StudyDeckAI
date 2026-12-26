@@ -274,7 +274,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                               padding: const EdgeInsets.all(36),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppColors.of(context).surface,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                     color: AppColors.of(context).outline,
@@ -453,8 +453,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                             );
                           },
                           icon: const Icon(Icons.play_arrow_rounded,
-                              size: AppDimensions.iconExtraSmall,
-                              color: Colors.white),
+                              size: AppDimensions.iconExtraSmall),
                           label: Text(
                             'Luyện tập',
                             style: Theme.of(context)
@@ -462,12 +461,12 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                                 .labelMedium!
                                 .copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: AppColors.of(context).onPrimary,
                                 ),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.of(context).primary,
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppColors.of(context).onPrimary,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 7),
@@ -668,7 +667,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 7),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: AppColors.of(context).surface,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                   color: AppColors.of(context).outline,

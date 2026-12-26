@@ -24,7 +24,11 @@ class VocabularyProgressIndicator extends StatelessWidget {
           value: reviewed / total,
           minHeight: 6,
           color: AppColors.of(context).primary,
-          backgroundColor: AppColors.of(context).outlineVariant,
+          // The dark track contrasts >=3:1 with both the primary fill and
+          // the card surface. Light theme keeps the existing CEFR/IELTS bar.
+          backgroundColor: AppColors.of(context).brightness == Brightness.dark
+              ? const Color(0xFF627D91)
+              : AppColors.of(context).outlineVariant,
           // Flutter progress range semantics require a numeric value.
           // The indicator derives it from value; keep human-readable counts
           // in the label without replacing the native percentage.
