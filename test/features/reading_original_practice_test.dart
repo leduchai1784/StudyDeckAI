@@ -9,6 +9,15 @@ import 'package:studydeck_ai/features/skills/reading/screens/reading_original_pr
 import 'cloud_reading_screen_test.dart' show FixtureReadingService;
 
 void main() {
+  void expectContrast(LinearProgressIndicator bar) {
+    expect(bar.color, isNotNull);
+    expect(bar.backgroundColor, isNotNull);
+    final fill = bar.color!.computeLuminance();
+    final track = bar.backgroundColor!.computeLuminance();
+    final contrast = fill > track ? (fill + .05) / (track + .05) : (track + .05) / (fill + .05);
+    expect(contrast, greaterThanOrEqualTo(3));
+  }
+
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
     testWidgets('catalog Reading practice is scored and retryable at $width (dark=$dark)',
@@ -71,6 +80,7 @@ void main() {
       expect(selected.selected, isTrue);
       expect(selected.selectedColor, AppColors.sky);
       expect(selected.checkmarkColor, AppColors.ink);
+      expectContrast(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)));
       await tap(find.byKey(const ValueKey('reading-original-passage')));
       expect(tester.state<ScrollableState>(passageList).position.pixels,
           closeTo(passageOffset, 5));
@@ -99,10 +109,14 @@ void main() {
       expect(find.text('Đúng 1/6 câu'), findsOneWidget);
       expect(find.text('Sai 1 • Bỏ trống 4'), findsOneWidget);
       expect(find.text('17%'), findsOneWidget);
+      expectContrast(tester.widget<LinearProgressIndicator>(
+          find.byKey(const ValueKey('reading-original-score-progress'))));
       Future<void> openReview(int index) async =>
           tapInList(find.byKey(ValueKey('reading-original-review-question-$index')));
       await openReview(0);
       expect(find.text('Câu 1 · Đúng'), findsOneWidget);
+      expectContrast(tester.widget<LinearProgressIndicator>(
+          find.byKey(const ValueKey('reading-original-focused-progress'))));
       expect(find.text('Đáp án: Twelve'), findsOneWidget);
       await tapInList(find.text('Xem đoạn bài đọc'));
       expect(find.text('A library for bicycles'), findsOneWidget);
