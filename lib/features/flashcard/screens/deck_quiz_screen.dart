@@ -49,6 +49,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   final EduwordsService _eduwordsService = EduwordsService();
   final FlashcardProgressService _progressService = FlashcardProgressService();
   final TtsService _ttsService = TtsService();
+  final _privatePlaybackOwner = Object();
   final UserLease _lease = UserScope.instance.capture();
   bool get _private => widget.personalLease != null;
   bool get _authorized => _lease.isCurrent &&
@@ -84,14 +85,22 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   void dispose() {
     UserScope.instance.removeListener(_scopeChanged);
     _autoAdvance?.cancel();
-    _ttsService.stop();
+    if (_private) {
+      _ttsService.stopOwned(_privatePlaybackOwner);
+    } else {
+      _ttsService.stop();
+    }
     super.dispose();
   }
 
   void _scopeChanged() {
     if (!mounted || _authorized) return;
     _autoAdvance?.cancel();
-    _ttsService.stop();
+    if (_private) {
+      _ttsService.stopOwned(_privatePlaybackOwner);
+    } else {
+      _ttsService.stop();
+    }
     setState(() {
       _questions = [];
       _privateAnswers.clear();
@@ -197,8 +206,21 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
 
   void _playCurrentWordAudio() {
     if (_current && _questions.isNotEmpty && _currentIndex < _questions.length) {
-      _ttsService.speak(_questions[_currentIndex].word.title);
+      if (_private) {
+        if (_ttsService.autoPlay) _speakPrivateQuestion(_currentIndex);
+      } else {
+        _ttsService.speak(_questions[_currentIndex].word.title);
+      }
     }
+  }
+
+  void _speakPrivateQuestion(int index) {
+    bool current() => _current && !_isQuizFinished &&
+        !_isLoading && !_loadError && index == _currentIndex &&
+        index < _questions.length;
+    if (!current()) return;
+    _ttsService.speak(_questions[index].word.title,
+        playbackOwner: _privatePlaybackOwner, isCurrent: current);
   }
 
   void _selectAnswer(int displayedIndex, int optionIndex) {
@@ -246,6 +268,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
       return;
     }
     _autoAdvance?.cancel();
+    if (_private) _ttsService.stopOwned(_privatePlaybackOwner);
     if (_currentIndex + 1 < _questions.length) {
       setState(() {
         _currentIndex++;
@@ -288,7 +311,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
       }
       if (_current) setState(() => _isQuizFinished = true);
     } catch (_) {
-      if (_current) {
+      if (mounted && _authorized) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Chưa lưu được kết quả. Vui lòng thử lại.'),
         ));
@@ -354,6 +377,9 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
         ),
         centerTitle: false,
       ),
+      bottomNavigationBar: _private && !_isLoading &&
+              _questions.isNotEmpty && !_isQuizFinished
+          ? _privateQuizAction(context) : null,
       body: ResponsiveContent(
           child: _isLoading
               ? const Center(child: CustomLoading())
@@ -671,7 +697,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                           tooltip: 'Nghe phát âm',
                           icon: const Icon(Icons.volume_up_rounded),
                           onPressed: () {
-                            if (_current) _ttsService.speak(question.word.title);
+                            _speakPrivateQuestion(index);
                           },
                         ),
                       ]),
@@ -723,16 +749,34 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: AppSpace.s8),
-            FilledButton(
-              onPressed: !_hasAnswered || _savingResult
-                  ? null : () => _goToNextQuestion(index),
-              child: Text(_savingResult
-                  ? 'Đang lưu…'
-                  : index + 1 == _questions.length
-                      ? 'Xem kết quả kiểm tra' : 'Câu tiếp theo'),
-            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _privateQuizAction(BuildContext context) {
+    final index = _currentIndex;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.s12),
+        child: Align(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSpace.pageWidth),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const ValueKey('personal-quiz-confirm'),
+                onPressed: !_hasAnswered || _savingResult
+                    ? null : () => _goToNextQuestion(index),
+                child: Text(_savingResult
+                    ? 'Đang lưu…'
+                    : index + 1 == _questions.length
+                        ? 'Xem kết quả kiểm tra' : 'Câu tiếp theo'),
+              ),
+            ),
+          ),
         ),
       ),
     );

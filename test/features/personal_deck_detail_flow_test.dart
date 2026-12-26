@@ -13,6 +13,7 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/models/user_custom_deck.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 
 const _wordsKey = 'studydeck_custom_flashcards_v1';
@@ -152,6 +153,28 @@ void main() {
     expect(await service.getPersonalQuizWords(deck), isEmpty);
   });
 
+  test('legacy arbitrary IDs and case aliases cannot enter private quiz history', () async {
+    final deck = await _seed();
+    final service = FlashcardProgressService();
+    final decks = await service.getCustomDecks();
+    final unsafe = UserCustomDeck(id: 'IELTS_EDUCATION', name: 'Legacy',
+        createdAt: DateTime.utc(2026));
+    await service.saveCustomDecks([...decks, unsafe]);
+    await service.addCustomWord(title: 'One', viword: 'Một',
+        customDeckId: unsafe.id);
+    await service.addCustomWord(title: 'Two', viword: 'Hai',
+        customDeckId: unsafe.id);
+    final prefs = await SharedPreferences.getInstance();
+    final before = prefs.getString(_ownerKey);
+    expect(await service.getWordsForCustomDeck(unsafe.id), hasLength(2));
+    await expectLater(service.getPersonalQuizWords(unsafe.id), throwsStateError);
+    expect(prefs.getString(_ownerKey), before);
+    await service.saveCustomDecks([...decks, unsafe, UserCustomDeck(
+        id: deck.toUpperCase(), name: 'Alias', createdAt: DateTime.utc(2026))]);
+    await expectLater(service.getPersonalQuizWords(deck), throwsStateError);
+    expect(await service.getAllQuizSessions(), isEmpty);
+  });
+
   testWidgets('private detail, edit, real quiz receipt, wrong review and retirement', (tester) async {
     final deck = await _seed();
     final service = FlashcardProgressService();
@@ -210,10 +233,15 @@ void main() {
     expect(find.text('Đã trả lời 1/2'), findsOneWidget);
     expect(await service.getQuizSessions(deck), isEmpty);
     await _capture(tester, surface, 'quiz-320-light');
-    await _tap(tester, find.text('Câu tiếp theo'));
+    expect(find.text('Câu tiếp theo'), findsOneWidget);
+    final confirm = find.byKey(const ValueKey('personal-quiz-confirm'));
+    expect(confirm.hitTestable(), findsOneWidget);
+    await _tap(tester, confirm);
     expect(find.text('Câu 2 / 2'), findsOneWidget);
     await _tap(tester, find.text(meaning(current())));
-    await _tap(tester, find.text('Xem kết quả kiểm tra'));
+    expect(find.text('Xem kết quả kiểm tra'), findsOneWidget);
+    expect(confirm.hitTestable(), findsOneWidget);
+    await _tap(tester, confirm);
     expect(find.text('Điểm số / 100'), findsOneWidget);
     expect((await service.getQuizSessions(deck)).single.score, 50);
     await _capture(tester, surface, 'summary-320-light');
