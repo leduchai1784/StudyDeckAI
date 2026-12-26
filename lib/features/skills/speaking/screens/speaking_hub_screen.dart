@@ -3,6 +3,8 @@ import '../../../../shared/widgets/learn_hub.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme.dart';
+import '../data/speaking_forecast_repository.dart';
+import '../models/speaking_model.dart';
 import 'speaking_shadowing_library_screen.dart';
 import 'speaking_part1_compulsory_screen.dart';
 import 'speaking_part1_topics_screen.dart';
@@ -10,11 +12,36 @@ import 'speaking_part2_3_screen.dart';
 import 'speaking_roulette_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 
-class SpeakingHubScreen extends StatelessWidget {
+class SpeakingHubScreen extends StatefulWidget {
   const SpeakingHubScreen({super.key});
 
   @override
+  State<SpeakingHubScreen> createState() => _SpeakingHubScreenState();
+}
+
+class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
+  late final Future<void> _catalog = SpeakingForecastRepository.ensureLoaded();
+
+  String _part1Description(List<SpeakingTopic> topics, bool basic) {
+    final group =
+        topics.where((t) => t.partNumber == 1 && t.isCompulsory == basic);
+    if (group.isEmpty) return basic ? 'Nhà ở, học tập' : 'Hỏi đáp ngắn';
+    final questions = group.fold<int>(0, (sum, t) => sum + t.questions.length);
+    return '${group.length} chủ đề · $questions câu';
+  }
+
+  Future<void> _openPart1(Widget screen) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => screen),
+    );
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // Observe return from a child even if the initial catalog load failed.
+    final routeIsCurrent = ModalRoute.isCurrentOf(context);
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
@@ -33,7 +60,14 @@ class SpeakingHubScreen extends StatelessWidget {
           child: SingleChildScrollView(
         padding: EdgeInsets.all(
             AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
-        child: Column(
+        child: FutureBuilder<void>(
+          key: ValueKey(routeIsCurrent),
+          future: _catalog,
+          builder: (context, _) {
+            // A catalog retry can succeed after the hub's initial load failed.
+            // Read only the repository's verified cache, including on return.
+            final topics = SpeakingForecastRepository.getAllTopics();
+            return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. Section Title: Kho Đề Thi IELTS
@@ -54,15 +88,9 @@ class SpeakingHubScreen extends StatelessWidget {
               iconBgColor: LearnHub.peach,
               iconColor: AppTheme.tintAmberText,
               title: 'Part 1 · Chủ đề cơ bản',
-              subtitle: 'Nhà ở, học tập',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) =>
-                          const SpeakingPart1CompulsoryScreen()),
-                );
-              },
+              subtitle: _part1Description(topics, true),
+              onTap: () => _openPart1(
+                  const SpeakingPart1CompulsoryScreen()),
             ),
             const SizedBox(height: AppSpace.s12),
 
@@ -73,14 +101,8 @@ class SpeakingHubScreen extends StatelessWidget {
               iconBgColor: LearnHub.sky,
               iconColor: AppColors.of(context).primary,
               title: 'Part 1 · Luyện theo chủ đề',
-              subtitle: 'Hỏi đáp ngắn',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) => const SpeakingPart1TopicsScreen()),
-                );
-              },
+              subtitle: _part1Description(topics, false),
+              onTap: () => _openPart1(const SpeakingPart1TopicsScreen()),
             ),
             const SizedBox(height: AppSpace.s12),
 
@@ -133,19 +155,6 @@ class SpeakingHubScreen extends StatelessWidget {
 
             _buildActionTile(
               context,
-              icon: Icons.psychology_rounded,
-              iconBgColor: const Color(0xFFECFDF5),
-              iconColor: AppTheme.tintGreenText,
-              title: 'Chấm Speaking AI',
-              subtitle: 'Chưa khả dụng',
-              onTap: () {
-                context.push('/ai/tools/speaking');
-              },
-            ),
-            const SizedBox(height: AppSpace.s12),
-
-            _buildActionTile(
-              context,
               icon: Icons.graphic_eq_rounded,
               iconBgColor: AppTheme.tintAmberBg,
               iconColor: AppTheme.tintAmberText,
@@ -160,8 +169,23 @@ class SpeakingHubScreen extends StatelessWidget {
                 );
               },
             ),
+            const SizedBox(height: AppSpace.s12),
+
+            _buildActionTile(
+              context,
+              icon: Icons.psychology_rounded,
+              iconBgColor: const Color(0xFFECFDF5),
+              iconColor: AppTheme.tintGreenText,
+              title: 'Chấm Speaking AI',
+              subtitle: 'Chưa khả dụng',
+              onTap: () {
+                context.push('/ai/tools/speaking');
+              },
+            ),
             const SizedBox(height: 36),
           ],
+            );
+          },
         ),
       )),
     );
@@ -182,7 +206,7 @@ class SpeakingHubScreen extends StatelessWidget {
       button: true,
       child: Container(
         decoration: LearnHub.surface(context, radius: AppRadius.card),
-        height: 28 + scaler.scale(16) * 2.8 + scaler.scale(13) * 1.4,
+        height: 20 + scaler.scale(16) * 2.8 + scaler.scale(13) * 1.4,
         child: Material(
           color: Colors.transparent,
           child: InkWell(

@@ -22,7 +22,12 @@ void main() {
   testWidgets(
       'Speaking at 320 and 390 dp: routes, audio retry, playback, timers and summary',
       (tester) async {
-    for (final (width, scale) in [(320.0, 1.0), (390.0, 1.0), (320.0, 1.5)]) {
+    for (final (width, scale, dark) in [
+      (320.0, 1.0, false),
+      (390.0, 1.0, false),
+      (320.0, 1.5, false),
+      (390.0, 1.0, true),
+    ]) {
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -127,7 +132,7 @@ void main() {
         await SpeakingForecastRepository.ensureLoaded();
       });
       await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
         home: const SpeakingHubScreen(),
         builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
@@ -143,12 +148,14 @@ void main() {
         await tester.runAsync(() async {
           final img = await layer.toImage(pixelRatio: 2);
           final png = await img.toByteData(format: ui.ImageByteFormat.png);
-          File('$capture/${width.toInt()}-$number.png')
+          File('$capture/${width.toInt()}${dark ? '-dark' : ''}-$number.png')
               .writeAsBytesSync(png!.buffer.asUint8List());
           img.dispose();
         });
       }
 
+      expect(find.text('2 chủ đề · 21 câu'), findsOneWidget);
+      expect(find.text('44 chủ đề · 196 câu'), findsOneWidget);
       final cards = find.byType(CircleAvatar);
       expect(cards, findsNWidgets(6));
       final heights = [
@@ -171,6 +178,7 @@ void main() {
       expect(find.byType(SpeakingPart1TopicsScreen), findsOneWidget);
       expect(find.text('Part 1 · Luyện theo chủ đề'), findsOneWidget);
       expect(find.text('Sao chép'), findsNothing);
+      expect(find.text('44 chủ đề · Quý 3/2026'), findsOneWidget);
       expect(find.text('Câu hỏi trong chủ đề'), findsNothing);
       await frame('02-catalog');
       final expand = find.text('Xem câu hỏi').first;
@@ -268,6 +276,11 @@ void main() {
       final submit = find.byKey(const ValueKey('speaking-save-answer'));
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       expect(find.text('Nhận phản hồi AI'), findsNothing);
+      final stop = tester.widget<OutlinedButton>(
+          find.widgetWithText(OutlinedButton, 'Dừng ghi âm'));
+      final scheme = Theme.of(tester.element(submit)).colorScheme;
+      expect(stop.style!.backgroundColor!.resolve({}), scheme.errorContainer);
+      expect(stop.style!.foregroundColor!.resolve({}), scheme.onErrorContainer);
       await frame('05-recording');
 
       await press('Dừng ghi âm');
@@ -302,8 +315,15 @@ void main() {
       expect(find.text('Câu tiếp theo'), findsNothing);
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       final progress = find.byType(LinearProgressIndicator);
-      expect(tester.widget<LinearProgressIndicator>(progress).value, 0);
-      expect(find.text('Tiến độ phiên: 0/${topic.questions.length} câu đã lưu'), findsOneWidget);
+      final progressWidget = tester.widget<LinearProgressIndicator>(progress);
+      expect(progressWidget.value, 0);
+      final luminances = [
+        progressWidget.color!.computeLuminance(),
+        progressWidget.backgroundColor!.computeLuminance(),
+      ]..sort();
+      expect((luminances.last + 0.05) / (luminances.first + 0.05),
+          greaterThanOrEqualTo(3));
+      expect(find.text('0/${topic.questions.length} câu đã xác nhận'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '   ');
       await tester.pumpAndSettle();
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
@@ -314,6 +334,20 @@ void main() {
       expect(find.text('Nhận phản hồi AI'), findsNothing);
       expectMatchingAudioButtons(submitted: false);
       await tester.ensureVisible(submit);
+      await tester.pumpAndSettle();
+      final enabledStyle = tester.widget<FilledButton>(submit).style!;
+      expect(enabledStyle.backgroundColor!.resolve({}), AppColors.green);
+      expect(enabledStyle.foregroundColor!.resolve({}), AppColors.ink);
+      final fixedPosition = tester.getTopLeft(submit).dy;
+      await tester.drag(find.byType(SingleChildScrollView).last,
+          const Offset(0, -200));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(submit).dy, fixedPosition);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(submit).dy, lessThanOrEqualTo(844 - 280));
+      tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       await frame('07-answer');
 
@@ -340,7 +374,7 @@ void main() {
           findsOneWidget);
       expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
       await frame('08b-text-preserved');
-      await press('Lưu câu và tiếp tục');
+      await press('Xác nhận & tiếp tục');
       expect(tester.widget<LinearProgressIndicator>(progress).value,
           greaterThan(0));
       expect(find.textContaining('Câu 2/'), findsOneWidget);
@@ -351,7 +385,7 @@ void main() {
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
           isEmpty);
-      expect(find.text('Tiến độ phiên: 1/${topic.questions.length} câu đã lưu'), findsOneWidget);
+      expect(find.text('1/${topic.questions.length} câu đã xác nhận'), findsOneWidget);
       await frame('09-next');
       // Explicitly warn before leaving a session whose answers are not durable.
       await tester.binding.handlePopRoute();
@@ -378,10 +412,15 @@ void main() {
         tester.testTextInput.hide();
         await tester.pumpAndSettle();
         await press(i == topic.questions.length - 1
-            ? 'Lưu câu và xem tổng kết'
-            : 'Lưu câu và tiếp tục');
+            ? 'Xác nhận & xem tổng kết'
+            : 'Xác nhận & tiếp tục');
       }
       expect(find.text('Bạn đã hoàn thành phiên luyện nói!'), findsOneWidget);
+      expect(find.text('Đã hoàn thành ${topic.questions.length}/${topic.questions.length} câu'),
+          findsOneWidget);
+      expect(tester.widget<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator)).value, 1);
+      await frame('09-summary-part1');
       expect(find.text('Không chấm điểm IELTS · Không đồng bộ tài khoản'), findsOneWidget);
       expect(
           find.text(
@@ -397,6 +436,9 @@ void main() {
       await press('Về danh sách chủ đề');
       await back();
       await press('Part 1 · Chủ đề cơ bản');
+      expect(find.text('2 chủ đề · 21 câu hỏi'), findsOneWidget);
+      expect(find.textContaining('BẮT BUỘC THI'), findsNothing);
+      expect(find.textContaining('mọi phòng thi'), findsNothing);
       await frame('09b-basic-catalog');
       await first('Luyện tập');
       expect(find.byType(SpeakingPracticeScreen), findsOneWidget);
@@ -411,6 +453,8 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       await press('Dừng ghi âm');
       expect(find.textContaining('Đã có bản ghi âm'), findsOneWidget);
+      expect(find.text('Ghi lại'), findsOneWidget);
+      expect(find.text('Thay tệp âm thanh'), findsOneWidget);
       await frame('10-basic-audio');
       await tester.ensureVisible(find.byIcon(Icons.play_arrow_rounded));
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
@@ -432,7 +476,7 @@ void main() {
       expect(find.text('I live near a park.'), findsOneWidget);
       expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
       await frame('10c-typed-after-recording');
-      await press('Lưu câu và tiếp tục');
+      await press('Xác nhận & tiếp tục');
       expect(find.textContaining('Câu 2/'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -670,6 +714,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(stops, greaterThan(beforeRecorderStop));
       expect(find.text('Dừng ghi âm'), findsNothing);
+
+      // An invalid initial index is not a zero-length completed session.
+      // It must never render a progress ratio or auto-read a missing prompt.
+      await back();
+      UserScope.instance.selectForTesting('speaking-widget-fixture');
+      final speaksBeforeInvalid = examinerSpeaks;
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SpeakingPracticeScreen(
+            topic: topic,
+            initialQuestionIndex: topic.questions.length,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Chưa có câu hỏi để luyện tập.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('speaking-save-answer')), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(examinerSpeaks, speaksBeforeInvalid);
+      await back();
 
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
