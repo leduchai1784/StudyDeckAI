@@ -355,6 +355,8 @@ void main() {
           scrollable: find.descendant(of: find.byType(ListView),
               matching: find.byType(Scrollable)));
       await tap(review);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
       expect(find.text('Đã kiểm tra: 0/1'), findsOneWidget);
       expect(find.text('Chưa phát được bản thu của câu này.'), findsOneWidget);
       await tester.enterText(field, 'First sentence.');
@@ -584,6 +586,8 @@ void main() {
       await tap(find.text('Trước'));
       expect(find.textContaining('Câu 1/2'), findsOneWidget);
       expect(progress().value, 0);
+      await tap(find.byTooltip('Phát câu nghe'));
+      expect(find.text('Nghe câu trước khi kiểm tra.'), findsNothing);
       final field = find.byType(TextField);
       final check = find.text('Kiểm tra câu trả lời');
       ElevatedButton button() => tester

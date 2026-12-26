@@ -50,6 +50,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   int _currentIndex = 0;
   bool _isPlaying = false;
+  bool _recordedRequested = false;
   bool _isSlow = false;
   bool _accentChanged = false;
   int _playbackGeneration = 0;
@@ -178,7 +179,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   void _initAudioPlayer() {
     _playerStateSub = _audioPlayer.onPlayerStateChanged.listen((state) {
-      if (!mounted || !_current) return;
+      if (!mounted || !_current || !_recordedRequested) return;
       if (state == PlayerState.completed || state == PlayerState.stopped) {
         setState(() => _isPlaying = false);
       } else if (state == PlayerState.playing) {
@@ -230,9 +231,15 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   Future<void> _stopAllAudio({int? generation}) async {
     final request = generation ?? ++_playbackGeneration;
-    try {
-      await (widget.stopRecordedAudio ?? _audioPlayer.stop)();
-    } catch (_) {}
+    // A TTS-only lesson has never started the independent recorded player.
+    // Waiting for its native initialization/stop can strand valid speech.
+    if (_recordedRequested || widget.stopRecordedAudio != null) {
+      try {
+        await (widget.stopRecordedAudio ?? _audioPlayer.stop)();
+      } catch (_) {}
+      if (request != _playbackGeneration) return;
+      _recordedRequested = false;
+    }
     // A delayed stop belonging to a previous sentence must not launch any
     // additional TTS commands after a newer request has taken ownership.
     if (request != _playbackGeneration) return;
@@ -271,6 +278,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     if (!_isActivePlayback(generation)) return;
 
     if (!useTts) {
+      _recordedRequested = true;
       try {
         final url = sentence.audioUrl!.trim();
         if (widget.playRecordedAudio != null) {
@@ -326,8 +334,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       {required bool isSlow, required int generation}) async {
     if (!_isActivePlayback(generation)) return;
     try {
-      await _flutterTts.stop();
-      if (!_isActivePlayback(generation)) return;
+      // _playSentence already stopped the old backend for this generation.
       final available = await _flutterTts.isLanguageAvailable(_selectedAccent);
       if (!_isActivePlayback(generation)) return;
       if (kIsWeb ? available != true : available == false || available == 0 || available == null) {
@@ -582,12 +589,16 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       // stop event can be delayed; never let media teardown strand the learner
       // on the result screen. No delayed second stop is started after push.
       try {
-        await Future.wait([_audioPlayer.stop(), _flutterTts.stop()])
-            .timeout(const Duration(seconds: 1));
+        await Future.wait([
+          if (_recordedRequested || widget.stopRecordedAudio != null)
+            (widget.stopRecordedAudio ?? _audioPlayer.stop)(),
+          _flutterTts.stop(),
+        ]).timeout(const Duration(seconds: 1));
       } catch (_) {
         // The retry can still open even when audio is unavailable.
       }
       if (!mounted || !_current) return;
+      _recordedRequested = false;
       setState(() => _isPlaying = false);
       // The retry has its own session evidence; Back restores this result.
       await Navigator.push(
