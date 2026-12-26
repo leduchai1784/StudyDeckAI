@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -64,6 +65,8 @@ class _Server {
   final calls = <String>[];
   final submissionKeys = <String>[];
   bool failBeginOnce = false;
+  bool denyContent = false;
+  Completer<void>? heldContent;
 
   Future<http.Response> _handle(http.Request request) async {
     final name = request.url.pathSegments.last;
@@ -76,6 +79,11 @@ class _Server {
     switch (name) {
       case 'get_reading_full_exam':
         expect(body, {'p_test_id': _item.id});
+        final deny = denyContent;
+        final hold = heldContent;
+        heldContent = null;
+        if (hold != null) await hold.future;
+        if (deny) return reply({'code': '42501', 'message': 'Not released'}, 400);
         return reply({
           'resource_id': _item.id,
           'kind': 'reading',
@@ -133,6 +141,88 @@ void main() {
     expect(finder, findsWidgets);
   }
 
+  Future<void> waitForContentCalls(WidgetTester tester, int count) async {
+    final elapsed = Stopwatch()..start();
+    while (server.calls.where((call) => call == 'get_reading_full_exam').length < count &&
+        elapsed.elapsed < const Duration(seconds: 6)) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(server.calls.where((call) => call == 'get_reading_full_exam'),
+        hasLength(count));
+  }
+
+  for (final (width, scale) in [(320.0, 1.0), (390.0, 1.5)]) {
+    testWidgets('Reading book readiness keeps position at $width $scale',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.reset);
+      final gate = Completer<void>();
+      server.heldContent = gate;
+      await tester.pumpWidget(MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: CloudReadingScreen(
+            service: _Catalog(), assessmentService: server.service),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cambridge IELTS 15'));
+      await tester.pumpAndSettle();
+      await waitForContentCalls(tester, 1);
+      final preview = find.text('Xem đề');
+      final before = tester.getRect(preview);
+      expect(find.text('Làm đề 40 câu'), findsNothing);
+      expect(server.calls, ['get_reading_full_exam']);
+      gate.complete();
+      await waitFor(tester, find.text('Làm đề 40 câu'));
+      expect(tester.getRect(preview), before);
+      expect(server.calls, ['get_reading_full_exam']);
+      await tester.tap(preview);
+      await tester.pumpAndSettle();
+      expect(find.text('Xem trước · Không chấm điểm'), findsOneWidget);
+      expect(find.text('Làm đề 40 câu'), findsNothing);
+      expect(server.calls, ['get_reading_full_exam']);
+      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.pumpAndSettle();
+      expect(find.text('Làm đề 40 câu'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('stale Reading book readiness cannot expose score after owner changes',
+      (tester) async {
+    final gate = Completer<void>();
+    server.heldContent = gate;
+    await tester.pumpWidget(MaterialApp(
+      home: CloudReadingScreen(
+          service: _Catalog(), assessmentService: server.service),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cambridge IELTS 15'));
+    await tester.pumpAndSettle();
+    await waitForContentCalls(tester, 1);
+    server.denyContent = true;
+    UserScope.instance.selectForTesting('other-reading-owner');
+    await tester.pump();
+    await waitForContentCalls(tester, 2);
+    gate.complete();
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    expect(find.text('Xem đề'), findsOneWidget);
+    expect(find.text('Làm đề 40 câu'), findsNothing);
+    expect(server.calls, List.filled(2, 'get_reading_full_exam'));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final width in [320.0, 390.0]) {
     testWidgets('Reading launch does not create duplicate attempts at $width',
         (tester) async {
@@ -144,7 +234,7 @@ void main() {
             service: _Catalog(), assessmentService: server.service),
       ));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cambridge 15 · Test 4'));
+      await tester.tap(find.text('Cambridge IELTS 15'));
       await tester.pumpAndSettle();
       final launch = find.widgetWithText(PrimaryButton, 'Làm đề 40 câu');
       await waitFor(tester, launch);

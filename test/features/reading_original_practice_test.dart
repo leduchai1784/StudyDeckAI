@@ -29,7 +29,7 @@ void main() {
       if (service.fail) {
         expect(find.text('Không thể tải danh sách Reading.'), findsOneWidget);
       } else {
-        expect(find.text('Cambridge 10 · Test 1'), findsOneWidget);
+        expect(find.text('Cambridge IELTS 10'), findsOneWidget);
       }
 
       Future<void> tap(Finder finder) async {

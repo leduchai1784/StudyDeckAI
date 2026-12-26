@@ -238,9 +238,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
         home: CloudReadingScreen(
             service: _FixtureCatalog(paired: server.mode == 'paired'),
-            assessmentService: server.service)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cambridge 15 · Test 4'));
+            assessmentService: server.service, initialTestId: _item.id)));
     await tester.pumpAndSettle();
   }
 

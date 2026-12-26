@@ -134,11 +134,11 @@ void main() {
         });
       }
       await mount(tester, shot, scale);
-      final first = find.text('Cambridge 15 · Test 4');
-      final second = find.text('Cambridge 16 · Test 1');
+      final first = find.text('Cambridge IELTS 15');
+      final second = find.text('Cambridge IELTS 16');
       await waitFor(tester, first);
       await tester.pumpAndSettle();
-      expect(find.text('Chọn đề để xem bài và kiểm tra khả năng chấm.'),
+      expect(find.text('Đề thi Cambridge'),
           findsOneWidget);
       expect(find.textContaining('Chưa mở chấm bài'), findsNothing);
       expect(find.text('Làm đề 40 câu'), findsNothing);
@@ -188,6 +188,19 @@ void main() {
       await frame('restored');
       await tester.scrollUntilVisible(second, 150, scrollable: catalogueScroll);
       expect(second, findsOneWidget);
+      final controller = tester.widget<ListView>(find.byKey(
+          const PageStorageKey('reading-cambridge-books'))).controller!;
+      final offsetBeforeBook = controller.offset;
+      await tester.tap(second);
+      await tester.pumpAndSettle();
+      expect(find.text('Test 1'), findsOneWidget);
+      expect(find.text('Xem đề'), findsOneWidget);
+      expect(find.text('Làm đề 40 câu'), findsNothing);
+      await frame('book');
+      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.pumpAndSettle();
+      expect(second, findsOneWidget);
+      expect(controller.offset, closeTo(offsetBeforeBook, .5));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
@@ -203,7 +216,7 @@ void main() {
     empty = false;
     await tester.tap(find.text('Thử lại'));
     await tester.pump();
-    await waitFor(tester, find.text('Cambridge 15 · Test 4'));
+    await waitFor(tester, find.text('Cambridge IELTS 15'));
     expect(listReads, 2);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
