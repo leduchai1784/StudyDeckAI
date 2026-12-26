@@ -193,6 +193,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                   const Divider(),
                   Semantics(
         key: const ValueKey('ai-overview-rag'),
+        container: true,
         button: true,
         enabled: ragAvailable,
         child: InkWell(
