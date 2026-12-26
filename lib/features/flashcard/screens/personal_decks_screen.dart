@@ -169,7 +169,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
           .where((word) => (word.customDeckId ?? 'default_personal') == deck.id)
           .toList();
       if (!mounted || !_authorized ||
-          ModalRoute.of(context)?.isCurrent != true) return;
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
       if (freshDeck == null || fresh.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Bộ thẻ đã thay đổi. Hãy kiểm tra lại danh sách.'),
@@ -202,7 +204,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
 
   Future<void> _confirmDeleteDeck(UserCustomDeck deck) async {
     if (!_authorized || _editing || _navigating || _isLoading ||
-        _decks.length < 2) return;
+        _decks.length < 2) {
+      return;
+    }
     final words = _wordsByDeck[deck.id] ?? [];
     setState(() => _editing = true);
     try {
