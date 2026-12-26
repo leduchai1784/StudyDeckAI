@@ -63,6 +63,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
     if (_draftGeneration != generation) {
       _drafts.clear();
       _draftGeneration = generation;
+      if (mounted) setState(() {});
     }
   }
 
@@ -246,7 +247,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                             setState(() => _searchQuery = val.trim()),
                         decoration: InputDecoration(
                           hintText:
-                              'Tìm đề thi (Traffic, Education, Remote work...)...',
+                              'Tìm theo đề hoặc dạng bài',
                           hintStyle: Theme.of(context)
                               .textTheme
                               .bodyMedium!
@@ -349,7 +350,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                         alignment: WrapAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Danh sách đề thi (${displayed.length})',
+                            'Danh sách đề (${displayed.length})',
                             style: Theme.of(context)
                                 .textTheme
                                 .titleSmall!
@@ -406,7 +407,11 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
     final colors = AppColors.of(context);
     Color tagBg = colors.primaryContainer;
     final preview =
-        prompt.taskType == WritingTaskType.task1 && prompt.imageUrl == null;
+        prompt.taskType == WritingTaskType.task1 &&
+        (prompt.imageUrl?.trim().isEmpty ?? true);
+    final hasDraft = !preview &&
+        _draftGeneration == UserScope.instance.generation &&
+        (_drafts[prompt.id]?.trim().isNotEmpty ?? false);
     Color tagText = colors.onPrimaryContainer;
 
     if (prompt.category == WritingCategory.problemSolution) {
@@ -431,7 +436,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -465,8 +470,8 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                   ),
                   child: Text(
                     prompt.taskType == WritingTaskType.task1
-                        ? 'Task 1 (≥ 150 từ)'
-                        : 'Task 2 (≥ 250 từ)',
+                        ? 'Task 1 (≥ ${prompt.minWords} từ)'
+                        : 'Task 2 (≥ ${prompt.minWords} từ)',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.w600,
                           color: AppColors.of(context).onSurfaceVariant,
@@ -490,7 +495,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
             // Prompt snippet
             Text(
               prompt.promptText,
-              maxLines: 3,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                     color: AppColors.of(context).onSurfaceVariant,
@@ -501,8 +506,14 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
               const Padding(
                   padding: EdgeInsets.only(top: 8),
                   child: Text(
-                      'Đề chưa có hình biểu đồ/bản đồ. Bạn chỉ có thể xem trước.')),
-            const SizedBox(height: 14),
+                      'Đề chưa có hình biểu đồ/bản đồ · Chỉ xem trước.')),
+            if (hasDraft)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('Có bản nháp trong phiên',
+                    style: Theme.of(context).textTheme.labelMedium),
+              ),
+            const SizedBox(height: 10),
 
             // Keep the duration and primary action on the same baseline,
             // with room to wrap at larger accessibility text sizes.
@@ -528,11 +539,11 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                   ],
                 ),
                 ElevatedButton.icon(
-                  onPressed: () {
+                  onPressed: () async {
                     final lease = UserScope.instance.capture();
                     _syncDraftScope();
                     final keepDraft = !preview && lease.owner != null;
-                    Navigator.push(
+                    await Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => WritingPracticeScreen(
@@ -553,6 +564,10 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                         ),
                       ),
                     );
+                    if (mounted) {
+                      _syncDraftScope();
+                      setState(() {});
+                    }
                   },
                   icon: Icon(preview ? Icons.visibility_outlined : Icons.edit_rounded,
                       size: AppDimensions.iconExtraSmall, color: colors.onPrimary),

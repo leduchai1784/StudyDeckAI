@@ -15,6 +15,7 @@ import '../../../../app/theme.dart';
 import '../models/writing_model.dart';
 import '../../../ai_tutor/services/gemini_ai_tutor_service.dart';
 import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 
 class WritingPracticeScreen extends StatefulWidget {
   final WritingPrompt prompt;
@@ -55,6 +56,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   String? _rubricError;
   int get _rubricMinimum => widget.prompt.minWords > 250
       ? widget.prompt.minWords : 250;
+  bool get _isPreview => widget.prompt.taskType == WritingTaskType.task1 &&
+      (widget.prompt.imageUrl?.trim().isEmpty ?? true);
   bool get _isTask2 => widget.prompt.taskType == WritingTaskType.task2 &&
       (widget.prompt.imageUrl?.trim().isEmpty ?? true);
   int _wordCount = 0;
@@ -84,7 +87,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     _textController.text = widget.initialDraft;
     _wordCount = _countWords(widget.initialDraft);
     _lease.scope.addListener(_accountChanged);
-    _startTimer();
+    // Missing-chart Task 1 is only a read-only preview.
+    if (!_isPreview) _startTimer();
     unawaited(_checkRubricAccess());
   }
 
@@ -673,7 +677,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   }
 
   bool get _canSubmit =>
-      _lease.isCurrent && !_isEvaluating && !_confirmingRubric &&
+      !_isPreview && _lease.isCurrent && !_isEvaluating && !_confirmingRubric &&
       !_isExtractingText && !_reviewingLocally && _wordCount > 0;
 
   Future<void> _submitEssay() async {
@@ -699,6 +703,10 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('$_wordCount từ · Mục tiêu ${widget.prompt.minWords} từ'),
+                        const SizedBox(height: 4),
+                        Text(_wordCount >= widget.prompt.minWords
+                            ? 'Đạt mục tiêu số từ'
+                            : 'Còn ${widget.prompt.minWords - _wordCount} từ để đạt mục tiêu'),
                         const SizedBox(height: 12),
                         const Text('Chưa có chấm điểm hay nhận xét AI.'),
                         const Divider(height: 24),
@@ -728,8 +736,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final preview = widget.prompt.taskType == WritingTaskType.task1 &&
-        widget.prompt.imageUrl == null;
+    final preview = _isPreview;
     // A missing-chart Task 1 has no editor or submission. The route may also
     // be occupied by a local review/confirmation or a read-only AI wait.
     // The exercise's own stopwatch is deliberately independent of this phase.
@@ -783,62 +790,56 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
             leading: const AppBackButton(),
             title: Text(
                 widget.prompt.taskType == WritingTaskType.task1
-                    ? 'Task 1'
-                    : 'Task 2',
+                    ? (preview ? 'Task 1 · Xem trước' : 'Task 1')
+                    : 'Task 2 · Bài luận',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
             actions: [
-              // Timer badge (Tap to pause/resume)
-              GestureDetector(
-                onTap: () => setState(() => _isTimerRunning = !_isTimerRunning),
-                child: Container(
-                  margin:
-                      const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: _isTimerRunning
-                        ? AppColors.of(context).surfaceContainerHigh
-                        : const Color(0xFFFEE2E2),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Wrap(
-                    runSpacing: AppSpace.s8,
-                    children: [
-                      Icon(
-                        _isTimerRunning
-                            ? Icons.timer_outlined
-                            : Icons.pause_circle_outline_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: _isTimerRunning
-                            ? AppColors.of(context).onSurfaceVariant
-                            : const Color(0xFFDC2626),
-                      ),
-                      const SizedBox(width: AppSpace.s4),
-                      Text(
-                        '$minutes:$seconds',
-                        style:
-                            Theme.of(context).textTheme.labelMedium!.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: _isTimerRunning
-                                      ? AppColors.of(context).onSurface
-                                      : const Color(0xFFDC2626),
-                                ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              // Brainstorm icon button
-              if (widget.prompt.aiBrainstorm != null)
+              if (!preview)
                 IconButton(
-                  icon: const Icon(Icons.lightbulb_outline_rounded,
-                      color: Color(0xFFD97706)),
-                  tooltip: 'Dàn ý tham khảo',
-                  onPressed: _showBrainstormModal,
+                  tooltip: _isTimerRunning
+                      ? 'Tạm dừng đồng hồ'
+                      : 'Tiếp tục đồng hồ',
+                  onPressed: () =>
+                      setState(() => _isTimerRunning = !_isTimerRunning),
+                  icon: Icon(_isTimerRunning
+                      ? Icons.pause_circle_outline_rounded
+                      : Icons.play_circle_outline_rounded),
+                ),
+              if (!preview)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Text('$minutes:$seconds',
+                        key: const ValueKey('writing-elapsed-time'),
+                        style: Theme.of(context).textTheme.labelMedium),
+                  ),
                 ),
             ],
           ),
+          bottomNavigationBar: preview
+              ? null
+              : Padding(
+                  padding: EdgeInsets.only(
+                      bottom: MediaQuery.viewInsetsOf(context).bottom),
+                  child: SafeArea(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      heightFactor: 1,
+                      child: ConstrainedBox(
+                        constraints:
+                            const BoxConstraints(maxWidth: AppSpace.pageWidth),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: _buildSubmitButton(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
           body: ResponsiveContent(
               child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
@@ -854,7 +855,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                     const Padding(
                         padding: EdgeInsets.only(bottom: 12),
                         child: Text(
-                            'Chấm chữa bằng AI hiện chưa khả dụng. Nộp bài để tự xem lại.')),
+                            'Chấm chữa bằng AI hiện chưa khả dụng. Nộp bài chỉ để tự xem lại.')),
                   if (_rubricAvailable)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -879,29 +880,6 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                   // 4. Essay Text Area
                   _buildEditorTextArea(),
                   const SizedBox(height: 14),
-
-                  ElevatedButton.icon(
-                      onPressed: _canSubmit ? _submitEssay : null,
-                      icon: const Icon(Icons.send_rounded,
-                          size: AppDimensions.iconSmall, color: Colors.white),
-                      label: Text(
-                        'Nộp bài',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium!
-                            .copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.of(context).primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 13, horizontal: 12),
-                        shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.button)),
-                        elevation: 0,
-                      ),
-                    ),
 
                   if (_rubricAvailable) ...[
                     const SizedBox(height: 8),
@@ -945,6 +923,24 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         ));
   }
 
+  Widget _buildSubmitButton() {
+    final colors = AppColors.of(context);
+    return ElevatedButton.icon(
+      key: const ValueKey('writing-submit-essay'),
+      onPressed: _canSubmit ? _submitEssay : null,
+      icon: const Icon(Icons.send_rounded, size: AppDimensions.iconSmall),
+      label: const Text('Nộp bài'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: LearnHub.green,
+        foregroundColor: LearnHub.ink,
+        disabledBackgroundColor: colors.surfaceContainerHighest,
+        disabledForegroundColor: colors.onSurfaceVariant,
+        minimumSize: const Size(0, 48),
+        elevation: 0,
+      ),
+    );
+  }
+
   Widget _buildPromptCard() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -960,6 +956,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
+            spacing: AppSpace.s8,
             runSpacing: AppSpace.s8,
             children: [
               Container(
@@ -1002,20 +999,18 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
           ),
           const SizedBox(height: 10),
           Text(widget.prompt.title,
-              style: Theme.of(context).textTheme.titleLarge),
+              style: Theme.of(context).textTheme.titleMedium),
           Text(
               'Tối thiểu ${widget.prompt.minWords} từ • ${widget.prompt.timeMinutes} phút'),
           const SizedBox(height: 12),
           Text(
             widget.prompt.promptText,
-            style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                  fontWeight: FontWeight.w700,
+            style: Theme.of(context).textTheme.bodyLarge!.copyWith(
                   color: AppColors.of(context).onSurface,
                   height: 1.4,
                 ),
           ),
-          if (widget.prompt.taskType == WritingTaskType.task1 &&
-              widget.prompt.imageUrl == null)
+          if (_isPreview)
             const Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
@@ -1275,16 +1270,21 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.of(context).outline, width: 1.5),
       ),
-      child: Wrap(
-        runSpacing: AppSpace.s8,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Wrap(
+            spacing: AppSpace.s4,
+            runSpacing: AppSpace.s4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
           // Word count indicator
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
               color: isWordCountMet
-                  ? const Color(0xFFDCFCE7)
-                  : const Color(0xFFFEF3C7),
+                  ? AppTheme.successContainer
+                  : AppTheme.tintAmberBg,
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
@@ -1292,8 +1292,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
               style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
                     color: isWordCountMet
-                        ? const Color(0xFF15803D)
-                        : const Color(0xFFB45309),
+                        ? AppTheme.tintGreenText
+                        : AppTheme.tintAmberText,
                   ),
             ),
           ),
@@ -1349,6 +1349,20 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
             onPressed: () {
               if (_fontSize < 20) setState(() => _fontSize += 1);
             },
+          ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          LinearProgressIndicator(
+            key: const ValueKey('writing-word-progress'),
+            value: minWords > 0
+                ? (_wordCount / minWords).clamp(0.0, 1.0).toDouble()
+                : 0,
+            minHeight: 6,
+            semanticsLabel: 'Số từ so với mục tiêu',
+            semanticsValue: '$_wordCount / $minWords từ',
+            color: AppColors.of(context).primary,
+            backgroundColor: AppColors.of(context).surfaceContainerHighest,
           ),
         ],
       ),
