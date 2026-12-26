@@ -9,6 +9,7 @@ import '../../../services/flashcard_progress_service.dart';
 import '../../../services/tts_service.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/app_back_button.dart';
 
 /// Current, owner-scoped inventory for one private deck. No catalog fallback.
 class PersonalDeckWordsScreen extends StatefulWidget {
