@@ -46,6 +46,11 @@ jobs:
             for frame in dictation-catalogue dictation-filtered-empty; do
               test -s "$DICTATION_LIBRARY_CAPTURE_DIR/$width-$frame.png"
             done
+            for theme in light dark; do
+              for frame in practice feedback summary; do
+                test -s "$DICTATION_LIBRARY_CAPTURE_DIR/$width-$theme-dictation-$frame.png"
+              done
+            done
           done
       - name: Upload Flutter fixture screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

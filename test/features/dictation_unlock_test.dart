@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/features/learning/widgets/learning_overview.dart';
@@ -236,6 +239,98 @@ void main() {
   }
 
   for (final width in [320.0, 390.0]) {
+    testWidgets('Failed recording requires explicit voice fallback at $width',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting('dictation-audio-owner');
+      addTearDown(() => UserScope.instance.selectForTesting(null));
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final spoken = <String>[];
+      final recorded = <String>[];
+      var rejectTts = false;
+      messenger.setMockMethodCallHandler(
+          const MethodChannel('flutter_tts'), (call) async {
+        if (call.method == 'speak') {
+          final args = call.arguments;
+          spoken.add((args is Map ? args['text'] : args) as String);
+          return rejectTts ? 0 : 1;
+        }
+        return 1;
+      });
+      messenger.setMockMethodCallHandler(
+          const MethodChannel('xyz.luan/audioplayers.global'), (_) async => null);
+      messenger.setMockMethodCallHandler(
+          const MethodChannel('xyz.luan/audioplayers.global/events'), (_) async => null);
+      messenger.setMockMethodCallHandler(
+          const MethodChannel('xyz.luan/audioplayers'), (call) async {
+        if (call.method == 'create') {
+          final id = (call.arguments as Map)['playerId'];
+          messenger.setMockMethodCallHandler(
+              MethodChannel('xyz.luan/audioplayers/events/$id'), (_) async => null);
+        }
+        return null;
+      });
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      const exercise = DictationExercise(
+        id: 'recorded-failure',
+        title: 'Practice', bandLevel: '', sourceTopic: '', durationMinutes: 1,
+        sentences: [
+          DictationSentence(sentenceNumber: 1, targetText: 'First sentence.',
+              audioUrl: 'https://audio.invalid/one'),
+          DictationSentence(sentenceNumber: 2, targetText: 'Second sentence.'),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: ListeningDictationScreen(
+          exercise: exercise,
+          stopRecordedAudio: () async {},
+          playRecordedAudio: (url, _) async {
+            recorded.add(url);
+            throw StateError('fixture media failed');
+          },
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(recorded, ['https://audio.invalid/one']);
+      expect(spoken, isEmpty);
+      expect(find.text('Chưa phát được bản thu của câu này.'), findsOneWidget);
+      expect(find.text('Bản thu của bài học'), findsOneWidget);
+      expect(find.byTooltip('Cài đặt giọng đọc'), findsNothing);
+      Future<void> tap(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+      await tap(find.text('Thử nghe lại'));
+      expect(recorded, hasLength(2));
+      expect(spoken, isEmpty);
+      await tap(find.text('Dùng giọng đọc hệ thống'));
+      expect(spoken, ['First sentence.']);
+      expect(find.textContaining('Giọng đọc hệ thống'), findsOneWidget);
+      expect(find.byTooltip('Cài đặt giọng đọc'), findsOneWidget);
+      expect(find.textContaining('Chưa phát được'), findsNothing);
+      expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
+      rejectTts = true;
+      await tap(find.text('Sau'));
+      expect(spoken.last, 'Second sentence.');
+      expect(find.text('Chưa phát được giọng đọc hệ thống.'), findsOneWidget);
+      expect(find.text('Dùng giọng đọc hệ thống'), findsNothing);
+      rejectTts = false;
+      await tap(find.text('Thử nghe lại'));
+      expect(spoken.last, 'Second sentence.');
+      expect(find.textContaining('Chưa phát được'), findsNothing);
+      expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
     for (final brightness in Brightness.values) {
       final theme = brightness == Brightness.dark
           ? AppTheme.darkTheme : AppTheme.lightTheme;
@@ -284,9 +379,33 @@ void main() {
             .singleWhere((r) => r.path == '/dictation'),
       ]);
       addTearDown(router.dispose);
+      final shot = GlobalKey();
+      final capture = Platform.environment['DICTATION_LIBRARY_CAPTURE_DIR'];
+      if (capture != null) {
+        await tester.runAsync(() async {
+          final font = FontLoader('BeVietnamPro');
+          for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+            font.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+          }
+          await font.load();
+          await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+        });
+      }
       await tester.pumpWidget(
-        MaterialApp.router(theme: theme, routerConfig: router),
+        MaterialApp.router(theme: theme, routerConfig: router,
+            builder: (_, child) => RepaintBoundary(key: shot, child: child)),
       );
+      Future<void> frame(String name) async {
+        if (capture == null) return;
+        final layer = shot.currentContext!.findRenderObject() as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await layer.toImage(pixelRatio: 2);
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('$capture/${width.toInt()}-${brightness.name}-dictation-$name.png')
+              .writeAsBytesSync(bytes!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
       await tester.pumpAndSettle();
       Future<void> tap(Finder target) async {
         await tester.ensureVisible(target);
@@ -317,6 +436,9 @@ void main() {
       }
       readableBox(find.byKey(const ValueKey('dictation-sentence-tab-0')),
           'current sentence');
+      await frame('practice');
+      expect(find.byTooltip('Phát câu nghe'), findsOneWidget);
+      expect(find.byTooltip('Cài đặt giọng đọc'), findsOneWidget);
       // Merely moving to the last sentence must not show 100% completion.
       expect(progress().value, 0);
       expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
@@ -346,6 +468,8 @@ void main() {
       expect(decoration().focusedBorder,
           theme.inputDecorationTheme.focusedBorder);
       expect(button().enabled, isTrue);
+      expect(check, findsOneWidget);
+      expect(tester.getBottomLeft(check).dy, lessThanOrEqualTo(500));
       await tester.testTextInput.receiveAction(TextInputAction.done);
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
@@ -372,6 +496,9 @@ void main() {
       }
       expect(progress().value, .5);
       expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
+      await tester.ensureVisible(find.text('Độ khớp từ: 100%'));
+      await tester.pumpAndSettle();
+      await frame('feedback');
       await tap(find.text('Đáp án'));
       final revealPanel = find.byKey(const ValueKey('dictation-reveal-panel'));
       final revealFill = (tester.widget<Container>(revealPanel).decoration!
@@ -444,6 +571,7 @@ void main() {
       expect(find.text('0 câu'), findsOneWidget);
       final original = saved.toJson();
       expect(find.text('1/2'), findsOneWidget);
+      await frame('summary');
       final resultScrollForContrast = find.descendant(
           of: find.byType(ListView), matching: find.byType(Scrollable));
       for (final index in [0, 1]) {
